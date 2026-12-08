@@ -30,6 +30,31 @@ erDiagram
   BANG_CONG ||--o{ CONG_NGAY : "gồm"
   CONG_TY ||--o{ THONG_BAO : "đăng"
   TAI_KHOAN ||--o{ NHAT_KY_TRUY_CAP : "để lại"
+  NHAN_VIEN ||--o{ GIAY_TO : "có"
+  LOAI_GIAY_TO ||--o{ GIAY_TO : "phân loại"
+  CONG_TY ||--o{ THU_MUC : "kho tài liệu"
+  THU_MUC ||--o{ THU_MUC : "thư mục con"
+  THU_MUC ||--o{ TAI_LIEU : "chứa"
+  TAI_LIEU ||--o{ PHIEN_BAN : "có"
+  CONG_TY ||--o{ BANG_CONG_THUC : "phiên bản"
+  BANG_CONG_THUC ||--o{ KHOAN_LUONG : "gồm"
+  CONG_TY ||--o{ BANG_BH_THUE : "hiệu lực"
+  NHAN_VIEN ||--o{ THONG_TIN_LUONG : "theo ngày hiệu lực"
+  CONG_TY ||--o{ KY_LUONG : "lập"
+  KY_LUONG ||--o{ PHIEU_LUONG : "gồm"
+  CONG_TY ||--o{ TAI_SAN : "sở hữu"
+  TAI_SAN ||--o{ BIEN_BAN_TAI_SAN : "lịch sử"
+  NHAN_VIEN ||--o{ BIEN_BAN_TAI_SAN : "nhận/trả"
+  CONG_TY ||--o{ DOT_KIEM_KE : "mở"
+  DOT_KIEM_KE ||--o{ KET_QUA_KIEM_KE : "ghi"
+  CONG_TY ||--o{ PHONG_HOP : "có"
+  PHONG_HOP ||--o{ DAT_PHONG : "được đặt"
+  CONG_TY ||--o{ SO_CONG_VAN : "sổ theo năm"
+  SO_CONG_VAN ||--o{ CONG_VAN : "ghi"
+  CONG_TY ||--o{ SU_KIEN : "lịch"
+  SU_KIEN ||--o{ NGUOI_THAM_DU : "mời"
+  CONG_TY ||--o{ MAU_CHECKLIST : "định nghĩa"
+  NHAN_VIEN ||--o{ CHECKLIST : "vào/nghỉ"
 ```
 
 ## Data dictionary
@@ -57,5 +82,17 @@ erDiagram
 | BANG_CONG / CONG_NGAY | công ty*, kỳ*, trạng thái* (đang lập/đã chốt), công chuẩn*; từng ngày: nhân viên, ngày, ca, giờ vào, giờ ra, công, loại (làm/phép/lễ/nghỉ), phút muộn/sớm, cờ thiếu dữ liệu | BR-15, BR-16, BR-17 |
 | THONG_BAO | công ty*, tiêu đề*, nội dung*, đính kèm, người nhận (công ty/đơn vị)*, đã đọc theo người | BR-19 |
 | NHAT_KY_TRUY_CAP | tài khoản*, thời điểm*, hồ sơ*, trường, hành động* (xem nhạy cảm/sửa/mở khoá bảng công) | BR-20 |
+| LOAI_GIAY_TO / GIAY_TO | loại: tên*, có hạn*, nhạy cảm*; giấy tờ: nhân viên*, loại*, file*, ngày cấp, ngày hết hạn, người tải*, thời điểm* | BR-22, BR-23 |
+| THU_MUC / TAI_LIEU / PHIEN_BAN | thư mục: tên*, cha, quyền riêng (vai trò/đơn vị × Xem/Tải lên/Quản lý); tài liệu: tên*, thư mục*, phiên bản hiện tại*, trạng thái (dùng/thùng rác), ngày xoá; phiên bản: số*, file*, người tải*, thời điểm* | BR-22, BR-24 |
+| BANG_CONG_THUC / KHOAN_LUONG | bảng: công ty*, phiên bản*, cây JSON*, người lưu*, thời điểm*; khoản: mã*, tên*, loại*, công thức*, thứ tự* | BR-26, BR-27 |
+| BANG_BH_THUE | công ty*, loại bảng* (tỉ lệ BH, mức trần, biểu thuế, giảm trừ), hiệu lực từ*, dữ liệu* | BR-28 |
+| THONG_TIN_LUONG | nhân viên*, hiệu lực từ*, lương cơ bản*, lương đóng BH*, phụ cấp, số người phụ thuộc*, tài khoản nhận lương — nhạy cảm | BR-03, BR-28 |
+| KY_LUONG / PHIEU_LUONG | kỳ: công ty*, tháng*, trạng thái*, phiên bản công thức*, bảng BH/thuế dùng*; phiếu: nhân viên*, giá trị từng khoản*, thực lĩnh* — nhạy cảm | BR-29, BR-30 |
+| TAI_SAN / BIEN_BAN_TAI_SAN | tài sản: mã*, tên*, loại*, serial, giá trị, ngày mua, tình trạng*, trạng thái*, ảnh; biên bản: loại*, tài sản*, nhân viên*, người giao*, ngày*, tình trạng*, xác nhận của nhân viên | BR-31 |
+| DOT_KIEM_KE / KET_QUA_KIEM_KE | đợt: đơn vị*, ngày*, trạng thái*; kết quả: tài sản, kết quả* (khớp/thiếu/thừa/sai tình trạng), ghi chú | BR-32 |
+| PHONG_HOP / DAT_PHONG | phòng: tên*, sức chứa*, thiết bị, chi nhánh*, cần duyệt*; đặt: phòng*, người đặt*, từ*, đến*, tiêu đề*, trạng thái*, người tham dự | BR-33 |
+| SO_CONG_VAN / CONG_VAN | sổ: loại* (đến/đi), năm*, số hiện tại*; công văn: số*, số/ký hiệu gốc, ngày*, nơi gửi/nhận*, trích yếu*, file*, người xử lý, ý kiến chỉ đạo, hạn, trạng thái* | BR-34, BR-35 |
+| SU_KIEN / NGUOI_THAM_DU | tiêu đề*, thời gian*, lặp, loại* (công ty/cá nhân), nhắc trước (phút)*, phòng họp; người tham dự theo người/đơn vị | BR-36 |
+| MAU_CHECKLIST / CHECKLIST | mẫu: loại*, danh sách việc (tên, người phụ trách, hạn ± ngày)*; checklist: nhân viên*, loại*, từng việc (trạng thái, người làm, lý do bỏ qua) | BR-37 |
 
-Dữ liệu cá nhân (Luật 91/2025/QH15): toàn bộ NHAN_VIEN, HOP_DONG, LUOT_CHAM_CONG (IP, vị trí); nhạy cảm theo BR-03. Đăng ký dữ liệu cá nhân và căn cứ pháp lý: kit-appsec.
+Dữ liệu cá nhân (Luật 91/2025/QH15): toàn bộ NHAN_VIEN, HOP_DONG, LUOT_CHAM_CONG (IP, vị trí); nhạy cảm theo BR-03; thêm GIAY_TO loại nhạy cảm, THONG_TIN_LUONG, PHIEU_LUONG. Đăng ký dữ liệu cá nhân và căn cứ pháp lý: kit-appsec.

@@ -1,4 +1,4 @@
-# Requirements traceability matrix — mốc M1
+# Requirements traceability matrix — mốc M1 + M2
 <!-- kit-ba điền Goal→AC; kit-plan điền Task; kit-testcases điền Test. Không còn ô trống khi phát hành. -->
 | Goal | Requirement | Story | AC | Task | Test case | Status |
 |---|---|---|---|---|---|---|
@@ -42,3 +42,37 @@
 | G3 | FR-30 | US-22 | AC1–AC4 | — | — | planned |
 | G1 | FR-31 | US-23 | AC1–AC2 | — | — | planned |
 | G3 | FR-32 | US-19 | AC1–AC3 | — | — | planned |
+
+| G7 | FR-33 | US-24 | AC1–AC3 | — | — | planned |
+| G7 | FR-34 | US-24 | AC1–AC3 | — | — | planned |
+| G7 | FR-34 | US-27 | AC1–AC3 | — | — | planned |
+| G7 | FR-35 | US-25 | AC1–AC2 | — | — | planned |
+| G7 | FR-36 | US-24 | AC1–AC3 | — | — | planned |
+| G7 | FR-37 | US-26 | AC1–AC3 | — | — | planned |
+| G7 | FR-38 | US-27 | AC1–AC3 | — | — | planned |
+| G9 | FR-39 | US-28 | AC1–AC3 | — | — | planned |
+| G9 | FR-39 | US-29 | AC1–AC2 | — | — | planned |
+| G4 | FR-40 | US-30 | AC1–AC3 | — | — | planned |
+| G4 | FR-41 | US-31 | AC1–AC2 | — | — | planned |
+| G4 | FR-42 | US-32 | AC1–AC2 | — | — | planned |
+| G4 | FR-42 | US-34 | AC1–AC3 | — | — | planned |
+| G4 | FR-43 | US-34 | AC1–AC3 | — | — | planned |
+| G4 | FR-44 | US-33 | AC1–AC2 | — | — | planned |
+| G4 | FR-44 | US-34 | AC1–AC3 | — | — | planned |
+| G4 | FR-45 | US-35 | AC1–AC4 | — | — | planned |
+| G4 | FR-46 | US-36 | AC1–AC3 | — | — | planned |
+| G5 | FR-47 | US-39 | AC1–AC4 | — | — | planned |
+| G5 | FR-48 | US-39 | AC1–AC4 | — | — | planned |
+| G5 | FR-48 | US-47 | AC1–AC3 | — | — | planned |
+| G5 | FR-49 | US-38 | AC1–AC2 | — | — | planned |
+| G5 | FR-50 | US-40 | AC1–AC3 | — | — | planned |
+| G5 | FR-51 | US-41 | AC1–AC3 | — | — | planned |
+| G5 | FR-52 | US-42 | AC1–AC3 | — | — | planned |
+| G5 | FR-53 | US-43 | AC1–AC3 | — | — | planned |
+| G8 | FR-54 | US-44 | AC1–AC3 | — | — | planned |
+| G8 | FR-54 | US-45 | AC1–AC3 | — | — | planned |
+| G8 | FR-55 | US-45 | AC1–AC3 | — | — | planned |
+| G9 | FR-56 | US-46 | AC1–AC2 | — | — | planned |
+| G9 | FR-56 | US-47 | AC1–AC3 | — | — | planned |
+| G9 | FR-57 | US-47 | AC1–AC3 | — | — | planned |
+| G9 | FR-58 | US-48 | AC1–AC2 | — | — | planned |

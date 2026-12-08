@@ -105,3 +105,82 @@ stateDiagram-v2
   HetHan --> [*]
   ChamDut --> [*]
 ```
+
+## To-be 3 — Kỳ lương (UC-19, UC-20, UC-21; BR-26 … BR-30)
+```mermaid
+flowchart LR
+  subgraph HR["HR công ty"]
+    p1["Chốt bảng công tháng"] --> p2["Lập kỳ lương"]
+    p4["Rà soát, nhập thưởng/khấu trừ, tính lại"]
+    p6["Chốt kỳ, xuất file chi lương"]
+  end
+  subgraph HT["Hệ thống"]
+    p3["Tính lương: công thức + BH/thuế hiệu lực"]
+    p7["Phát phiếu lương, báo nhân viên"]
+  end
+  subgraph ND["Người duyệt kỳ lương"]
+    p5{"Duyệt?"}
+  end
+  subgraph NV["Nhân viên"]
+    p8["Xem phiếu lương trong ứng dụng"]
+  end
+  p2 --> p3 --> p4 --> p5
+  p5 -- "Từ chối + lý do" --> p4
+  p5 -- Duyệt --> p6 --> p7 --> p8
+```
+
+## To-be 4 — Công văn đi (UC-26; BR-35)
+```mermaid
+flowchart LR
+  subgraph NS["Người soạn"]
+    c1["Tạo dự thảo"] --> c2["Trình ký"]
+  end
+  subgraph ND["Người duyệt"]
+    c3{"Duyệt?"}
+  end
+  subgraph HT["Hệ thống"]
+    c4["Cấp số đi kế tiếp của sổ"]
+  end
+  subgraph VT["Văn thư"]
+    c5["Phát hành, đính kèm bản scan đã ký"]
+  end
+  c2 --> c3
+  c3 -- Từ chối --> c1
+  c3 -- Duyệt --> c4 --> c5
+```
+
+## Trạng thái kỳ lương (BR-29)
+```mermaid
+stateDiagram-v2
+  [*] --> Nhap: lập kỳ
+  Nhap --> ChoDuyet: trình duyệt
+  ChoDuyet --> Nhap: từ chối
+  ChoDuyet --> DaDuyet: duyệt xong
+  DaDuyet --> DaChot: HR chốt
+  DaChot --> Nhap: mở lại + lý do
+```
+
+## Trạng thái tài sản (BR-31, BR-32)
+```mermaid
+stateDiagram-v2
+  [*] --> TrongKho: nhập danh mục
+  TrongKho --> DangCapPhat: cấp phát
+  DangCapPhat --> TrongKho: thu hồi, tình trạng tốt
+  DangCapPhat --> Hong: thu hồi, hỏng
+  DangCapPhat --> Mat: kiểm kê thiếu, xác nhận mất
+  TrongKho --> Mat: kiểm kê thiếu, xác nhận mất
+  Hong --> TrongKho: sửa xong
+  TrongKho --> ThanhLy: thanh lý
+  Hong --> ThanhLy: thanh lý
+  ThanhLy --> [*]
+  Mat --> [*]
+```
+
+## Trạng thái công văn đến (BR-34)
+```mermaid
+stateDiagram-v2
+  [*] --> Moi: đăng ký, cấp số đến
+  Moi --> DangXuLy: chuyển xử lý
+  DangXuLy --> HoanThanh: người xử lý hoàn thành
+  HoanThanh --> [*]
+```

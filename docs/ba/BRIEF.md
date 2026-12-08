@@ -3,8 +3,8 @@
 
 ## Bối cảnh & vấn đề
 Tập đoàn nhiều công ty con/chi nhánh cần một hệ thống nhân sự dùng chung: dữ liệu tách theo công ty, báo cáo hợp nhất, mỗi công ty tự
-cấu hình quy trình và quyền. Chi tiết: `.agent/context/PROJECT.md`. Tài liệu BA này làm **mốc M1** trước (G1, G2, G3, G6); M2 (G4 lương,
-G5 tài sản/phòng họp/công văn) phân tích ở vòng BA sau.
+cấu hình quy trình và quyền. Chi tiết: `.agent/context/PROJECT.md`. TASK-002 phân tích **mốc M1** (G1, G2, G3, G6); TASK-003 bổ sung M2 (G4 lương, G5 tài sản/phòng họp/công văn)
+và phạm vi mới (G7 tài liệu số, G8 lịch, G9 danh bạ/checklist/tổng quan — BRIEF câu 13–24).
 
 ## Mục tiêu kinh doanh (đo được)
 | Goal | Chỉ số | Mốc |
@@ -13,6 +13,11 @@ G5 tài sản/phòng họp/công văn) phân tích ở vòng BA sau.
 | G2 Đơn từ + luồng phê duyệt cấu hình được, thông báo nội bộ | Thời gian duyệt đơn < 1 ngày | M1 |
 | G3 Chấm công web (giới hạn IP/vị trí) + nhập file máy chấm công, ca làm | Lập được bảng công tháng trên hệ thống | M1 |
 | G6 RBAC vai trò tuỳ chỉnh, phạm vi theo đơn vị; nhân viên tự phục vụ | Công ty tự tạo vai trò, gán quyền không sửa code | M1 |
+| G7 Kho tài liệu số (giấy tờ nhân viên + kho tài liệu công ty) | 100% hợp đồng, giấy tờ bắt buộc có bản số hoá | M1 |
+| G4 Lương cơ bản cấu hình bằng cây JSON, BH/thuế, phiếu lương | Chạy được kỳ lương đầu tiên | M2 |
+| G5 Tài sản, phòng họp, công văn đến/đi | Ba chức năng dùng được | M2 |
+| G8 Lịch & nhắc nhở | Sự kiện, đặt phòng được tạo và nhắc | M2 |
+| G9 Danh bạ (M1); checklist vào/nghỉ, tổng quan HR (M2) | Mỗi lượt vào/nghỉ có checklist hoàn thành | M1/M2 |
 
 ## Người dùng & stakeholder (Personas & Roles)
 Quản trị hệ thống (tập đoàn) · HR từng công ty · Quản lý (trưởng đơn vị) · Ban lãnh đạo tập đoàn · Nhân viên (tự phục vụ).
@@ -20,7 +25,9 @@ Vai trò là tuỳ chỉnh (RBAC) — đây là vai trò điển hình. Chi ti�
 
 ## Phạm vi (in scope) / Ngoài phạm vi (out of scope)
 - Trong M1: G1, G2, G3, G6 như trên; nhập dữ liệu cũ từ Excel; thông báo email + trong ứng dụng; nhật ký truy cập dữ liệu cá nhân.
-- Ngoài M1: lương (G4) và tài sản/phòng họp/công văn (G5) → M2. Ngoài bản đầu: tuyển dụng, KPI, SSO, app di động, kết nối trực tiếp máy chấm công, nộp BHXH/thuế.
+- Trong M1 thêm: G7 kho tài liệu số, danh bạ + sơ đồ tổ chức (G9).
+- Trong M2: G4, G5, G8, checklist vào/nghỉ + tổng quan HR (G9).
+- Ngoài bản đầu: tuyển dụng, KPI, lương sản phẩm, khen thưởng – kỷ luật, đào tạo, đặt xe, ký số, đồng bộ lịch ngoài, khấu hao, vật tư tiêu hao, SSO, app di động, kết nối trực tiếp máy chấm công, nộp BHXH/thuế.
 
 ## Làm rõ nghiệp vụ (Clarifications Q&A)
 <!-- BẮT BUỘC trước khi viết yêu cầu (kit-ba §2). Luật chung: .agent/rules/core/questions.md
@@ -45,6 +52,18 @@ Vai trò là tuỳ chỉnh (RBAC) — đây là vai trò điển hình. Chi ti�
 | 10 | 2 | B | Chốt bảng công tháng: a) HR chốt; sau khi chốt không sửa được, muốn sửa phải mở khoá kèm lý do (ghi nhật ký) · b) quản lý xác nhận bảng công đơn vị trước, rồi HR chốt | a — đơn giản, đúng tinh thần câu 1 | a (theo đề xuất) | người dùng, 2026-12-08 |
 | 11 | 2 | E | Tải & lưu trữ: cao điểm chấm công ≤ 5.000 lượt trong 15 phút đầu giờ; ≤ 500 người dùng đồng thời; trang phản hồi p95 < 1 giây; hồ sơ nhân sự lưu suốt thời gian làm việc + sau nghỉ việc theo quy định; nhật ký truy cập dữ liệu cá nhân lưu ≥ 2 năm. a) đồng ý · b) sửa số (ghi rõ) | a | a (theo đề xuất) | người dùng, 2026-12-08 |
 | 12 | 2 | F | Thông báo (email + trong ứng dụng) khi: có đơn cần duyệt, đơn được duyệt/từ chối, hợp đồng sắp hết hạn, HR đăng thông báo nội bộ (chọn người nhận theo công ty/đơn vị). a) đúng như vậy · b) a + nhắc người duyệt khi đơn chờ quá N giờ (cấu hình) | b — hỗ trợ chỉ số duyệt đơn < 1 ngày | b (theo đề xuất) | người dùng, 2026-12-08 |
+| 13 | 3 | C | Kho tài liệu số và lịch vào mốc nào: a) tài liệu M1, lịch M2 · b) cả hai M2 · c) giai đoạn 2 | a | a — tài liệu số M1, lịch M2 (theo đề xuất) | người dùng, 2026-12-08 |
+| 14 | 3 | D | Kho tài liệu: a) file theo loại giấy tờ trong hồ sơ nhân viên/hợp đồng · b) a + kho tài liệu công ty dạng thư mục, phân quyền theo thư mục, phiên bản · c) b + ký số/trình ký | b | b — ký số để giai đoạn 2 (theo đề xuất) | người dùng, 2026-12-08 |
+| 15 | 3 | D | File: PDF, ảnh, Word, Excel; ≤ 20 MB/file; xem trước PDF/ảnh trên web; giấy tờ có ngày hết hạn nhắc trước 30 ngày. a) đồng ý · b) sửa | a | a (theo đề xuất) | người dùng, 2026-12-08 |
+| 16 | 3 | C | Lịch: a) lịch công ty (sự kiện, mời theo đơn vị, nhắc trước X phút) · b) a + ghi chú/nhắc việc cá nhân + tự hiện ngày phép đã duyệt, ngày lễ, sinh nhật, hạn hợp đồng · c) b + đồng bộ Google/Outlook | b | b — đồng bộ lịch ngoài để giai đoạn 2 (theo đề xuất) | người dùng, 2026-12-08 |
+| 17 | 3 | D | Tài sản: a) danh mục, cấp phát/thu hồi có biên bản, lịch sử, kiểm kê · b) a + bảo trì, khấu hao · c) b + vật tư tiêu hao/văn phòng phẩm | a | a — khấu hao, vật tư tiêu hao để giai đoạn 2 (theo đề xuất) | người dùng, 2026-12-08 |
+| 18 | 3 | C | Thêm vào bản đầu (chọn nhiều): a) checklist tiếp nhận/nghỉ việc + bàn giao tài sản · b) khen thưởng – kỷ luật · c) đào tạo · d) danh bạ + sơ đồ tổ chức trực quan · e) dashboard HR · f) đặt xe công | a, d, e | a, d, e — b, c, f để giai đoạn 2 (theo đề xuất) | người dùng, 2026-12-08 |
+| 19 | 4 | D | Khoản thu nhập: a) lương cơ bản, phụ cấp cố định, làm thêm giờ theo hệ số luật, thưởng/khấu trừ nhập tay theo kỳ · b) a + lương sản phẩm/doanh số | a | a (theo đề xuất) | người dùng, 2026-12-08 |
+| 20 | 4 | D | Công thức lương (cây JSON): a) bảng công thức theo công ty, khoản = công thức trên biến có sẵn, phép toán + − × ÷ min max if, phiên bản theo kỳ, chạy thử trên 1 nhân viên · b) công thức cố định, chỉ chỉnh tham số | a | a (theo đề xuất) | người dùng, 2026-12-08 |
+| 21 | 4 | D | Khấu trừ: BHXH/BHYT/BHTN theo tỉ lệ và mức trần luật định; thuế TNCN luỹ tiến + giảm trừ gia cảnh hiện hành; mọi tỉ lệ/bậc/mức là bảng cấu hình có ngày hiệu lực, không code cứng. a) đồng ý · b) sửa | a | a (theo đề xuất) | người dùng, 2026-12-08 |
+| 22 | 4 | B | Kỳ lương: a) HR tính từ bảng công đã chốt → rà soát → lãnh đạo/kế toán duyệt (luồng duyệt) → chốt → phiếu lương xem trong ứng dụng, email chỉ báo có phiếu → xuất Excel chi lương cho ngân hàng · b) không cần duyệt | a | a (theo đề xuất) | người dùng, 2026-12-08 |
+| 23 | 4 | D | Phòng họp: a) danh mục phòng, đặt theo khung giờ trên lịch, chặn trùng, mời người tham dự, huỷ/đổi; phòng có cờ "cần duyệt" dùng luồng duyệt · b) không có cờ cần duyệt | a | a (theo đề xuất) | người dùng, 2026-12-08 |
+| 24 | 4 | D | Công văn: a) sổ công văn đến/đi, cấp số tự động theo sổ/năm · b) a + trình ký công văn đi qua luồng duyệt, chuyển xử lý công văn đến kèm ý kiến chỉ đạo | b | b (theo đề xuất) | người dùng, 2026-12-08 |
 
 ## Giả định & ràng buộc
 Ràng buộc: phân quyền đơn giản, dễ dùng (câu 1) · stack cố định theo ADR-0001 · 3 tháng, 2 mốc · 500–5.000 nhân sự · Luật 91/2025.
@@ -61,6 +80,17 @@ Giả định chờ người xác nhận (đánh dấu `CONFIRMED (người dùn
 | A7 | Khoá đăng nhập 15 phút sau 5 lần sai | FR-16 |
 | A8 | Nhập file 5.000 dòng xong ≤ 2 phút | NFR-06 |
 
+Giả định mới của TASK-003 (chờ người xác nhận):
+| # | Giả định | Ở đâu |
+|---|---|---|
+| B1 | ASSUMPTION: danh bạ + sơ đồ tổ chức ở M1; checklist vào/nghỉ và tổng quan HR ở M2 | PROJECT.md G9 |
+| B2 | Xoá tài liệu vào thùng rác, khôi phục được trong 30 ngày | BR-24 |
+| B3 | Danh bạ và sơ đồ tổ chức mọi người dùng xem được trên toàn tập đoàn | BR-25 |
+| B4 | Lượt đặt phòng chờ duyệt vẫn giữ chỗ; đặt trước tối đa 90 ngày | BR-33 |
+| B5 | Sinh nhật hiện ngày/tháng (không năm sinh) cho mọi người trong công ty | BR-36 |
+| B6 | Hồ sơ nghỉ việc chỉ đóng khi mọi việc trong checklist xong hoặc được bỏ qua có lý do | BR-37 |
+| B7 | Xem trước file mở trong p95 < 3 giây | NFR-07 |
+
 ## Rủi ro chính
 - Luồng phê duyệt có điều kiện + uỷ quyền + bỏ qua người gửi: nhiều tổ hợp, dễ sai — cần bộ test theo bảng quyết định.
 - Phạm vi dữ liệu theo cây đơn vị + công ty: lọt dữ liệu giữa công ty là lỗi nghiêm trọng — cần chặn ở một chỗ duy nhất và test tự động.
@@ -72,10 +102,13 @@ Giả định chờ người xác nhận (đánh dấu `CONFIRMED (người dùn
 - **Nền tảng Client:** Web SPA (React) responsive, tiếng Việt + i18n; không app di động, không public API ở bản đầu.
 - **Tích hợp bên ngoài:** SMTP gửi email; file Excel/CSV (hồ sơ, máy chấm công); không SSO, không BHXH/thuế.
 - **Khối lượng dự kiến:** ≤ 5.000 nhân sự, ≤ 500 người dùng đồng thời, p95 < 1 s; chấm công 5.000 lượt/15 phút; file nhập ≤ 5.000 dòng hồ sơ / vài chục nghìn dòng chấm công (NFR-01 … NFR-06).
-- **3–5 quy tắc/tính toán khó nhất:** (1) định tuyến phê duyệt có điều kiện + uỷ quyền + bỏ qua người gửi + dự phòng HR (BR-10, BR-12); (2) phạm vi dữ liệu RBAC theo công ty và cây đơn vị (BR-01, BR-02, BR-03); (3) tính công ngày từ ca, lượt chấm, đơn, nghỉ tuần, ngày lễ, ca qua đêm (BR-14 … BR-16); (4) quỹ phép cộng dồn + thâm niên + phép tồn có hạn (BR-13); (5) khoá dữ liệu theo kỳ công đã chốt (BR-17).
-- **Câu hỏi kiến trúc mở cho SA:** cách tách dữ liệu theo công ty (chung bảng có cột công ty / schema riêng / DB riêng) để sau mở lên SaaS; cơ chế xác thực cho web-only (session cookie HttpOnly vs JWT); dùng Redis Streams cho email, nhập file, nhắc duyệt, quét hợp đồng (ADR-0001) và cách ghi việc cùng giao dịch DB (outbox?); lưu file đính kèm/giấy tờ (đĩa, S3-compatible?); mã hoá trường nhạy cảm và quản lý khoá; kiểm tra vùng IP/GPS phía server; nơi chạy job định kỳ (quét hợp đồng, nhắc quá hạn, cộng phép).
+- **3–5 quy tắc/tính toán khó nhất:** (1) định tuyến phê duyệt có điều kiện + uỷ quyền + bỏ qua người gửi + dự phòng HR (BR-10, BR-12); (2) phạm vi dữ liệu RBAC theo công ty và cây đơn vị (BR-01, BR-02, BR-03); (3) tính công ngày từ ca, lượt chấm, đơn, nghỉ tuần, ngày lễ, ca qua đêm (BR-14 … BR-16); (4) quỹ phép cộng dồn + thâm niên + phép tồn có hạn (BR-13); (5) khoá dữ liệu theo kỳ công đã chốt (BR-17); (6) bộ máy công thức lương trên cây JSON: kiểm tra biến, tham chiếu vòng, phiên bản, chạy thử (BR-26); (7) cấp số công văn đi liên tục, không trùng khi duyệt đồng thời (BR-35); (8) chống đặt trùng phòng họp khi nhiều người đặt cùng lúc (BR-33).
+- **Câu hỏi kiến trúc mở cho SA:** cách tách dữ liệu theo công ty (chung bảng có cột công ty / schema riêng / DB riêng) để sau mở lên SaaS; cơ chế xác thực cho web-only (session cookie HttpOnly vs JWT); dùng Redis Streams cho email, nhập file, nhắc duyệt, quét hợp đồng (ADR-0001) và cách ghi việc cùng giao dịch DB (outbox?); lưu file đính kèm/giấy tờ/tài liệu có phiên bản (đĩa, S3-compatible như MinIO?), xem trước PDF/ảnh, quét mã độc file tải lên; mã hoá trường nhạy cảm và quản lý khoá; kiểm tra vùng IP/GPS phía server; nơi chạy job định kỳ (quét hợp đồng, nhắc quá hạn, cộng phép).
 
 ## Câu hỏi mở (cần người trả lời)
 - Hiện công ty quản lý nhân sự, đơn từ, chấm công bằng gì (as-is)? — chủ dự án; không chặn M1.
 - Mẫu báo cáo hợp nhất mong muốn ngoài các chỉ số trong US-23? — lãnh đạo tập đoàn; không chặn.
+- Dung lượng tài liệu dự kiến (GB) để chọn nơi lưu — chủ dự án → kit-sa; không chặn BA.
+- Mẫu file chi lương của ngân hàng đang dùng — kế toán; chặn US-35 khi làm task, không chặn BA.
+- Bộ số liệu đối chiếu lương (vài nhân viên mẫu, kết quả đúng) cho NFR-08 — HR/kế toán; chặn task lương M2.
 - Giả định A1–A8: đã xác nhận (người dùng, 2026-12-08).
