@@ -1,0 +1,37 @@
+# >>> agent-kit
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.*.example
+!.env.*.sample
+!.env.*.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials.json
+service-account*.json
+*.tfstate
+*.tfstate.backup
+secrets/
+CLAUDE.local.md
+.claude/settings.local.json
+.agent/local/
+target/
+.mvn/wrapper/maven-wrapper.jar
+*.class
+node_modules/
+dist/
+build/
+coverage/
+.next/
+*.tsbuildinfo
+.eslintcache
+.codegraph/
+# <<< agent-kit

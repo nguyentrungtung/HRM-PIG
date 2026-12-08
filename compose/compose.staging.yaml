@@ -1,0 +1,12 @@
+# Staging overlay — pulled images, bounded resources, no exposed DB ports
+services:
+  backend:
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { cpus: "${APP_CPU_LIMIT:-1.0}", memory: "${APP_MEMORY_LIMIT:-512m}" }
+  frontend:
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits: { cpus: "${APP_CPU_LIMIT:-1.0}", memory: "${APP_MEMORY_LIMIT:-512m}" }

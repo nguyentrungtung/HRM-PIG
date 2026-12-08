@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# kit-ops-lint — lint infrastructure & delivery files that exist in this repo:
+#   Dockerfile*      → hadolint            .github/workflows → actionlint
+#   project *.sh     → shellcheck          compose*.yaml     → docker compose config
+#   *.tf             → terraform fmt/validate + tflint      k8s manifests (deploy/, k8s/) → kubeconform
+# Uses the local tool when installed, otherwise a pinned Docker image; skips (with a warning) when neither is available.
+# agent-kit's own scripts (.agent/, .githooks/) are not linted here.
+source "$(dirname "$0")/lib.sh"
+cd "$KIT_ROOT"
+
+HADOLINT_IMG=hadolint/hadolint:v2.12.0
+ACTIONLINT_IMG=rhysd/actionlint:1.7.7
+SHELLCHECK_IMG=koalaman/shellcheck:v0.10.0
+KUBECONFORM_IMG=ghcr.io/yannh/kubeconform:v0.6.7-alpine
+
+failed=(); ran=0; skipped=()
+have_docker() { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }
+have_compose_cli() { command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; }
+files() { git ls-files -co --exclude-standard -- "$@" 2>/dev/null | grep -vE '(^|/)(node_modules|vendor|\.agent|\.githooks)/' || true; }
+run() { # run <name> <cmd...>
+  local name="$1"; shift; ran=$((ran+1))
+  printf '%s[run ]%s %s\n' "$c_grn" "$c_off" "$name"
+  if ! "$@"; then printf '%s[FAIL]%s %s\n' "$c_red" "$c_off" "$name"; failed+=("$name"); fi
+}
+skip() { skipped+=("$1"); printf '%s[skip]%s %s\n' "$c_dim" "$c_off" "$1"; }
+
+# Dockerfiles
+df="$(files 'Dockerfile' '*/Dockerfile' 'Dockerfile.*' '*/Dockerfile.*')"
+if [ -n "$df" ]; then
+  hl_cfg=""; [ -f "$KIT_ROOT/.agent/config/hadolint.yaml" ] && hl_cfg="--config .agent/config/hadolint.yaml"
+  if command -v hadolint >/dev/null 2>&1; then run "hadolint" hadolint $hl_cfg $df
+  elif have_docker; then run "hadolint (docker)" docker run --rm -v "$KIT_ROOT:/w" -w /w "$HADOLINT_IMG" hadolint $hl_cfg $df
+  else skip "hadolint (install hadolint or Docker)"; fi
+fi
+
+# GitHub workflows
+if [ -n "$(files '.github/workflows/*.yml' '.github/workflows/*.yaml')" ]; then
+  if command -v actionlint >/dev/null 2>&1; then run "actionlint" actionlint
+  elif have_docker; then run "actionlint (docker)" docker run --rm -v "$KIT_ROOT:/repo" -w /repo "$ACTIONLINT_IMG" -color
+  else skip "actionlint (install actionlint or Docker)"; fi
+fi
+
+# Shell scripts of the project
+sh="$(files '*.sh')"
+if [ -n "$sh" ]; then
+  if command -v shellcheck >/dev/null 2>&1; then run "shellcheck" shellcheck $sh
+  elif have_docker; then run "shellcheck (docker)" docker run --rm -v "$KIT_ROOT:/mnt" -w /mnt "$SHELLCHECK_IMG" $sh
+  else skip "shellcheck (install shellcheck or Docker)"; fi
+fi
+
+# Compose (supports single-file root compose & Spring-style multi-profile compose via kit-compose)
+# `kit-compose profiles` is the single source of truth for the layout: it applies the same base/overlay/env-dir
+# discovery the runner uses, so an auto-discovered root compose.yaml or a configured compose_dir is linted here too
+# instead of being silently skipped by a second, narrower copy of that logic.
+prof=""
+[ -x "$KIT_DIR/scripts/kit-compose" ] && prof="$("$KIT_DIR/scripts/kit-compose" profiles 2>/dev/null || true)"
+prof_of() { printf '%s\n' "$prof" | sed -n "s/^$1: //p" | head -n1; }
+overlay_of() { printf '%s\n' "$prof" | awk -v e="$1" '$1 == e { for (i = 2; i <= NF; i++) if ($i ~ /^overlay=/) { sub(/^overlay=/, "", $i); print $i; exit } }'; }
+if [ -n "$(prof_of base)" ]; then
+  for p in dev staging prod; do
+    ovr="$(overlay_of "$p")"
+    has_p=0
+    [ -n "$ovr" ] && [ "$ovr" != "(none)" ] && has_p=1
+    [ $has_p -eq 1 ] || [ "$p" = dev ] || continue
+    if have_compose_cli; then run "compose config ($p)" "$KIT_DIR/scripts/kit-compose" --env "$p" config -q
+    else skip "compose config ($p) (docker compose CLI not available)"; fi
+  done
+  # Env template key parity across dev/staging/prod (.env.<env>.example)
+  edir="$(cfg compose_env_dir "")"
+  [ -n "$edir" ] || edir="$(prof_of env_dir)"
+  edir="${edir:-.}"
+  edir="${edir%/}"
+  env_keys() { sed -nE 's/^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p' "$1" 2>/dev/null | sort -u; }
+  if [ -f "$edir/.env.dev.example" ]; then
+    k_dev="$(env_keys "$edir/.env.dev.example")"
+    for p in staging prod; do
+      [ -f "$edir/.env.${p}.example" ] || continue
+      k_p="$(env_keys "$edir/.env.${p}.example")"
+      missing_k="$(comm -23 <(printf '%s\n' "$k_dev") <(printf '%s\n' "$k_p") | tr '\n' ' ' | sed 's/ $//')"
+      ran=$((ran+1))
+      if [ -n "$missing_k" ]; then
+        printf '%s[FAIL]%s %s\n' "$c_red" "$c_off" "env parity ($edir/.env.${p}.example missing: $missing_k)"
+        failed+=("env-parity-$p")
+      else
+        printf '%s[run ]%s %s\n' "$c_grn" "$c_off" "env parity ($edir/.env.${p}.example)"
+      fi
+    done
+  fi
+else
+  for c in $(files 'compose.yaml' 'compose.yml' 'docker-compose.yml' 'docker-compose.yaml'); do
+    if have_docker; then run "compose config ($c)" docker compose -f "$c" config -q
+    else skip "compose config ($c) (Docker not available)"; fi
+  done
+fi
+
+# Terraform
+tfdirs="$(files '*.tf' | while IFS= read -r f; do dirname "$f"; done | sort -u)"   # no xargs: GNU xargs runs dirname once on empty input
+if [ -n "$tfdirs" ]; then
+  if command -v terraform >/dev/null 2>&1; then
+    run "terraform fmt" terraform fmt -check -recursive
+    for d in $tfdirs; do run "terraform validate ($d)" sh -c "cd '$d' && terraform init -backend=false -input=false >/dev/null && terraform validate"; done
+    if command -v tflint >/dev/null 2>&1; then for d in $tfdirs; do run "tflint ($d)" tflint --chdir="$d"; done; else skip "tflint (not installed)"; fi
+  else skip "terraform (not installed)"; fi
+fi
+
+# Kubernetes manifests
+k8s="$(files 'deploy/*.yaml' 'deploy/*.yml' 'k8s/*.yaml' 'k8s/*.yml' 'deploy/**/*.yaml' 'k8s/**/*.yaml' | while IFS= read -r f; do grep -l '^apiVersion:' "$f" 2>/dev/null; done || true)"
+if [ -n "$k8s" ]; then
+  if command -v kubeconform >/dev/null 2>&1; then run "kubeconform" kubeconform -strict -summary $k8s
+  elif have_docker; then run "kubeconform (docker)" docker run --rm -v "$KIT_ROOT:/w" -w /w "$KUBECONFORM_IMG" -strict -summary $k8s
+  else skip "kubeconform (install kubeconform or Docker)"; fi
+fi
+
+[ ${#failed[@]} -eq 0 ] || die "ops lint failed: ${failed[*]}"
+[ $ran -gt 0 ] || { info "ops lint: nothing to check"; exit 0; }
+info "ops lint OK ($ran check(s)${skipped[0]+, ${#skipped[@]} skipped})"

@@ -1,0 +1,12 @@
+# Development overlay (applied by default via kit-compose / kit-run up)
+services:
+  backend:
+    build: ./backend
+    ports: ["127.0.0.1:${BACKEND_PORT:-8080}:8080"]
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:${FRONTEND_PORT:-8081}:8080"]
+  postgres:
+    ports: ["${POSTGRES_PORT:-5432}:5432"]
+  redis:
+    ports: ["${REDIS_PORT:-6379}:6379"]

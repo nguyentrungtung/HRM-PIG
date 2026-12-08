@@ -1,0 +1,99 @@
+# agent-kit project config — flat "key: value" (no nesting). Read by .agent/scripts/* and hooks.
+name: hrm-pig
+description: TODO
+stack: java-maven                # primary stack
+components: backend=java-maven+spring frontend=node+react      # path=stack[+framework] … (kit init)
+modules: ba sa api devops perf security openspec eng-skills codegraph
+arch_style: modular         # layered | modular — decided by an ADR (kit-sa); used by kit-new module
+base_package:               # Java/Kotlin base package, e.g. com.example.shop (kit-new module)
+docs_language: vi            # language the agent writes docs/reports in (vi | en)
+kit_version: 0.25.0
+
+# --- Branching (gitflow) ---
+main_branch: master            # production
+develop_branch: develop      # integration + UAT (gitflow); set to "main" for trunk-based
+staging_branch:              # optional long-lived pre-production branch (e.g. staging); empty = release/* is what STAGING runs
+branch_types: feature feat bugfix fix hotfix release support refactor chore docs test ci perf build style revert
+branch_max_len: 60           # <type>/<TASK-NNN>-<kebab-case-description>, checked by CI (kit-ci guard) and pre-push
+gitflow_enforce: block       # block = CI fails on a bad branch name / merge direction · warn = CI only warns
+branch_exempt_regex: ^(dependabot/|renovate/|snyk-|revert-[0-9]+-|gh-readonly-queue/)   # tool-made branches, never checked
+protected_extra: master release/* hotfix/*
+protected_regex: ^(main|master|develop|release/.*|hotfix/.*)$
+push_checkpoints: true       # push task branch to origin on every checkpoint (remote backup)
+
+# --- Tasks & Git hosting ---
+gitlab_url:                  # GitLab only, optional: https://gitlab.example.com (empty = taken from the git remote)
+gitlab_project:              # GitLab only, optional: group/subgroup/project (empty = taken from the git remote)
+git_provider: github   # github | gitlab — where PRs/MRs are opened (empty = guess from the remote URL; set it for self-hosted GitLab)
+gh_project:                  # optional GitHub Project for kit-task sync, as <owner>/<number> (e.g. @me/3 or my-org/7)
+
+# --- Commands (verified by the kit-onboard playbook; empty = skipped) ---
+# Steps: install format format_check lint typecheck arch test build audit docs up down logs
+# Multi-component repos: each cmd runs per component as (cd <path> && …) joined with &&.
+cmd_install: (cd backend && mvn -B -q -DskipTests dependency:resolve) && (cd frontend && npm install)
+cmd_format: (cd backend && mvn -B -q spotless:apply) && (cd frontend && npx --no-install prettier --write .)
+cmd_format_check: (cd backend && mvn -B -q spotless:check) && (cd frontend && npx --no-install prettier --check .)
+cmd_lint: (cd backend && mvn -B -q checkstyle:check pmd:check) && (cd frontend && npx --no-install eslint . --max-warnings=0)
+cmd_typecheck: (cd backend && mvn -B -q -DskipTests compile) && (cd frontend && npx --no-install tsc --noEmit)
+cmd_arch: (cd backend && mvn -B -q test -Dtest='*ArchitectureTest' -Dsurefire.failIfNoSpecifiedTests=false) && (cd frontend && npx --no-install depcruise src --config .dependency-cruiser.cjs)
+cmd_test: (cd backend && mvn -B test) && (cd frontend && npm test --if-present)
+cmd_test_fast:
+cmd_coverage: (cd backend && mvn -B verify -Dcoverage.min=$(awk "BEGIN{print ${KIT_COVERAGE_MIN}/100}")) && (cd frontend && npx --no-install c8 --check-coverage --lines ${KIT_COVERAGE_MIN} npm test)
+cmd_build: (cd backend && mvn -B -DskipTests package) && (cd frontend && npm run --if-present build)
+cmd_audit: (cd backend && mvn -B -q org.owasp:dependency-check-maven:check -DfailBuildOnCVSS=7) && (cd frontend && npm audit --audit-level=high --omit=dev)
+cmd_docs: .agent/scripts/kit-diagrams check
+cmd_api: npx -y @stoplight/spectral-cli@6.14.2 lint docs/api/openapi.yaml --ruleset .agent/config/spectral.yaml --fail-severity warn
+cmd_apigen:                  # FE types/client from the contract (kit-api §3b), e.g. npx -y openapi-typescript@7.4.4 docs/api/openapi.yaml -o frontend/src/shared/api/schema.d.ts
+cmd_up: .agent/scripts/kit-compose up -d --build --wait
+cmd_down: .agent/scripts/kit-compose down
+cmd_logs: .agent/scripts/kit-compose logs --tail=200
+cmd_ops: .agent/scripts/kit-ops-lint
+cmd_perf: if command -v k6 >/dev/null 2>&1; then k6 run perf/smoke.js; else docker run --rm -i --network host -e BASE_URL grafana/k6:0.57.0 run - < perf/smoke.js; fi
+cmd_sbom: .agent/scripts/kit-sec-scan sbom
+openspec_version: 2.1.1
+cmd_specs: .agent/scripts/kit-openspec validate --all --strict --no-interactive
+# Checked right after the agent edits a file of that extension (Claude Code PostToolUse; {file} = path in its component; empty = off)
+check_file_js: npx --no-install prettier --check --ignore-unknown --log-level warn {file} && npx --no-install eslint --max-warnings=0 {file}
+check_file_ts: npx --no-install prettier --check --ignore-unknown --log-level warn {file} && npx --no-install eslint --max-warnings=0 {file}
+check_file_tsx: npx --no-install prettier --check --ignore-unknown --log-level warn {file} && npx --no-install eslint --max-warnings=0 {file}
+check_file_jsx: npx --no-install prettier --check --ignore-unknown --log-level warn {file} && npx --no-install eslint --max-warnings=0 {file}
+check_file_mjs: npx --no-install prettier --check --ignore-unknown --log-level warn {file} && npx --no-install eslint --max-warnings=0 {file}
+check_file_cjs: npx --no-install prettier --check --ignore-unknown --log-level warn {file} && npx --no-install eslint --max-warnings=0 {file}
+cmd_dup: npx -y jscpd@4.0.5 --config .agent/config/jscpd.json .
+cmd_lint_staged:             # optional fast lint for pre-commit (e.g. lint-staged, ruff on changed files)
+
+# --- Docker Compose profiles (kit-compose; Spring-like base + dev/staging/prod overlays) ---
+# Each environment runs as its own Compose project: dev keeps the bare name, staging/prod are suffixed
+# (<project>-staging, <project>-prod), so they never reconcile dev's containers or share its named volumes.
+compose_project:              # empty = slug of `name:` above, so renaming the project renames the stack; set to pin it
+compose_dir: .
+compose_base: compose.yaml
+compose_env_dir: compose
+compose_default_env: dev
+compose_override_dev: compose/compose.dev.yaml
+compose_override_staging: compose/compose.staging.yaml
+compose_override_prod: compose/compose.prod.yaml
+
+# --- Gates ---
+prepush_checks: lint test    # kit-run steps executed by the pre-push hook
+stop_checks: format_check lint test_fast   # Claude Code Stop hook: fast gates on uncommitted code before the agent ends a turn (none = off; empty cmd_test_fast = skipped)
+require_project_context: true   # kit-task start refuses feature/fix/… tasks while .agent/context/PROJECT.md has TODO (kit-inception / kit-onboard); docs & chore tasks always start
+questions_per_round: 6          # questions a playbook asks the human in ONE round (.agent/rules/core/questions.md); it always may open further rounds
+require_human_decisions: true   # kit-task verify fails when an ADR the task set to accepted/rejected has no decided_by: (only a human runs kit-adr accept|reject)
+audit_log: true                 # .agent/local/audit.jsonl (git-ignored): blocked / asked commands, edits, gate refusals, task steps, decisions — read with kit-audit
+stop_repeat_max: 3           # the same stop-gate failure this many turns in a row → stop patching: rollback or ask the human, write LESSONS.md
+plan_gate: ask                  # Claude Code hook: editing code off a task branch, or before the plan is ready (§1–§3, ACs, test plan, plan-ok) asks the human (ask | off)
+require_plan_approval: true     # template-3 feature/fix tasks of size M: a human runs kit-task plan-ok before code; kit-task verify fails without it
+checkpoint_max_loc: 250         # Stop hook: more changed code lines than this since the last restore point → checkpoint now (0 = off)
+size_loc_s: 150                 # changed-line budget of a size-S task (template 3); past it the Stop hook stops the agent once per multiple (0 = off)
+size_loc_m: 500                 # … of a size-M task (one vertical slice); size L tasks do not start — kit-plan splits them
+size_exclude_regex: (^|/)(vendor|node_modules|dist|build|target)/|\.(lock|csv|tsv|snap|svg|min\.js|min\.css)$|-lock\.json$|(^|/)go\.sum$   # not counted by the size gate (generated / data files)
+max_file_kb: 2048
+commit_types: feat|fix|chore|docs|style|refactor|perf|test|build|ci|revert|sec
+commit_subject_max: 100
+coverage_min: 70             # target used by the QA playbook / CI (enforce in your test tool config)
+
+# --- Secrets / safety (perl regex) ---
+secrets_forbidden_extra:
+secrets_ignore_paths: (^|/)(docs/|.*test.*fixtures?/|.*\.lock$|package-lock\.json$)
+ask_commands_extra:          # e.g. \bmake\s+deploy\b|\bansible-playbook\b

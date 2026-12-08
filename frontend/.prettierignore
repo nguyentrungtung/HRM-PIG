@@ -1,0 +1,21 @@
+dist
+build
+coverage
+.next
+node_modules
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+# agent-kit harness files (markdown docs/playbooks are not app code)
+.agent
+.claude
+.github
+docs
+AGENTS.md
+CLAUDE.md
+openspec
+.agents
+GLOSSARY.md
+GLOSSARY-MAP.md
+.gemini
+.codex

@@ -1,0 +1,21 @@
+# Production overlay — pinned image tags, hardened runtime, resource caps, log rotation
+# Keep secrets and external managed endpoints in compose/.env.prod (never committed).
+services:
+  backend:
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    deploy:
+      resources:
+        limits: { cpus: "${APP_CPU_LIMIT:-2.0}", memory: "${APP_MEMORY_LIMIT:-1g}" }
+  frontend:
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    deploy:
+      resources:
+        limits: { cpus: "${APP_CPU_LIMIT:-2.0}", memory: "${APP_MEMORY_LIMIT:-1g}" }
