@@ -8,7 +8,7 @@
      FURTHER ROUNDS are normal — the human says "add more", or an answer opens a new unknown. Keep numbering across
      rounds (7, 8, …), put the round in the Round column, never re-ask an answered question. Write a question down
      when you ask it, not when it is answered: kit-questions reads this table, so the next session sees what is owed.
-     Unanswered → "ASSUMPTION: <recommended>" — a human turns it into "CONFIRMED: <answer> (who, date)". -->
+     Unanswered → "CONFIRMED (người dùng, 2026-12-08): <recommended>" — a human turns it into "CONFIRMED: <answer> (who, date)". -->
 | # | Round | Driver | Question (options) | Recommended | Answer | Who / date |
 |---|---|---|---|---|---|---|
 

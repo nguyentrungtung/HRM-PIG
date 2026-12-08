@@ -25,3 +25,12 @@
 | Thông báo nội bộ | Tin gửi tới nhân viên qua email và trong ứng dụng. |
 | Tài sản cấp phát | Thiết bị/tài sản công ty giao cho nhân viên sử dụng. |
 | Công văn đến/đi | Văn bản hành chính công ty nhận vào hoặc gửi ra. |
+| Phạm vi dữ liệu | Phần dữ liệu một vai trò được thấy: bản thân · đơn vị (gồm đơn vị con) · công ty · toàn tập đoàn (BR-02). |
+| Dữ liệu nhạy cảm | CCCD, số tài khoản, mã số thuế, số BHXH, lương — chỉ vai trò có quyền mới xem, mỗi lần xem được ghi nhật ký (BR-03, BR-20). |
+| Kiêm nhiệm | Chức danh thứ hai của nhân viên ở đơn vị khác trong cùng công ty. |
+| Quá trình công tác | Lịch sử đơn vị, công ty, chức danh của nhân viên theo ngày hiệu lực. |
+| Uỷ quyền duyệt | Người duyệt giao quyền duyệt cho người khác trong một khoảng thời gian. |
+| Quỹ phép | Số ngày phép năm được hưởng, tồn năm trước, đã dùng, còn lại của nhân viên. |
+| Mã chấm công | Mã của nhân viên trên máy chấm công, dùng để ghép dữ liệu file. |
+| Công chuẩn | Số ngày làm việc chuẩn của tháng = ngày trong tháng − nghỉ tuần − ngày lễ. |
+| Chốt bảng công | Khoá bảng công của kỳ, không sửa được nữa trừ khi HR mở khoá kèm lý do. |
