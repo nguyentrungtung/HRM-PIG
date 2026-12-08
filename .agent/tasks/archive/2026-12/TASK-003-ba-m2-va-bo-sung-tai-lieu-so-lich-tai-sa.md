@@ -1,7 +1,7 @@
 ---
 id: TASK-003
 title: BA: M2 va bo sung tai lieu so, lich, tai san
-status: review
+status: done
 type: docs
 priority: P2
 tags: [ba, m2]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-08
 plan_approved:
 started: 2026-12-08
-done:
+done: 2026-12-08
 ---
 # TASK-003 — BA: M2 va bo sung tai lieu so, lich, tai san
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

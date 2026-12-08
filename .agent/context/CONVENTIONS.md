@@ -14,5 +14,13 @@
 | Database | Versioned, backward-compatible migrations | `.agent/rules/core/database.md` | review, migration tool |
 | Commits & branches | Conventional Commits, `<type>/TASK-NNN-slug` | `.agent/rules/core/git-workflow.md` | commit-msg hook, CI guard |
 
+## Project-specific (override stack rules)
+| Area | Rule | Source | Enforced by |
+|---|---|---|---|
+| Backend layers | controller → service → repository trong module; gọi chéo qua `XxxFacade` | ADR-0010, `.agent/rules/project/backend.md` | ArchUnit + Spring Modulith (`kit-run arch`) |
+| Tenancy | `companyId` từ `CurrentTenant`; test chống lọt dữ liệu mỗi repository | ADR-0003 | test tích hợp, review |
+| Cache | Chỉ qua `shared/cache`; tên trong `CacheNames`, cấu hình `app.cache.*` | ADR-0011 | ArchUnit |
+| Frontend styling | Ant Design cho component phức tạp, Tailwind cho bố cục + component tự viết, token một nguồn | ADR-0012, `.agent/rules/project/frontend.md` | ESLint, dependency-cruiser |
+
 ## Observed in code (differences from the standard)
-TODO — filled by kit-onboard.
+Chưa có code (dự án mới). Bổ sung khi task walking skeleton dựng khung.

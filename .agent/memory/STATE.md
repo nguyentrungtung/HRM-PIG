@@ -4,18 +4,21 @@
 **Updated:** 2026-12-08 · **By:** agent
 
 ## Now
-- Active task: TASK-001 Inception (docs) — charter xong, chờ người duyệt ADR-0001
-- Branch: docs/TASK-001-inception-hrm-pig
+- TASK-004 SA xong → PR #4 (docs/TASK-004-sa-kien-truc-giai-phap-hrm-pig → develop), chờ người merge.
+- ADR-0001…0009 accepted; ADR-0010…0013 proposed (người dùng đã đồng ý nội dung trong chat, chờ chạy `kit-adr accept`).
+- Đăng nhập web: phiên Redis (ADR-0004) — CONFIRMED người dùng 2026-12-08; JWT RS256 chỉ cho API client khi cần (ADR-0013).
 
 ## Next up (ordered)
-1. Người duyệt ADR-0001 (stack): `.agent/scripts/kit-adr accept 0001` hoặc `reject`
-2. kit-ba — use case, user story, quy tắc nghiệp vụ cho mốc M1 (G1, G2, G3, G6) rồi M2 (G4, G5)
-3. kit-sa — kiểu kiến trúc, module, mô hình tách dữ liệu theo công ty, hàng đợi Redis Streams, ADR
-4. kit-plan — walking skeleton trước, rồi các lát cắt dọc
+1. Người: `for n in 0010 0011 0012 0013; do .agent/scripts/kit-adr accept $n; done`, merge PR #4, rồi `kit-task merged TASK-004`.
+2. TASK-005 kit-appsec (docs/security: THREAT-MODEL, PII-REGISTER theo Luật 91/2025, rate limit đăng nhập, rà ADR-0013).
+3. TASK-006 kit-devops (docs/platform: Compose, CI, backup RTO 4h/RPO 15', giám sát, runbook xoay khoá). Độc lập với TASK-005.
+4. kit-plan: walking skeleton (shared, identity, organization mẫu đủ lớp ADR-0010, cache ADR-0011, FE AntD+Tailwind) → lát cắt dọc M1.
 
 ## Open questions for the human
-- Quy mô đội phát triển, tải thực tế (kit-sa) · định dạng file máy chấm công, loại đơn & bước duyệt, mẫu phiếu lương (kit-ba) · ngày bắt đầu tính 3 tháng
+- Định dạng file máy chấm công · mẫu file chi lương ngân hàng · bộ số liệu lương đối chiếu (chặn payroll M2)
+- Dữ liệu hiện có cần chuyển đổi (as-is) · ngày bắt đầu tính 3 tháng · bật branch protection GitHub
 
 ## Watch out
-- `develop` local đã fast-forward lên commit cài kit (1c0e592); remote chỉ có `master` (README) — chưa push gì.
+- Luật code: `.agent/rules/project/backend.md`, `frontend.md` ghi đè `stack/spring.md` (layer api/application/domain đã thay bằng ADR-0010).
+- Commit subject ≤ 100 ký tự (hook chặn) — giữ message checkpoint ngắn.
 - Cài dev dependency frontend lỗi ERESOLVE (chưa có app React) — xử lý ở task dựng khung frontend.

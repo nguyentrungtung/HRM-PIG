@@ -2,3 +2,15 @@
 | ADR | Date | Decision | Status | File |
 |---|---|---|---|---|
 | ADR-0001 | 2026-12-08 | Chọn stack Spring Boot + PostgreSQL + Redis (cache + queue) + React | accepted | docs/adr/0001-chon-stack-spring-boot-postgresql-redis-react.md |
+| ADR-0002 | 2026-12-08 | Kiểu kiến trúc: modular monolith với Spring Modulith | accepted | docs/adr/0002-kieu-kien-truc-modular-monolith-spring-modulith.md |
+| ADR-0003 | 2026-12-08 | Tách dữ liệu theo công ty: cột tập đoàn/công ty + lọc bắt buộc + Row-Level Security | accepted | docs/adr/0003-tach-du-lieu-theo-cong-ty-bang-cot-va-rls.md |
+| ADR-0004 | 2026-12-08 | Đăng nhập: phiên phía máy chủ lưu Redis, cookie HttpOnly | accepted | docs/adr/0004-dang-nhap-bang-phien-may-chu-luu-redis.md |
+| ADR-0005 | 2026-12-08 | Bất đồng bộ: sự kiện miền có outbox (Spring Modulith) + việc nặng qua Redis Streams | accepted | docs/adr/0005-bat-dong-bo-outbox-va-redis-streams.md |
+| ADR-0006 | 2026-12-08 | Lưu file: MinIO (chuẩn S3) chạy cùng hệ thống | accepted | docs/adr/0006-luu-file-bang-minio-chuan-s3.md |
+| ADR-0007 | 2026-12-08 | Bộ máy công thức lương: biểu thức giới hạn trên cây JSON, tự viết | accepted | docs/adr/0007-bo-may-cong-thuc-luong-tren-cay-json.md |
+| ADR-0008 | 2026-12-08 | Khoá chính UUIDv7 | accepted | docs/adr/0008-khoa-chinh-uuidv7.md |
+| ADR-0009 | 2026-12-08 | Frontend: React + TypeScript + Vite + Ant Design | accepted | docs/adr/0009-frontend-react-vite-ant-design.md |
+| ADR-0010 | 2026-12-08 | Cấu trúc code trong module: phân lớp controller → service → repository, gọi chéo module qua Facade | proposed | docs/adr/0010-cau-truc-code-trong-module-phan-lop-controller-ser.md |
+| ADR-0011 | 2026-12-08 | Cache tập trung trong shared, bật/tắt và TTL bằng cấu hình | proposed | docs/adr/0011-cache-tap-trung-trong-shared-bat-tat-bang-cau-hinh.md |
+| ADR-0012 | 2026-12-08 | Giao diện: Ant Design 5 cho component phức tạp + Tailwind CSS cho bố cục và component tự viết, chung một bộ token | proposed | docs/adr/0012-frontend-styling-ant-design-ket-hop-tailwind.md |
+| ADR-0013 | 2026-12-08 | Chuẩn mật mã và token: Argon2id, AES-256-GCM, token một lần băm SHA-256, JWT RS256 cho API client | proposed | docs/adr/0013-chuan-mat-ma-va-token.md |

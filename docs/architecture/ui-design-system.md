@@ -5,7 +5,7 @@ status: draft
 owner:
 updated:
 ---
-# UI design system — <system>
+# UI design system — HRM-PIG
 <!-- Owned by kit-sa (§5) when the product has a UI. BA defines WHAT each screen shows (wireframes + 4 states in the stories);
      this file defines HOW it looks and behaves. The Full-stack Developer uses only these tokens/components — no ad-hoc colours,
      spacing or one-off components. Change a token here first, then in code (tokens file path below). -->
@@ -13,29 +13,31 @@ updated:
 ## 1. Stack
 | Concern | Choice | Why (ADR) |
 |---|---|---|
-| UI framework | | |
-| Component library | <shadcn/ui · MUI · Ant Design · own> | |
-| Styling | <Tailwind · CSS modules · …> | |
-| Server state | <TanStack Query · SWR · framework loader> | |
-| Client state | <none / Zustand / Redux> — only for state that is not server data | |
-| Forms & validation | <react-hook-form + zod · …> — schemas aligned with the generated API types | |
-| i18n | | |
-| Tokens file in code | <frontend/src/shared/ui/tokens.css · tailwind.config> | |
+| UI framework | React 18 + TypeScript strict + Vite | ADR-0009 |
+| Component library | Ant Design 5 (Table, Form, Tree, Calendar, Upload, Drawer), locale vi_VN | ADR-0009 |
+| Styling | Ant Design theme tokens (ConfigProvider) cho component Ant + **Tailwind CSS 4** cho bố cục và component tự viết; thứ tự `@layer theme, base, antd, components, utilities` | ADR-0012 |
+| Server state | TanStack Query (cache, retry, invalidation sau mutation) | ADR-0009 |
+| Client state | Không thư viện riêng; React context cho phiên/ngôn ngữ; Zustand chỉ khi thật cần | ADR-0009 |
+| Forms & validation | react-hook-form + zod, schema khớp type sinh từ openapi.yaml; lỗi máy chủ RFC 9457 gắn vào trường | ADR-0009 |
+| i18n | i18next, mặc định `vi`, sẵn `en`; định dạng ngày dd/MM/yyyy, số 1.234.567, tiền "đ" | ADR-0009 |
+| Tokens file in code | `frontend/src/shared/ui/tokens.ts` = nguồn duy nhất → `theme.ts` (Ant `ThemeConfig`) + `tailwind.css` (`@theme` biến CSS) | ADR-0012 |
+| Component tự viết | `frontend/src/shared/ui/` — HTML ngữ nghĩa + Tailwind, đủ 4 trạng thái và a11y; dùng khi Ant Design không có | ADR-0012 |
 
 ## 2. Design tokens
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| color.primary | | | primary actions, links |
-| color.danger | | | destructive actions, errors |
-| color.success / warning / info | | | feedback |
-| color.bg / surface / border | | | layout |
-| color.text / text-muted | | | text (contrast ≥ 4.5:1 on bg) |
-| font.family · size scale | | | e.g. 12/14/16/20/24/32 |
-| space scale | | | e.g. 4/8/12/16/24/32 |
-| radius · shadow | | | |
+| color.primary | #1F6FEB | #4C8DFF | primary actions, links |
+| color.danger | #D1242F | #FF6B6B | destructive actions, errors |
+| color.success / warning / info | #1A7F37 / #9A6700 / #0969DA | #3FB950 / #D29922 / #58A6FF | feedback |
+| color.bg / surface / border | #F6F8FA / #FFFFFF / #D0D7DE | #0D1117 / #161B22 / #30363D | layout |
+| color.text / text-muted | #1F2328 / #59636E | #E6EDF3 / #9198A1 | text (contrast ≥ 4.5:1 on bg) |
+| font.family · size scale | "Be Vietnam Pro", system-ui · 12/14/16/20/24/32 | cùng | có đủ dấu tiếng Việt |
+| space scale | 4/8/12/16/24/32 | cùng | |
+| radius · shadow | 6 px · shadow nhẹ cho Drawer/Modal | cùng | |
 
 ## 3. Breakpoints & layout
-Mobile < 640px · Tablet < 1024px · Desktop ≥ 1024px. Navigation pattern per breakpoint: <…>.
+Mobile < 640 px: menu dạng Drawer, bảng chuyển thành danh sách thẻ, nút chấm công to giữa màn hình · Tablet < 1024 px: menu thu gọn ·
+Desktop ≥ 1024 px: menu trái + nội dung + Drawer chi tiết. Tối thiểu dùng được ở 360 px (NFR-05).
 
 ## 4. Standard states (every data view)
 | State | Component | Rule |
@@ -46,9 +48,18 @@ Mobile < 640px · Tablet < 1024px · Desktop ≥ 1024px. Navigation pattern per 
 | Success | toast / inline confirmation / redirect | |
 
 ## 5. Accessibility (WCAG 2.1 AA)
-Semantic HTML first · visible focus ring · full keyboard path · labels for every input · `aria-live` for async messages ·
-contrast ≥ 4.5:1 · checked by eslint-plugin-jsx-a11y + Playwright/axe in e2e.
+Tương phản chữ ≥ 4.5:1 (token trên); mọi thao tác dùng được bằng bàn phím, viền focus rõ; nhãn form gắn `label`; trạng thái không chỉ
+truyền bằng màu (thêm chữ/biểu tượng cho trạng thái đơn, bảng công); ESLint jsx-a11y bật trong `kit-run lint`.
 
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |
 |---|---|---|---|
+| AppLayout (menu theo quyền, chuông thông báo) | desktop / mobile | planned | shared/ui |
+| DataTable (lọc, phân trang máy chủ, xuất Excel) | — | planned | shared/ui |
+| OrgTreeSelect (chọn đơn vị theo phạm vi) | single / multi | planned | features/organization |
+| FileUpload + FilePreview (PDF/ảnh, ≤ 20 MB) | — | planned | features/document |
+| ApprovalTimeline (dòng thời gian duyệt) | — | planned | features/workflow |
+| SensitiveField (che/hiện, ghi nhật ký khi hiện) | — | planned | shared/ui |
+| PunchButton (chấm công) | — | planned | features/attendance |
+| FormulaEditor (gợi ý biến, báo lỗi vị trí) | — | planned | features/payroll |
+| EmptyState / Skeleton / ErrorAlert (RFC 9457) | — | planned | shared/ui |

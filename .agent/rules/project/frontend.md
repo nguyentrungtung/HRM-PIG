@@ -1,0 +1,30 @@
+# Frontend rules — HRM-PIG (React + TS + Vite + Ant Design 5 + Tailwind 4)
+<!-- Project rules override .agent/rules/stack/react.md where they differ. Source: ADR-0009, ADR-0012, docs/architecture/ui-design-system.md. -->
+
+## 1. Structure
+- `features/<module>/{api,components,pages,__tests__}` + `index.ts` as the only import point; shared code in `shared/{api,ui,lib}`.
+- Routes lazy-loaded per feature; `<RequirePermission>` hides UI only — the backend always enforces.
+
+## 2. Styling (ADR-0012)
+- Ant Design for complex interactive components (Table, Form controls, Select/TreeSelect, DatePicker, Tree, Upload, Modal/Drawer, Menu).
+- Tailwind for page layout, spacing, typography and **custom components**. Missing in Ant Design → build it in `shared/ui/`
+  (or `features/*/components` if used by one feature) with semantic HTML + Tailwind, keyboard access and the 4 states.
+- Tokens only from `shared/ui/tokens.ts`. No inline `style`, no arbitrary colour values (`bg-[#…]`), no `!important`.
+- Do not restyle Ant internals with deep selectors; use theme tokens / component tokens first.
+
+## 3. Data & API
+- Types and client generated from `docs/api/openapi.yaml` (`kit-run apigen`) — no hand-written API types.
+- Server state only in TanStack Query; query keys from a factory per feature (`employeeKeys.list(filters)`); mutations invalidate them.
+- Client sends cookies + CSRF header; `401` → login; `problem+json` → message by `code` i18n key; field errors → form fields.
+- Tables use server pagination/sort/filter, page size ≤ 100.
+
+## 4. Forms
+- react-hook-form + zod; schema mirrors the contract's constraints; submit button disabled while pending; show server field errors.
+
+## 5. Text, dates, money
+- All UI text via i18next keys `feature.screen.item` (vi first, en ready). Dates `dayjs` with `Asia/Ho_Chi_Minh`; money formatted `vi-VN`.
+
+## 6. Tests & quality gates
+- Vitest + Testing Library (query by role/label); API mocked with MSW; Playwright for the main journey of each story with UI + axe scan.
+- TS `strict` + `noUncheckedIndexedAccess`; ESLint strict-type-checked, react-hooks, jsx-a11y, `--max-warnings=0`; Prettier;
+  dependency-cruiser for feature boundaries.
