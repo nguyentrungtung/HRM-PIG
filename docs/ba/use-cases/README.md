@@ -1,4 +1,4 @@
-# Use cases — mốc M1
+# Use cases — mốc M1 + M2
 
 ```mermaid
 flowchart LR
@@ -7,7 +7,7 @@ flowchart LR
   QL(["Quản lý"])
   NV(["Nhân viên"])
   LD(["Lãnh đạo tập đoàn"])
-  subgraph SYS["HRM-PIG — mốc M1"]
+  subgraph SYS["HRM-PIG — mốc M1 + M2"]
     U01["UC-01 Quản lý cơ cấu tổ chức"]
     U02["UC-02 Quản lý hồ sơ nhân sự"]
     U03["UC-03 Nhập hồ sơ nhân sự từ Excel"]
@@ -23,6 +23,20 @@ flowchart LR
     U13["UC-13 Nhập file máy chấm công"]
     U14["UC-14 Lập và chốt bảng công tháng"]
     U15["UC-15 Xem báo cáo nhân sự hợp nhất"]
+    U16["UC-16 Quản lý giấy tờ số hoá trong hồ sơ nhân viên"]
+    U17["UC-17 Kho tài liệu công ty"]
+    U18["UC-18 Danh bạ nội bộ và sơ đồ tổ chức"]
+    U19["UC-19 Cấu hình công thức lương"]
+    U20["UC-20 Tính, duyệt và chốt kỳ lương"]
+    U21["UC-21 Xem phiếu lương"]
+    U22["UC-22 Quản lý danh mục tài sản và kiểm kê"]
+    U23["UC-23 Cấp phát và thu hồi tài sản"]
+    U24["UC-24 Đặt phòng họp"]
+    U25["UC-25 Quản lý công văn đến"]
+    U26["UC-26 Quản lý công văn đi"]
+    U27["UC-27 Lịch và nhắc nhở"]
+    U28["UC-28 Checklist tiếp nhận và nghỉ việc"]
+    U29["UC-29 Bảng tổng quan HR"]
   end
   QT --- U01
   HR --- U01
@@ -47,6 +61,32 @@ flowchart LR
   HR --- U13
   HR --- U14
   LD --- U15
+  HR --- U16
+  NV --- U16
+  HR --- U17
+  NV --- U17
+  NV --- U18
+  QL --- U18
+  HR --- U18
+  LD --- U18
+  HR --- U19
+  HR --- U20
+  LD --- U20
+  NV --- U21
+  HR --- U22
+  HR --- U23
+  NV --- U23
+  NV --- U24
+  HR --- U25
+  LD --- U25
+  NV --- U26
+  LD --- U26
+  HR --- U27
+  NV --- U27
+  HR --- U28
+  HR --- U29
+  LD --- U29
+  QL --- U29
 ```
 
 | UC | Tên | Goal | Stories |
@@ -66,3 +106,18 @@ flowchart LR
 | UC-13 | [Nhập file máy chấm công](UC-13-nhap-file-may-cham-cong.md) | G3 | US-21 |
 | UC-14 | [Lập và chốt bảng công tháng](UC-14-lap-va-chot-bang-cong-thang.md) | G3 | US-22 |
 | UC-15 | [Xem báo cáo nhân sự hợp nhất](UC-15-xem-bao-cao-nhan-su-hop-nhat.md) | G1 | US-23 |
+
+| UC-16 | [Quản lý giấy tờ số hoá trong hồ sơ nhân viên](UC-16-quan-ly-giay-to-so-hoa-trong-ho-so-nhan-vien.md) | G7 (M1) | US-24, US-25 |
+| UC-17 | [Kho tài liệu công ty](UC-17-kho-tai-lieu-cong-ty.md) | G7 (M1) | US-26, US-27 |
+| UC-18 | [Danh bạ nội bộ và sơ đồ tổ chức](UC-18-danh-ba-noi-bo-va-so-do-to-chuc.md) | G9 (M1) | US-28, US-29 |
+| UC-19 | [Cấu hình công thức lương](UC-19-cau-hinh-cong-thuc-luong.md) | G4 (M2) | US-30, US-31, US-32 |
+| UC-20 | [Tính, duyệt và chốt kỳ lương](UC-20-tinh-duyet-va-chot-ky-luong.md) | G4 (M2) | US-33, US-34, US-35 |
+| UC-21 | [Xem phiếu lương](UC-21-xem-phieu-luong.md) | G4 (M2) | US-36 |
+| UC-22 | [Quản lý danh mục tài sản và kiểm kê](UC-22-quan-ly-danh-muc-tai-san-va-kiem-ke.md) | G5 (M2) | US-37, US-38 |
+| UC-23 | [Cấp phát và thu hồi tài sản](UC-23-cap-phat-va-thu-hoi-tai-san.md) | G5 (M2) | US-39 |
+| UC-24 | [Đặt phòng họp](UC-24-dat-phong-hop.md) | G5 (M2) | US-40, US-41 |
+| UC-25 | [Quản lý công văn đến](UC-25-quan-ly-cong-van-den.md) | G5 (M2) | US-42 |
+| UC-26 | [Quản lý công văn đi](UC-26-quan-ly-cong-van-di.md) | G5 (M2) | US-43 |
+| UC-27 | [Lịch và nhắc nhở](UC-27-lich-va-nhac-nho.md) | G8 (M2) | US-44, US-45 |
+| UC-28 | [Checklist tiếp nhận và nghỉ việc](UC-28-checklist-tiep-nhan-va-nghi-viec.md) | G9 (M2) | US-46, US-47 |
+| UC-29 | [Bảng tổng quan HR](UC-29-bang-tong-quan-hr.md) | G9 (M2) | US-48 |

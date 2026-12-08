@@ -34,3 +34,14 @@
 | Mã chấm công | Mã của nhân viên trên máy chấm công, dùng để ghép dữ liệu file. |
 | Công chuẩn | Số ngày làm việc chuẩn của tháng = ngày trong tháng − nghỉ tuần − ngày lễ. |
 | Chốt bảng công | Khoá bảng công của kỳ, không sửa được nữa trừ khi HR mở khoá kèm lý do. |
+| Giấy tờ số hoá | File scan/ảnh của giấy tờ nhân viên (CCCD, bằng cấp, hợp đồng…) lưu trong hồ sơ, phân theo loại giấy tờ. |
+| Kho tài liệu công ty | Cây thư mục tài liệu chung (quy chế, biểu mẫu, quyết định), phân quyền theo thư mục, có phiên bản. |
+| Phiên bản tài liệu | Mỗi lần tải lên file cùng tên trong cùng thư mục; bản cũ vẫn xem/khôi phục được. |
+| Bảng công thức lương | Danh sách khoản lương và công thức của từng công ty, lưu dạng cây JSON, có phiên bản. |
+| Khoản lương | Một dòng trên phiếu lương: thu nhập chịu thuế, không chịu thuế, hoặc khấu trừ. |
+| Kỳ lương | Lần tính lương một tháng của một công ty: Nháp → Chờ duyệt → Đã duyệt → Đã chốt. |
+| File chi lương | File Excel gửi ngân hàng để chuyển lương. |
+| Biên bản tài sản | Ghi nhận cấp phát hoặc thu hồi tài sản, có xác nhận của nhân viên. |
+| Kiểm kê | Đợt đối chiếu tài sản thực tế với danh mục. |
+| Sổ công văn | Sổ đến hoặc sổ đi theo năm, cấp số liên tục cho công văn. |
+| Checklist tiếp nhận / nghỉ việc | Danh sách việc phải làm khi nhân viên vào làm hoặc nghỉ việc, có người phụ trách và hạn. |

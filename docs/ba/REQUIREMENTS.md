@@ -1,4 +1,4 @@
-# Requirements — mốc M1 (G1, G2, G3, G6)
+# Requirements — mốc M1 + M2 (G1 … G9)
 <!-- kit-ba (TASK-002). Câu chữ quy tắc chỉ nằm ở bảng Business rules; story/UC dẫn chiếu theo ID. Dòng có "CONFIRMED (người dùng, 2026-12-08):" chờ người xác nhận. -->
 
 ## Functional requirements (EARS Syntax)
@@ -36,6 +36,32 @@
 | FR-30 | WHILE bảng công của kỳ đã chốt, the system SHALL không cho thêm/sửa lượt chấm công và không cho duyệt đơn có ngày thuộc kỳ đó cho tới khi HR mở khoá kèm lý do (BR-17). | State-driven | Must | G3 | US-22 |
 | FR-31 | WHEN người có phạm vi toàn tập đoàn mở báo cáo hợp nhất, the system SHALL hiển thị số liệu nhân sự theo từng công ty và tổng tập đoàn (BR-01). | Event-driven | Must | G1 | US-23 |
 | FR-32 | WHEN HR gán ca cho đơn vị hoặc nhân viên, the system SHALL áp dụng ca từ ngày hiệu lực, ưu tiên gán theo nhân viên (BR-14). | Event-driven | Must | G3 | US-19 |
+| FR-33 | WHEN HR tải giấy tờ lên hồ sơ nhân viên, the system SHALL kiểm tra định dạng và dung lượng (BR-22) và lưu theo loại giấy tờ, ngày hết hạn nếu có. | Event-driven | Must | G7 | US-24 |
+| FR-34 | IF file sai định dạng hoặc lớn hơn 20 MB, THEN the system SHALL từ chối và nêu lý do (BR-22). | Unwanted | Must | G7 | US-24, US-27 |
+| FR-35 | WHILE giấy tờ còn từ 30 ngày trở xuống tới ngày hết hạn, the system SHALL đánh dấu "Sắp hết hạn" và thông báo HR công ty (BR-22). | State-driven | Must | G7 | US-25 |
+| FR-36 | IF người dùng không có quyền với loại giấy tờ nhạy cảm, THEN the system SHALL không cho xem/tải và ẩn nội dung (BR-23). | Unwanted | Must | G7 | US-24 |
+| FR-37 | The system SHALL chỉ hiển thị thư mục và tài liệu mà người dùng có quyền Xem theo quyền thư mục (BR-24). | Ubiquitous | Must | G7 | US-26 |
+| FR-38 | WHEN người dùng tải lên file trùng tên trong cùng thư mục, the system SHALL tạo phiên bản mới và giữ các phiên bản cũ (BR-24). | Event-driven | Must | G7 | US-27 |
+| FR-39 | WHEN người dùng mở danh bạ hoặc sơ đồ tổ chức, the system SHALL hiển thị nhân viên đang làm việc với các trường của BR-25. | Event-driven | Must | G9 | US-28, US-29 |
+| FR-40 | WHEN HR lưu bảng công thức lương, the system SHALL kiểm tra cú pháp, biến, tham chiếu vòng và lưu thành phiên bản mới (BR-26). | Event-driven | Must | G4 | US-30 |
+| FR-41 | WHEN HR chạy thử bảng công thức cho một nhân viên và một kỳ, the system SHALL hiển thị giá trị từng khoản cùng các biến đầu vào mà không lưu kết quả. | Event-driven | Must | G4 | US-31 |
+| FR-42 | The system SHALL tính bảo hiểm và thuế TNCN theo bảng cấu hình có hiệu lực tại tháng của kỳ lương (BR-28). | Ubiquitous | Must | G4 | US-32, US-34 |
+| FR-43 | IF bảng công của tháng chưa chốt, THEN the system SHALL không cho lập kỳ lương tháng đó (BR-29). | Unwanted | Must | G4 | US-34 |
+| FR-44 | WHEN HR lập kỳ lương, the system SHALL tính lương mọi nhân viên của công ty theo bảng công đã chốt, thông tin lương nhân viên, bảng công thức và bảng bảo hiểm/thuế (BR-26 … BR-28). | Event-driven | Must | G4 | US-33, US-34 |
+| FR-45 | WHEN kỳ lương được duyệt xong và HR chốt, the system SHALL khoá kỳ, phát phiếu lương và cho xuất file chi lương (BR-29, BR-30). | Event-driven | Must | G4 | US-35 |
+| FR-46 | WHEN nhân viên mở "Phiếu lương", the system SHALL chỉ hiển thị phiếu lương các kỳ đã chốt của chính nhân viên (BR-30). | Event-driven | Must | G4 | US-36 |
+| FR-47 | WHEN HR cấp phát một tài sản, the system SHALL chỉ chấp nhận tài sản Trong kho, tạo biên bản và chuyển trạng thái sang Đang cấp phát (BR-31). | Event-driven | Must | G5 | US-39 |
+| FR-48 | WHEN HR thu hồi tài sản, the system SHALL tạo biên bản thu hồi với tình trạng và chuyển trạng thái theo tình trạng (BR-31). | Event-driven | Must | G5 | US-39, US-47 |
+| FR-49 | WHEN HR chốt đợt kiểm kê, the system SHALL cập nhật trạng thái tài sản theo kết quả kiểm kê (BR-32). | Event-driven | Must | G5 | US-38 |
+| FR-50 | IF lượt đặt phòng giao nhau về thời gian với lượt đặt khác của cùng phòng, THEN the system SHALL từ chối và gợi ý khung giờ trống (BR-33). | Unwanted | Must | G5 | US-40 |
+| FR-51 | WHERE phòng họp có cờ "cần duyệt", the system SHALL đưa lượt đặt vào luồng duyệt và giữ chỗ trong lúc chờ (BR-33). | Optional | Should | G5 | US-41 |
+| FR-52 | WHEN văn thư đăng ký công văn đến, the system SHALL cấp số đến theo sổ và năm và cho chuyển xử lý kèm ý kiến chỉ đạo, hạn xử lý (BR-34). | Event-driven | Must | G5 | US-42 |
+| FR-53 | WHEN công văn đi được duyệt xong, the system SHALL cấp số đi tiếp theo của sổ trong năm, không trùng và không nhảy số (BR-35). | Event-driven | Must | G5 | US-43 |
+| FR-54 | WHEN tới thời điểm nhắc của một sự kiện, the system SHALL gửi nhắc tới người tham dự qua email và trong ứng dụng (BR-36). | Event-driven | Must | G8 | US-44, US-45 |
+| FR-55 | The system SHALL hiển thị trên lịch của người dùng các sự kiện tự động (phép đã duyệt, ngày lễ, sinh nhật, hạn hợp đồng/giấy tờ) theo đúng người được thấy của BR-36. | Ubiquitous | Must | G8 | US-45 |
+| FR-56 | WHEN HR khai báo ngày nghỉ việc của nhân viên, the system SHALL tạo checklist nghỉ việc từ mẫu và liệt kê tài sản đang cấp để thu hồi (BR-37). | Event-driven | Must | G9 | US-46, US-47 |
+| FR-57 | IF checklist nghỉ việc còn việc chưa hoàn thành và chưa được bỏ qua kèm lý do, THEN the system SHALL không cho đóng hồ sơ nghỉ việc (BR-37). | Unwanted | Must | G9 | US-47 |
+| FR-58 | WHEN người dùng mở bảng tổng quan HR, the system SHALL hiển thị các chỉ số của BR-38 trong phạm vi quyền của người dùng. | Event-driven | Should | G9 | US-48 |
 
 ## Non-functional requirements
 | ID | Category | Requirement | Measure |
@@ -46,6 +72,8 @@
 | NFR-04 | Privacy / Compliance | Nhật ký truy cập dữ liệu cá nhân theo Luật 91/2025/QH15 (BR-20) | Lưu ≥ 2 năm; 100% lần xem trường nhạy cảm có bản ghi |
 | NFR-05 | Usability | Phân quyền đơn giản, dễ dùng (BRIEF câu 1); giao diện tiếng Việt, dựng sẵn i18n; web responsive | HR tạo một vai trò mới từ vai trò mẫu trong ≤ 5 phút không cần tài liệu; dùng được ở màn hình rộng ≥ 360 px |
 | NFR-06 | Performance | Nhập hồ sơ nhân sự và file máy chấm công chạy nền, không khoá giao diện, có báo tiến độ | CONFIRMED (người dùng, 2026-12-08): file 5.000 dòng xử lý xong ≤ 2 phút |
+| NFR-07 | Storage | File tài liệu, giấy tờ, biên bản, công văn lưu bền vững và được sao lưu cùng dữ liệu | Dung lượng dự kiến và nơi lưu: kit-sa hỏi; xem trước PDF/ảnh ≤ 20 MB mở trong p95 < 3 giây. CONFIRMED (người dùng, 2026-12-08): ngưỡng 3 giây cho xem trước file |
+| NFR-08 | Correctness | Tính lương đúng với bộ số liệu đối chiếu | 100% khoản trong bộ ví dụ đối chiếu do HR cung cấp khớp tới đơn vị đồng |
 
 ## User stories
 Mỗi story một file trong `docs/ba/stories/`; nhóm theo epic ở `story-map.md`.
@@ -73,6 +101,31 @@ Mỗi story một file trong `docs/ba/stories/`; nhóm theo epic ở `story-map.
 - US-21 Nhập file máy chấm công — UC-13, E4 → `stories/US-21-nhap-file-may-cham-cong.md`
 - US-22 Lập, chốt và mở khoá bảng công tháng — UC-14, E4 → `stories/US-22-lap-chot-va-mo-khoa-bang-cong-thang.md`
 - US-23 Báo cáo nhân sự hợp nhất — UC-15, E5 → `stories/US-23-bao-cao-nhan-su-hop-nhat.md`
+- US-24 Tải và quản lý giấy tờ của nhân viên — UC-16, E6 → `stories/US-24-tai-va-quan-ly-giay-to-cua-nhan-vien.md`
+- US-25 Nhắc giấy tờ sắp hết hạn — UC-16, E6 → `stories/US-25-nhac-giay-to-sap-het-han.md`
+- US-26 Thư mục và phân quyền kho tài liệu công ty — UC-17, E6 → `stories/US-26-thu-muc-va-phan-quyen-kho-tai-lieu-cong-ty.md`
+- US-27 Phiên bản và thùng rác tài liệu — UC-17, E6 → `stories/US-27-phien-ban-va-thung-rac-tai-lieu.md`
+- US-28 Danh bạ nội bộ — UC-18, E6 → `stories/US-28-danh-ba-noi-bo.md`
+- US-29 Sơ đồ tổ chức trực quan — UC-18, E6 → `stories/US-29-so-do-to-chuc-truc-quan.md`
+- US-30 Cấu hình khoản lương và công thức — UC-19, E7 → `stories/US-30-cau-hinh-khoan-luong-va-cong-thuc.md`
+- US-31 Chạy thử công thức lương — UC-19, E7 → `stories/US-31-chay-thu-cong-thuc-luong.md`
+- US-32 Bảng bảo hiểm và thuế TNCN theo ngày hiệu lực — UC-19, E7 → `stories/US-32-bang-bao-hiem-va-thue-tncn-theo-ngay-hieu-luc.md`
+- US-33 Thông tin lương của nhân viên — UC-20, E7 → `stories/US-33-thong-tin-luong-cua-nhan-vien.md`
+- US-34 Lập kỳ lương và rà soát — UC-20, E7 → `stories/US-34-lap-ky-luong-va-ra-soat.md`
+- US-35 Duyệt, chốt kỳ lương và xuất file chi lương — UC-20, E7 → `stories/US-35-duyet-chot-ky-luong-va-xuat-file-chi-luong.md`
+- US-36 Nhân viên xem phiếu lương — UC-21, E7 → `stories/US-36-nhan-vien-xem-phieu-luong.md`
+- US-37 Danh mục tài sản — UC-22, E8 → `stories/US-37-danh-muc-tai-san.md`
+- US-38 Kiểm kê tài sản — UC-22, E8 → `stories/US-38-kiem-ke-tai-san.md`
+- US-39 Cấp phát và thu hồi tài sản có biên bản — UC-23, E8 → `stories/US-39-cap-phat-va-thu-hoi-tai-san-co-bien-ban.md`
+- US-40 Đặt phòng họp — UC-24, E9 → `stories/US-40-dat-phong-hop.md`
+- US-41 Phòng họp cần duyệt — UC-24, E9 → `stories/US-41-phong-hop-can-duyet.md`
+- US-42 Công văn đến: đăng ký và chuyển xử lý — UC-25, E9 → `stories/US-42-cong-van-den-dang-ky-va-chuyen-xu-ly.md`
+- US-43 Công văn đi: trình ký và cấp số — UC-26, E9 → `stories/US-43-cong-van-di-trinh-ky-va-cap-so.md`
+- US-44 Lịch công ty và nhắc sự kiện — UC-27, E10 → `stories/US-44-lich-cong-ty-va-nhac-su-kien.md`
+- US-45 Lịch cá nhân và sự kiện tự động — UC-27, E10 → `stories/US-45-lich-ca-nhan-va-su-kien-tu-dong.md`
+- US-46 Mẫu checklist tiếp nhận và nghỉ việc — UC-28, E11 → `stories/US-46-mau-checklist-tiep-nhan-va-nghi-viec.md`
+- US-47 Thực hiện checklist nghỉ việc và bàn giao tài sản — UC-28, E11 → `stories/US-47-thuc-hien-checklist-nghi-viec-va-ban-giao-tai-san.md`
+- US-48 Bảng tổng quan HR — UC-29, E11 → `stories/US-48-bang-tong-quan-hr.md`
 
 ## Business rules
 | ID | Rule |
@@ -98,6 +151,23 @@ Mỗi story một file trong `docs/ba/stories/`; nhóm theo epic ở `story-map.
 | BR-19 | Thông báo gửi qua email và trong ứng dụng khi: có đơn tới lượt duyệt; đơn được duyệt / bị từ chối; hợp đồng vào ngưỡng sắp hết hạn; HR đăng thông báo nội bộ (người nhận chọn theo công ty / đơn vị). Đơn chờ ở một bước quá N giờ (cấu hình theo công ty) thì nhắc người duyệt. |
 | BR-20 | Mọi lần xem giá trị trường nhạy cảm (BR-03) và mọi lần sửa hồ sơ nhân sự được ghi nhật ký: ai, lúc nào, hồ sơ nào, trường nào, hành động. Nhật ký lưu tối thiểu 2 năm và không sửa/xoá được qua giao diện. |
 | BR-21 | CONFIRMED (người dùng, 2026-12-08): nhân viên (tự phục vụ) chỉ xem hồ sơ, hợp đồng, quỹ phép, bảng công của chính mình; muốn sửa hồ sơ thì báo HR (không tự sửa ở M1). |
+| BR-22 | File tải lên: PDF, JPG, PNG, DOC, DOCX, XLS, XLSX; tối đa 20 MB/file; xem trước PDF và ảnh ngay trên web, loại khác tải về. Giấy tờ nhân viên được phân theo loại giấy tờ (danh mục cấu hình theo công ty, vd. CCCD, bằng cấp, chứng chỉ, hợp đồng scan, quyết định); loại có ngày hết hạn thì nhắc HR trước 30 ngày (BRIEF câu 15). |
+| BR-23 | Quyền với giấy tờ trong hồ sơ nhân viên theo quyền với hồ sơ đó (BR-01, BR-02). Loại giấy tờ đánh dấu nhạy cảm (vd. CCCD scan, hợp đồng có ghi lương) chỉ người có quyền "Xem dữ liệu nhạy cảm" mới xem/tải (BR-03); mỗi lần xem/tải được ghi nhật ký (BR-20). |
+| BR-24 | Kho tài liệu công ty: cây thư mục theo công ty; quyền theo thư mục gồm Xem · Tải lên · Quản lý, gán cho vai trò hoặc đơn vị; thư mục con kế thừa quyền thư mục cha trừ khi đặt riêng. Tải lên file trùng tên trong cùng thư mục tạo phiên bản mới, phiên bản cũ vẫn xem/khôi phục được. CONFIRMED (người dùng, 2026-12-08): xoá tài liệu đưa vào thùng rác, khôi phục được trong 30 ngày rồi mới xoá hẳn. |
+| BR-25 | Danh bạ hiển thị: ảnh, họ tên, chức danh, đơn vị, công ty, email công việc, số điện thoại công việc; không hiển thị dữ liệu nhạy cảm hay thông tin cá nhân khác; nhân viên đã nghỉ việc không hiện. CONFIRMED (người dùng, 2026-12-08): danh bạ và sơ đồ tổ chức xem được trên toàn tập đoàn bởi mọi người dùng. |
+| BR-26 | Khoản lương có loại: thu nhập chịu thuế · thu nhập không chịu thuế · khấu trừ. Công thức của khoản chỉ dùng biến hệ thống (lương cơ bản, lương đóng bảo hiểm, công thực tế, công chuẩn, công phép, công lễ, giờ làm thêm theo loại ngày, phụ cấp, số người phụ thuộc…) và khoản khác; phép toán: + − × ÷, min, max, round, if(điều kiện, a, b); không tham chiếu vòng. Bảng công thức lưu dạng cây JSON, có phiên bản; kỳ lương ghi lại phiên bản đã dùng (BRIEF câu 20). |
+| BR-27 | Làm thêm giờ: hệ số cấu hình theo công ty, mặc định theo mức tối thiểu của Bộ luật Lao động 2019 — ngày thường 150%, ngày nghỉ hằng tuần 200%, ngày lễ 300%; giờ làm thêm lấy từ đơn làm thêm giờ đã duyệt. |
+| BR-28 | Bảo hiểm và thuế: tỉ lệ BHXH/BHYT/BHTN của người lao động, mức trần lương đóng, biểu thuế TNCN luỹ tiến và mức giảm trừ gia cảnh (bản thân, người phụ thuộc) là các bảng cấu hình có ngày hiệu lực, không viết cứng trong code; kỳ lương dùng bảng hiệu lực tại tháng của kỳ. Lương đóng bảo hiểm khai báo riêng cho từng nhân viên (BRIEF câu 21). |
+| BR-29 | Kỳ lương theo công ty và tháng; chỉ lập được khi bảng công tháng đó đã chốt (BR-17). Trạng thái: Nháp → Chờ duyệt (đi luồng duyệt) → Đã duyệt → Đã chốt; bị từ chối thì về Nháp. Sau khi chốt không sửa; mở lại phải nhập lý do (ghi nhật ký). Xuất file Excel chi lương cho ngân hàng khi đã chốt (BRIEF câu 22). |
+| BR-30 | Phiếu lương chỉ hiển thị cho nhân viên sau khi kỳ lương chốt; nhân viên chỉ xem phiếu của chính mình trong ứng dụng; email chỉ báo đã có phiếu lương, không chứa con số. Lương là dữ liệu nhạy cảm (BR-03). |
+| BR-31 | Tài sản: mã duy nhất trong công ty; trạng thái Trong kho · Đang cấp phát · Hỏng · Mất · Thanh lý. Chỉ cấp phát tài sản Trong kho; mỗi tài sản tại một thời điểm cấp cho tối đa một nhân viên. Cấp phát và thu hồi tạo biên bản (ngày, người giao, người nhận, tình trạng, ghi chú); nhân viên xác nhận đã nhận trên ứng dụng. Lịch sử cấp phát không bị ghi đè. |
+| BR-32 | Kiểm kê: HR mở đợt kiểm kê theo đơn vị; mỗi tài sản trong phạm vi ghi kết quả Khớp · Thiếu · Sai tình trạng; tài sản tìm thấy ngoài danh sách ghi là Thừa. Chốt đợt thì tài sản Thiếu chuyển Mất (nếu HR xác nhận) và tình trạng được cập nhật theo kết quả. |
+| BR-33 | Đặt phòng họp: không cho hai lượt đặt cùng phòng giao nhau về thời gian (kể cả lượt đang chờ duyệt); đặt theo bước 15 phút; người đặt và người được mời nhận nhắc theo lịch (BR-36). Phòng có cờ "cần duyệt" đi luồng duyệt của M1. CONFIRMED (người dùng, 2026-12-08): lượt đang chờ duyệt vẫn giữ chỗ; đặt trước tối đa 90 ngày. |
+| BR-34 | Công văn đến: số đến tự cấp theo sổ và năm; ghi số/ký hiệu gốc, ngày văn bản, ngày đến, nơi gửi, trích yếu, file scan. Người có quyền chuyển cho người xử lý kèm ý kiến chỉ đạo và hạn xử lý; trạng thái Mới → Đang xử lý → Hoàn thành; quá hạn thì nhắc người xử lý. |
+| BR-35 | Công văn đi: soạn dự thảo → trình ký qua luồng duyệt → được duyệt thì cấp số đi tự động theo sổ và năm, số liên tục không trùng, không nhảy số (số chỉ cấp sau khi duyệt) → phát hành, đính kèm bản scan đã ký. Bị từ chối thì về dự thảo. |
+| BR-36 | Lịch gồm: sự kiện công ty (HR tạo, mời theo công ty/đơn vị/người); sự kiện cá nhân và nhắc việc (chỉ người tạo thấy); sự kiện tự động: ngày nghỉ có đơn đã duyệt (bản thân và quản lý thấy), ngày lễ (mọi người trong công ty), sinh nhật, hạn hợp đồng và giấy tờ (HR thấy). Sự kiện lặp hằng ngày/tuần/tháng/năm; nhắc trước X phút qua email và trong ứng dụng (mặc định 15 phút). CONFIRMED (người dùng, 2026-12-08): sinh nhật hiển thị ngày/tháng (không năm sinh) cho mọi người trong công ty. |
+| BR-37 | Checklist tiếp nhận / nghỉ việc: mẫu theo công ty, mỗi việc có người phụ trách (vai trò hoặc người cụ thể) và hạn tính theo ngày vào làm / ngày nghỉ việc. Checklist nghỉ việc tự liệt kê tài sản đang cấp cho nhân viên để thu hồi (BR-31). CONFIRMED (người dùng, 2026-12-08): hồ sơ nghỉ việc chỉ đóng được khi mọi việc hoàn thành, hoặc HR bỏ qua từng việc kèm lý do. |
+| BR-38 | Bảng tổng quan HR chỉ tính trên dữ liệu trong phạm vi quyền của người xem (BR-01, BR-02): tổng nhân sự, vào/nghỉ trong tháng, tỉ lệ nghỉ việc, cơ cấu theo đơn vị/giới tính/loại hợp đồng, hợp đồng và giấy tờ sắp hết hạn, sinh nhật trong tháng, đơn đang chờ duyệt. |
 
 ## Traceability
 Goal → FR → US → AC → TASK → Test case: `RTM.md` (kit-plan điền TASK, kit-testcases điền test).
