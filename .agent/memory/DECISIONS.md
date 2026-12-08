@@ -2,3 +2,11 @@
 | ADR | Date | Decision | Status | File |
 |---|---|---|---|---|
 | ADR-0001 | 2026-12-08 | Chọn stack Spring Boot + PostgreSQL + Redis (cache + queue) + React | accepted | docs/adr/0001-chon-stack-spring-boot-postgresql-redis-react.md |
+| ADR-0002 | 2026-12-08 | Kiểu kiến trúc: modular monolith với Spring Modulith | proposed | docs/adr/0002-kieu-kien-truc-modular-monolith-spring-modulith.md |
+| ADR-0003 | 2026-12-08 | Tách dữ liệu theo công ty: cột tập đoàn/công ty + lọc bắt buộc + Row-Level Security | proposed | docs/adr/0003-tach-du-lieu-theo-cong-ty-bang-cot-va-rls.md |
+| ADR-0004 | 2026-12-08 | Đăng nhập: phiên phía máy chủ lưu Redis, cookie HttpOnly | proposed | docs/adr/0004-dang-nhap-bang-phien-may-chu-luu-redis.md |
+| ADR-0005 | 2026-12-08 | Bất đồng bộ: sự kiện miền có outbox (Spring Modulith) + việc nặng qua Redis Streams | proposed | docs/adr/0005-bat-dong-bo-outbox-va-redis-streams.md |
+| ADR-0006 | 2026-12-08 | Lưu file: MinIO (chuẩn S3) chạy cùng hệ thống | proposed | docs/adr/0006-luu-file-bang-minio-chuan-s3.md |
+| ADR-0007 | 2026-12-08 | Bộ máy công thức lương: biểu thức giới hạn trên cây JSON, tự viết | proposed | docs/adr/0007-bo-may-cong-thuc-luong-tren-cay-json.md |
+| ADR-0008 | 2026-12-08 | Khoá chính UUIDv7 | proposed | docs/adr/0008-khoa-chinh-uuidv7.md |
+| ADR-0009 | 2026-12-08 | Frontend: React + TypeScript + Vite + Ant Design | proposed | docs/adr/0009-frontend-react-vite-ant-design.md |

@@ -1,42 +1,44 @@
 # Architecture
-<!-- Bản đồ, không phải bách khoa (≤ 150 dòng). Inception (TASK-001) chỉ ghi điều ĐÃ chốt; phần còn lại do kit-sa quyết. -->
+<!-- Bản đồ ≤ 150 dòng. Chi tiết: docs/architecture/SOLUTION.md (kit-sa, TASK-004). ADR-0002…0009 đang proposed — người duyệt. -->
 
 ## Overview
-Monorepo hai thành phần: `backend/` (Java Spring Boot, Maven) phục vụ REST API, `frontend/` (ReactJS) là web responsive.
-PostgreSQL là kho dữ liệu chính; Redis dùng cho cache và làm hàng đợi khi cần xử lý bất đồng bộ (thông báo, email, nhập file, tính lương).
-Đóng gói Docker, chạy on-prem hoặc cloud/VPS. Kiểu kiến trúc, ranh giới module và mô hình tách dữ liệu theo công ty: to be decided — kit-sa.
+Monorepo: `backend/` = một ứng dụng Spring Boot 3 / Java 21 dạng **modular monolith Spring Modulith** (16 module, ADR-0002);
+`frontend/` = React + TypeScript + Vite + Ant Design (ADR-0009). PostgreSQL 16 là nguồn sự thật, tách dữ liệu theo công ty bằng cột
++ RLS (ADR-0003); Redis cho phiên đăng nhập (ADR-0004), cache, Redis Streams + ShedLock cho việc nền (ADR-0005); MinIO cho file (ADR-0006).
+Chạy bằng Docker Compose trên một máy chủ on-prem/VPS.
 
 ```mermaid
 flowchart LR
-  user([Người dùng - trình duyệt]) --> fe[frontend - React]
-  fe --> api[backend - Spring Boot REST API]
-  api --> db[(PostgreSQL)]
-  api --> redis[(Redis - cache + queue)]
+  user([Trình duyệt]) --> web[frontend React]
+  web -->|/api JSON, cookie phiên| api[backend Spring Modulith]
+  api --> db[(PostgreSQL + RLS)]
+  api --> redis[(Redis: phiên, cache, Streams)]
+  api --> minio[(MinIO: file)]
+  api --> smtp[SMTP]
 ```
 
 ## Modules / components
-| Module | Path | Responsibility | Depends on | Must NOT depend on |
-|---|---|---|---|---|
-| backend | `backend/` | REST API, nghiệp vụ, truy cập dữ liệu | PostgreSQL, Redis | frontend |
-| frontend | `frontend/` | Giao diện web responsive, i18n (vi, sẵn en) | backend (qua OpenAPI `docs/api/openapi.yaml`) | truy cập DB trực tiếp |
-Module nghiệp vụ bên trong backend: to be decided — kit-sa (`.agent/rules/project/modules.md`).
+Danh sách module, bảng sở hữu, phụ thuộc cho phép: `.agent/rules/project/modules.md` (luật). Bố cục thư mục: `docs/architecture/project-structure.md`.
 
 ## Data
-- Stores: PostgreSQL 16 (dữ liệu chính), Redis 7 (cache, hàng đợi) · Migrations: Flyway (stack spring) — quy ước đặt tên: to be decided — kit-sa / kit-datamodel
-- Sensitive data & where it lives: CCCD, số tài khoản, lương, thông tin cá nhân nhân viên trong PostgreSQL — mã hoá trường nhạy cảm và nhật ký truy cập (Luật 91/2025); thiết kế: kit-appsec
-- Tách dữ liệu theo công ty (dùng chung schema có cột công ty, schema riêng, hay DB riêng): to be decided — kit-sa / kit-datamodel
+- Stores: PostgreSQL 16 (Flyway, `backend/src/main/resources/db/migration/`, `V<yyyyMMddHHmm>__<module>_<verb>_<detail>.sql`), Redis 7, MinIO.
+- Khoá UUIDv7 (ADR-0008); mọi bảng nghiệp vụ có `group_id`, `company_id` + RLS; tiền tố bảng theo module. Chi tiết: `docs/architecture/data-model.md`.
+- Dữ liệu nhạy cảm (CCCD, lương, tài khoản ngân hàng, MST, số BHXH) mã hoá tầng ứng dụng; mọi lần xem ghi `audit_log` (BR-20).
 
 ## External integrations
 | System | Purpose | Auth | Failure mode |
 |---|---|---|---|
-| SMTP (email) | Gửi thông báo | to be decided — kit-sa | Gửi qua hàng đợi Redis, thử lại |
-| File máy chấm công | Nhập dữ liệu chấm công | không (nhập file) | File sai định dạng bị từ chối, báo dòng lỗi |
+| SMTP | Email thông báo | tài khoản SMTP (biến môi trường) | job Redis Streams thử lại 5 lần → `jobs:dead` |
+| File máy chấm công / Excel | Nhập dữ liệu | — | báo lỗi theo dòng |
+| Ngân hàng | File chi lương (tải tay) | — | — |
 
 ## Cross-cutting
-- AuthN/AuthZ: tài khoản riêng của hệ thống; RBAC vai trò tuỳ chỉnh + phạm vi theo đơn vị tổ chức (cơ chế phiên/token: to be decided — kit-sa / kit-appsec)
-- Errors: to be decided — kit-api (RFC 9457) · Logging/observability: to be decided — kit-devops · Config: env vars listed in `.env.example`
+- AuthN/AuthZ: phiên Spring Session trên Redis, cookie HttpOnly, CSRF; RBAC vai trò + phạm vi đơn vị (module identity).
+- Errors: RFC 9457 problem+json · Async: outbox Spring Modulith + Redis Streams · Time: UTC lưu, Asia/Ho_Chi_Minh hiển thị · i18n: vi (sẵn en).
+- Config: biến môi trường trong `.env.example`; cấu hình nghiệp vụ theo công ty trong DB.
 
 ## Architectural rules (enforce with tests where possible, e.g. ArchUnit / dependency-cruiser / import-linter)
-- Frontend chỉ gọi backend qua API theo hợp đồng OpenAPI; không truy cập DB/Redis trực tiếp.
-- Mọi truy vấn dữ liệu nghiệp vụ phải bị giới hạn theo công ty của người dùng (cơ chế cụ thể: kit-sa).
-- Quy tắc tầng trong backend: `.agent/stack/java-maven/snippets/ArchitectureTest.java` (ArchUnit), áp dụng khi dựng khung backend.
+- Module chỉ dùng package gốc (public API) của module khác, không chạm `internal/` hay bảng của module khác — `ModularityTest` (Spring Modulith).
+- `domain/` không import Spring/JPA — `ArchitectureTest` (ArchUnit). Không field injection, không System.out.
+- Mọi repository lọc theo công ty; test chống lọt dữ liệu bắt buộc (ADR-0003).
+- Frontend: features chỉ import nhau qua `index.ts`; client API chỉ sinh từ `docs/api/openapi.yaml` — dependency-cruiser.

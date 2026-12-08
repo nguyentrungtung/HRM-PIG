@@ -2,8 +2,8 @@
 title: Project structure — backend + frontend + contracts
 category: reference
 status: draft
-owner:
-updated:
+owner: kit-sa (TASK-004)
+updated: 2026-12-08
 ---
 # Project structure — backend + frontend + contracts
 <!-- Owned by kit-sa (§5). The Full-stack Developer places every file by THIS document; a new top-level folder needs an update here.
@@ -11,12 +11,11 @@ updated:
      `kit-new module <name> --component <path>` creates a module's folders from the same skeleton. -->
 
 ## 1. Repository layout
-<!-- Pick one and delete the other. -->
 **Monorepo (separate backend + frontend apps)**
 ```
 /
-├── backend/                  # API — <stack/framework>, style: <modular monolith | layered>
-├── frontend/                 # Web UI — <React/Vite | Next.js | …>
+├── backend/                  # API — Java 21, Spring Boot 3, Maven; style: modular monolith (Spring Modulith, ADR-0002)
+├── frontend/                 # Web UI — React + TypeScript + Vite + Ant Design (ADR-0009)
 ├── docs/
 │   ├── api/openapi.yaml      # THE contract between backend and frontend (contract-first, kit-api)
 │   ├── architecture/         # SOLUTION.md, this file, ui-design-system.md, data-model.md
@@ -25,18 +24,26 @@ updated:
 ├── deploy/ · infra/          # owned by DevOps
 └── .agent/                   # kit: rules, tasks, scripts
 ```
-**Single app (server-rendered UI: Laravel Blade / Next.js full-stack / Django templates)** — UI lives inside each module.
-
 ## 2. Backend module layout
-<!-- Paste the skeleton of the chosen style: .agent/stack/<stack>/skeletons/<framework>/<style>.txt for a framework component
-     (e.g. .agent/stack/php/skeletons/laravel/modular.txt), .agent/stack/<stack>/skeletons/<style>.txt for a plain stack. -->
+Skeleton: `.agent/stack/java-maven/skeletons/spring/modular.txt`; package gốc `vn.hrmpig` (ASSUMPTION: tên package đề xuất).
 ```
-backend/src/modules/<module>/
-  api/              # controllers / routes + request/response DTOs (generated from or checked against openapi.yaml)
-  application/      # use cases, ports
-  domain/           # entities, value objects, rules — no framework imports
-  infrastructure/   # repositories, external clients
-  <module tests>
+backend/
+  pom.xml
+  src/main/java/vn/hrmpig/
+    HrmApplication.java
+    shared/                      # open module: tenancy context, RFC 9457 errors, time/money types
+    <module>/                    # PUBLIC: <Module>Api facade, published events, DTO records — other modules use only this package
+      internal/api/              # REST controllers (checked against docs/api/openapi.yaml)
+      internal/application/      # use cases, @Transactional, publish events
+      internal/domain/           # aggregates, value objects, rules — no Spring web/JPA imports
+      internal/infrastructure/   # JPA entities/repositories, MinIO/SMTP/Redis adapters, event listeners, workers
+  src/main/resources/
+    application.yml
+    db/migration/                # Flyway: V<yyyyMMddHHmm>__<module>_<verb>_<detail>.sql; tables prefixed by module (emp_, wf_, …)
+  src/test/java/vn/hrmpig/
+    ModularityTest.java          # ApplicationModules.verify()
+    ArchitectureTest.java        # ArchUnit (from .agent/stack/java-maven/snippets)
+    <module>/                    # @ApplicationModuleTest + unit tests; Testcontainers (PostgreSQL, Redis, MinIO) for integration
 ```
 
 ## 3. Frontend feature layout (1 feature ↔ 1 backend module)
@@ -57,9 +64,24 @@ frontend/src/
 ## 4. Module ↔ feature map
 | Backend module | Frontend feature | Main screens (US) | API tag in openapi.yaml |
 |---|---|---|---|
+| organization | organization | Cây tổ chức, danh bạ, sơ đồ (US-01, US-28, US-29) | organization |
+| identity | identity | Đăng nhập, vai trò, người dùng (US-08…US-10) | identity |
+| document | document | Giấy tờ, kho tài liệu (US-24…US-27) | document |
+| employee | employee | Danh sách/hồ sơ, hợp đồng, nhập Excel, hồ sơ của tôi (US-02…US-07) | employee |
+| workflow | workflow | Loại đơn, luồng duyệt, đơn của tôi, chờ tôi duyệt, uỷ quyền (US-11…US-16) | workflow |
+| leave | leave | Chính sách phép, quỹ phép (US-18) | leave |
+| attendance | attendance | Ca/lịch, chấm công, nhập file, bảng công (US-19…US-22) | attendance |
+| payroll | payroll | Công thức, BH/thuế, kỳ lương, phiếu lương (US-30…US-36) | payroll |
+| asset | asset | Tài sản, cấp phát, kiểm kê (US-37…US-39) | asset |
+| onboarding | onboarding | Mẫu và checklist vào/nghỉ (US-46, US-47) | onboarding |
+| calendar | calendar | Lịch, phòng họp (US-40, US-41, US-44, US-45) | calendar |
+| correspondence | correspondence | Công văn đến/đi (US-42, US-43) | correspondence |
+| notification | notification | Chuông thông báo, thông báo nội bộ (US-17) | notification |
+| reporting | reporting | Báo cáo hợp nhất, tổng quan HR (US-23, US-48) | reporting |
+| audit, shared | — | — (không có màn hình riêng ở bản đầu) | — |
 
 ## 5. Rules
 - Dependency direction: `features/*` → `shared/*`; never `shared` → `features`; features talk only via `index.ts`.
 - One vertical slice (task) touches: migration → domain/application → api → `docs/api/openapi.yaml` → `kit-run apigen` →
   feature `api/` hook → component/page → tests at each level.
-- Enforced by: <arch test config files — deptrac.yaml / .dependency-cruiser.cjs / …>.
+- Enforced by: backend `ModularityTest` (Spring Modulith) + `ArchitectureTest` (ArchUnit); frontend `frontend/.dependency-cruiser.cjs` (features chỉ import nhau qua `index.ts`, không import `shared` → `features`). Cả hai chạy trong `kit-run arch`.
