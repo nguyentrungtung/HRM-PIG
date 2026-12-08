@@ -192,12 +192,32 @@ sequenceDiagram
 |---|---|---|---|---|---|
 | Định tuyến phê duyệt (BR-10, BR-12, FR-18, FR-19) | Strategy cho kiểu người duyệt + Specification cho điều kiện | Khi gửi: duyệt từng bước, đánh giá điều kiện bằng bộ máy biểu thức ADR-0007 (chỉ so sánh), giải người duyệt (quản lý trực tiếp = trưởng đơn vị của đơn vị chính; nếu là chính người gửi → cấp trên), áp uỷ quyền, rỗng → HR công ty; **chụp lại tuyến** vào đơn | O(số bước × độ sâu cây) | Mỗi lượt duyệt dùng khoá lạc quan (`version`) → thao tác thứ hai bị từ chối (UC-09 E3) | Bảng quyết định: loại người duyệt × điều kiện × uỷ quyền × người gửi là người duyệt |
 | Phạm vi dữ liệu (BR-01…BR-03) | Policy object + query filter | `unit_path` (materialized path, vd. `/c1/u3/u7/`) → lọc `LIKE prefix%`; quyền cache theo phiên | O(1) mỗi truy vấn | RLS lớp hai (ADR-0003) | Test chống lọt dữ liệu cho mọi repository; test che trường nhạy cảm |
-| Tính công ngày (BR-14…BR-16) | Pure function trong domain | Với mỗi (nhân viên, ngày): ca hiệu lực (gán theo nhân viên > đơn vị) → cửa sổ ca (ca qua đêm thuộc ngày bắt đầu) → lượt đầu/cuối trong cửa sổ ± biên → muộn/sớm − dung sai → loại ngày (lễ, nghỉ tuần, đơn đã duyệt) | O(lượt chấm) mỗi kỳ; 5.000 NV × 31 ngày theo lô | Bảng công `Đã chốt` khoá ghi (BR-17) bằng kiểm trạng thái + `ApprovalGuard` | Bảng ví dụ: ca thường, ca đêm, thiếu lượt, lễ, phép nửa ngày, dung sai biên |
-| Quỹ phép (BR-13) | Pure function + job tháng | được hưởng = (ngày cơ bản + ⌊thâm niên/5⌋) × tháng làm việc/12, cộng dồn theo tháng; phép tồn về 0 sau hạn | O(1) mỗi NV | Trừ phép trong listener `RequestApproved` idempotent | Bảng ví dụ thâm niên, vào giữa năm, hết hạn phép tồn |
+| Tính công ngày (BR-14…BR-16) | Class tính toán thuần trong `attendance/internal/service/timesheet/` (ADR-0010) | Với mỗi (nhân viên, ngày): ca hiệu lực (gán theo nhân viên > đơn vị) → cửa sổ ca (ca qua đêm thuộc ngày bắt đầu) → lượt đầu/cuối trong cửa sổ ± biên → muộn/sớm − dung sai → loại ngày (lễ, nghỉ tuần, đơn đã duyệt) | O(lượt chấm) mỗi kỳ; 5.000 NV × 31 ngày theo lô | Bảng công `Đã chốt` khoá ghi (BR-17) bằng kiểm trạng thái + `ApprovalGuard` | Bảng ví dụ: ca thường, ca đêm, thiếu lượt, lễ, phép nửa ngày, dung sai biên |
+| Quỹ phép (BR-13) | Class tính toán thuần trong `leave/internal/service/` + job tháng | được hưởng = (ngày cơ bản + ⌊thâm niên/5⌋) × tháng làm việc/12, cộng dồn theo tháng; phép tồn về 0 sau hạn | O(1) mỗi NV | Trừ phép trong listener `RequestApproved` idempotent | Bảng ví dụ thâm niên, vào giữa năm, hết hạn phép tồn |
 | Công thức lương (BR-26…BR-28) | Interpreter trên AST JSON (ADR-0007) | Parse → AST; đồ thị phụ thuộc giữa khoản → sắp xếp topo (Kahn), phát hiện vòng; đánh giá `BigDecimal`; bảng thuế luỹ tiến tra theo bậc | O(khoản) mỗi NV | Kỳ lương ghi phiên bản công thức + bảng thuế đã dùng; tính lại idempotent | Bảng ví dụ + bộ đối chiếu NFR-08 + test thuộc tính |
 | Cấp số công văn đi (BR-35) | Sequence theo sổ trong transaction | `SELECT … FOR UPDATE` dòng sổ → +1 → gán số; ràng buộc duy nhất `(register_id, year, number)` | O(1) | Khoá dòng tuần tự hoá; số chỉ cấp khi duyệt xong (không nhảy số khi bị từ chối) | Test đồng thời 2 luồng duyệt cùng lúc → 2 số liên tiếp |
 | Chống đặt trùng phòng (BR-33) | Ràng buộc DB | PostgreSQL **exclusion constraint** `EXCLUDE USING gist (room_id WITH =, tstzrange(start,end) WITH &&)` trên lượt đặt còn hiệu lực | O(log n) | DB đảm bảo kể cả khi đặt đồng thời | Test đồng thời 2 lượt đặt giao nhau → 1 thành công |
 | Nhập Excel all-or-nothing (BR-08) | Job hai pha | Pha 1: đọc streaming (Apache POI SAX), kiểm từng dòng, gom lỗi; pha 2: nếu không lỗi → ghi theo lô trong một transaction | O(dòng); ≤ 5.000 dòng < 2 phút (NFR-06) | Một transaction; job idempotent theo hash file | File mẫu hợp lệ, lỗi rải rác, trùng trong file, sai cột |
+
+## 7c. Background jobs catalogue (ADR-0005)
+Một bảng duy nhất cho mọi việc nền; job mới phải thêm dòng ở đây. Lịch định kỳ chạy `@Scheduled` + ShedLock; việc nặng qua Redis Streams
+(`jobs:<loại>`), idempotent theo `jobId`, thử lại 5 lần rồi vào `jobs:dead`.
+
+| Job | Module | Kích hoạt | Lịch / nguồn | Idempotent theo | Ghi chú |
+|---|---|---|---|---|---|
+| Gửi email | notification | Redis Streams `jobs:email` | sự kiện các module | `jobId` | SMTP ngoài transaction |
+| Nhập Excel nhân sự | employee | Redis Streams `jobs:import` | người dùng tải file | hash file | all-or-nothing (§7b) |
+| Nhập file chấm công | attendance | Redis Streams `jobs:import` | người dùng tải file | hash file | báo lỗi theo dòng |
+| Lập / tính lại kỳ lương | payroll | Redis Streams `jobs:payroll` | người dùng bấm lập kỳ | `runId` + phiên bản | Q4 < 5 phút |
+| Nhắc duyệt quá hạn | workflow | `@Scheduled` + ShedLock | mỗi giờ | (đơn, bước, ngày) | |
+| Quét hợp đồng sắp hết hạn | employee | `@Scheduled` + ShedLock | 07:00 hằng ngày | (hợp đồng, mốc) | phát `ContractExpiring` |
+| Quét giấy tờ sắp hết hạn | document | `@Scheduled` + ShedLock | 07:00 hằng ngày | (giấy tờ, mốc) | phát `DocumentExpiring` |
+| Cộng phép tháng | leave | `@Scheduled` + ShedLock | 00:30 ngày 1 hằng tháng | (nhân viên, tháng) | |
+| Nhắc lịch / phòng họp | calendar | `@Scheduled` + ShedLock | mỗi phút | (sự kiện, mốc nhắc) | phát `EventReminderDue` |
+| Dọn thùng rác tài liệu | document | `@Scheduled` + ShedLock | 02:00 hằng ngày | id file | xoá hẳn khi quá hạn lưu |
+| Mã hoá lại khi xoay khoá | shared/crypto | thủ công (quản trị) | khi đổi `key_version` | id bản ghi | ADR-0013 |
+
+Giờ chạy theo `Asia/Ho_Chi_Minh`. DevOps giám sát độ dài stream, `jobs:dead`, job định kỳ không chạy quá 2 chu kỳ.
 
 ## 8. Platform (owned by DevOps → `docs/platform/PLATFORM.md`)
 Một máy chủ Docker Compose (web, api, postgres, redis, minio) on-prem hoặc VPS; môi trường dev / staging / prod (`kit-compose`). Sao lưu
@@ -205,7 +225,7 @@ PostgreSQL hằng đêm + lưu WAL liên tục (RPO 15 phút), sao lưu bucket M
 
 ## 9. Security (owned by AppSec → `docs/security/`) · Data
 Dữ liệu cá nhân và nhạy cảm (CCCD, lương, tài khoản ngân hàng) → đề xuất **ASVS L2**; phiên cookie (ADR-0004); RLS (ADR-0003);
-mã hoá trường nhạy cảm ở tầng ứng dụng (AES-GCM, khoá ngoài DB) — kit-appsec chốt. **Bàn giao kit-appsec**: threat model, đăng ký dữ liệu cá nhân
+mã hoá trường nhạy cảm ở tầng ứng dụng (AES-256-GCM, khoá ngoài DB; chuẩn mật mã ở ADR-0013). **Bàn giao kit-appsec**: threat model, đăng ký dữ liệu cá nhân
 theo Luật 91/2025, chính sách mật khẩu/phiên, quét mã độc file. Data/analytics: không có (báo cáo nằm trong module reporting).
 
 ## 9b. Cross-cutting decisions
@@ -234,6 +254,7 @@ on-prem: chi phí máy sẵn có + lưu trữ sao lưu ngoài máy. Không có p
 | ADR-0010 | Trong module: controller → service → repository; gọi chéo qua Facade | proposed |
 | ADR-0011 | Cache tập trung `shared/cache`, bật/tắt + TTL bằng cấu hình, key có công ty | proposed |
 | ADR-0012 | Giao diện Ant Design + Tailwind CSS, chung token | proposed |
+| ADR-0013 | Chuẩn mật mã & token: Argon2id, AES-256-GCM + HMAC-SHA256, token một lần băm SHA-256, JWT RS256 cho API client | proposed |
 
 ## 11. Risks & technical debt
 | Risk | Probability | Impact | Mitigation | Owner |

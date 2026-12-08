@@ -13,3 +13,4 @@
 | ADR-0010 | 2026-12-08 | Cấu trúc code trong module: phân lớp controller → service → repository, gọi chéo module qua Facade | proposed | docs/adr/0010-cau-truc-code-trong-module-phan-lop-controller-ser.md |
 | ADR-0011 | 2026-12-08 | Cache tập trung trong shared, bật/tắt và TTL bằng cấu hình | proposed | docs/adr/0011-cache-tap-trung-trong-shared-bat-tat-bang-cau-hinh.md |
 | ADR-0012 | 2026-12-08 | Giao diện: Ant Design 5 cho component phức tạp + Tailwind CSS cho bố cục và component tự viết, chung một bộ token | proposed | docs/adr/0012-frontend-styling-ant-design-ket-hop-tailwind.md |
+| ADR-0013 | 2026-12-08 | Chuẩn mật mã và token: Argon2id, AES-256-GCM, token một lần băm SHA-256, JWT RS256 cho API client | proposed | docs/adr/0013-chuan-mat-ma-va-token.md |

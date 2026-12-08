@@ -15,6 +15,8 @@
 - Permissions: `@PreAuthorize` with constants per module (`EmployeePermissions.VIEW`); data scope (unit subtree) via `AccessPolicy`.
 - Reading sensitive fields (CCCD, salary, bank account, tax/BHXH numbers) calls `AuditFacade.record(...)` (BR-20).
 
+- Crypto only via `shared/crypto` per ADR-0013 (Argon2id, AES-256-GCM, HMAC-SHA256, SHA-256 one-time tokens, JWT RS256); no `MD5`/`SHA1`/`Random` for secrets.
+
 ## 3. Transactions & concurrency
 - `@Transactional` on public service methods; `readOnly = true` for queries. Never on controllers.
 - No SMTP/MinIO/HTTP calls inside a DB transaction — publish an event and act after commit (job via `JobPublisher`).

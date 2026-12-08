@@ -31,10 +31,10 @@ backend/
   pom.xml
   src/main/java/vn/hrmpig/
     HrmApplication.java
-    shared/                      # open module: tenancy context, RFC 9457 errors, time/money types
     shared/                      # open module: BaseEntity, PageResponse, BusinessException/ErrorCode + GlobalExceptionHandler (RFC 9457),
       cache/                     #   CacheNames, CacheProperties, CacheConfig, TenantCacheKeyGenerator, CacheService (ADR-0011)
       redis/                     #   RedisKeys, JobPublisher (Redis Streams, ADR-0005)
+      crypto/                    #   FieldEncryptor (AES-256-GCM), TokenService, HMAC (ADR-0013)
       tenancy/ · time/ · money/  #   CurrentTenant, tiện ích thời gian/tiền
     <module>/                    # PUBLIC (ADR-0010): XxxFacade (interface), dto/ và event/ (@NamedInterface) — module khác chỉ dùng phần này
       package-info.java          # @ApplicationModule(allowedDependencies = …) — khớp .agent/rules/project/modules.md
