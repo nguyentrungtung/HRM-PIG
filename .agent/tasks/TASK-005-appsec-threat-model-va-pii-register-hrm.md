@@ -35,6 +35,11 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Thiết kế bảo mật (kit-appsec) cho HRM-PIG: threat model (DFD + STRIDE), mức ASVS, yêu cầu bảo mật kiểm được, danh mục dữ liệu cá nhân
+theo Luật 91/2025 + Nghị định 356/2025, rà ADR-0004/0006/0013, chuỗi cung ứng. Đầu vào: docs/architecture/SOLUTION.md §9, BR-20…BR-23,
+FR-14…FR-16, NFR-03/NFR-04. Vòng hỏi 1 (6 câu) ghi ở docs/security/THREAT-MODEL.md › Clarifications Q&A.
+
+Source: SOLUTION.md §9 (bàn giao kit-appsec); yêu cầu "tiếp tục" của người dùng sau khi merge PR #4, 2026-12-08.
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
