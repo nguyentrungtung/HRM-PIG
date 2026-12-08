@@ -1,7 +1,7 @@
 ---
 id: TASK-001
 title: Inception: HRM-PIG
-status: in-progress
+status: review
 type: docs
 priority: P2
 tags: []
@@ -126,6 +126,7 @@ Kiểm: `grep TODO PROJECT.md` rỗng; `kit-trace`; `kit-questions`. Docs: chín
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-08 21:03 — finished, PR to develop
 - 2026-12-08 21:00 — cổng kit-run check lỗi vì backend/frontend chưa có code: bọc cmd_* trong .agent/project.yaml để bỏ qua thành phần chưa có backend/pom.xml hoặc frontend/src (task dựng khung sẽ tự bật lại)
 - 2026-12-08 20:52 — checkpoint cp-1: charter written (tag local, chưa push)
 - 2026-12-08 20:37 — started on docs/TASK-001-inception-hrm-pig (base: develop @ 1c0e592)
