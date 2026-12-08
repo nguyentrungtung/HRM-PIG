@@ -1,9 +1,9 @@
 ---
 id: ADR-0004
 title: Đăng nhập: phiên phía máy chủ lưu Redis, cookie HttpOnly
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-08
 date: 2026-12-08
 task: TASK-004
 ---
@@ -22,7 +22,7 @@ Client duy nhất là web SPA cùng tên miền (BRIEF hand-off); khoá tài kho
 
 ## Decision
 Spring Security form-login qua API JSON + **Spring Session lưu trong Redis**; cookie `SESSION` HttpOnly, Secure, SameSite=Lax;
-CSRF bằng cookie-to-header token cho SPA; hết hạn phiên khi không hoạt động (ASSUMPTION: 30 phút, kit-appsec chốt); mật khẩu băm
+CSRF bằng cookie-to-header token cho SPA; hết hạn phiên khi không hoạt động (CONFIRMED (người dùng, 2026-12-08): 30 phút; kit-appsec có thể điều chỉnh); mật khẩu băm
 bằng Argon2id (hoặc bcrypt) qua `DelegatingPasswordEncoder`. Khoá tài khoản = xoá mọi phiên của người dùng trong Redis. Thiết kế
 để gắn OIDC (Keycloak/Google/Microsoft) ở giai đoạn 2 mà không đổi phần phân quyền.
 

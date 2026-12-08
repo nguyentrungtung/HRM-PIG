@@ -21,9 +21,9 @@ updated: 2026-12-08
 ## Ownership
 | Table (tiền tố) | Module (owner) | Aggregate root | Read by (via API/events) |
 |---|---|---|---|
-| org_group, org_company, org_unit | organization | Company, Unit | mọi module qua `OrganizationApi` |
+| org_group, org_company, org_unit | organization | Company, Unit | mọi module qua `OrganizationFacade` |
 | iam_account, iam_role, iam_role_permission, iam_role_assignment | identity | Account, Role | mọi module qua `CurrentUser`/`AccessPolicy` |
-| doc_file, doc_type, doc_folder, doc_document, doc_version | document | Document, Folder | employee, correspondence qua `DocumentApi` |
+| doc_file, doc_type, doc_folder, doc_document, doc_version | document | Document, Folder | employee, correspondence qua `DocumentFacade` |
 | emp_employee, emp_custom_field, emp_assignment, emp_contract | employee | Employee | workflow, leave, attendance, payroll, asset, calendar, reporting |
 | wf_request_type, wf_route_step, wf_request, wf_approval, wf_delegation | workflow | RequestType, Request | leave, attendance, payroll, calendar, correspondence (sự kiện) |
 | lv_policy, lv_balance, lv_adjustment | leave | LeaveBalance | attendance, reporting |

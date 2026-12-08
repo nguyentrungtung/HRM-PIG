@@ -1,9 +1,9 @@
 ---
 id: ADR-0008
 title: Khoá chính UUIDv7
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-08
 date: 2026-12-08
 task: TASK-004
 ---

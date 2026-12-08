@@ -11,12 +11,12 @@
      Unanswered → "ASSUMPTION: <recommended>" — a human turns it into "CONFIRMED: <answer> (who, date)". -->
 | # | Round | Driver | Question (options) | Recommended | Answer | Who / date |
 |---|---|---|---|---|---|---|
-| 1 | 1 | Team | Số người phát triển năm đầu: a) 1–3 (kể cả dùng AI agent) · b) 4–10, một đội · c) nhiều đội độc lập | a hoặc b → modular monolith (Spring Modulith), một bản build, ranh giới module được test kiểm | ASSUMPTION: a hoặc b (≤ 10 người, một đội) — chưa trả lời | đề xuất của agent, 2026-12-08 — chờ người xác nhận |
-| 2 | 1 | Reliability | Ngừng tối đa / mất dữ liệu tối đa khi sự cố: a) 1 ngày / 24 giờ (backup hằng đêm) · b) 4 giờ / 15 phút (backup hằng đêm + lưu WAL liên tục) · c) 15 phút / gần 0 (cụm PostgreSQL dự phòng nóng) | b — dữ liệu chấm công, lương không nên mất cả ngày; chi phí thấp, không cần cụm | ASSUMPTION: b — RTO 4 giờ, RPO 15 phút | đề xuất của agent, 2026-12-08 — chờ người xác nhận |
-| 3 | 1 | Ops & budget | Ai vận hành, chạy trên gì: a) IT nội bộ, 1 máy chủ (on-prem hoặc VPS) chạy Docker Compose · b) có đội vận hành, Kubernetes · c) dịch vụ cloud quản lý sẵn (DB, Redis, lưu file) | a — đúng câu 5 inception (Docker, on-prem/VPS); đủ cho ≤ 5.000 nhân sự | ASSUMPTION: a — IT nội bộ, 1 máy chủ Docker Compose | đề xuất của agent, 2026-12-08 — chờ người xác nhận |
-| 4 | 1 | Data / tenancy | Tách dữ liệu theo công ty: a) chung DB và schema, mọi bảng nghiệp vụ có cột tập đoàn + công ty, lọc bắt buộc ở tầng truy cập dữ liệu và PostgreSQL Row-Level Security làm lớp chặn thứ hai · b) schema riêng mỗi công ty · c) DB riêng mỗi công ty | a — báo cáo hợp nhất là một truy vấn; 5.000 nhân sự là nhỏ; có cột tập đoàn từ đầu nên mở SaaS sau không phải đổi cấu trúc | ASSUMPTION: a — chung DB/schema, cột tập đoàn + công ty, lọc bắt buộc + RLS | đề xuất của agent, 2026-12-08 — chờ người xác nhận |
-| 5 | 1 | Clients / auth | Cơ chế đăng nhập cho web: a) phiên phía máy chủ lưu Redis, cookie HttpOnly + SameSite, chống CSRF · b) JWT access + refresh token · c) Keycloak (OIDC) riêng ngay từ đầu | a — chỉ có web, khoá tài khoản có hiệu lực ngay (US-09); Keycloak/SSO để giai đoạn 2 | ASSUMPTION: a — phiên máy chủ trong Redis, cookie HttpOnly | đề xuất của agent, 2026-12-08 — chờ người xác nhận |
-| 6 | 1 | Integrations / storage | Lưu file và dung lượng: a) MinIO (chuẩn S3) chạy trong Docker cùng hệ thống, sau chuyển S3 cloud không sửa code · b) thư mục trên đĩa máy chủ · c) chỉ S3 cloud. Dung lượng năm đầu ước ~100 GB (5.000 nhân viên × ~10 file × ~2 MB) + tài liệu công ty: x) đúng cỡ đó · y) lớn hơn nhiều (ghi số) | a + x — có phiên bản, phân quyền qua đường dẫn ký hạn ngắn, sao lưu tách khỏi DB | ASSUMPTION: a + x — MinIO, ~100 GB năm đầu | đề xuất của agent, 2026-12-08 — chờ người xác nhận |
+| 1 | 1 | Team | Số người phát triển năm đầu: a) 1–3 (kể cả dùng AI agent) · b) 4–10, một đội · c) nhiều đội độc lập | a hoặc b → modular monolith (Spring Modulith), một bản build, ranh giới module được test kiểm | CONFIRMED (người dùng, 2026-12-08): ≤ 10 người, một đội | người dùng, 2026-12-08 |
+| 2 | 1 | Reliability | Ngừng tối đa / mất dữ liệu tối đa khi sự cố: a) 1 ngày / 24 giờ (backup hằng đêm) · b) 4 giờ / 15 phút (backup hằng đêm + lưu WAL liên tục) · c) 15 phút / gần 0 (cụm PostgreSQL dự phòng nóng) | b — dữ liệu chấm công, lương không nên mất cả ngày; chi phí thấp, không cần cụm | CONFIRMED (người dùng, 2026-12-08): b — RTO 4 giờ, RPO 15 phút | người dùng, 2026-12-08 |
+| 3 | 1 | Ops & budget | Ai vận hành, chạy trên gì: a) IT nội bộ, 1 máy chủ (on-prem hoặc VPS) chạy Docker Compose · b) có đội vận hành, Kubernetes · c) dịch vụ cloud quản lý sẵn (DB, Redis, lưu file) | a — đúng câu 5 inception (Docker, on-prem/VPS); đủ cho ≤ 5.000 nhân sự | CONFIRMED (người dùng, 2026-12-08): a — IT nội bộ, 1 máy chủ Docker Compose | người dùng, 2026-12-08 |
+| 4 | 1 | Data / tenancy | Tách dữ liệu theo công ty: a) chung DB và schema, mọi bảng nghiệp vụ có cột tập đoàn + công ty, lọc bắt buộc ở tầng truy cập dữ liệu và PostgreSQL Row-Level Security làm lớp chặn thứ hai · b) schema riêng mỗi công ty · c) DB riêng mỗi công ty | a — báo cáo hợp nhất là một truy vấn; 5.000 nhân sự là nhỏ; có cột tập đoàn từ đầu nên mở SaaS sau không phải đổi cấu trúc | CONFIRMED (người dùng, 2026-12-08): a — chung DB/schema, cột tập đoàn + công ty, lọc bắt buộc + RLS | người dùng, 2026-12-08 |
+| 5 | 1 | Clients / auth | Cơ chế đăng nhập cho web: a) phiên phía máy chủ lưu Redis, cookie HttpOnly + SameSite, chống CSRF · b) JWT access + refresh token · c) Keycloak (OIDC) riêng ngay từ đầu | a — chỉ có web, khoá tài khoản có hiệu lực ngay (US-09); Keycloak/SSO để giai đoạn 2 | CONFIRMED (người dùng, 2026-12-08): a — phiên máy chủ trong Redis, cookie HttpOnly | người dùng, 2026-12-08 |
+| 6 | 1 | Integrations / storage | Lưu file và dung lượng: a) MinIO (chuẩn S3) chạy trong Docker cùng hệ thống, sau chuyển S3 cloud không sửa code · b) thư mục trên đĩa máy chủ · c) chỉ S3 cloud. Dung lượng năm đầu ước ~100 GB (5.000 nhân viên × ~10 file × ~2 MB) + tài liệu công ty: x) đúng cỡ đó · y) lớn hơn nhiều (ghi số) | a + x — có phiên bản, phân quyền qua đường dẫn ký hạn ngắn, sao lưu tách khỏi DB | CONFIRMED (người dùng, 2026-12-08): a + x — MinIO, ~100 GB năm đầu | người dùng, 2026-12-08 |
 
 ## 1. Goals & constraints
 | Goal (from BA) | Constraint (tech, legal, budget, team, deadline) |
@@ -33,8 +33,8 @@
 | Q1 | Security / isolation | Người dùng công ty A gọi API đọc/ghi dữ liệu công ty B (kể cả đoán ID) | 0 bản ghi trả về; 403/404; test tự động cho mọi repository (ADR-0003) |
 | Q2 | Performance (peak) | 5.000 lượt chấm công trong 15 phút đầu giờ | p95 < 1 s, lỗi < 1% (NFR-02) |
 | Q3 | Performance | 500 người dùng đồng thời thao tác thường | p95 < 1 s (NFR-01) |
-| Q4 | Correctness | Lập kỳ lương 5.000 nhân viên | 100% khớp bộ số liệu đối chiếu (NFR-08); chạy nền, xong < 5 phút (ASSUMPTION: 5 phút) |
-| Q5 | Recoverability | Máy chủ hỏng ổ đĩa giữa giờ làm việc | Khôi phục ≤ 4 giờ, mất dữ liệu ≤ 15 phút (§0 câu 2, ASSUMPTION) |
+| Q4 | Correctness | Lập kỳ lương 5.000 nhân viên | 100% khớp bộ số liệu đối chiếu (NFR-08); chạy nền, xong < 5 phút (CONFIRMED (người dùng, 2026-12-08): 5 phút) |
+| Q5 | Recoverability | Máy chủ hỏng ổ đĩa giữa giờ làm việc | Khôi phục ≤ 4 giờ, mất dữ liệu ≤ 15 phút (§0 câu 2, đã xác nhận) |
 | Q6 | Modifiability | Luật thuế/BH đổi; công ty đổi luồng duyệt, công thức lương | Chỉ sửa cấu hình, không deploy (BR-26, BR-28, BR-10) |
 | Q7 | Privacy / audit | Ai đó xem CCCD/lương của nhân viên | 100% lần xem có nhật ký, lưu ≥ 2 năm (NFR-04) |
 | Q8 | Reliability (async) | Ứng dụng khởi động lại khi đang gửi email / nhập file | Không mất việc, không gửi trùng (ADR-0005) |
@@ -223,14 +223,16 @@ on-prem: chi phí máy sẵn có + lưu trữ sao lưu ngoài máy. Không có p
 | ADR | Decision | Status |
 |---|---|---|
 | ADR-0001 | Stack Spring Boot + PostgreSQL + Redis + React | accepted |
-| ADR-0002 | Modular monolith Spring Modulith | proposed |
-| ADR-0003 | Tách dữ liệu theo công ty: cột + lọc + RLS | proposed |
-| ADR-0004 | Phiên máy chủ lưu Redis, cookie HttpOnly | proposed |
-| ADR-0005 | Outbox Spring Modulith + Redis Streams + ShedLock | proposed |
-| ADR-0006 | MinIO (S3) cho file | proposed |
-| ADR-0007 | Bộ máy công thức lương tự viết trên cây JSON | proposed |
-| ADR-0008 | Khoá chính UUIDv7 | proposed |
-| ADR-0009 | Frontend React + Vite + Ant Design | proposed |
+| ADR-0002 | Modular monolith Spring Modulith | accepted |
+| ADR-0003 | Tách dữ liệu theo công ty: cột + lọc + RLS | accepted |
+| ADR-0004 | Phiên máy chủ lưu Redis, cookie HttpOnly | accepted |
+| ADR-0005 | Outbox Spring Modulith + Redis Streams + ShedLock | accepted |
+| ADR-0006 | MinIO (S3) cho file | accepted |
+| ADR-0007 | Bộ máy công thức lương tự viết trên cây JSON | accepted |
+| ADR-0008 | Khoá chính UUIDv7 | accepted |
+| ADR-0009 | Frontend React + Vite + Ant Design | accepted |
+| ADR-0010 | Trong module: controller → service → repository; gọi chéo qua Facade | proposed |
+| ADR-0011 | Cache tập trung `shared/cache`, bật/tắt + TTL bằng cấu hình, key có công ty | proposed |
 
 ## 11. Risks & technical debt
 | Risk | Probability | Impact | Mitigation | Owner |

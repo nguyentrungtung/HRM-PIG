@@ -1,9 +1,9 @@
 ---
 id: ADR-0002
 title: Kiểu kiến trúc: modular monolith với Spring Modulith
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-08
 date: 2026-12-08
 task: TASK-004
 ---
@@ -26,6 +26,8 @@ Backend là **một ứng dụng Spring Boot dạng modular monolith dùng Sprin
 sự kiện, DTO) và `internal/` (api, application, domain, infrastructure). Giao tiếp giữa module qua facade hoặc sự kiện miền; danh sách
 module và phụ thuộc cho phép ở `.agent/rules/project/modules.md`. Bên trong module có luật nghiệp vụ phức tạp (workflow, attendance, payroll)
 dùng hexagonal: domain không import Spring.
+
+> Cập nhật 2026-12-08: cấu trúc bên trong module theo **ADR-0010** (phân lớp controller → service → repository + Facade), thay câu về hexagonal ở trên.
 
 ## Consequences
 - Tích cực: vận hành như một ứng dụng; refactor ranh giới rẻ; test module độc lập bằng `@ApplicationModuleTest`.

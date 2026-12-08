@@ -110,6 +110,7 @@ docs/adr/0002…0009 (proposed); .agent/rules/project/modules.md; .agent/context
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-08 22:52 — checkpoint cp-2: Confirm SA assumptions; add ADR-0010 layering+Facade, ADR-0011 cache
 - 2026-12-08 22:41 — checkpoint cp-1: SA docs drafted: SOLUTION, ADR 0002-0009, modules, design system
 - 2026-12-08 22:40 — checkpoint cp-1: SA docs drafted: SOLUTION, ADR-0002..0009, modules, structure, data-model, design system
 - 2026-12-08 22:29 — started on docs/TASK-004-sa-kien-truc-giai-phap-hrm-pig (base: develop @ 1b41380)

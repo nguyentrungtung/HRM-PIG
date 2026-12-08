@@ -25,25 +25,38 @@ updated: 2026-12-08
 └── .agent/                   # kit: rules, tasks, scripts
 ```
 ## 2. Backend module layout
-Skeleton: `.agent/stack/java-maven/skeletons/spring/modular.txt`; package gốc `vn.hrmpig` (ASSUMPTION: tên package đề xuất).
+Skeleton: `.agent/stack/java-maven/skeletons/spring/modular.txt`; package gốc `vn.hrmpig` (CONFIRMED (người dùng, 2026-12-08): tên package).
 ```
 backend/
   pom.xml
   src/main/java/vn/hrmpig/
     HrmApplication.java
     shared/                      # open module: tenancy context, RFC 9457 errors, time/money types
-    <module>/                    # PUBLIC: <Module>Api facade, published events, DTO records — other modules use only this package
-      internal/api/              # REST controllers (checked against docs/api/openapi.yaml)
-      internal/application/      # use cases, @Transactional, publish events
-      internal/domain/           # aggregates, value objects, rules — no Spring web/JPA imports
-      internal/infrastructure/   # JPA entities/repositories, MinIO/SMTP/Redis adapters, event listeners, workers
+    shared/                      # open module: BaseEntity, PageResponse, BusinessException/ErrorCode + GlobalExceptionHandler (RFC 9457),
+      cache/                     #   CacheNames, CacheProperties, CacheConfig, TenantCacheKeyGenerator, CacheService (ADR-0011)
+      redis/                     #   RedisKeys, JobPublisher (Redis Streams, ADR-0005)
+      tenancy/ · time/ · money/  #   CurrentTenant, tiện ích thời gian/tiền
+    <module>/                    # PUBLIC (ADR-0010): XxxFacade (interface), dto/ và event/ (@NamedInterface) — module khác chỉ dùng phần này
+      package-info.java          # @ApplicationModule(allowedDependencies = …) — khớp .agent/rules/project/modules.md
+      XxxFacade.java
+      dto/                       # record trao đổi giữa module
+      event/                     # sự kiện công bố
+      internal/
+        controller/              # @RestController; XxxRequest (@Valid) → XxxResponse; khớp docs/api/openapi.yaml
+        service/                 # @Service, @Transactional; XxxFacadeImpl chỉ uỷ quyền sang service
+        service/<chủ đề>/        # class tính toán thuần cho luật khó (công thức lương, tính công, định tuyến duyệt)
+        repository/              # Spring Data JPA
+        entity/                  # @Entity kế thừa BaseEntity
+        dto/                     # XxxRequest / XxxResponse
+        mapper/                  # MapStruct entity ↔ dto
   src/main/resources/
     application.yml
     db/migration/                # Flyway: V<yyyyMMddHHmm>__<module>_<verb>_<detail>.sql; tables prefixed by module (emp_, wf_, …)
   src/test/java/vn/hrmpig/
     ModularityTest.java          # ApplicationModules.verify()
     ArchitectureTest.java        # ArchUnit (from .agent/stack/java-maven/snippets)
-    <module>/                    # @ApplicationModuleTest + unit tests; Testcontainers (PostgreSQL, Redis, MinIO) for integration
+    <module>/                    # XxxServiceTest (JUnit 5 + Mockito), XxxControllerTest (@WebMvcTest), XxxRepositoryIT (@DataJpaTest +
+                                 #   Testcontainers), @ApplicationModuleTest; Testcontainers PostgreSQL/Redis/MinIO cho tích hợp
 ```
 
 ## 3. Frontend feature layout (1 feature ↔ 1 backend module)
@@ -82,6 +95,6 @@ frontend/src/
 
 ## 5. Rules
 - Dependency direction: `features/*` → `shared/*`; never `shared` → `features`; features talk only via `index.ts`.
-- One vertical slice (task) touches: migration → domain/application → api → `docs/api/openapi.yaml` → `kit-run apigen` →
+- One vertical slice (task) touches: migration → entity/repository → service (+ Facade) → controller → `docs/api/openapi.yaml` → `kit-run apigen` →
   feature `api/` hook → component/page → tests at each level.
 - Enforced by: backend `ModularityTest` (Spring Modulith) + `ArchitectureTest` (ArchUnit); frontend `frontend/.dependency-cruiser.cjs` (features chỉ import nhau qua `index.ts`, không import `shared` → `features`). Cả hai chạy trong `kit-run arch`.

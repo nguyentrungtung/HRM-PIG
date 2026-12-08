@@ -18,7 +18,8 @@ flowchart LR
 ```
 
 ## Modules / components
-Danh sách module, bảng sở hữu, phụ thuộc cho phép: `.agent/rules/project/modules.md` (luật). Bố cục thư mục: `docs/architecture/project-structure.md`.
+Danh sách module, bảng sở hữu, phụ thuộc cho phép: `.agent/rules/project/modules.md` (luật). Trong mỗi module: phân lớp
+controller → service → repository (entity, dto, mapper MapStruct) dưới `internal/`; module khác chỉ gọi `XxxFacade` + `dto/` + `event/` (ADR-0010). Bố cục thư mục: `docs/architecture/project-structure.md`.
 
 ## Data
 - Stores: PostgreSQL 16 (Flyway, `backend/src/main/resources/db/migration/`, `V<yyyyMMddHHmm>__<module>_<verb>_<detail>.sql`), Redis 7, MinIO.
@@ -39,6 +40,7 @@ Danh sách module, bảng sở hữu, phụ thuộc cho phép: `.agent/rules/pro
 
 ## Architectural rules (enforce with tests where possible, e.g. ArchUnit / dependency-cruiser / import-linter)
 - Module chỉ dùng package gốc (public API) của module khác, không chạm `internal/` hay bảng của module khác — `ModularityTest` (Spring Modulith).
-- `domain/` không import Spring/JPA — `ArchitectureTest` (ArchUnit). Không field injection, không System.out.
+- Controller → service → repository một chiều; controller không dùng repository/entity; `*Facade` là interface ở gốc module — `ArchitectureTest` (ArchUnit, ADR-0010). Không field injection, không System.out.
+- Redis (cache, Streams, khoá) chỉ qua `shared/cache` + `shared/redis`; tên cache trong `CacheNames`, TTL/bật-tắt trong `app.cache.*`; key có công ty; không cache dữ liệu nhạy cảm — ArchUnit (ADR-0011).
 - Mọi repository lọc theo công ty; test chống lọt dữ liệu bắt buộc (ADR-0003).
 - Frontend: features chỉ import nhau qua `index.ts`; client API chỉ sinh từ `docs/api/openapi.yaml` — dependency-cruiser.
