@@ -1,35 +1,103 @@
-# Requirements
+# Requirements — mốc M1 (G1, G2, G3, G6)
+<!-- kit-ba (TASK-002). Câu chữ quy tắc chỉ nằm ở bảng Business rules; story/UC dẫn chiếu theo ID. Dòng có "ASSUMPTION:" chờ người xác nhận. -->
 
 ## Functional requirements (EARS Syntax)
-<!-- 
-Mọi yêu cầu chức năng viết theo chuẩn EARS (Easy Approach to Requirements Syntax) để tránh mơ hồ:
-- Event-driven: WHEN <sự kiện>, the system SHALL <hành động>.
-- State-driven: WHILE <trạng thái>, the system SHALL <hành động>.
-- Unwanted: IF <lỗi/ngoại lệ>, THEN the system SHALL <xử lý an toàn>.
-- Optional: WHERE <tùy chọn bật>, the system SHALL <hành động>.
--->
 | ID | Requirement (EARS) | Pattern | Priority (MoSCoW) | Goal | Stories |
 |---|---|---|---|---|---|
-| FR-01 | WHEN `<trigger>`, the system SHALL `<response>`. | Event-driven | Must | G1 | `<US-NN>` |
-| FR-02 | IF `<unwanted condition>`, THEN the system SHALL `<safe response>`. | Unwanted | Must | G1 | `<US-NN>` |
+| FR-01 | The system SHALL lưu cơ cấu tổ chức dạng cây nhiều cấp: công ty → chi nhánh → phòng ban. | Ubiquitous | Must | G1 | US-01 |
+| FR-02 | IF người dùng xoá một đơn vị còn nhân viên hoặc còn đơn vị con, THEN the system SHALL từ chối và nêu lý do. | Unwanted | Must | G1 | US-01 |
+| FR-03 | WHEN HR lưu hồ sơ nhân sự, the system SHALL kiểm tra trường bắt buộc và tính duy nhất (BR-04, BR-07) và sinh mã nhân viên. | Event-driven | Must | G1 | US-02 |
+| FR-04 | WHERE công ty đã khai báo trường tuỳ chỉnh, the system SHALL hiển thị và kiểm tra các trường đó trên hồ sơ nhân sự của công ty. | Optional | Must | G1 | US-03 |
+| FR-05 | WHEN HR điều chuyển nhân viên hoặc gán kiêm nhiệm, the system SHALL ghi quá trình công tác có ngày hiệu lực và giữ nguyên lịch sử (BR-05). | Event-driven | Must | G1 | US-04 |
+| FR-06 | WHEN nhân viên mở mục "Hồ sơ của tôi", the system SHALL hiển thị hồ sơ, hợp đồng và quá trình công tác của chính nhân viên ở chế độ chỉ xem (BR-21). | Event-driven | Must | G6 | US-05 |
+| FR-07 | WHEN HR tải lên file Excel theo mẫu, the system SHALL kiểm tra toàn bộ file trước khi ghi và chỉ nhập khi mọi dòng hợp lệ (BR-08). | Event-driven | Must | G1 | US-06 |
+| FR-08 | IF file nhập có dòng lỗi, THEN the system SHALL không nhập dòng nào và trả báo cáo lỗi theo dòng, cột, lý do. | Unwanted | Must | G1 | US-06 |
+| FR-09 | WHILE hợp đồng còn từ 30 ngày trở xuống tới ngày hết hạn, the system SHALL đánh dấu "Sắp hết hạn" và thông báo cho HR công ty (BR-06, BR-19). | State-driven | Must | G1 | US-07 |
+| FR-10 | IF hợp đồng mới chồng thời gian với hợp đồng đang hiệu lực của cùng nhân viên, THEN the system SHALL từ chối lưu (BR-06). | Unwanted | Must | G1 | US-07 |
+| FR-11 | WHEN quản trị lưu một vai trò, the system SHALL lưu tập quyền chức năng và phạm vi dữ liệu của vai trò (BR-02). | Event-driven | Must | G6 | US-08 |
+| FR-12 | The system SHALL chỉ trả về và cho thao tác dữ liệu nằm trong phạm vi các vai trò của người dùng (BR-01, BR-02). | Ubiquitous | Must | G6 | US-08, US-09, US-23 |
+| FR-13 | IF người dùng không có quyền "Xem dữ liệu nhạy cảm", THEN the system SHALL hiển thị trường nhạy cảm ở dạng che (BR-03). | Unwanted | Must | G6 | US-02, US-08 |
+| FR-14 | WHEN người dùng xem giá trị trường nhạy cảm hoặc sửa hồ sơ nhân sự, the system SHALL ghi nhật ký truy cập (BR-20). | Event-driven | Must | G6 | US-02 |
+| FR-15 | WHEN quản trị tạo tài khoản cho người dùng, the system SHALL gửi email kích hoạt để người dùng tự đặt mật khẩu. | Event-driven | Must | G6 | US-09 |
+| FR-16 | IF đăng nhập sai mật khẩu 5 lần liên tiếp, THEN the system SHALL khoá đăng nhập của tài khoản trong một khoảng thời gian. ASSUMPTION: khoá 15 phút sau 5 lần sai liên tiếp; chính sách chi tiết do kit-appsec chốt. | Unwanted | Must | G6 | US-10 |
+| FR-17 | WHEN HR lưu loại đơn, the system SHALL lưu danh sách trường của đơn theo kiểu đã chọn và luồng phê duyệt gắn với loại đơn (BR-09, BR-10). | Event-driven | Must | G2 | US-11, US-12 |
+| FR-18 | WHEN nhân viên gửi đơn, the system SHALL xác định chuỗi người duyệt theo luồng và điều kiện của loại đơn và giao bước đầu tiên (BR-10). | Event-driven | Must | G2 | US-12, US-13 |
+| FR-19 | IF không xác định được người duyệt của một bước, THEN the system SHALL giao bước đó cho HR công ty (BR-10). | Unwanted | Must | G2 | US-12 |
+| FR-20 | WHEN người duyệt duyệt hoặc từ chối, the system SHALL chuyển đơn sang bước kế hoặc trạng thái cuối và thông báo cho người gửi (BR-11, BR-19). | Event-driven | Must | G2 | US-14 |
+| FR-21 | WHILE một uỷ quyền duyệt còn hiệu lực, the system SHALL giao các bước duyệt mới của người uỷ quyền cho người được uỷ quyền (BR-12). | State-driven | Should | G2 | US-15 |
+| FR-22 | WHEN một bước duyệt chờ quá N giờ cấu hình, the system SHALL gửi nhắc tới người duyệt của bước đó (BR-19). | Event-driven | Should | G2 | US-16 |
+| FR-23 | WHEN HR đăng thông báo nội bộ, the system SHALL gửi tới người nhận đã chọn qua email và trong ứng dụng (BR-19). | Event-driven | Must | G2 | US-17 |
+| FR-24 | WHEN đơn nghỉ phép năm được duyệt xong, the system SHALL trừ số ngày nghỉ vào quỹ phép của nhân viên (BR-13). | Event-driven | Must | G2 | US-14, US-18 |
+| FR-25 | IF số ngày xin nghỉ phép năm vượt số phép còn lại, THEN the system SHALL không cho gửi đơn và hiển thị số phép còn lại (BR-13). | Unwanted | Must | G2 | US-13, US-18 |
+| FR-26 | WHEN nhân viên bấm chấm công, the system SHALL ghi lượt chấm công nếu IP hoặc vị trí nằm trong vùng cho phép của chi nhánh (BR-18). | Event-driven | Must | G3 | US-20 |
+| FR-27 | IF nhân viên chấm công ngoài vùng cho phép, THEN the system SHALL từ chối và hướng dẫn gửi đơn giải trình chấm công (BR-18). | Unwanted | Must | G3 | US-20 |
+| FR-28 | WHEN HR nhập file của máy chấm công, the system SHALL ghép mã chấm công với nhân viên, ghi các lượt chấm công và báo các dòng không ghép được. | Event-driven | Must | G3 | US-21 |
+| FR-29 | WHEN HR lập bảng công tháng, the system SHALL tính công từng ngày của từng nhân viên theo ca, lượt chấm công, đơn đã duyệt, ngày nghỉ tuần và ngày lễ (BR-14, BR-15, BR-16). | Event-driven | Must | G3 | US-19, US-22 |
+| FR-30 | WHILE bảng công của kỳ đã chốt, the system SHALL không cho thêm/sửa lượt chấm công và không cho duyệt đơn có ngày thuộc kỳ đó cho tới khi HR mở khoá kèm lý do (BR-17). | State-driven | Must | G3 | US-22 |
+| FR-31 | WHEN người có phạm vi toàn tập đoàn mở báo cáo hợp nhất, the system SHALL hiển thị số liệu nhân sự theo từng công ty và tổng tập đoàn (BR-01). | Event-driven | Must | G1 | US-23 |
+| FR-32 | WHEN HR gán ca cho đơn vị hoặc nhân viên, the system SHALL áp dụng ca từ ngày hiệu lực, ưu tiên gán theo nhân viên (BR-14). | Event-driven | Must | G3 | US-19 |
 
 ## Non-functional requirements
 | ID | Category | Requirement | Measure |
 |---|---|---|---|
-| NFR-01 | Performance | `<requirement>` | `<p95 < … ms>` |
-| NFR-02 | Security | `<requirement>` | `<measure>` |
-| NFR-03 | Availability | `<requirement>` | `<measure>` |
+| NFR-01 | Performance | Thao tác và trang thông thường với tối đa 500 người dùng đồng thời | p95 < 1 giây (BRIEF câu 11) |
+| NFR-02 | Performance | Cao điểm chấm công đầu giờ | 5.000 lượt trong 15 phút, tỉ lệ lỗi < 1%, p95 < 1 giây (BRIEF câu 11) |
+| NFR-03 | Security | Trường nhạy cảm (BR-03) được mã hoá khi lưu; kết nối qua HTTPS; mật khẩu chỉ lưu dạng băm một chiều | Kiểm bằng review + test: không đọc được giá trị nhạy cảm trực tiếp từ DB; thuật toán do kit-sa / kit-appsec chọn |
+| NFR-04 | Privacy / Compliance | Nhật ký truy cập dữ liệu cá nhân theo Luật 91/2025/QH15 (BR-20) | Lưu ≥ 2 năm; 100% lần xem trường nhạy cảm có bản ghi |
+| NFR-05 | Usability | Phân quyền đơn giản, dễ dùng (BRIEF câu 1); giao diện tiếng Việt, dựng sẵn i18n; web responsive | HR tạo một vai trò mới từ vai trò mẫu trong ≤ 5 phút không cần tài liệu; dùng được ở màn hình rộng ≥ 360 px |
+| NFR-06 | Performance | Nhập hồ sơ nhân sự và file máy chấm công chạy nền, không khoá giao diện, có báo tiến độ | ASSUMPTION: file 5.000 dòng xử lý xong ≤ 2 phút |
 
 ## User stories
-### US-NN — `<title>`
-**As a** … **I want** … **so that** …
-**Acceptance criteria**
-- Given … When … Then …
+Mỗi story một file trong `docs/ba/stories/`; nhóm theo epic ở `story-map.md`.
+
+- US-01 Dựng cây cơ cấu tổ chức — UC-01, E1 → `stories/US-01-dung-cay-co-cau-to-chuc.md`
+- US-02 Tạo và cập nhật hồ sơ nhân sự — UC-02, E1 → `stories/US-02-tao-va-cap-nhat-ho-so-nhan-su.md`
+- US-03 Khai báo trường tuỳ chỉnh cho hồ sơ — UC-02, E1 → `stories/US-03-khai-bao-truong-tuy-chinh-cho-ho-so.md`
+- US-04 Điều chuyển và kiêm nhiệm — UC-02, E1 → `stories/US-04-dieu-chuyen-va-kiem-nhiem.md`
+- US-05 Nhân viên xem hồ sơ của mình — UC-02, E1 → `stories/US-05-nhan-vien-xem-ho-so-cua-minh.md`
+- US-06 Nhập hồ sơ nhân sự từ Excel — UC-03, E1 → `stories/US-06-nhap-ho-so-nhan-su-tu-excel.md`
+- US-07 Quản lý hợp đồng và cảnh báo hết hạn — UC-04, E1 → `stories/US-07-quan-ly-hop-dong-va-canh-bao-het-han.md`
+- US-08 Tạo vai trò và gán quyền — UC-05, E2 → `stories/US-08-tao-vai-tro-va-gan-quyen.md`
+- US-09 Tạo tài khoản và gán vai trò — UC-05, E2 → `stories/US-09-tao-tai-khoan-va-gan-vai-tro.md`
+- US-10 Đăng nhập, đăng xuất, quên mật khẩu — UC-06, E2 → `stories/US-10-dang-nhap-dang-xuat-quen-mat-khau.md`
+- US-11 Cấu hình loại đơn — UC-07, E3 → `stories/US-11-cau-hinh-loai-don.md`
+- US-12 Cấu hình luồng phê duyệt có điều kiện — UC-07, E3 → `stories/US-12-cau-hinh-luong-phe-duyet-co-dieu-kien.md`
+- US-13 Gửi đơn và theo dõi trạng thái — UC-08, E3 → `stories/US-13-gui-don-va-theo-doi-trang-thai.md`
+- US-14 Duyệt hoặc từ chối đơn — UC-09, E3 → `stories/US-14-duyet-hoac-tu-choi-don.md`
+- US-15 Uỷ quyền duyệt khi vắng — UC-09, E3 → `stories/US-15-uy-quyen-duyet-khi-vang.md`
+- US-16 Nhắc đơn chờ duyệt quá hạn — UC-09, E3 → `stories/US-16-nhac-don-cho-duyet-qua-han.md`
+- US-17 Đăng và nhận thông báo nội bộ — UC-10, E5 → `stories/US-17-dang-va-nhan-thong-bao-noi-bo.md`
+- US-18 Chính sách phép năm và quỹ phép — UC-11, E4 → `stories/US-18-chinh-sach-phep-nam-va-quy-phep.md`
+- US-19 Ca làm, ngày nghỉ tuần, ngày lễ và gán ca — UC-11, E4 → `stories/US-19-ca-lam-ngay-nghi-tuan-ngay-le-va-gan-ca.md`
+- US-20 Chấm công trên web — UC-12, E4 → `stories/US-20-cham-cong-tren-web.md`
+- US-21 Nhập file máy chấm công — UC-13, E4 → `stories/US-21-nhap-file-may-cham-cong.md`
+- US-22 Lập, chốt và mở khoá bảng công tháng — UC-14, E4 → `stories/US-22-lap-chot-va-mo-khoa-bang-cong-thang.md`
+- US-23 Báo cáo nhân sự hợp nhất — UC-15, E5 → `stories/US-23-bao-cao-nhan-su-hop-nhat.md`
 
 ## Business rules
 | ID | Rule |
 |---|---|
-| BR-01 | `<rule>` |
+| BR-01 | Mọi dữ liệu nghiệp vụ (nhân viên, hợp đồng, đơn, chấm công, bảng công, thông báo) thuộc đúng một công ty. Người dùng chỉ thấy và thao tác dữ liệu nằm trong phạm vi được gán; báo cáo hợp nhất chỉ dành cho vai trò có phạm vi toàn tập đoàn. |
+| BR-02 | Vai trò = tập quyền chức năng (xem / tạo / sửa / xoá / duyệt theo từng nhóm chức năng) + một phạm vi dữ liệu: bản thân · đơn vị (gồm đơn vị con) · công ty · toàn tập đoàn. Một người có nhiều vai trò thì quyền là hợp của các vai trò. Hệ thống có sẵn 4 vai trò mẫu (Quản trị, HR, Quản lý, Nhân viên) để sửa hoặc nhân bản — không có ma trận quyền theo từng bản ghi hay từng trường ngoài BR-03. |
+| BR-03 | Trường nhạy cảm: CCCD, số tài khoản ngân hàng, mã số thuế, số BHXH, lương. Chỉ vai trò có quyền "Xem dữ liệu nhạy cảm" mới thấy giá trị; người khác thấy dạng che (vd. ********1234). Mặc định quyền này chỉ có ở vai trò Quản trị và HR. |
+| BR-04 | Mã nhân viên duy nhất trong công ty, sinh tự động = tiền tố của công ty + số tăng dần (tiền tố cấu hình). CCCD duy nhất trong toàn tập đoàn đối với hồ sơ đang làm việc. Email đăng nhập duy nhất trong toàn hệ thống. |
+| BR-05 | Tại một thời điểm, nhân viên thuộc đúng 1 công ty và 1 đơn vị chính, với 1 chức danh chính. Điều chuyển (đơn vị, công ty, chức danh) tạo một bản ghi quá trình công tác có ngày hiệu lực; lịch sử không bị ghi đè. Kiêm nhiệm: thêm chức danh ở đơn vị khác trong CÙNG công ty, có ngày bắt đầu/kết thúc. |
+| BR-06 | Loại hợp đồng: thử việc, xác định thời hạn, không xác định thời hạn. Hợp đồng có thời hạn bắt buộc có ngày kết thúc > ngày bắt đầu. Một nhân viên không có hai hợp đồng hiệu lực chồng ngày. Cảnh báo hết hạn từ 30 ngày trước ngày kết thúc. |
+| BR-07 | Trường bắt buộc của hồ sơ: họ tên, ngày sinh, giới tính, CCCD, số điện thoại, email, ngày vào làm, công ty, đơn vị, chức danh. Trường tuỳ chọn: địa chỉ, mã số thuế, số BHXH, tài khoản ngân hàng, người phụ thuộc, học vấn, liên hệ khẩn cấp, file giấy tờ. HR mỗi công ty thêm được trường tuỳ chỉnh kiểu chữ / số / ngày / danh sách chọn, đánh dấu bắt buộc hay không. |
+| BR-08 | Nhập hồ sơ từ Excel theo file mẫu: kiểm tra toàn bộ file theo BR-04, BR-07 trước khi ghi. ASSUMPTION: có bất kỳ dòng lỗi thì không nhập dòng nào, trả báo cáo lỗi theo dòng/cột để sửa rồi tải lại (all-or-nothing). |
+| BR-09 | Loại đơn: bộ mẫu có sẵn (nghỉ phép năm, nghỉ không lương, nghỉ chế độ — ốm, thai sản, hiếu hỷ —, đi muộn/về sớm, giải trình chấm công, làm thêm giờ, công tác) + loại đơn HR tự định nghĩa với trường kiểu chữ / số / ngày / khoảng ngày / danh sách chọn / file đính kèm. Loại đơn thuộc một công ty; loại đơn đã có đơn phát sinh chỉ được ngừng dùng, không xoá. |
+| BR-10 | Luồng phê duyệt gắn với loại đơn: dãy bước tuần tự; mỗi bước chỉ định người duyệt theo quan hệ (quản lý trực tiếp, trưởng đơn vị, trưởng đơn vị cấp trên, HR công ty) hoặc một người cụ thể. Bước có thể kèm điều kiện trên trường của đơn (vd. số ngày nghỉ > 3) — không thoả thì bỏ qua bước. Người gửi không tự duyệt đơn của mình: bước rơi vào chính người gửi thì chuyển lên người duyệt của bước kế. ASSUMPTION: không xác định được người duyệt (khuyết quản lý) thì bước đó chuyển cho HR công ty. |
+| BR-11 | ASSUMPTION: từ chối bắt buộc nhập lý do; một bước từ chối thì đơn kết thúc ở trạng thái Từ chối. Người gửi tự huỷ được đơn khi chưa duyệt xong; đơn đã duyệt muốn huỷ phải gửi yêu cầu huỷ và đi lại luồng duyệt của loại đơn. |
+| BR-12 | Uỷ quyền duyệt: người duyệt chọn một người được uỷ quyền trong cùng công ty với khoảng thời gian từ–đến; trong khoảng đó đơn mới tới lượt người uỷ quyền sẽ giao cho người được uỷ quyền. Không uỷ quyền tiếp (không uỷ quyền chuỗi). |
+| BR-13 | Chính sách phép năm cấu hình theo công ty, mặc định theo Bộ luật Lao động 2019: 12 ngày/năm, cộng 1 ngày cho mỗi 5 năm thâm niên; cộng dồn theo tháng làm việc; phép tồn chuyển sang năm sau dùng đến hạn cấu hình (mặc định 31/03). Nghỉ theo đơn vị nửa ngày. ASSUMPTION: quỹ phép chỉ bị trừ khi đơn nghỉ phép năm được duyệt xong; không cho gửi đơn vượt số phép còn lại (nghỉ không lương thì không giới hạn). |
+| BR-14 | Ca làm: giờ bắt đầu, giờ kết thúc, giờ nghỉ giữa ca, dung sai đi muộn / về sớm (phút). Ca qua đêm thuộc về ngày bắt đầu ca. Gán ca theo đơn vị hoặc theo nhân viên, có ngày hiệu lực từ–đến; gán theo nhân viên ưu tiên hơn gán theo đơn vị. |
+| BR-15 | Công chuẩn tháng = số ngày của tháng − ngày nghỉ hằng tuần (cấu hình thứ 7 / chủ nhật theo công ty) − ngày lễ (danh sách cấu hình theo năm). |
+| BR-16 | ASSUMPTION: công một ngày — có cả giờ vào và giờ ra trong ca = 1 công, đi muộn/về sớm vượt dung sai chỉ ghi số phút vi phạm (không trừ công ở M1; khấu trừ tiền là việc của lương ở M2); thiếu giờ vào hoặc giờ ra mà không có đơn giải trình được duyệt = 0 công; ngày nghỉ có đơn được duyệt = công theo loại nghỉ; ngày lễ = công lễ. Nhiều lượt chấm trong ca: lượt đầu là giờ vào, lượt cuối là giờ ra. |
+| BR-17 | HR chốt bảng công tháng của công ty. Sau khi chốt không thêm/sửa lượt chấm công và không duyệt đơn có ngày thuộc kỳ đó; muốn sửa, HR mở khoá kèm lý do bắt buộc (ghi nhật ký), sửa rồi chốt lại. |
+| BR-18 | Chấm công trên web chỉ được ghi khi thiết bị ở trong vùng cho phép của chi nhánh nhân viên: địa chỉ IP thuộc danh sách mạng của chi nhánh, hoặc vị trí trong bán kính cấu hình quanh toạ độ văn phòng. Ngoài vùng thì từ chối; nhân viên dùng đơn giải trình chấm công. |
+| BR-19 | Thông báo gửi qua email và trong ứng dụng khi: có đơn tới lượt duyệt; đơn được duyệt / bị từ chối; hợp đồng vào ngưỡng sắp hết hạn; HR đăng thông báo nội bộ (người nhận chọn theo công ty / đơn vị). Đơn chờ ở một bước quá N giờ (cấu hình theo công ty) thì nhắc người duyệt. |
+| BR-20 | Mọi lần xem giá trị trường nhạy cảm (BR-03) và mọi lần sửa hồ sơ nhân sự được ghi nhật ký: ai, lúc nào, hồ sơ nào, trường nào, hành động. Nhật ký lưu tối thiểu 2 năm và không sửa/xoá được qua giao diện. |
+| BR-21 | ASSUMPTION: nhân viên (tự phục vụ) chỉ xem hồ sơ, hợp đồng, quỹ phép, bảng công của chính mình; muốn sửa hồ sơ thì báo HR (không tự sửa ở M1). |
 
 ## Traceability
-Goal → FR → US → TASK → Test case (cập nhật bởi kit-plan / kit-testcases)
+Goal → FR → US → AC → TASK → Test case: `RTM.md` (kit-plan điền TASK, kit-testcases điền test).
