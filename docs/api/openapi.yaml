@@ -1,10 +1,13 @@
 openapi: 3.1.0
 info:
-  title: Example API
+  title: HRM-PIG API
   version: 0.1.0
-  description: Contract-first API of this project. Change this file in the same PR as the code (kit-api playbook).
+  description: >-
+    Contract-first API of HRM-PIG. Change this file in the same PR as the code (kit-api playbook).
+    Auth: server-side session cookie (ADR-0004); state-changing requests send the CSRF token in header X-XSRF-TOKEN.
+    Conventions: .agent/rules/core/api-design.md and .agent/rules/project/backend.md §4.
 servers:
-  - url: http://localhost:8080
+  - url: http://localhost:8080/api/v1
     description: local
 tags:
   - name: health
@@ -31,7 +34,7 @@ paths:
 components:
   # Pagination parameters (cursor, pageSize ≤ 100) are added here when the first list endpoint is designed (kit-api).
   securitySchemes:
-    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    sessionCookie: { type: apiKey, in: cookie, name: SESSION, description: Spring Session id stored in Redis (ADR-0004) }
   schemas:
     Health:
       type: object
@@ -48,6 +51,7 @@ components:
         status: { type: integer }
         detail: { type: string }
         instance: { type: string }
+        code: { type: string, description: Business error code (ErrorCode enum), used as i18n key by the frontend }
         correlationId: { type: string }
         errors:
           type: array
@@ -57,4 +61,4 @@ components:
               field: { type: string }
               message: { type: string }
 security:
-  - bearerAuth: []
+  - sessionCookie: []

@@ -25,6 +25,8 @@ Frontend dùng **React + TypeScript (strict) + Vite**, **Ant Design 5** (ConfigP
 cho dữ liệu máy chủ, **React Router**, **react-hook-form + zod**, **i18next**. Client API sinh từ `docs/api/openapi.yaml`
 (`kit-run apigen`). Cấu trúc feature 1-1 với module backend (`docs/architecture/project-structure.md`).
 
+> Cập nhật 2026-12-08: phần styling theo **ADR-0012** (Ant Design + Tailwind CSS, chung một bộ token).
+
 ## Consequences
 - Tích cực: làm nhanh màn hình quản trị; responsive và a11y cơ bản có sẵn.
 - Tiêu cực: phụ thuộc Ant Design; đổi thư viện sau là tốn kém.

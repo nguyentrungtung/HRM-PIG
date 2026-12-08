@@ -110,6 +110,8 @@ docs/adr/0002…0009 (proposed); .agent/rules/project/modules.md; .agent/context
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-08 22:57 — checkpoint cp-3: ADR-0012, project coding rules, API auth, test plan
+- 2026-12-08 22:57 — checkpoint cp-3: Add ADR-0012 AntD+Tailwind, project coding rules, API auth fix, test plan
 - 2026-12-08 22:52 — checkpoint cp-2: Confirm SA assumptions; add ADR-0010 layering+Facade, ADR-0011 cache
 - 2026-12-08 22:41 — checkpoint cp-1: SA docs drafted: SOLUTION, ADR 0002-0009, modules, design system
 - 2026-12-08 22:40 — checkpoint cp-1: SA docs drafted: SOLUTION, ADR-0002..0009, modules, structure, data-model, design system

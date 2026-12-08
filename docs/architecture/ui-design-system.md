@@ -15,12 +15,13 @@ updated:
 |---|---|---|
 | UI framework | React 18 + TypeScript strict + Vite | ADR-0009 |
 | Component library | Ant Design 5 (Table, Form, Tree, Calendar, Upload, Drawer), locale vi_VN | ADR-0009 |
-| Styling | Ant Design theme tokens (ConfigProvider) + CSS modules cho bố cục riêng | ADR-0009 |
+| Styling | Ant Design theme tokens (ConfigProvider) cho component Ant + **Tailwind CSS 4** cho bố cục và component tự viết; thứ tự `@layer theme, base, antd, components, utilities` | ADR-0012 |
 | Server state | TanStack Query (cache, retry, invalidation sau mutation) | ADR-0009 |
 | Client state | Không thư viện riêng; React context cho phiên/ngôn ngữ; Zustand chỉ khi thật cần | ADR-0009 |
 | Forms & validation | react-hook-form + zod, schema khớp type sinh từ openapi.yaml; lỗi máy chủ RFC 9457 gắn vào trường | ADR-0009 |
 | i18n | i18next, mặc định `vi`, sẵn `en`; định dạng ngày dd/MM/yyyy, số 1.234.567, tiền "đ" | ADR-0009 |
-| Tokens file in code | `frontend/src/shared/ui/theme.ts` (Ant Design `ThemeConfig`) | ADR-0009 |
+| Tokens file in code | `frontend/src/shared/ui/tokens.ts` = nguồn duy nhất → `theme.ts` (Ant `ThemeConfig`) + `tailwind.css` (`@theme` biến CSS) | ADR-0012 |
+| Component tự viết | `frontend/src/shared/ui/` — HTML ngữ nghĩa + Tailwind, đủ 4 trạng thái và a11y; dùng khi Ant Design không có | ADR-0012 |
 
 ## 2. Design tokens
 | Token | Light | Dark | Use |

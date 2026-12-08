@@ -12,3 +12,4 @@
 | ADR-0009 | 2026-12-08 | Frontend: React + TypeScript + Vite + Ant Design | accepted | docs/adr/0009-frontend-react-vite-ant-design.md |
 | ADR-0010 | 2026-12-08 | Cấu trúc code trong module: phân lớp controller → service → repository, gọi chéo module qua Facade | proposed | docs/adr/0010-cau-truc-code-trong-module-phan-lop-controller-ser.md |
 | ADR-0011 | 2026-12-08 | Cache tập trung trong shared, bật/tắt và TTL bằng cấu hình | proposed | docs/adr/0011-cache-tap-trung-trong-shared-bat-tat-bang-cau-hinh.md |
+| ADR-0012 | 2026-12-08 | Giao diện: Ant Design 5 cho component phức tạp + Tailwind CSS cho bố cục và component tự viết, chung một bộ token | proposed | docs/adr/0012-frontend-styling-ant-design-ket-hop-tailwind.md |

@@ -63,7 +63,7 @@ C4Context
 - **Outbox** bằng event publication registry của Spring Modulith → Q8.
 - **MinIO** cho file (ADR-0006); **UUIDv7** làm khoá (ADR-0008).
 - Luật hay đổi nằm trong **cấu hình có phiên bản/ngày hiệu lực**: luồng duyệt, công thức lương (bộ máy riêng, ADR-0007), bảng BH/thuế → Q6.
-- **Contract-first API** (`docs/api/openapi.yaml`, kit-api), client TypeScript sinh tự động; frontend React + Ant Design (ADR-0009).
+- **Contract-first API** (`docs/api/openapi.yaml`, kit-api), client TypeScript sinh tự động; frontend React + Ant Design + Tailwind (ADR-0009, ADR-0012).
 - Q2: chấm công là một INSERT nhỏ, không khoá dòng, index `(employee_id, punched_at)`; kiểm vùng IP/GPS trong bộ nhớ (cấu hình cache Redis).
 
 ## 5. Containers (C4 level 2)
@@ -233,6 +233,7 @@ on-prem: chi phí máy sẵn có + lưu trữ sao lưu ngoài máy. Không có p
 | ADR-0009 | Frontend React + Vite + Ant Design | accepted |
 | ADR-0010 | Trong module: controller → service → repository; gọi chéo qua Facade | proposed |
 | ADR-0011 | Cache tập trung `shared/cache`, bật/tắt + TTL bằng cấu hình, key có công ty | proposed |
+| ADR-0012 | Giao diện Ant Design + Tailwind CSS, chung token | proposed |
 
 ## 11. Risks & technical debt
 | Risk | Probability | Impact | Mitigation | Owner |
