@@ -1,7 +1,7 @@
 ---
 id: TASK-003
 title: BA: M2 va bo sung tai lieu so, lich, tai san
-status: in-progress
+status: review
 type: docs
 priority: P2
 tags: [ba, m2]
@@ -109,6 +109,7 @@ RTM, story-map, stakeholders, GLOSSARY. Kiểm: kit-trace 0 lỗi; kit-run docs 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-08 22:26 — finished, PR to develop
 - 2026-12-08 22:26 — checkpoint cp-2: assumptions B1-B7 confirmed by user
 - 2026-12-08 22:24 — checkpoint cp-1: BA M2 and additions drafted
 - 2026-12-08 22:18 — started on docs/TASK-003-ba-m2-va-bo-sung-tai-lieu-so-lich-tai-sa (base: develop @ 3e572ab)
