@@ -109,6 +109,7 @@ RTM, story-map, stakeholders, GLOSSARY. Kiểm: kit-trace 0 lỗi; kit-run docs 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-08 22:26 — checkpoint cp-2: assumptions B1-B7 confirmed by user
 - 2026-12-08 22:24 — checkpoint cp-1: BA M2 and additions drafted
 - 2026-12-08 22:18 — started on docs/TASK-003-ba-m2-va-bo-sung-tai-lieu-so-lich-tai-sa (base: develop @ 3e572ab)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->

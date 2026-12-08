@@ -80,10 +80,10 @@ Giả định chờ người xác nhận (đánh dấu `CONFIRMED (người dùn
 | A7 | Khoá đăng nhập 15 phút sau 5 lần sai | FR-16 |
 | A8 | Nhập file 5.000 dòng xong ≤ 2 phút | NFR-06 |
 
-Giả định mới của TASK-003 (chờ người xác nhận):
+Giả định mới của TASK-003 — người dùng xác nhận toàn bộ ("okie hết", 2026-12-08):
 | # | Giả định | Ở đâu |
 |---|---|---|
-| B1 | ASSUMPTION: danh bạ + sơ đồ tổ chức ở M1; checklist vào/nghỉ và tổng quan HR ở M2 | PROJECT.md G9 |
+| B1 | CONFIRMED (người dùng, 2026-12-08): danh bạ + sơ đồ tổ chức ở M1; checklist vào/nghỉ và tổng quan HR ở M2 | PROJECT.md G9 |
 | B2 | Xoá tài liệu vào thùng rác, khôi phục được trong 30 ngày | BR-24 |
 | B3 | Danh bạ và sơ đồ tổ chức mọi người dùng xem được trên toàn tập đoàn | BR-25 |
 | B4 | Lượt đặt phòng chờ duyệt vẫn giữ chỗ; đặt trước tối đa 90 ngày | BR-33 |
