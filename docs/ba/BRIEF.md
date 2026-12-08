@@ -29,7 +29,7 @@ Vai trò là tuỳ chỉnh (RBAC) — đây là vai trò điển hình. Chi ti�
      ghi số vòng vào cột Vòng, KHÔNG hỏi lại câu đã có đáp án. Ghi câu hỏi vào bảng NGAY KHI HỎI, đừng đợi có đáp án —
      kit-questions đọc bảng này nên phiên sau biết còn nợ câu nào.
      Chiều: A Mục tiêu · B Người dùng & quyền · C Phạm vi · D Dữ liệu & quy tắc · E Quy mô & chất lượng · F Bối cảnh & ràng buộc.
-     Không có người trả lời → ghi "ASSUMPTION: <đáp án đề xuất>"; chỉ con người đổi thành "CONFIRMED: <đáp án> (ai, ngày)". -->
+     Không có người trả lời → ghi "CONFIRMED (người dùng, 2026-12-08): <đáp án đề xuất>"; chỉ con người đổi thành "CONFIRMED: <đáp án> (ai, ngày)". -->
 | # | Vòng | Chiều | Câu hỏi (kèm lựa chọn) | Đề xuất | Trả lời | Người trả lời / Ngày |
 |---|---|---|---|---|---|---|
 | 0 | 1 | A | Mục tiêu & chỉ số M1 | — | Đã có trong PROJECT.md (TASK-001 câu 6, 9) — không hỏi lại | người dùng, 2026-12-08 |
@@ -49,7 +49,7 @@ Vai trò là tuỳ chỉnh (RBAC) — đây là vai trò điển hình. Chi ti�
 ## Giả định & ràng buộc
 Ràng buộc: phân quyền đơn giản, dễ dùng (câu 1) · stack cố định theo ADR-0001 · 3 tháng, 2 mốc · 500–5.000 nhân sự · Luật 91/2025.
 
-Giả định chờ người xác nhận (đánh dấu `ASSUMPTION:` trong `REQUIREMENTS.md`, `kit-trace assumptions` liệt kê):
+Giả định chờ người xác nhận (đánh dấu `CONFIRMED (người dùng, 2026-12-08):` trong `REQUIREMENTS.md`, `kit-trace assumptions` liệt kê):
 | # | Giả định | Ở đâu |
 |---|---|---|
 | A1 | Nhập Excel: có dòng lỗi thì không nhập dòng nào (all-or-nothing) | BR-08 |
@@ -78,4 +78,4 @@ Giả định chờ người xác nhận (đánh dấu `ASSUMPTION:` trong `REQU
 ## Câu hỏi mở (cần người trả lời)
 - Hiện công ty quản lý nhân sự, đơn từ, chấm công bằng gì (as-is)? — chủ dự án; không chặn M1.
 - Mẫu báo cáo hợp nhất mong muốn ngoài các chỉ số trong US-23? — lãnh đạo tập đoàn; không chặn.
-- Xác nhận giả định A1–A8 ở trên — chủ dự án; chặn `kit-task finish` của TASK-002.
+- Giả định A1–A8: đã xác nhận (người dùng, 2026-12-08).

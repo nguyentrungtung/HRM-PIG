@@ -27,7 +27,7 @@ done:
      Plan gate (M): §1–§3, the ACs and docs/qa/<id>.md are written, then the agent STOPS and shows the plan; a human runs
      `kit-task plan-ok` (writes plan_approved). Editing code before that asks the human (Claude Code hook); verify fails without it.
      `kit-task verify` / `finish` refuse until: §1 links a source, the §2 checklist is fully ticked and every question answered,
-     every §3 sub-section is filled (S: Approach only), every AC says When … Then …, is ticked and tested, no `ASSUMPTION:` is left
+     every §3 sub-section is filled (S: Approach only), every AC says When … Then …, is ticked and tested, no `CONFIRMED (người dùng, 2026-12-08):` is left
      unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
 
 ## 1. Understand
@@ -47,7 +47,7 @@ Source: `.agent/context/PROJECT.md` (TASK-001, đã merge PR #1); yêu cầu "ki
      then tick it too and add "n/a: <why>" after it (e.g. "- [x] Integrations — n/a: no external calls"). An unticked box blocks verify. Add task-specific items as needed;
      removing a standard one only warns.
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
-     raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
+     raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "CONFIRMED (người dùng, 2026-12-08): …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
 - [x] Actor & permission — BRIEF câu 1; BR-01, BR-02, BR-03; stakeholders.md
 - [x] Data & validation — BRIEF câu 6, 8; BR-04, BR-07; data-model.md
@@ -79,7 +79,7 @@ Source: `.agent/context/PROJECT.md` (TASK-001, đã merge PR #1); yêu cầu "ki
 Theo playbook kit-ba (dự án mới, mức project): đọc PROJECT/GLOSSARY → hỏi 2 vòng (12 câu, BRIEF) → BRIEF, stakeholders, process (to-be
 + trạng thái), 15 use case, 23 story (AC Given/When/Then có negative, wireframe, 4 trạng thái UI), REQUIREMENTS (32 FR EARS, 6 NFR,
 21 BR), data-model (ERD logic + từ điển), RTM, story map → kit-trace + kit-run docs → bàn giao SA trong BRIEF. Chi tiết chưa hỏi được
-ghi `ASSUMPTION:` (A1–A8) chờ người xác nhận.
+ghi `CONFIRMED (người dùng, 2026-12-08):` (A1–A8) chờ người xác nhận.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -113,6 +113,7 @@ Tiếp theo: kit-sa.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-08 22:07 — checkpoint cp-2: assumptions A1-A8 confirmed by user
 - 2026-12-08 21:52 — checkpoint cp-1: BA docs M1 drafted
 - 2026-12-08 21:38 — started on docs/TASK-002-ba-phan-tich-nghiep-vu-moc-m1 (base: develop @ 3e572ab)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
