@@ -1,9 +1,9 @@
 ---
 id: ADR-0013
 title: Chuẩn mật mã và token: Argon2id, AES-256-GCM, token một lần băm SHA-256, JWT RS256 cho API client
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-08
 date: 2026-12-08
 task: TASK-004
 ---
