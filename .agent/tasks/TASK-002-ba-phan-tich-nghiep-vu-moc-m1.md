@@ -1,7 +1,7 @@
 ---
 id: TASK-002
 title: BA: phan tich nghiep vu moc M1
-status: in-progress
+status: review
 type: docs
 priority: P2
 tags: [ba, m1]
@@ -113,6 +113,7 @@ Tiếp theo: kit-sa.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-08 22:07 — finished, PR to develop
 - 2026-12-08 22:07 — checkpoint cp-2: assumptions A1-A8 confirmed by user
 - 2026-12-08 21:52 — checkpoint cp-1: BA docs M1 drafted
 - 2026-12-08 21:38 — started on docs/TASK-002-ba-phan-tich-nghiep-vu-moc-m1 (base: develop @ 3e572ab)
