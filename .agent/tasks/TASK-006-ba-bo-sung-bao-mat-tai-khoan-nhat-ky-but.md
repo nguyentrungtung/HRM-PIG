@@ -1,7 +1,7 @@
 ---
 id: TASK-006
 title: BA bo sung: bao mat tai khoan, nhat ky, but danh hoa, du lieu dau ky
-status: in-progress
+status: review
 type: docs
 priority: P2
 tags: []
@@ -106,6 +106,7 @@ tái định danh sang `emp_reidentification` cho đúng tiền tố module.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 09:47 — finished, PR to develop
 - 2026-12-09 09:47 — checkpoint cp-1: BA: US-49..US-53, UC-30..UC-33, BR-39..BR-44
 - 2026-12-09 09:41 — started on docs/TASK-006-ba-bo-sung-bao-mat-tai-khoan-nhat-ky-but (base: develop @ 0122c34)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
