@@ -1,7 +1,7 @@
 ---
 id: TASK-012
 title: Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh)
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn  2026-12-09 22:01
 started: 2026-12-09
-done:
+done: 2026-12-09
 ---
 # TASK-012 — Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh)
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

@@ -1,7 +1,7 @@
 ---
 id: TASK-013
 title: Tập đoàn, công ty và tách dữ liệu theo công ty (RLS) + Cây đơn vị tổ chức
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-012]
 assignee:
-branch:
+branch: feature/TASK-013-tap-doan-cong-ty-va-tach-du-lieu-theo-co
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-09
 done:
 ---
 # TASK-013 — Tập đoàn, công ty và tách dữ liệu theo công ty (RLS) + Cây đơn vị tổ chức
@@ -108,6 +108,7 @@ TASK-014 — Source: US-01 (Dựng cây cơ cấu tổ chức, `docs/ba/stories/
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 22:46 — started on feature/TASK-013-tap-doan-cong-ty-va-tach-du-lieu-theo-co (base: develop @ a47b519)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
