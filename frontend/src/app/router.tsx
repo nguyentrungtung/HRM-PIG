@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { AppLayout } from '../shared/ui/AppLayout';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
@@ -12,6 +13,13 @@ export const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { index: true, element: <HomePage /> },
+      {
+        path: 'he-thong',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { SystemStatusPage } = await import('../features/system');
+          return { Component: SystemStatusPage };
+        },
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

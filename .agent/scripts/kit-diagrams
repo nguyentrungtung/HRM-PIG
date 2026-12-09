@@ -39,7 +39,7 @@ render() { # render <src> <svg> → exit status of the renderer (never aborts th
     *.puml)
       grep -q '@start' "$src" || { { echo '@startuml'; cat "$src"; echo '@enduml'; } > "$src.t" && mv "$src.t" "$src"; }
       if [ "$puml_cmd" = plantuml ]; then plantuml -tsvg -failfast2 "$src"
-      else docker run --rm -v "$work:/data" plantuml/plantuml -tsvg -failfast2 "/data/$b"; fi ;;
+      else docker run --rm -u "$(id -u):$(id -g)" -v "$work:/data" plantuml/plantuml -tsvg -failfast2 "/data/$b"; fi ;;
   esac
 }
 

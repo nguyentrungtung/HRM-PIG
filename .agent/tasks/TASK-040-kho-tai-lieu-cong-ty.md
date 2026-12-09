@@ -1,6 +1,6 @@
 ---
 id: TASK-040
-title: Thư mục và phân quyền kho tài liệu công ty
+title: Thư mục và phân quyền kho tài liệu công ty + Phiên bản và thùng rác tài liệu
 status: todo
 type: feature
 priority: P1
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-040 — Thư mục và phân quyền kho tài liệu công ty
+# TASK-040 — Thư mục và phân quyền kho tài liệu công ty + Phiên bản và thùng rác tài liệu
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Thư mục và phân quyền kho tài liệu công ty. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-26 (Thư mục và phân quyền kho tài liệu công ty, `docs/ba/stories/US-26-thu-muc-va-phan-quyen-kho-tai-lieu-cong-ty.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-041 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Phiên bản và thùng rác tài liệu.
+TASK-041 — Source: US-27 (Phiên bản và thùng rác tài liệu, `docs/ba/stories/US-27-phien-ban-va-thung-rac-tai-lieu.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,9 @@ Source: US-26 (Thư mục và phân quyền kho tài liệu công ty, `docs/ba/s
 - [ ] AC1 — Given thư mục "Quy chế" đặt quyền Xem cho toàn công ty When nhân viên mở kho tài liệu Then thấy thư mục "Quy chế" và các tài liệu trong đó
 - [ ] AC2 — Given thư mục "Ban giám đốc" chỉ cấp quyền cho vai trò Lãnh đạo When nhân viên mở đường dẫn tài liệu trong thư mục đó Then hệ thống trả "Không có quyền" (negative)
 - [ ] AC3 — Given thư mục con không đặt quyền riêng When đổi quyền thư mục cha Then thư mục con áp dụng quyền mới
+- [ ] AC4 — Given thư mục có "Quy che luong.pdf" bản 1 When tôi tải lên file cùng tên Then tài liệu thành bản 2 và bản 1 vẫn xem được trong Lịch sử phiên bản
+- [ ] AC5 — Given tôi xoá tài liệu When trong vòng 30 ngày tôi mở Thùng rác và khôi phục Then tài liệu về lại thư mục cũ
+- [ ] AC6 — Given tôi tải file .exe When tải lên Then hệ thống từ chối vì sai định dạng (negative)
 
 ## Out of scope
 

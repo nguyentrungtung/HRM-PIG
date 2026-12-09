@@ -1,6 +1,6 @@
 ---
 id: TASK-018
-title: Trường tuỳ chỉnh cho hồ sơ
+title: Trường tuỳ chỉnh cho hồ sơ + Điều chuyển và kiêm nhiệm
 status: todo
 type: feature
 priority: P2
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-018 — Trường tuỳ chỉnh cho hồ sơ
+# TASK-018 — Trường tuỳ chỉnh cho hồ sơ + Điều chuyển và kiêm nhiệm
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Trường tuỳ chỉnh cho hồ sơ. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-03 (Khai báo trường tuỳ chỉnh cho hồ sơ, `docs/ba/stories/US-03-khai-bao-truong-tuy-chinh-cho-ho-so.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-019 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Điều chuyển và kiêm nhiệm.
+TASK-019 — Source: US-04 (Điều chuyển và kiêm nhiệm, `docs/ba/stories/US-04-dieu-chuyen-va-kiem-nhiem.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,8 @@ Source: US-03 (Khai báo trường tuỳ chỉnh cho hồ sơ, `docs/ba/stories/
 - [ ] AC1 — Given tôi là HR công ty A When tôi thêm trường "Size áo" kiểu danh sách chọn (S, M, L) Then form hồ sơ của công ty A có trường "Size áo"
 - [ ] AC2 — Given trường "Size áo" đánh dấu bắt buộc When tôi lưu hồ sơ bỏ trống trường này Then hệ thống báo lỗi tại trường "Size áo" (negative)
 - [ ] AC3 — Given công ty B không khai báo "Size áo" When HR công ty B mở hồ sơ Then không thấy trường "Size áo" (negative)
+- [ ] AC4 — Given nhân viên X thuộc phòng Kế toán When tôi điều chuyển X sang phòng Kinh doanh hiệu lực 01/02 Then từ 01/02 X thuộc Kinh doanh và quá trình công tác vẫn giữ dòng Kế toán
+- [ ] AC5 — Given X thuộc công ty A When tôi gán kiêm nhiệm cho X ở một đơn vị của công ty B Then hệ thống từ chối vì kiêm nhiệm chỉ trong cùng công ty (negative)
 
 ## Out of scope
 

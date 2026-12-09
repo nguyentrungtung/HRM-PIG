@@ -1,6 +1,6 @@
 ---
 id: TASK-028
-title: Gửi đơn và theo dõi trạng thái
+title: Gửi đơn và theo dõi trạng thái + Duyệt hoặc từ chối đơn
 status: todo
 type: feature
 priority: P1
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G2
 change: 
-depends_on: [TASK-027]
+depends_on: [TASK-026]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-028 — Gửi đơn và theo dõi trạng thái
+# TASK-028 — Gửi đơn và theo dõi trạng thái + Duyệt hoặc từ chối đơn
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Gửi đơn và theo dõi trạng thái. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-13 (Gửi đơn và theo dõi trạng thái, `docs/ba/stories/US-13-gui-don-va-theo-doi-trang-thai.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-029 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Duyệt hoặc từ chối đơn.
+TASK-029 — Source: US-14 (Duyệt hoặc từ chối đơn, `docs/ba/stories/US-14-duyet-hoac-tu-choi-don.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -65,6 +69,9 @@ Source: US-13 (Gửi đơn và theo dõi trạng thái, `docs/ba/stories/US-13-g
 - [ ] AC2 — Given tôi còn 1 ngày phép When tôi gửi đơn nghỉ phép năm 2 ngày Then hệ thống không cho gửi và hiển thị "Còn 1 ngày phép" (negative)
 - [ ] AC3 — Given kỳ công tháng 3 đã chốt When tôi gửi đơn có ngày trong tháng 3 Then hệ thống không cho gửi và báo liên hệ HR (negative)
 - [ ] AC4 — Given đơn của tôi chưa duyệt xong When tôi bấm Huỷ Then đơn chuyển "Đã huỷ" và người duyệt không còn thấy đơn trong hộp chờ
+- [ ] AC5 — Given đơn nghỉ phép năm 2 ngày đang ở bước cuối giao cho tôi When tôi bấm Duyệt Then đơn "Đã duyệt", quỹ phép người gửi giảm 2 ngày và người gửi nhận thông báo
+- [ ] AC6 — Given đơn đang chờ tôi When tôi bấm Từ chối mà không nhập lý do Then hệ thống không cho gửi (negative)
+- [ ] AC7 — Given đơn không giao cho tôi When tôi gửi yêu cầu duyệt đơn đó Then hệ thống trả "Không có quyền" (negative)
 
 ## Out of scope
 

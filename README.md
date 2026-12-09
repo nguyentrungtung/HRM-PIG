@@ -16,6 +16,15 @@ Hoặc qua kit: `.agent/scripts/kit-run test`, `.agent/scripts/kit-run lint`.
 Lỗi API theo RFC 9457 (`code`, `correlationId`); bật/tắt cache bằng `APP_CACHE_ENABLED`, TTL từng cache ở `app.cache.specs`.
 Biến cấu hình (PostgreSQL, Redis, cache): xem file mẫu biến môi trường ở gốc repo.
 
+## Chạy cả hệ thống trên máy (Docker)
+```bash
+.agent/scripts/kit-run up      # postgres, redis, garage (S3), clamav, mailpit, backend, frontend — chờ healthy
+.agent/scripts/kit-run down
+deploy/check-ports.sh          # SEC-16: dịch vụ dữ liệu không mở cổng ra ngoài
+```
+Web: http://127.0.0.1:8081 (trang trạng thái: `/he-thong`) · API: http://127.0.0.1:8080 · Mailpit: http://127.0.0.1:8025.
+Lần đầu ClamAV tải chữ ký vài phút. Kiểu TypeScript của API sinh bằng `.agent/scripts/kit-run apigen` từ `docs/api/openapi.yaml`.
+
 ## Frontend (`frontend/`)
 Yêu cầu: Node 22+. React 19 + Vite + Ant Design 6 + Tailwind 4 (ADR-0009, ADR-0012, ADR-0017).
 

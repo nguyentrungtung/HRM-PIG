@@ -14,7 +14,7 @@
 |---|---|---|---|---|---|---|
 | prod | api (JVM `-Xmx3g`) | 1 (2 khi đang deploy) | 2–4 | 4 GB | — | |
 | prod | postgres | 1 | 2 | 4 GB (`shared_buffers` 1 GB) | 30 GB năm đầu | |
-| prod | redis / minio / clamav / traefik / web | 1 | chia chung | 1 / 1 / 1,5 / 0,2 / 0,1 GB | MinIO ~100 GB/năm | ClamAV tốn RAM nhất |
+| prod | redis / garage / clamav / traefik / web | 1 | chia chung | 1 / 1 / 1,5 / 0,2 / 0,1 GB | Garage ~100 GB/năm | ClamAV tốn RAM nhất |
 | prod | **Tổng máy (~100 người)** | | **4 vCPU** | **8 GB** (api 2 GB, postgres 2 GB, ClamAV 1,5 GB, còn lại ~1 GB) | **100 GB SSD** | nâng lên 8 vCPU / 16 GB / 200 GB khi > 500 người |
 | staging | như prod, 1 bản mỗi container | 1 | 2 | 4 GB (ClamAV có thể tắt) | 60 GB | dữ liệu giả |
 

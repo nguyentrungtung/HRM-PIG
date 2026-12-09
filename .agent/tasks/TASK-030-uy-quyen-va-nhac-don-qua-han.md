@@ -1,6 +1,6 @@
 ---
 id: TASK-030
-title: Uỷ quyền duyệt và nhắc đơn quá hạn
+title: Uỷ quyền duyệt và nhắc đơn quá hạn + Đăng và nhận thông báo nội bộ
 status: todo
 type: feature
 priority: P2
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G2
 change: 
-depends_on: [TASK-029]
+depends_on: [TASK-028]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-030 — Uỷ quyền duyệt và nhắc đơn quá hạn
+# TASK-030 — Uỷ quyền duyệt và nhắc đơn quá hạn + Đăng và nhận thông báo nội bộ
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Uỷ quyền duyệt và nhắc đơn quá hạn. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-15 (Uỷ quyền duyệt khi vắng, `docs/ba/stories/US-15-uy-quyen-duyet-khi-vang.md`), US-16 (Nhắc đơn chờ duyệt quá hạn, `docs/ba/stories/US-16-nhac-don-cho-duyet-qua-han.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-031 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Đăng và nhận thông báo nội bộ.
+TASK-031 — Source: US-17 (Đăng và nhận thông báo nội bộ, `docs/ba/stories/US-17-dang-va-nhan-thong-bao-noi-bo.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -65,6 +69,9 @@ Source: US-15 (Uỷ quyền duyệt khi vắng, `docs/ba/stories/US-15-uy-quyen-
 - [ ] AC15.2 — Given Y đang nhận uỷ quyền từ tôi When Y uỷ quyền tiếp cho Z Then hệ thống từ chối uỷ quyền chuỗi (negative)
 - [ ] AC16.1 — Given công ty đặt N = 8 giờ When một đơn chờ ở bước của tôi quá 8 giờ Then tôi nhận nhắc qua email và trong ứng dụng
 - [ ] AC16.2 — Given đơn đã được duyệt trước mốc 8 giờ When tới mốc 8 giờ Then không có nhắc nào được gửi (negative)
+- [ ] AC1 — Given tôi chọn người nhận là phòng Kinh doanh When tôi đăng thông báo Then mọi nhân viên phòng Kinh doanh thấy thông báo trong ứng dụng và nhận email
+- [ ] AC2 — Given máy chủ email tạm lỗi When tôi đăng thông báo Then thông báo trong ứng dụng vẫn hiển thị và email được gửi lại tự động (negative)
+- [ ] AC3 — Given tôi là nhân viên phòng Kế toán When phòng Kinh doanh nhận thông báo Then tôi không thấy thông báo đó (negative)
 
 ## Out of scope
 

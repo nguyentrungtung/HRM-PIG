@@ -1,6 +1,6 @@
 ---
 id: TASK-021
-title: Nhập hồ sơ nhân sự từ Excel
+title: Nhập hồ sơ nhân sự từ Excel + Hợp đồng lao động và cảnh báo hết hạn
 status: todo
 type: feature
 priority: P1
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-021 — Nhập hồ sơ nhân sự từ Excel
+# TASK-021 — Nhập hồ sơ nhân sự từ Excel + Hợp đồng lao động và cảnh báo hết hạn
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Nhập hồ sơ nhân sự từ Excel. Giai đoạn: M1 (docs/plan/ROADMAP.md). Ghi chú: Cần danh sách cột dữ liệu hiện có (đầu vào người dùng) — nếu chưa có, dùng file mẫu do hệ thống định nghĩa.
 
 Source: US-06 (Nhập hồ sơ nhân sự từ Excel, `docs/ba/stories/US-06-nhap-ho-so-nhan-su-tu-excel.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-022 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Hợp đồng lao động và cảnh báo hết hạn.
+TASK-022 — Source: US-07 (Quản lý hợp đồng và cảnh báo hết hạn, `docs/ba/stories/US-07-quan-ly-hop-dong-va-canh-bao-het-han.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,9 @@ Source: US-06 (Nhập hồ sơ nhân sự từ Excel, `docs/ba/stories/US-06-nha
 - [ ] AC1 — Given file mẫu có 1.200 dòng đều hợp lệ When tôi tải lên Then hệ thống tạo 1.200 hồ sơ và báo "Đã nhập 1.200 dòng"
 - [ ] AC2 — Given file có dòng 15 thiếu CCCD và dòng 40 trùng email When tôi tải lên Then không hồ sơ nào được tạo và báo cáo lỗi liệt kê dòng 15 cột CCCD, dòng 40 cột Email (negative)
 - [ ] AC3 — Given file sai cột so với mẫu When tôi tải lên Then hệ thống từ chối ngay và chỉ ra cột thiếu (negative)
+- [ ] AC4 — Given nhân viên X có hợp đồng xác định thời hạn hết hạn ngày 30/06 When tới ngày 31/05 Then hợp đồng có nhãn "Sắp hết hạn" và HR công ty nhận thông báo
+- [ ] AC5 — Given X có hợp đồng hiệu lực tới 30/06 When tôi thêm hợp đồng bắt đầu 15/06 Then hệ thống từ chối vì chồng ngày (negative)
+- [ ] AC6 — Given tôi chọn loại "xác định thời hạn" When tôi lưu mà không nhập ngày kết thúc Then báo lỗi tại trường ngày kết thúc (negative)
 
 ## Out of scope
 

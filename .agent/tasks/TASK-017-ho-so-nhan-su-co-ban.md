@@ -1,6 +1,6 @@
 ---
 id: TASK-017
-title: Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập)
+title: Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập) + Nhân viên xem hồ sơ của mình
 status: todo
 type: feature
 priority: P1
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-017 — Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập)
+# TASK-017 — Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập) + Nhân viên xem hồ sơ của mình
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập). Giai đoạn: M1 (docs/plan/ROADMAP.md). Ghi chú: AES-256-GCM + HMAC (ADR-0013), AuditFacade (BR-20).
 
 Source: US-02 (Tạo và cập nhật hồ sơ nhân sự, `docs/ba/stories/US-02-tao-va-cap-nhat-ho-so-nhan-su.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-020 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Nhân viên xem hồ sơ của mình.
+TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stories/US-05-nhan-vien-xem-ho-so-cua-minh.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -65,6 +69,8 @@ Source: US-02 (Tạo và cập nhật hồ sơ nhân sự, `docs/ba/stories/US-0
 - [ ] AC2 — Given đã có nhân viên đang làm việc với CCCD 001090000001 When tôi tạo hồ sơ khác cùng CCCD Then hệ thống báo trùng CCCD và không lưu (negative)
 - [ ] AC3 — Given tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở hồ sơ nhân viên đơn vị mình Then CCCD và số tài khoản hiển thị dạng che (negative)
 - [ ] AC4 — Given tôi là HR có quyền xem dữ liệu nhạy cảm When tôi bấm hiện CCCD Then nhật ký ghi tôi, thời điểm, hồ sơ và trường CCCD
+- [ ] AC5 — Given tôi là nhân viên đã đăng nhập When tôi mở "Hồ sơ của tôi" Then tôi thấy hồ sơ của mình ở chế độ chỉ xem
+- [ ] AC6 — Given tôi là nhân viên When tôi mở đường dẫn hồ sơ của người khác Then hệ thống trả "Không có quyền" (negative)
 
 ## Out of scope
 

@@ -35,6 +35,11 @@ updated: 2026-12-09
 | staging | QA / HR dùng thử (UAT) | 1 VPS nhỏ trong VN (2 vCPU / 4 GB / 40 GB) — có thể bỏ nếu muốn tiết kiệm | **chỉ dữ liệu giả** (data-protection rule) | đội dự án, HR thử | GitHub Actions khi merge `develop` |
 | prod | người dùng thật | 1 VPS trong VN (4 vCPU / 8 GB / 100 GB SSD, đủ cho ~100 người hiện tại) — ADR-0016 | thật | IT nội bộ (SSH bằng khoá), người dùng qua HTTPS | GitHub Actions khi gắn tag `v*` + người duyệt bấm |
 
+**Local (TASK-011):** `.agent/scripts/kit-run up` dựng 7 dịch vụ (postgres, redis, garage, clamav, mailpit, backend, frontend), chờ tất cả
+healthy. Web http://127.0.0.1:8081 (nginx chuyển `/api` sang backend), API http://127.0.0.1:8080, Mailpit http://127.0.0.1:8025.
+Mọi cổng chỉ bind `127.0.0.1`; ngoài dev, dịch vụ dữ liệu không publish cổng — kiểm bằng `deploy/check-ports.sh` (SEC-16).
+ClamAV tải chữ ký lần đầu mất vài phút và dùng ~1–1,5 GB RAM. Garage cần khởi tạo layout/bucket/khoá ở TASK-038.
+
 ## 2. Hosting model & topology
 Một máy, Docker Compose (SOLUTION §0 câu 3, ADR-0016). Chỉ Traefik publish cổng 80/443; mọi dịch vụ khác nằm trong mạng Docker
 `internal` (không publish cổng — SEC-16). SSH chỉ bằng khoá, tắt đăng nhập mật khẩu, tường lửa chỉ mở 22 (giới hạn IP nếu được), 80, 443.
@@ -51,15 +56,15 @@ C4Deployment
       Container(clam, "clamav", "clamd")
       ContainerDb(db, "postgres", "PostgreSQL 16, volume")
       ContainerDb(redis, "redis", "Redis 7 AOF, volume")
-      ContainerDb(minio, "minio", "MinIO, volume")
+      ContainerDb(garage, "garage", "Garage, volume")
     }
   }
   Rel(traefik, web, "HTTP nội bộ")
   Rel(traefik, api, "/api")
-  Rel(traefik, minio, "/files (link ký hạn)")
+  Rel(traefik, garage, "/files (link ký hạn)")
   Rel(api, db, "JDBC")
   Rel(api, redis, "RESP")
-  Rel(api, minio, "S3")
+  Rel(api, garage, "S3")
   Rel(api, clam, "TCP 3310")
 ```
 
@@ -85,7 +90,7 @@ semver từ tag git + SHA commit.
 ## 5. Secrets & configuration
 | Secret / config | Store | Rotation | Consumers |
 |---|---|---|---|
-| Mật khẩu PostgreSQL, Redis, MinIO | file `.env` trên VPS (chmod 600, chủ root), do người vận hành tạo | khi nghi lộ / người vận hành nghỉ | các container |
+| Mật khẩu PostgreSQL, Redis, Garage | file `.env` trên VPS (chmod 600, chủ root), do người vận hành tạo | khi nghi lộ / người vận hành nghỉ | các container |
 | `APP_FIELD_ENC_KEY`, `APP_FIELD_HMAC_KEY`, `APP_REID_KEY` (ADR-0013/0015) | như trên + **bản sao offline** (két/password manager công ty) — mất khoá = mất dữ liệu | AES: theo `key_version` khi cần | api |
 | SMTP: Gmail (`SMTP_HOST=smtp.gmail.com`, `SMTP_USERNAME`, `SMTP_PASSWORD` = app password của Google) | như trên | khi đổi tài khoản | api |
 | Khoá SSH deploy, `GHCR` token đọc | GitHub Environment secrets (`staging`, `production`) | 12 tháng | GitHub Actions |

@@ -1,7 +1,7 @@
 ---
 id: TASK-027
 title: Luồng phê duyệt có điều kiện
-status: todo
+status: abandoned
 type: feature
 priority: P1
 tags: []
@@ -29,6 +29,8 @@ done:
      `kit-task verify` / `finish` refuse until: §1 links a source, the §2 checklist is fully ticked and every question answered,
      every §3 sub-section is filled (S: Approach only), every AC says When … Then …, is ticked and tested, no `ASSUMPTION:` is left
      unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
+
+> **Đã gộp vào TASK-026** (2026-12-09) — không làm riêng task này.
 
 ## 1. Understand
 <!-- In your own words: the problem, who is affected, expected outcome. Link the source: issue / request / doc / plugin spec

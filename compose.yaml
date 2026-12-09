@@ -4,25 +4,49 @@
 # beside kit-compose's dev. It is not how you run dev: build:, ports: and mounts live in
 # compose/compose.dev.yaml, which plain docker compose does not merge — use .agent/scripts/kit-run up.
 # kit-compose passes -p (compose_project / name: in .agent/project.yaml) so staging and prod are separate.
+# SEC-16: no service publishes a port here; overlays decide what is reachable (dev binds 127.0.0.1 only).
 name: hrm-pig
 services:
   backend:
     image: ${REGISTRY:+${REGISTRY}/}hrm-pig-backend:${IMAGE_TAG:-local}
     environment:
       APP_ENV: ${APP_ENV:-dev}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-app}
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app-local-only}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      APP_CACHE_ENABLED: ${APP_CACHE_ENABLED:-true}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+    healthcheck:
+      # the JRE image has no curl/wget: plain HTTP over bash /dev/tcp
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\r\n\r\n' >&3 && grep -q UP <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
   frontend:
     image: ${REGISTRY:+${REGISTRY}/}hrm-pig-frontend:${IMAGE_TAG:-local}
-    environment:
-      APP_ENV: ${APP_ENV:-dev}
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
   postgres:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       POSTGRES_USER: ${POSTGRES_USER:-app}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app-local-only}
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -37,5 +61,39 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+  garage: # S3-compatible file storage (ADR-0006, ADR-0018); buckets/keys are created in TASK-038
+    image: dxflrs/garage:v2.6.0
+    environment:
+      # dev-only placeholders; staging/prod must set real values in compose/.env.<env>
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-0000000000000000000000000000000000000000000000000000000000000000}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-dev-only-admin-token}
+    volumes:
+      - ./deploy/garage/garage.toml:/etc/garage.toml:ro
+      - garagemeta:/var/lib/garage/meta
+      - garagedata:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  clamav: # virus scan of uploads (ADR-0006, mandatory); the first start downloads signatures (minutes)
+    image: clamav/clamav-debian:1.4
+    volumes: [clamdata:/var/lib/clamav]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 600s
+  mailpit: # catch-all SMTP for dev/staging; prod sends through Gmail SMTP (ADR-0016)
+    image: axllent/mailpit:v1.21
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
 volumes:
   pgdata:
+  garagemeta:
+  garagedata:
+  clamdata:

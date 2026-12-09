@@ -13,6 +13,13 @@ export const vi = {
     },
   },
   home: { title: 'Trang chủ' },
+  system: {
+    status: {
+      ok: 'Hệ thống đang hoạt động',
+      error: 'Không kết nối được máy chủ',
+      retry: 'Thử lại',
+    },
+  },
 };
 
 export type Messages = typeof vi;
