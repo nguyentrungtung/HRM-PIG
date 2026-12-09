@@ -2,7 +2,7 @@
 <!-- Bản đồ ≤ 150 dòng. Chi tiết: docs/architecture/SOLUTION.md (kit-sa, TASK-004). ADR-0002…0009 đang proposed — người duyệt. -->
 
 ## Overview
-Monorepo: `backend/` = một ứng dụng Spring Boot 3 / Java 21 dạng **modular monolith Spring Modulith** (16 module, ADR-0002);
+Monorepo: `backend/` = một ứng dụng Spring Boot 4.2 / Java 21 dạng **modular monolith Spring Modulith** (16 module, ADR-0002);
 `frontend/` = React + TypeScript + Vite + Ant Design (ADR-0009). PostgreSQL 16 là nguồn sự thật, tách dữ liệu theo công ty bằng cột
 + RLS (ADR-0003); Redis cho phiên đăng nhập (ADR-0004), cache, Redis Streams + ShedLock cho việc nền (ADR-0005); MinIO cho file (ADR-0006).
 Chạy bằng Docker Compose trên một máy chủ on-prem/VPS.

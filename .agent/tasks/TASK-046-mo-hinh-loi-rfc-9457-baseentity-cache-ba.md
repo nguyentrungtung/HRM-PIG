@@ -1,25 +1,25 @@
 ---
-id: TASK-008
-title: Plan M1: chia task lat cat doc
-status: review
-type: docs
+id: TASK-046
+title: Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt và test tích hợp (tách từ TASK-009)
+status: todo
+type: feature
 priority: P1
 tags: []
 size: M
 template: 3
 goal_ref: G1
 change: 
-depends_on: []
+depends_on: [TASK-009]
 assignee:
-branch: docs/TASK-008-plan-m1-chia-task-lat-cat-doc
+branch:
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started: 2026-12-09
+started:
 done:
 ---
-# TASK-008 — Plan M1: chia task lat cat doc
+# TASK-046 — Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt và test tích hợp (tách từ TASK-009)
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -35,9 +35,11 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
-Lập kế hoạch M1 (kit-plan): chia stories M1 thành task lát cắt dọc size M có AC và phụ thuộc, viết ROADMAP.
+Phần còn lại của khung backend (Slice 2 + 3 trong kế hoạch TASK-009, đã được duyệt): mô hình lỗi RFC 9457 + correlation id, `BaseEntity`,
+`PageResponse`, cache bật/tắt theo cấu hình (ADR-0011), Flyway baseline, test tích hợp PostgreSQL + Redis bằng Testcontainers.
+Tách ra vì TASK-009 vượt ngân sách 500 dòng (pom.xml 270 dòng).
 
-Source: yêu cầu "tiếp tục" của người dùng sau merge PR #7, 2026-12-09; docs/ba/story-map.md.
+Source: TASK-009 §3 (kế hoạch đã plan-ok 2026-12-09) và quyết định tách của người dùng 2026-12-09; docs/plan/ROADMAP.md.
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -46,14 +48,14 @@ Source: yêu cầu "tiếp tục" của người dùng sau merge PR #7, 2026-12-
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [x] Actor & permission — n/a: lập kế hoạch; quyền nằm trong từng story
-- [x] Data & validation — n/a: trong từng task
-- [x] Edge cases — n/a: trong từng task
-- [x] Errors — n/a: trong từng task
-- [x] Numbers — 37 task M1, ~11 tuần, mốc P0 31/12/2026, M1 28/02/2027, M2 31/03/2027
-- [x] State — n/a
-- [x] Integrations — phụ thuộc giữa task trong ROADMAP (đồ thị không vòng)
-- [x] Scope — tạo task M1 + ROADMAP; task M2 tạo ở lần kit-plan sau
+- [ ] Actor & permission — who, which role, what if unauthorized
+- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
+- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
+- [ ] Errors — what the user/caller sees for each failure (status, message)
+- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
+- [ ] State — allowed states and transitions
+- [ ] Integrations — who calls whom, contract owner, other side down
+- [ ] Scope — what is explicitly NOT part of this task
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -61,20 +63,43 @@ Source: yêu cầu "tiếp tục" của người dùng sau merge PR #7, 2026-12-
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [x] AC1 — Given BA M1 + SA + AppSec + DevOps When chạy `.agent/scripts/kit-trace` Then 0 lỗi và mọi story M1 có task trong RTM
-- [x] AC2 — Given ROADMAP có đồ thị phụ thuộc When chạy `.agent/scripts/kit-run docs` Then sơ đồ render được
+- [ ] AC1 — Given một endpoint ném `BusinessException(ErrorCode)` When gọi Then trả `application/problem+json` có `code` và `correlationId`, không có stack trace (negative)
+- [ ] AC2 — Given cấu hình `APP_CACHE_ENABLED=false` When ứng dụng khởi động Then CacheManager là NoOp (ADR-0011)
+- [ ] AC3 — Given PostgreSQL 16 và Redis 7 thật (Testcontainers) When ứng dụng khởi động Then Flyway chạy baseline và `GET /api/v1/health` trả 200
 
 ## Out of scope
-- Tạo task M2 (chờ đầu vào lương/ngân hàng). Viết code.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
-kit-plan: P0 walking skeleton (TASK-009…TASK-012) → M1 theo lát cắt dọc mỗi story một task size M (gộp US-15+US-16, US-28+US-29; tách US-01
-thành tenancy TASK-013 + cây đơn vị TASK-014; US-53 phần M1 TASK-043) → hạ tầng prod TASK-044 → kiểm tra trước go-live TASK-045.
-AC copy từ story; depends_on theo luồng dữ liệu. ROADMAP + RTM cột Task + STATE.
+Giữ nguyên kế hoạch Slice 2 + 3 của TASK-009 (đã duyệt):
+- `shared` public: `ErrorCode` (interface `code()`, `status()`, `messageKey()`), `CommonErrorCode` (enum), `BusinessException`, `BaseEntity`
+  (`@MappedSuperclass`: `id` UUIDv7, `createdAt/By`, `updatedAt/By`, `@Version version`), `PageResponse<T>` (size ≤ 100).
+- `shared/internal/web`: `GlobalExceptionHandler` (`ProblemDetail` + `code` + `correlationId`; 400 kèm `errors[]`; 500 không lộ chi tiết),
+  `CorrelationIdFilter` (đọc/sinh `X-Correlation-Id`, MDC, trả header).
+- `shared/cache`: `CacheNames`, `CacheProperties` (`app.cache.*`), `CacheConfig` (tắt → `NoOpCacheManager`; bật → `RedisCacheManager` TTL
+  từng cache; cache tắt riêng → no-op). `shared/redis/RedisKeys`.
+- Flyway `V202612091100__shared_baseline.sql` (`create extension if not exists btree_gist`); `ApplicationIT` với Testcontainers.
+- UUIDv7: `@UuidGenerator(style = VERSION_7)` của Hibernate 7.4 nếu có; nếu không, thêm `uuid-creator 6.1.1` (ghi lý do vào log).
+
+### Alternatives considered
+- Tự viết lớp lỗi thay vì `ProblemDetail` của Spring: thừa, `ProblemDetail` đã đúng RFC 9457. Loại.
+- Gộp lại vào TASK-009 với ngân sách lớn hơn: người dùng chọn tách (2026-12-09). Loại.
+
+### Touches
+- Mới trong `backend/src/main/java/vn/hrmpig/shared/**`, `backend/src/main/resources/db/migration/`, `backend/src/test/java/vn/hrmpig/**`.
+- Không đổi `docs/api/openapi.yaml` (đã có `Problem.code`, `correlationId`). Mọi module sau dùng ErrorCode/BaseEntity/cache.
+
+### Risks
+- Testcontainers cần Docker chạy (máy dev có Docker 28; CI ở TASK-011).
+- Khác biệt API Boot 4 / Hibernate 7 so với tài liệu Boot 3 → sửa theo lỗi biên dịch ở từng bước. Rollback: `kit-task rollback --to base`.
+
+### Slices
+1. Mô hình lỗi + correlation id + `PageResponse` + `BaseEntity` (+ test) → AC1. Checkpoint.
+2. Cache config + `RedisKeys` (+ test) → AC2. Checkpoint.
+3. Flyway baseline + `ApplicationIT` (Testcontainers) → AC3. Checkpoint.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -89,15 +114,15 @@ AC copy từ story; depends_on theo luồng dữ liệu. ROADMAP + RTM cột Tas
 <!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-008.md (create: .agent/scripts/kit-new testplan TASK-008) — part of the plan the human approves (size S: before verify).
+<!-- Link docs/qa/TASK-046.md (create: .agent/scripts/kit-new testplan TASK-046) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04…TC-11).
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
 1.
 
 ## 7. Result
-37 task TASK-009…TASK-045, docs/plan/ROADMAP.md, docs/ba/RTM.md (cột Task), STATE.md.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
@@ -105,9 +130,6 @@ AC copy từ story; depends_on theo luồng dữ liệu. ROADMAP + RTM cột Tas
 ## Risks / rollback notes
 
 ## Progress log
-- 2026-12-09 10:46 — finished, PR to develop
-- 2026-12-09 10:46 — checkpoint cp-1: Plan M1: 37 tasks, roadmap, RTM tasks
-- 2026-12-09 10:42 — started on docs/TASK-008-plan-m1-chia-task-lat-cat-doc (base: develop @ ec9611d)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
