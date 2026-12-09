@@ -1,7 +1,7 @@
 ---
 id: TASK-009
 title: Khung backend Spring Modulith (shared, lỗi RFC 9457, health, test kiến trúc)
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -142,6 +142,7 @@ docs/qa/TASK-009.md — TC-01…TC-03 (AC1, AC2). Các ca lỗi/cache/tích hợ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:05 — finished, PR to develop
 - 2026-12-09 11:04 — checkpoint cp-3: docs(qa): fix TASK-009 test refs and record review
 - 2026-12-09 11:04 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — slice 1: luat phan lop/facade/redis/crypto co ArchUnit; health khop openapi; khong secret; cau hinh qua bien moi truong [code 4dff42be8a65]
 - 2026-12-09 11:04 — checkpoint cp-2: docs: split AC3/AC4 into TASK-046, update docs for Boot 4.2
