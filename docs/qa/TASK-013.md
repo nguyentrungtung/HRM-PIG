@@ -34,6 +34,7 @@ Mỗi AC phải có ít nhất 1 dòng; mỗi dòng phải trỏ tới file test
 | TC-12 | AC4/AC5 — giao diện cây: thêm đơn vị, báo trùng mã | positive | component | MSW | chọn Hà Nội → Thêm → nhập Kế toán | cây hiện Kế toán dưới Hà Nội; trùng mã → "Mã đơn vị đã tồn tại" | frontend/src/features/organization/__tests__/organization.test.tsx::adds a unit under the selected parent and shows duplicate code error | pass |
 | TC-13 | AC6 — giao diện xoá bị từ chối | negative | component | MSW 409 employeeCount 3 | Xoá → Xác nhận | thông báo "còn 3 nhân viên" | frontend/src/features/organization/__tests__/organization.test.tsx::shows employee count when delete is refused | pass |
 | TC-14 | AC3 — giao diện tạo công ty | positive | component | MSW | Thêm công ty → nhập → Lưu | công ty mới trong bảng | frontend/src/features/organization/__tests__/organization.test.tsx::creates a company | pass |
+| TC-15 | AC7 — hai lần chuyển chéo đồng thời (A→B, B→A) không sinh vòng | concurrency | integration | 2 đơn vị cấp cao nhất, 5 lượt | gửi đồng thời hai lệnh move | đúng một 200 + một 422; luôn còn đơn vị cấp cao nhất | backend/src/test/java/vn/hrmpig/organization/OrganizationApiIntegrationTest.java::concurrentCrossMovesNeverBuildACycle | pass |
 
 ## Edge & negative cases checklist
 - [x] **Boundaries (BVA):** Min length, max length, 0, negative values, string trimming.

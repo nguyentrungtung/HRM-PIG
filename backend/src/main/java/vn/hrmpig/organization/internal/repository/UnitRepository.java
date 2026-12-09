@@ -1,6 +1,7 @@
 package vn.hrmpig.organization.internal.repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -16,6 +17,10 @@ public interface UnitRepository extends JpaRepository<Unit, UUID> {
 
   /** Code already used by another unit of the company (case-insensitive, AC5). */
   boolean existsByCompanyIdAndCodeIgnoreCaseAndIdNot(UUID companyId, String code, UUID exceptId);
+
+  /** Company of a unit, without loading the unit into the persistence context. */
+  @Query("select u.companyId from Unit u where u.id = :id")
+  Optional<UUID> findCompanyIdById(@Param("id") UUID id);
 
   /** The unit still has sub-units. */
   boolean existsByParentId(UUID parentId);

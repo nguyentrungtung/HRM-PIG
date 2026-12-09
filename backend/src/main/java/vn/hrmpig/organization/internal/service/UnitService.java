@@ -47,7 +47,7 @@ public class UnitService {
   /** Adds a unit under {@code request.parentId()} of the same company (AC4, AC5). */
   @Transactional
   public UnitResponse create(UUID companyId, UnitRequest request) {
-    Company company = companies.load(companyId);
+    Company company = companies.lockForTreeChange(companyId);
     if (request.parentId() != null) {
       parentIn(companyId, request.parentId());
     }
@@ -80,6 +80,11 @@ public class UnitService {
    */
   @Transactional
   public UnitResponse move(UUID id, UUID newParentId) {
+    UUID companyId =
+        units
+            .findCompanyIdById(id)
+            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Unit not found"));
+    companies.lockForTreeChange(companyId); // paths read below are current until commit
     Unit unit = load(id);
     String oldPath = unit.getUnitPath();
     String newParentPath = null;

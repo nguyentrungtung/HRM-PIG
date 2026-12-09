@@ -69,6 +69,13 @@ public class CompanyService {
     return toResponse(companies.saveAndFlush(company));
   }
 
+  /** Locks a visible company before its unit tree changes (SOLUTION §7b); 404 when invisible. */
+  Company lockForTreeChange(UUID id) {
+    return companies
+        .lockById(id)
+        .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found"));
+  }
+
   /** The company if the caller may see it. */
   Company load(UUID id) {
     return companies

@@ -3,8 +3,10 @@ package vn.hrmpig.organization;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -163,6 +165,27 @@ class OrganizationApiIntegrationTest extends IntegrationTestSupport {
     // Kế toán is now top level, outside the Miền Bắc subtree: the same move is allowed
     HttpResponse<String> back = admin.post("/api/v1/units/" + north + "/move", parent(accounting));
     assertThat(back.statusCode()).isEqualTo(200);
+  }
+
+  @Test
+  void concurrentCrossMovesNeverBuildACycle() {
+    for (int round = 0; round < 5; round++) {
+      String company = newCompany();
+      String a = newUnit(company, "A", "Đơn vị A", "BRANCH", null);
+      String b = newUnit(company, "B", "Đơn vị B", "BRANCH", null);
+
+      CompletableFuture<HttpResponse<String>> aUnderB =
+          CompletableFuture.supplyAsync(
+              () -> admin.post("/api/v1/units/" + a + "/move", parent(b)));
+      CompletableFuture<HttpResponse<String>> bUnderA =
+          CompletableFuture.supplyAsync(
+              () -> admin.post("/api/v1/units/" + b + "/move", parent(a)));
+
+      List<Integer> statuses = List.of(aUnderB.join().statusCode(), bUnderA.join().statusCode());
+      assertThat(statuses).containsExactlyInAnyOrder(200, 422);
+      JsonNode units = json.readTree(admin.get("/api/v1/companies/" + company + "/units").body());
+      assertThat(units).anySatisfy(u -> assertThat(u.get("parentId").isNull()).isTrue());
+    }
   }
 
   @Test

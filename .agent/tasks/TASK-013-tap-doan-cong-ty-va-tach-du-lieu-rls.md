@@ -77,14 +77,14 @@ Hiện trạng (đọc 2026-12-09, sau TASK-012):
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given 2 công ty A, B có dữ liệu When người dùng công ty A truy vấn Then không thấy bản ghi công ty B (test chống lọt dữ liệu, SEC-08)
-- [ ] AC2 — Given truy vấn chạy bằng user DB của ứng dụng When bỏ qua bộ lọc ứng dụng Then RLS PostgreSQL vẫn chặn dữ liệu công ty khác (negative)
-- [ ] AC3 — Given quản trị tập đoàn When tạo công ty mới với tiền tố mã nhân viên Then công ty xuất hiện trong danh sách và có cài đặt mặc định
-- [ ] AC4 — Given tôi có quyền quản lý tổ chức When tôi thêm phòng ban "Kế toán" dưới chi nhánh "Hà Nội" với mã chưa dùng Then cây hiển thị "Kế toán" là con của "Hà Nội"
-- [ ] AC5 — Given công ty đã có đơn vị mã "KT" When tôi tạo đơn vị khác mã "KT" trong cùng công ty Then hệ thống báo "Mã đơn vị đã tồn tại" và không lưu (negative)
-- [ ] AC6 — Given phòng "Kế toán" còn 3 nhân viên When tôi xoá phòng Then hệ thống từ chối và báo còn 3 nhân viên (negative)
-- [ ] AC7 — Given chi nhánh "Hà Nội" có phòng "Kế toán" When tôi chuyển "Hà Nội" sang dưới chi nhánh "Miền Bắc" Then cả nhánh đi theo ("Kế toán" vẫn là con của "Hà Nội"); chuyển một đơn vị vào chính nhánh con của nó bị từ chối (negative)
-- [ ] AC8 — Given tài khoản không phải quản trị hệ thống When gọi API tổ chức Then nhận 403 và không thấy công ty nào (negative)
+- [x] AC1 — Given 2 công ty A, B có dữ liệu When người dùng công ty A truy vấn Then không thấy bản ghi công ty B (test chống lọt dữ liệu, SEC-08) — test: TC-01 `TenantIsolationIntegrationTest::firstCompanyContextSeesOnlyItsUnits`
+- [x] AC2 — Given truy vấn chạy bằng user DB của ứng dụng When bỏ qua bộ lọc ứng dụng Then RLS PostgreSQL vẫn chặn dữ liệu công ty khác (negative) — test: TC-02, TC-03 `rlsBlocksOtherCompanyEvenWithoutAppFilter`, `noTenantContextSeesNothing`, `applicationIsNotTheTableOwner`
+- [x] AC3 — Given quản trị tập đoàn When tạo công ty mới với tiền tố mã nhân viên Then công ty xuất hiện trong danh sách và có cài đặt mặc định — test: TC-04, TC-05, TC-14
+- [x] AC4 — Given tôi có quyền quản lý tổ chức When tôi thêm phòng ban "Kế toán" dưới chi nhánh "Hà Nội" với mã chưa dùng Then cây hiển thị "Kế toán" là con của "Hà Nội" — test: TC-06, TC-12
+- [x] AC5 — Given công ty đã có đơn vị mã "KT" When tôi tạo đơn vị khác mã "KT" trong cùng công ty Then hệ thống báo "Mã đơn vị đã tồn tại" và không lưu (negative) — test: TC-07, TC-12
+- [x] AC6 — Given phòng "Kế toán" còn 3 nhân viên When tôi xoá phòng Then hệ thống từ chối và báo còn 3 nhân viên (negative) — test: TC-08, TC-13
+- [x] AC7 — Given chi nhánh "Hà Nội" có phòng "Kế toán" When tôi chuyển "Hà Nội" sang dưới chi nhánh "Miền Bắc" Then cả nhánh đi theo ("Kế toán" vẫn là con của "Hà Nội"); chuyển một đơn vị vào chính nhánh con của nó bị từ chối (negative) — test: TC-09, TC-10, TC-15
+- [x] AC8 — Given tài khoản không phải quản trị hệ thống When gọi API tổ chức Then nhận 403 và không thấy công ty nào (negative) — test: TC-11
 
 ## Out of scope
 - Trưởng đơn vị (cần nhân viên — TASK-017), IP/toạ độ chấm công của chi nhánh (task chấm công), ngừng hoạt động/xoá công ty.
@@ -172,10 +172,42 @@ docs/qa/TASK-013.md — TC-01…TC-14.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Thay đổi**
+- DB (`V202612100900__organization.sql`): `org_group`, `org_company`, `org_unit` (trigger tính `unit_path`), hàm
+  `app_uuid_list` / `app_company_visible`, RLS trên `org_company` + `org_unit`, role `hrm_app` + quyền, `iam_account.system_admin`
+  (tài khoản đầu tiên = quản trị hệ thống). Callback `db/callback/afterMigrate.sql` đặt mật khẩu `hrm_app` từ `APP_DB_PASSWORD`.
+- `shared/tenant`: `TenantContext`, `CurrentTenant` (+ `callAs`), SPI `TenantResolver`, `TenantAwareDataSource` (đặt `app.*` mỗi lần
+  lấy kết nối), Hibernate filter tự bật `tenantGroup`/`tenantCompany` (cả tải theo id) qua `GroupScopedEntity`/`CompanyScopedEntity`.
+  `BusinessException` mang thêm thuộc tính (`employeeCount`).
+- `organization` (module mới): `OrganizationFacade`, SPI `UnitMembershipCounter`, `OrganizationPermissions`; dịch vụ công ty + cây
+  đơn vị (thêm/sửa/chuyển nhánh/xoá, khoá dòng công ty khi đổi cây); API `/companies`, `/companies/{id}/units`, `/units/{id}`,
+  `/units/{id}/move`; tập đoàn tạo khi khởi động (`APP_GROUP_NAME`).
+- `identity`: principal mang `groupId` + `systemAdmin`, quyền `ROLE_SYSTEM_ADMIN`, `SessionTenantResolver`, method security,
+  `/auth/me` trả `systemAdmin`. Ứng dụng kết nối bằng `hrm_app`, Flyway bằng user chủ.
+- Frontend `features/organization`: trang Công ty (`/to-chuc/cong-ty`), Cơ cấu tổ chức (`/to-chuc`: cây, thêm/sửa/chuyển/xoá),
+  menu chính (chỉ quản trị hệ thống), i18n vi/en; `ensureCsrf` + `ApiError` chuyển vào `shared/api`.
+
+**Kiểm chứng**
+- Backend `mvn verify`: 25 unit + 22 integration (PostgreSQL thật, ứng dụng chạy bằng `hrm_app` như production), JaCoCo đạt.
+  Test chống lọt: lọc ứng dụng, RLS khi bỏ lọc (JDBC trực tiếp bằng `hrm_app`), không ngữ cảnh → 0 dòng, `hrm_app` không phải
+  superuser / không BYPASSRLS. Test đồng thời hai lần chuyển chéo.
+- Frontend: 21 test Vitest (MSW). `kit-run check` (format, lint, typecheck, arch) xanh.
+- Thủ công: `kit-run up` trên DB dev cũ → migration chạy, backend kết nối bằng `hrm_app`, admin cũ được gắn `system_admin`.
+
+**Tài liệu**: `docs/api/openapi.yaml` (tag organization), `docs/architecture/data-model.md` (ERD + dictionary organization),
+`docs/architecture/SOLUTION.md` §7b (khoá cây đơn vị), `docs/security/THREAT-MODEL.md` T-04, `docs/ba/RTM.md` US-01, README
+(2 user DB, menu), `.env.example` + `compose/.env.*.example` + `compose.yaml` (`APP_DB_USER`, `APP_DB_PASSWORD`, `APP_GROUP_NAME`).
+
+**Việc sau**: trưởng đơn vị + đếm nhân viên thật (`UnitMembershipCounter`) → TASK-017; vai trò/phạm vi công ty cho người dùng
+thường → TASK-015; IP/toạ độ chi nhánh → task chấm công.
 
 ## Risks / rollback notes
+- Phiên Redis cũ (trước TASK-013) không có `groupId`/quyền → người dùng phải đăng nhập lại để thấy menu tổ chức.
+- Môi trường đã có phải đặt `APP_DB_PASSWORD` (không chứa `'`); thiếu → ứng dụng không kết nối được DB (lỗi lộ ngay khi khởi động).
+- Rollback: `kit-task rollback`; migration chỉ thêm bảng/cột/role (không xoá dữ liệu).
 
 ## Progress log
+- 2026-12-09 23:38 — checkpoint cp-5: lock company row during unit tree changes
 - 2026-12-09 23:35 — checkpoint cp-4: runtime config and docs for organization
 - 2026-12-09 23:34 — checkpoint cp-3: organization screens for companies and unit tree
 - 2026-12-09 23:33 — checkpoint cp-2: organization screens for companies and unit tree
