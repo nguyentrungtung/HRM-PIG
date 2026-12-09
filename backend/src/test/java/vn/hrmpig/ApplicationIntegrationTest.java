@@ -20,7 +20,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 /** Starts the whole application against real PostgreSQL 16 and Redis 7 (TC-08). */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
-class ApplicationIT {
+class ApplicationIntegrationTest {
 
   @Container @ServiceConnection
   static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");

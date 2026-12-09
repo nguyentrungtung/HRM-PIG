@@ -82,7 +82,7 @@ Giữ nguyên kế hoạch Slice 2 + 3 của TASK-009 (đã duyệt):
   `CorrelationIdFilter` (đọc/sinh `X-Correlation-Id`, MDC, trả header).
 - `shared/cache`: `CacheNames`, `CacheProperties` (`app.cache.*`), `CacheConfig` (tắt → `NoOpCacheManager`; bật → `RedisCacheManager` TTL
   từng cache; cache tắt riêng → no-op). `shared/redis/RedisKeys`.
-- Flyway `V202612091100__shared_baseline.sql` (`create extension if not exists btree_gist`); `ApplicationIT` với Testcontainers.
+- Flyway `V202612091100__shared_baseline.sql` (`create extension if not exists btree_gist`); `ApplicationIntegrationTest` với Testcontainers.
 - UUIDv7: `@UuidGenerator(style = VERSION_7)` của Hibernate 7.4 nếu có; nếu không, thêm `uuid-creator 6.1.1` (ghi lý do vào log).
 
 ### Alternatives considered
@@ -100,7 +100,7 @@ Giữ nguyên kế hoạch Slice 2 + 3 của TASK-009 (đã duyệt):
 ### Slices
 1. Mô hình lỗi + correlation id + `PageResponse` + `BaseEntity` (+ test) → AC1. Checkpoint.
 2. Cache config + `RedisKeys` (+ test) → AC2. Checkpoint.
-3. Flyway baseline + `ApplicationIT` (Testcontainers) → AC3. Checkpoint.
+3. Flyway baseline + `ApplicationIntegrationTest` (Testcontainers) → AC3. Checkpoint.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -131,7 +131,7 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
   (auditor `created_by` nối ở TASK-012).
 - `shared/cache`: `CacheNames`, `CacheProperties`, `CacheConfig` (NoOp khi tắt; Redis JSON với validator kiểu chỉ cho `vn.hrmpig.`/`java.*`),
   `ToggleableCacheManager` (tắt từng cache). `shared/redis/RedisKeys`. TTL theo ADR-0011 trong `application.yml`.
-- Flyway `V202612091100__shared_baseline.sql` (`btree_gist`); `ApplicationIT` (Testcontainers PostgreSQL 16 + Redis 7).
+- Flyway `V202612091100__shared_baseline.sql` (`btree_gist`); `ApplicationIntegrationTest` (Testcontainers PostgreSQL 16 + Redis 7).
 - Kiểm chứng: `mvn -B verify` → 20 unit + 1 IT pass, coverage dòng 93%, Checkstyle/PMD sạch. Test viết trước và chạy đỏ (thiếu lớp; IT đỏ vì thiếu baseline).
 - Docs: CONVENTIONS (observed) bổ sung mô hình lỗi + cache. Không đổi openapi (đã có `Problem.code`, `correlationId`).
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
@@ -141,6 +141,7 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:31 — checkpoint cp-5: test: rename integration test to satisfy google_checks
 - 2026-12-09 11:28 — checkpoint cp-4: docs: note Docker for integration tests and error/cache config
 - 2026-12-09 11:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 — loi framework (vd 404 route) co correlationId nhung chua co code: chap nhan, code la tuy chon trong openapi; header correlation id duoc loc chong chen log; cache JSON gioi han kieu [code 14cbbd5b9a66]
 - 2026-12-09 11:28 — checkpoint cp-3: feat(shared): add Flyway baseline and Testcontainers IT
