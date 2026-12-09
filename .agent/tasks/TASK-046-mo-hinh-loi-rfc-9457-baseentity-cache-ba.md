@@ -1,7 +1,7 @@
 ---
 id: TASK-046
 title: Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt và test tích hợp (tách từ TASK-009)
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -141,6 +141,7 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:32 — finished, PR to develop
 - 2026-12-09 11:31 — checkpoint cp-6: docs(TASK-046): record review
 - 2026-12-09 11:31 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 — doi ten ApplicationIT thanh ApplicationIntegrationTest (google_checks), surefire/failsafe tach theo hau to; loi framework chua co code (code tuy chon trong openapi) [code 3e8f70c5c0ce]
 - 2026-12-09 11:31 — checkpoint cp-5: test: rename integration test to satisfy google_checks
