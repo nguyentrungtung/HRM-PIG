@@ -49,7 +49,7 @@ Desktop ≥ 1024 px: menu trái + nội dung + Drawer chi tiết. Tối thiểu 
 
 ## 5. Accessibility (WCAG 2.1 AA)
 Tương phản chữ ≥ 4.5:1 (token trên); mọi thao tác dùng được bằng bàn phím, viền focus rõ; nhãn form gắn `label`; trạng thái không chỉ
-truyền bằng màu (thêm chữ/biểu tượng cho trạng thái đơn, bảng công); ESLint jsx-a11y bật trong `kit-run lint`.
+truyền bằng màu (thêm chữ/biểu tượng cho trạng thái đơn, bảng công); kiểm bằng quét axe trong Playwright (ESLint jsx-a11y bật lại khi plugin hỗ trợ ESLint 10 — quyết định 2026-12-09, TASK-010).
 
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |

@@ -26,5 +26,7 @@
 
 ## 6. Tests & quality gates
 - Vitest + Testing Library (query by role/label); API mocked with MSW; Playwright for the main journey of each story with UI + axe scan.
-- TS `strict` + `noUncheckedIndexedAccess`; ESLint strict-type-checked, react-hooks, jsx-a11y, `--max-warnings=0`; Prettier;
+- TS `strict` + `noUncheckedIndexedAccess`; ESLint strict-type-checked, react-hooks, `--max-warnings=0`; Prettier;
+  `eslint-plugin-jsx-a11y` tạm chưa dùng (chưa hỗ trợ ESLint 10) → trợ năng kiểm bằng quét axe trong Playwright ở mỗi hành trình chính
+  (quyết định Tùng Nguyễn 2026-12-09, TASK-010); bật lại plugin khi có bản hỗ trợ ESLint 10;
   dependency-cruiser for feature boundaries.
