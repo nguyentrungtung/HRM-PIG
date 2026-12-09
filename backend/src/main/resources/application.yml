@@ -17,6 +17,9 @@ spring:
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379/0}
+    web:
+      pageable:
+        max-page-size: 100 # = PageResponse.MAX_SIZE (backend.md §4)
   mvc:
     problemdetails:
       enabled: true

@@ -1,0 +1,104 @@
+package vn.hrmpig.shared.internal.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
+
+@WebMvcTest(GlobalExceptionHandlerTest.ProbeController.class)
+@Import(GlobalExceptionHandlerTest.ProbeController.class)
+class GlobalExceptionHandlerTest {
+
+  private static final String UUID_REGEX =
+      "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";
+
+  @Autowired private MockMvc mvc;
+
+  @Test
+  void businessExceptionBecomesProblem() throws Exception {
+    mvc.perform(get("/probe/business").header(CorrelationIdFilter.HEADER, "abc"))
+        .andExpect(status().isNotFound())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("COMMON_NOT_FOUND"))
+        .andExpect(jsonPath("$.correlationId").value("abc"))
+        .andExpect(jsonPath("$.trace").doesNotExist())
+        .andExpect(jsonPath("$.exception").doesNotExist())
+        .andExpect(header().string(CorrelationIdFilter.HEADER, "abc"));
+  }
+
+  @Test
+  void validationErrorListsFields() throws Exception {
+    mvc.perform(
+            post("/probe/validate")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("COMMON_VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.errors[0].field").value("name"))
+        .andExpect(jsonPath("$.errors[0].message").isNotEmpty());
+  }
+
+  @Test
+  void unexpectedErrorHidesDetails() throws Exception {
+    mvc.perform(get("/probe/boom"))
+        .andExpect(status().isInternalServerError())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("COMMON_INTERNAL_ERROR"))
+        .andExpect(jsonPath("$.detail", not(containsString("secret"))))
+        .andExpect(jsonPath("$.correlationId").isNotEmpty());
+  }
+
+  @Test
+  void generatesCorrelationIdWhenMissing() throws Exception {
+    MvcResult result =
+        mvc.perform(get("/probe/business")).andExpect(status().isNotFound()).andReturn();
+    String bodyId =
+        JsonPath.read(result.getResponse().getContentAsString(), "$.correlationId").toString();
+    assertThat(bodyId).matches(UUID_REGEX);
+    assertThat(result.getResponse().getHeader(CorrelationIdFilter.HEADER)).isEqualTo(bodyId);
+  }
+
+  @RestController
+  static class ProbeController {
+
+    @GetMapping("/probe/business")
+    void business() {
+      throw new BusinessException(CommonErrorCode.NOT_FOUND);
+    }
+
+    @PostMapping("/probe/validate")
+    void validate(@Valid @RequestBody NameBody body) {
+      // validation happens before the body runs
+    }
+
+    @GetMapping("/probe/boom")
+    void boom() {
+      throw new IllegalStateException("secret");
+    }
+
+    record NameBody(@NotBlank String name) {}
+  }
+}
