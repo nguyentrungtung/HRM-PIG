@@ -1,7 +1,7 @@
 ---
 id: TASK-008
 title: Plan M1: chia task lat cat doc
-status: in-progress
+status: review
 type: docs
 priority: P1
 tags: []
@@ -105,6 +105,7 @@ AC copy từ story; depends_on theo luồng dữ liệu. ROADMAP + RTM cột Tas
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 10:46 — finished, PR to develop
 - 2026-12-09 10:46 — checkpoint cp-1: Plan M1: 37 tasks, roadmap, RTM tasks
 - 2026-12-09 10:42 — started on docs/TASK-008-plan-m1-chia-task-lat-cat-doc (base: develop @ ec9611d)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
