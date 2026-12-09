@@ -1,8 +1,8 @@
 ---
 title: Platform
 status: draft
-owner:
-updated:
+owner: kit-devops (TASK-007)
+updated: 2026-12-09
 ---
 # Platform & operations
 <!-- Owned by DevOps (kit-devops). Living document: matches what is actually deployed. Decisions → docs/adr/. -->
@@ -15,7 +15,12 @@ updated:
      No human available → "ASSUMPTION: <recommended>"; only a human rewrites it as "CONFIRMED: <answer> (who, date)". -->
 | # | Round | Question (options) | Recommended | Answer | Who / date |
 |---|---|---|---|---|---|
-| 1 | 1 | | | | |
+| 1 | 1 | Môi trường: a) local (compose trên máy dev) + staging (1 VPS nhỏ, dữ liệu giả) + prod · b) chỉ local + prod · c) local + dev + staging + prod | a — có chỗ cho HR thử (UAT) trước khi lên prod | | |
+| 2 | 1 | Nơi đặt máy chủ prod (1 máy Docker Compose, SOLUTION §0 câu 3): a) VPS/máy chủ trong VN (Viettel IDC, FPT, VNPT, CMC, BizFly…), cỡ ~8 vCPU / 16 GB RAM / 200 GB SSD · b) nhà cung cấp nước ngoài (DigitalOcean, AWS Singapore…) → hồ sơ chuyển dữ liệu (R-04) · c) máy chủ tại văn phòng công ty | a — tránh R-04, độ trễ thấp cho người dùng VN | | |
+| 3 | 1 | CI/CD: a) GitHub Actions + GitHub Container Registry; merge `develop` → tự deploy staging; tag release → deploy prod sau khi người duyệt bấm · b) CI chỉ build/test, deploy tay bằng script · c) GitLab CI / Jenkins | a — repo đã ở GitHub | | |
+| 4 | 1 | Sao lưu (RPO 15 phút, RTO 4 giờ): a) PostgreSQL full hằng ngày + WAL liên tục (pgBackRest), MinIO đồng bộ hằng đêm, tất cả mã hoá và đẩy sang kho S3 ở **nơi khác máy prod**; giữ 30 bản ngày + 12 bản tháng; thử khôi phục mỗi tháng · b) chỉ pg_dump hằng đêm ra ổ đĩa khác trên cùng máy | a — b không đạt RPO 15 phút và mất cả backup nếu hỏng máy | | |
+| 5 | 1 | Giám sát & cảnh báo: a) tự host bộ nhẹ Prometheus + Grafana + Loki + Alertmanager (trên máy prod hoặc staging), cảnh báo qua email + Telegram · b) chỉ Uptime Kuma kiểm trang sống + log file · c) dịch vụ ngoài (Grafana Cloud, Datadog) → log/số liệu ra nước ngoài | a — dữ liệu ở lại, đủ cho SLO; kênh cảnh báo: email + Telegram | | |
+| 6 | 1 | Triển khai & gián đoạn: a) cập nhật cuốn chiếu trên 1 máy (container mới healthy rồi Traefik mới chuyển), gián đoạn vài giây; migration DB kiểu expand → contract; thay đổi lớn làm ngoài giờ · b) dừng rồi chạy lại, chấp nhận gián đoạn 1–2 phút ngoài giờ | a | | |
 
 ## 1. Environments
 | Env | Purpose | Hosting | Data | Access | Deployed by / when |
