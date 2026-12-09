@@ -19,6 +19,22 @@ module.exports = {
       },
       to: {},
     },
+    // HRM-PIG (frontend.md §1, project-structure.md): features only through index.ts; shared never imports features
+    {
+      name: 'feature-public-api-only',
+      severity: 'error',
+      from: { path: '^src/features/([^/]+)/' },
+      to: {
+        path: '^src/features/([^/]+)/.+',
+        pathNot: ['^src/features/$1/', '^src/features/[^/]+/index\\.tsx?$'],
+      },
+    },
+    {
+      name: 'shared-not-to-features',
+      severity: 'error',
+      from: { path: '^src/shared/' },
+      to: { path: '^src/features/' },
+    },
     // Example layering — uncomment and adapt to .agent/rules/project/modules.md:
     // { name: 'domain-is-pure', severity: 'error', from: { path: '^src/domain' }, to: { path: '^src/(infra|api|ui)' } },
     // Backend modules: other modules only through index.ts

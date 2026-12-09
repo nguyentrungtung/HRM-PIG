@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G6
 change: 
-depends_on: [TASK-009, TASK-010, TASK-046]
+depends_on: [TASK-009, TASK-010, TASK-046, TASK-047]
 assignee:
 branch:
 worktree:
@@ -63,6 +63,7 @@ Source: US-10 (Đăng nhập, đăng xuất, quên mật khẩu, `docs/ba/storie
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
 - [ ] AC1 — Given tài khoản đã kích hoạt When tôi nhập đúng email và mật khẩu Then tôi vào trang chủ theo vai trò
 - [ ] AC2 — Given tôi nhập sai mật khẩu When tôi bấm Đăng nhập Then hệ thống báo "Email hoặc mật khẩu không đúng" mà không cho biết email có tồn tại (negative)
+- [ ] AC4 — Given màn hình đăng nhập When chạy Playwright kèm quét axe Then không có vi phạm WCAG 2.1 AA (thay cho ESLint jsx-a11y, quyết định 2026-12-09 ở TASK-010)
 - [ ] AC3 — Given tôi đã nhập sai 5 lần liên tiếp When tôi thử lần thứ 6 trong 15 phút Then hệ thống báo tài khoản tạm khoá (negative)
 
 ## Out of scope

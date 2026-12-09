@@ -1,4 +1,4 @@
-# Frontend rules — HRM-PIG (React + TS + Vite + Ant Design 5 + Tailwind 4)
+# Frontend rules — HRM-PIG (React 19 + TS + Vite + Ant Design 6 + Tailwind 4, ADR-0017)
 <!-- Project rules override .agent/rules/stack/react.md where they differ. Source: ADR-0009, ADR-0012, docs/architecture/ui-design-system.md. -->
 
 ## 1. Structure
@@ -26,5 +26,7 @@
 
 ## 6. Tests & quality gates
 - Vitest + Testing Library (query by role/label); API mocked with MSW; Playwright for the main journey of each story with UI + axe scan.
-- TS `strict` + `noUncheckedIndexedAccess`; ESLint strict-type-checked, react-hooks, jsx-a11y, `--max-warnings=0`; Prettier;
+- TS `strict` + `noUncheckedIndexedAccess`; ESLint strict-type-checked, react-hooks, `--max-warnings=0`; Prettier;
+  `eslint-plugin-jsx-a11y` tạm chưa dùng (chưa hỗ trợ ESLint 10) → trợ năng kiểm bằng quét axe trong Playwright ở mỗi hành trình chính
+  (quyết định Tùng Nguyễn 2026-12-09, TASK-010); bật lại plugin khi có bản hỗ trợ ESLint 10;
   dependency-cruiser for feature boundaries.

@@ -3,6 +3,7 @@
 // @ts-check
 import eslint from '@eslint/js';
 import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
@@ -39,6 +40,27 @@ export default tseslint.config(
   {
     files: ['**/*.{test,spec}.{ts,tsx,js}', 'tests/**', 'e2e/**'],
     rules: { 'max-lines-per-function': 'off' },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat['recommended-latest'],
+  },
+  {
+    // ADR-0012: styling via tokens + Tailwind classes only
+    files: ['src/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='style']",
+          message: 'No inline style: use Tailwind classes or Ant Design tokens (ADR-0012).',
+        },
+        {
+          selector: 'Literal[value=/\\b(bg|text|border)-\\[#/]',
+          message: 'No arbitrary colour values: add a token in shared/ui/tokens.ts (ADR-0012).',
+        },
+      ],
+    },
   },
   { files: ['**/*.js', '**/*.mjs', '**/*.cjs'], ...tseslint.configs.disableTypeChecked },
   {

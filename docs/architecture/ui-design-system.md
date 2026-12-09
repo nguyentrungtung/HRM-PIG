@@ -13,14 +13,14 @@ updated:
 ## 1. Stack
 | Concern | Choice | Why (ADR) |
 |---|---|---|
-| UI framework | React 18 + TypeScript strict + Vite | ADR-0009 |
-| Component library | Ant Design 5 (Table, Form, Tree, Calendar, Upload, Drawer), locale vi_VN | ADR-0009 |
+| UI framework | React 19 + TypeScript strict + Vite | ADR-0009, ADR-0017 |
+| Component library | Ant Design 6 (Table, Form, Tree, Calendar, Upload, Drawer), locale vi_VN | ADR-0009, ADR-0017 |
 | Styling | Ant Design theme tokens (ConfigProvider) cho component Ant + **Tailwind CSS 4** cho bố cục và component tự viết; thứ tự `@layer theme, base, antd, components, utilities` | ADR-0012 |
 | Server state | TanStack Query (cache, retry, invalidation sau mutation) | ADR-0009 |
 | Client state | Không thư viện riêng; React context cho phiên/ngôn ngữ; Zustand chỉ khi thật cần | ADR-0009 |
 | Forms & validation | react-hook-form + zod, schema khớp type sinh từ openapi.yaml; lỗi máy chủ RFC 9457 gắn vào trường | ADR-0009 |
 | i18n | i18next, mặc định `vi`, sẵn `en`; định dạng ngày dd/MM/yyyy, số 1.234.567, tiền "đ" | ADR-0009 |
-| Tokens file in code | `frontend/src/shared/ui/tokens.ts` = nguồn duy nhất → `theme.ts` (Ant `ThemeConfig`) + `tailwind.css` (`@theme` biến CSS) | ADR-0012 |
+| Tokens file in code | `frontend/src/shared/ui/tokens.ts` = nguồn duy nhất → `theme.ts` (Ant `ThemeConfig`, `cssVar` prefix `ant`) → Ant phát biến CSS `--ant-*` → `tailwind.css` (`@theme inline` chỉ tham chiếu `var(--ant-…)`, không có mã màu). Class Tailwind: `bg-primary`, `text-danger`, `text-text-muted`, `border-border`, `bg-surface`, `bg-bg`… | ADR-0012 |
 | Component tự viết | `frontend/src/shared/ui/` — HTML ngữ nghĩa + Tailwind, đủ 4 trạng thái và a11y; dùng khi Ant Design không có | ADR-0012 |
 
 ## 2. Design tokens
@@ -49,7 +49,7 @@ Desktop ≥ 1024 px: menu trái + nội dung + Drawer chi tiết. Tối thiểu 
 
 ## 5. Accessibility (WCAG 2.1 AA)
 Tương phản chữ ≥ 4.5:1 (token trên); mọi thao tác dùng được bằng bàn phím, viền focus rõ; nhãn form gắn `label`; trạng thái không chỉ
-truyền bằng màu (thêm chữ/biểu tượng cho trạng thái đơn, bảng công); ESLint jsx-a11y bật trong `kit-run lint`.
+truyền bằng màu (thêm chữ/biểu tượng cho trạng thái đơn, bảng công); kiểm bằng quét axe trong Playwright (ESLint jsx-a11y bật lại khi plugin hỗ trợ ESLint 10 — quyết định 2026-12-09, TASK-010).
 
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |
