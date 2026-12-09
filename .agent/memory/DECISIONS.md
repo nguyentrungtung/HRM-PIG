@@ -16,4 +16,4 @@
 | ADR-0013 | 2026-12-08 | Chuẩn mật mã và token: Argon2id, AES-256-GCM, token một lần băm SHA-256, JWT RS256 cho API client | accepted | docs/adr/0013-chuan-mat-ma-va-token.md |
 | ADR-0014 | 2026-12-09 | Mức bảo mật OWASP ASVS L2; mở Internet chỉ qua HTTPS (Traefik + Let's Encrypt); quét mã độc file bằng ClamAV; chưa có MFA | accepted | docs/adr/0014-asvs-l2-https-traefik-clamav.md |
 | ADR-0015 | 2026-12-09 | Lưu dữ liệu nhân sự vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc, mã tái định danh mã hoá, chỉ quản trị dữ liệu xem có ghi nhật ký | accepted | docs/adr/0015-luu-vinh-vien-va-but-danh-hoa.md |
-| ADR-0016 | 2026-12-09 | Hạ tầng: 1 VPS trong nước chạy Docker Compose cho mỗi môi trường (staging, prod); CI/CD GitHub Actions + GHCR; triển khai cuốn chiếu | proposed | docs/adr/0016-hosting-vps-trong-nuoc-docker-compose-github-actio.md |
+| ADR-0016 | 2026-12-09 | Hạ tầng: 1 VPS trong nước chạy Docker Compose cho mỗi môi trường (staging, prod); CI/CD GitHub Actions + GHCR; triển khai cuốn chiếu | accepted | docs/adr/0016-hosting-vps-trong-nuoc-docker-compose-github-actio.md |

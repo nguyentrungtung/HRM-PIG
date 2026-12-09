@@ -21,19 +21,19 @@ updated: 2026-12-09
 | 4 | 1 | Sao lưu (RPO 15 phút, RTO 4 giờ): a) PostgreSQL full hằng ngày + WAL liên tục (pgBackRest), MinIO đồng bộ hằng đêm, tất cả mã hoá và đẩy sang kho S3 ở **nơi khác máy prod**; giữ 30 bản ngày + 12 bản tháng; thử khôi phục mỗi tháng · b) chỉ pg_dump hằng đêm ra ổ đĩa khác trên cùng máy | a — b không đạt RPO 15 phút và mất cả backup nếu hỏng máy | Người dùng muốn bỏ sao lưu (2026-12-09) — mâu thuẫn với RPO/RTO đã xác nhận ở SOLUTION §0 câu 2 → hỏi lại ở câu 7 | — |
 | 5 | 1 | Giám sát & cảnh báo: a) tự host bộ nhẹ Prometheus + Grafana + Loki + Alertmanager (trên máy prod hoặc staging), cảnh báo qua email + Telegram · b) chỉ Uptime Kuma kiểm trang sống + log file · c) dịch vụ ngoài (Grafana Cloud, Datadog) → log/số liệu ra nước ngoài | a — dữ liệu ở lại, đủ cho SLO; kênh cảnh báo: email + Telegram | CONFIRMED (người dùng, 2026-12-09): không có hệ thống giám sát (rủi ro R-05); chỉ giữ healthcheck + tự khởi động lại + xoay vòng log (không thêm container) | Tùng Nguyễn, 2026-12-09 |
 | 6 | 1 | Triển khai & gián đoạn: a) cập nhật cuốn chiếu trên 1 máy (container mới healthy rồi Traefik mới chuyển), gián đoạn vài giây; migration DB kiểu expand → contract; thay đổi lớn làm ngoài giờ · b) dừng rồi chạy lại, chấp nhận gián đoạn 1–2 phút ngoài giờ | a | CONFIRMED (người dùng, 2026-12-09): a | Tùng Nguyễn, 2026-12-09 |
-| 7 | 2 | Sao lưu (thay câu 4): a) **gọn**: mỗi đêm một script cron dump PostgreSQL + đồng bộ MinIO, nén + mã hoá, đẩy sang kho lưu trữ khác máy (object storage của nhà cung cấp VPS); giữ 14 bản ngày + 12 bản tháng; mất tối đa 24 giờ dữ liệu, khôi phục ~2–4 giờ; không thêm container · b) bật snapshot ổ đĩa hằng ngày của nhà cung cấp VPS (bấm bật, tính phí nhỏ); mất tối đa 24 giờ; chỉ khôi phục được cả máy · c) không sao lưu — chấp nhận mất toàn bộ dữ liệu khi hỏng máy/bị mã hoá tống tiền (rủi ro R-06) | a — rẻ, đơn giản, giữ được lời hứa "lưu vĩnh viễn" (ADR-0015) | | |
-| 8 | 2 | Repo GitHub đang **public**: a) chuyển sang private + mua GitHub Pro (~4 USD/tháng) để giữ branch protection và người duyệt deploy prod · b) chuyển private, gói Free (mất branch protection + người duyệt deploy prod trên GitHub; dựa vào hook của kit và kỷ luật) · c) giữ public (code mở; threat model, rủi ro chấp nhận, kiến trúc ai cũng đọc được) | a | | |
-| 9 | 2 | Deploy từ GitHub Actions vào VPS qua SSH (máy chạy CI của GitHub đổi IP liên tục nên cổng 22 phải mở Internet): a) user `deploy` riêng chỉ dùng khoá, không có quyền quản trị máy, chỉ chạy được script deploy; fail2ban; tắt đăng nhập root/mật khẩu · b) CI chỉ build image; người vận hành SSH vào chạy `deploy.sh` bằng tay (cổng 22 chỉ mở cho IP công ty) | a | | |
-| 10 | 2 | Email gửi đi (SMTP): a) dùng email công ty đang có (Google Workspace / Microsoft 365 / mail server riêng — ghi tên); nội dung email **không chứa** lương, CCCD, STK, chỉ có link vào hệ thống · b) thuê SMTP trong nước | a — ghi nhà cung cấp | | |
-| 11 | 2 | Tên miền: a) dùng tên miền công ty, tạo `hrm.<tên-miền>` và `staging-hrm.<tên-miền>` (cần để Let's Encrypt cấp HTTPS) — ghi tên miền · b) mua tên miền mới | a | | |
-| 12 | 2 | Ngày bắt đầu tính 3 tháng (M1 hết tháng 2, M2 tháng 3): a) 09/12/2026 · b) ngày khác (ghi) | a | | |
+| 7 | 2 | Sao lưu (thay câu 4): a) **gọn**: mỗi đêm một script cron dump PostgreSQL + đồng bộ MinIO, nén + mã hoá, đẩy sang kho lưu trữ khác máy (object storage của nhà cung cấp VPS); giữ 14 bản ngày + 12 bản tháng; mất tối đa 24 giờ dữ liệu, khôi phục ~2–4 giờ; không thêm container · b) bật snapshot ổ đĩa hằng ngày của nhà cung cấp VPS (bấm bật, tính phí nhỏ); mất tối đa 24 giờ; chỉ khôi phục được cả máy · c) không sao lưu — chấp nhận mất toàn bộ dữ liệu khi hỏng máy/bị mã hoá tống tiền (rủi ro R-06) | a — rẻ, đơn giản, giữ được lời hứa "lưu vĩnh viễn" (ADR-0015) | CONFIRMED (người dùng, 2026-12-09): không cần quy trình sao lưu phức tạp (công ty ~100 người); tối thiểu bật snapshot hằng ngày của nhà cung cấp VPS khi thuê; không sao lưu riêng ở mức ứng dụng (rủi ro R-06) | Tùng Nguyễn, 2026-12-09 |
+| 8 | 2 | Repo GitHub đang **public**: a) chuyển sang private + mua GitHub Pro (~4 USD/tháng) để giữ branch protection và người duyệt deploy prod · b) chuyển private, gói Free (mất branch protection + người duyệt deploy prod trên GitHub; dựa vào hook của kit và kỷ luật) · c) giữ public (code mở; threat model, rủi ro chấp nhận, kiến trúc ai cũng đọc được) | a | CONFIRMED (người dùng, 2026-12-09): bỏ qua — chưa cần ở quy mô hiện tại; giữ cách làm đơn giản | Tùng Nguyễn, 2026-12-09 |
+| 9 | 2 | Deploy từ GitHub Actions vào VPS qua SSH (máy chạy CI của GitHub đổi IP liên tục nên cổng 22 phải mở Internet): a) user `deploy` riêng chỉ dùng khoá, không có quyền quản trị máy, chỉ chạy được script deploy; fail2ban; tắt đăng nhập root/mật khẩu · b) CI chỉ build image; người vận hành SSH vào chạy `deploy.sh` bằng tay (cổng 22 chỉ mở cho IP công ty) | a | CONFIRMED (người dùng, 2026-12-09): bỏ qua — chưa cần ở quy mô hiện tại; giữ cách làm đơn giản | Tùng Nguyễn, 2026-12-09 |
+| 10 | 2 | Email gửi đi (SMTP): a) dùng email công ty đang có (Google Workspace / Microsoft 365 / mail server riêng — ghi tên); nội dung email **không chứa** lương, CCCD, STK, chỉ có link vào hệ thống · b) thuê SMTP trong nước | a — ghi nhà cung cấp | CONFIRMED (người dùng, 2026-12-09): Gmail SMTP (cấu hình qua biến môi trường), không cần phức tạp | Tùng Nguyễn, 2026-12-09 |
+| 11 | 2 | Tên miền: a) dùng tên miền công ty, tạo `hrm.<tên-miền>` và `staging-hrm.<tên-miền>` (cần để Let's Encrypt cấp HTTPS) — ghi tên miền · b) mua tên miền mới | a | CONFIRMED (người dùng, 2026-12-09): bỏ qua — chưa cần ở quy mô hiện tại; giữ cách làm đơn giản | Tùng Nguyễn, 2026-12-09 |
+| 12 | 2 | Ngày bắt đầu tính 3 tháng (M1 hết tháng 2, M2 tháng 3): a) 09/12/2026 · b) ngày khác (ghi) | a | CONFIRMED (người dùng, 2026-12-09): bỏ qua — chưa cần ở quy mô hiện tại; giữ cách làm đơn giản | Tùng Nguyễn, 2026-12-09 |
 
 ## 1. Environments
 | Env | Purpose | Hosting | Data | Access | Deployed by / when |
 |---|---|---|---|---|---|
 | local | phát triển | Docker Compose trên máy dev (`kit-run up`) | giả (seed) | developer | developer |
-| staging | QA / HR dùng thử (UAT) | 1 VPS nhỏ trong VN (2 vCPU / 4 GB / 60 GB) | **chỉ dữ liệu giả** (data-protection rule) | đội dự án, HR thử | GitHub Actions khi merge `develop` |
-| prod | người dùng thật | 1 VPS trong VN (8 vCPU / 16 GB / 200 GB SSD) — ADR-0016 | thật | IT nội bộ (SSH bằng khoá), người dùng qua HTTPS | GitHub Actions khi gắn tag `v*` + người duyệt bấm |
+| staging | QA / HR dùng thử (UAT) | 1 VPS nhỏ trong VN (2 vCPU / 4 GB / 40 GB) — có thể bỏ nếu muốn tiết kiệm | **chỉ dữ liệu giả** (data-protection rule) | đội dự án, HR thử | GitHub Actions khi merge `develop` |
+| prod | người dùng thật | 1 VPS trong VN (4 vCPU / 8 GB / 100 GB SSD, đủ cho ~100 người hiện tại) — ADR-0016 | thật | IT nội bộ (SSH bằng khoá), người dùng qua HTTPS | GitHub Actions khi gắn tag `v*` + người duyệt bấm |
 
 ## 2. Hosting model & topology
 Một máy, Docker Compose (SOLUTION §0 câu 3, ADR-0016). Chỉ Traefik publish cổng 80/443; mọi dịch vụ khác nằm trong mạng Docker
@@ -87,7 +87,7 @@ semver từ tag git + SHA commit.
 |---|---|---|---|
 | Mật khẩu PostgreSQL, Redis, MinIO | file `.env` trên VPS (chmod 600, chủ root), do người vận hành tạo | khi nghi lộ / người vận hành nghỉ | các container |
 | `APP_FIELD_ENC_KEY`, `APP_FIELD_HMAC_KEY`, `APP_REID_KEY` (ADR-0013/0015) | như trên + **bản sao offline** (két/password manager công ty) — mất khoá = mất dữ liệu | AES: theo `key_version` khi cần | api |
-| SMTP | như trên | theo nhà cung cấp email | api |
+| SMTP: Gmail (`SMTP_HOST=smtp.gmail.com`, `SMTP_USERNAME`, `SMTP_PASSWORD` = app password của Google) | như trên | khi đổi tài khoản | api |
 | Khoá SSH deploy, `GHCR` token đọc | GitHub Environment secrets (`staging`, `production`) | 12 tháng | GitHub Actions |
 | Cấu hình không bí mật (`APP_CACHE_ENABLED`…) | `.env` / `application.yml` | — | api |
 Tên biến nằm trong file mẫu biến môi trường của repo; giá trị không bao giờ vào repo, image hay log CI.
@@ -104,19 +104,23 @@ Không có hệ thống giám sát (câu 5, rủi ro R-05). Giữ mức tối th
 ## 7. Backup & disaster recovery
 | Data | Backup method | Frequency | Retention | Encrypted | Last restore test | RTO / RPO |
 |---|---|---|---|---|---|---|
-| — | **chờ câu 7** (người dùng muốn bỏ sao lưu; xem Clarifications) | | | | | |
+| Cả máy prod (DB, file, cấu hình) | Snapshot ổ đĩa của nhà cung cấp VPS (bật khi thuê) | hằng ngày | theo gói nhà cung cấp | theo nhà cung cấp | — | khôi phục cả máy, mất tối đa ~24 giờ (nếu đã bật) |
+| Khoá mã hoá (AES/HMAC/REID) | bản sao offline do người vận hành giữ | khi tạo/đổi khoá | vĩnh viễn | — | — | mất khoá = mất dữ liệu đã mã hoá |
+
+Không có sao lưu riêng ở mức ứng dụng (câu 7, rủi ro R-06). Nâng lên sao lưu đẩy ra kho khác máy khi quy mô tăng.
 
 ## 8. Sizing & cost
 See `sizing.md`.
 
 ## 9. Open items for a human to apply
 <!-- terraform apply, secrets to create, DNS, environment protection, approvals. -->
-- Thuê 2 VPS trong VN (staging, prod); trỏ DNS tên miền (vd. `hrm.<công-ty>.vn`, `staging-hrm…`) về IP.
-- Tạo file `.env` trên mỗi VPS (mật khẩu dịch vụ, khoá AES/HMAC/REID, SMTP) và cất bản sao khoá offline.
-- GitHub: tạo Environment `staging`, `production` (production cần người duyệt), thêm khoá SSH deploy; bật branch protection `develop`/`master`.
+- Thuê VPS trong VN (prod; staging tuỳ chọn), **bật snapshot hằng ngày**; trỏ một tên miền về IP để Let's Encrypt cấp HTTPS.
+- Tạo file `.env` trên VPS (mật khẩu dịch vụ, khoá AES/HMAC/REID, Gmail app password) và cất bản sao khoá offline.
+- GitHub: thêm khoá SSH deploy vào secrets của repo.
 - Cài Docker + cấu hình tường lửa, SSH chỉ bằng khoá (runbook sẽ viết ở task dựng hạ tầng).
 
 ## 10. Platform risks
 | ID | Risk | Mitigation | Accepted by / date |
 |---|---|---|---|
+| R-06 | Không sao lưu riêng ngoài snapshot VPS: hỏng máy/mã độc/nhà cung cấp gặp sự cố có thể mất dữ liệu (kể cả dữ liệu "lưu vĩnh viễn" ADR-0015) | bật snapshot hằng ngày khi thuê VPS; xem lại khi quy mô tăng | Tùng Nguyễn, 2026-12-09 |
 | R-05 | Không giám sát: hệ thống ngừng, đầy đĩa, chứng chỉ lỗi chỉ biết khi người dùng báo | tự khởi động lại, xoay vòng log, smoke test sau deploy | Tùng Nguyễn, 2026-12-09 |

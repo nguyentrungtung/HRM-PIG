@@ -12,7 +12,7 @@
 | # | Round | Driver | Question (options) | Recommended | Answer | Who / date |
 |---|---|---|---|---|---|---|
 | 1 | 1 | Team | Số người phát triển năm đầu: a) 1–3 (kể cả dùng AI agent) · b) 4–10, một đội · c) nhiều đội độc lập | a hoặc b → modular monolith (Spring Modulith), một bản build, ranh giới module được test kiểm | CONFIRMED (người dùng, 2026-12-08): ≤ 10 người, một đội | người dùng, 2026-12-08 |
-| 2 | 1 | Reliability | Ngừng tối đa / mất dữ liệu tối đa khi sự cố: a) 1 ngày / 24 giờ (backup hằng đêm) · b) 4 giờ / 15 phút (backup hằng đêm + lưu WAL liên tục) · c) 15 phút / gần 0 (cụm PostgreSQL dự phòng nóng) | b — dữ liệu chấm công, lương không nên mất cả ngày; chi phí thấp, không cần cụm | CONFIRMED (người dùng, 2026-12-08): b — RTO 4 giờ, RPO 15 phút | người dùng, 2026-12-08 |
+| 2 | 1 | Reliability | Ngừng tối đa / mất dữ liệu tối đa khi sự cố: a) 1 ngày / 24 giờ (backup hằng đêm) · b) 4 giờ / 15 phút (backup hằng đêm + lưu WAL liên tục) · c) 15 phút / gần 0 (cụm PostgreSQL dự phòng nóng) | b — dữ liệu chấm công, lương không nên mất cả ngày; chi phí thấp, không cần cụm | CONFIRMED (người dùng, 2026-12-08): b — RTO 4 giờ, RPO 15 phút → điều chỉnh 2026-12-09: không sao lưu riêng, chỉ snapshot VPS hằng ngày (~24 giờ), ADR-0016, R-06 | người dùng, 2026-12-08 |
 | 3 | 1 | Ops & budget | Ai vận hành, chạy trên gì: a) IT nội bộ, 1 máy chủ (on-prem hoặc VPS) chạy Docker Compose · b) có đội vận hành, Kubernetes · c) dịch vụ cloud quản lý sẵn (DB, Redis, lưu file) | a — đúng câu 5 inception (Docker, on-prem/VPS); đủ cho ≤ 5.000 nhân sự | CONFIRMED (người dùng, 2026-12-08): a — IT nội bộ, 1 máy chủ Docker Compose | người dùng, 2026-12-08 |
 | 4 | 1 | Data / tenancy | Tách dữ liệu theo công ty: a) chung DB và schema, mọi bảng nghiệp vụ có cột tập đoàn + công ty, lọc bắt buộc ở tầng truy cập dữ liệu và PostgreSQL Row-Level Security làm lớp chặn thứ hai · b) schema riêng mỗi công ty · c) DB riêng mỗi công ty | a — báo cáo hợp nhất là một truy vấn; 5.000 nhân sự là nhỏ; có cột tập đoàn từ đầu nên mở SaaS sau không phải đổi cấu trúc | CONFIRMED (người dùng, 2026-12-08): a — chung DB/schema, cột tập đoàn + công ty, lọc bắt buộc + RLS | người dùng, 2026-12-08 |
 | 5 | 1 | Clients / auth | Cơ chế đăng nhập cho web: a) phiên phía máy chủ lưu Redis, cookie HttpOnly + SameSite, chống CSRF · b) JWT access + refresh token · c) Keycloak (OIDC) riêng ngay từ đầu | a — chỉ có web, khoá tài khoản có hiệu lực ngay (US-09); Keycloak/SSO để giai đoạn 2 | CONFIRMED (người dùng, 2026-12-08): a — phiên máy chủ trong Redis, cookie HttpOnly | người dùng, 2026-12-08 |
@@ -34,7 +34,7 @@
 | Q2 | Performance (peak) | 5.000 lượt chấm công trong 15 phút đầu giờ | p95 < 1 s, lỗi < 1% (NFR-02) |
 | Q3 | Performance | 500 người dùng đồng thời thao tác thường | p95 < 1 s (NFR-01) |
 | Q4 | Correctness | Lập kỳ lương 5.000 nhân viên | 100% khớp bộ số liệu đối chiếu (NFR-08); chạy nền, xong < 5 phút (CONFIRMED (người dùng, 2026-12-08): 5 phút) |
-| Q5 | Recoverability | Máy chủ hỏng ổ đĩa giữa giờ làm việc | Khôi phục ≤ 4 giờ, mất dữ liệu ≤ 15 phút (§0 câu 2, đã xác nhận) |
+| Q5 | Recoverability | Máy chủ hỏng ổ đĩa giữa giờ làm việc | Khôi phục từ snapshot VPS, mất dữ liệu ≤ ~24 giờ (§0 câu 2, điều chỉnh 2026-12-09, R-06) |
 | Q6 | Modifiability | Luật thuế/BH đổi; công ty đổi luồng duyệt, công thức lương | Chỉ sửa cấu hình, không deploy (BR-26, BR-28, BR-10) |
 | Q7 | Privacy / audit | Ai đó xem CCCD/lương của nhân viên | 100% lần xem có nhật ký, lưu ≥ 2 năm (NFR-04) |
 | Q8 | Reliability (async) | Ứng dụng khởi động lại khi đang gửi email / nhập file | Không mất việc, không gửi trùng (ADR-0005) |
@@ -226,8 +226,8 @@ Một bảng duy nhất cho mọi việc nền; job mới phải thêm dòng ở
 Giờ chạy theo `Asia/Ho_Chi_Minh`. DevOps giám sát độ dài stream, `jobs:dead`, job định kỳ không chạy quá 2 chu kỳ.
 
 ## 8. Platform (owned by DevOps → `docs/platform/PLATFORM.md`)
-Một máy chủ Docker Compose (web, api, postgres, redis, minio) on-prem hoặc VPS; môi trường dev / staging / prod (`kit-compose`). Sao lưu
-PostgreSQL hằng đêm + lưu WAL liên tục (RPO 15 phút), sao lưu bucket MinIO; giám sát log/metrics. **Bàn giao kit-devops** với Q2, Q3, Q5, Q8.
+Chốt ở TASK-007 (ADR-0016): 1 VPS trong VN + Docker Compose (prod 4 vCPU / 8 GB cho ~100 người), GitHub Actions + GHCR, triển khai cuốn chiếu;
+không giám sát (R-05), chỉ snapshot VPS (R-06), email qua Gmail SMTP. Chi tiết: `docs/platform/PLATFORM.md`, `docs/platform/sizing.md`.
 
 ## 9. Security (owned by AppSec → `docs/security/`) · Data
 Chốt ở TASK-005 (kit-appsec): **ASVS L2**, chỉ HTTPS qua **Traefik** (Let's Encrypt), DB/Redis/MinIO không mở cổng, **ClamAV** quét file,
