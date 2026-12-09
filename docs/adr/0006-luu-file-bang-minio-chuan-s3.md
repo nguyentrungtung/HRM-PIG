@@ -27,6 +27,7 @@ ghi nhật ký BR-20) rồi chuyển hướng tới **đường dẫn ký hạn 
 kit-appsec quyết (ClamAV tuỳ chọn).
 
 > Cập nhật 2026-12-09: quét mã độc bằng **ClamAV** là bắt buộc (ADR-0014).
+> Cập nhật 2026-12-09: công cụ kho file đổi từ MinIO sang **Garage** (ADR-0018, proposed) — API S3 và mọi điểm khác giữ nguyên.
 
 ## Consequences
 - Tích cực: chạy được on-prem và cloud; sao lưu file tách khỏi DB.

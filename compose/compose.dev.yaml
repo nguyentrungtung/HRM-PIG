@@ -1,4 +1,4 @@
-# Development overlay (applied by default via kit-compose / kit-run up)
+# Development overlay (applied by default via kit-compose / kit-run up). Every port binds 127.0.0.1 only (SEC-16).
 services:
   backend:
     build: ./backend
@@ -7,6 +7,10 @@ services:
     build: ./frontend
     ports: ["127.0.0.1:${FRONTEND_PORT:-8081}:8080"]
   postgres:
-    ports: ["${POSTGRES_PORT:-5432}:5432"]
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
   redis:
-    ports: ["${REDIS_PORT:-6379}:6379"]
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+  garage:
+    ports: ["127.0.0.1:${GARAGE_S3_PORT:-3900}:3900"]
+  mailpit:
+    ports: ["127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"]

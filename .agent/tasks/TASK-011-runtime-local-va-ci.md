@@ -76,9 +76,9 @@ TASK-047 — Source: TASK-010 §Out of scope (2026-12-09); docs/plan/ROADMAP.md;
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given máy dev có Docker When chạy `.agent/scripts/kit-run up` Then postgres, redis, minio, clamav, mailpit, api, web đều healthy
+- [ ] AC1 — Given máy dev có Docker When chạy `.agent/scripts/kit-run up` Then postgres, redis, garage (thay MinIO — ADR-0018), clamav, mailpit, api, web đều healthy
 - [ ] AC2 — Given một PR vào `develop` When CI chạy Then các bước guard, quality, security chạy và chặn merge khi lỗi
-- [ ] AC3 — Given compose dev và prod When render cấu hình (`kit-compose --env dev|prod config`) Then postgres/redis/minio/clamav không publish cổng ở prod và ở dev chỉ bind `127.0.0.1` (SEC-16)
+- [ ] AC3 — Given compose dev và prod When render cấu hình (`kit-compose --env dev|prod config`) Then postgres/redis/garage/clamav không publish cổng ở prod và ở dev chỉ bind `127.0.0.1` (SEC-16)
 - [ ] AC4 — Given `docs/api/openapi.yaml` When chạy `.agent/scripts/kit-run apigen` Then sinh kiểu TypeScript vào `frontend/src/shared/api` và trang mẫu gọi `/api/v1/health` hiển thị trạng thái
 
 ## Out of scope
@@ -167,6 +167,7 @@ docs/qa/TASK-011.md — TC-01…TC-09.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 14:24 — checkpoint cp-1: feat(runtime): add compose stack with Garage, ClamAV, Mailpit
 - 2026-12-09 13:59 — Plan approved by Tùng Nguyễn 
 - 2026-12-09 13:56 — Plan approved by Tùng Nguyễn 
 - 2026-12-09 13:46 — started on feature/TASK-011-runtime-local-docker-compose-va-ci-githu (base: develop @ ee50026)
