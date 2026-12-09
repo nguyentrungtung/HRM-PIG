@@ -1,24 +1,22 @@
 # STATE — read first, keep ≤ 40 lines, overwrite (don't append)
 <!-- Updated by kit-handoff at the end of each session. History lives in daily reports + task logs. -->
 
-**Updated:** 2026-12-08 · **By:** agent
+**Updated:** 2026-12-09 · **By:** agent
 
 ## Now
-- TASK-004 SA xong → PR #4 (docs/TASK-004-sa-kien-truc-giai-phap-hrm-pig → develop), chờ người merge.
-- ADR-0001…0009 accepted; ADR-0010…0013 proposed (người dùng đã đồng ý nội dung trong chat, chờ chạy `kit-adr accept`).
-- Đăng nhập web: phiên Redis (ADR-0004) — CONFIRMED người dùng 2026-12-08; JWT RS256 chỉ cho API client khi cần (ADR-0013).
+- Tài liệu xong: BA (US-01…US-53), SA (ADR-0001…0016 accepted), AppSec (THREAT-MODEL, PII), DevOps (PLATFORM, sizing).
+- TASK-008 kit-plan M1 → PR chờ người duyệt/merge. ROADMAP: docs/plan/ROADMAP.md (37 task TASK-009…TASK-045).
 
 ## Next up (ordered)
-1. Người: `for n in 0010 0011 0012 0013; do .agent/scripts/kit-adr accept $n; done`, merge PR #4, rồi `kit-task merged TASK-004`.
-2. TASK-005 kit-appsec (docs/security: THREAT-MODEL, PII-REGISTER theo Luật 91/2025, rate limit đăng nhập, rà ADR-0013).
-3. TASK-006 kit-devops (docs/platform: Compose, CI, backup RTO 4h/RPO 15', giám sát, runbook xoay khoá). Độc lập với TASK-005.
-4. kit-plan: walking skeleton (shared, identity, organization mẫu đủ lớp ADR-0010, cache ADR-0011, FE AntD+Tailwind) → lát cắt dọc M1.
+1. TASK-009 Khung backend Spring Modulith và TASK-010 Khung frontend — độc lập, chạy song song (`kit-task start TASK-NNN --worktree`).
+2. TASK-011 Runtime local + CI (sau 009, 010).
+3. TASK-012 Đăng nhập xuyên suốt (sau 009, 010) → xong walking skeleton (hạn 31/12/2026).
 
 ## Open questions for the human
-- Định dạng file máy chấm công · mẫu file chi lương ngân hàng · bộ số liệu lương đối chiếu (chặn payroll M2)
-- Dữ liệu hiện có cần chuyển đổi (as-is) · ngày bắt đầu tính 3 tháng · bật branch protection GitHub
+- File mẫu máy chấm công (TASK-035) · danh sách cột dữ liệu hiện có (TASK-021, TASK-043)
+- Bộ số liệu lương đối chiếu + mẫu file chi lương ngân hàng (trước khi lập kế hoạch M2)
 
 ## Watch out
-- Luật code: `.agent/rules/project/backend.md`, `frontend.md` ghi đè `stack/spring.md` (layer api/application/domain đã thay bằng ADR-0010).
-- Commit subject ≤ 100 ký tự (hook chặn) — giữ message checkpoint ngắn.
-- Cài dev dependency frontend lỗi ERESOLVE (chưa có app React) — xử lý ở task dựng khung frontend.
+- Luật code: `.agent/rules/project/backend.md`, `frontend.md` (ghi đè stack). Mỗi task size M ≤ 500 dòng; plan → người chạy `kit-task plan-ok`.
+- Công ty hiện ~100 người; hạ tầng đơn giản (ADR-0016): không giám sát (R-05), chỉ snapshot VPS (R-06). Repo đang public.
+- Commit subject ≤ 100 ký tự. Hook guardrail chặn lệnh shell có tên file biến môi trường hoặc lệnh nâng quyền trong nội dung.
