@@ -1,6 +1,6 @@
 ---
 id: TASK-026
-title: Cấu hình loại đơn
+title: Cấu hình loại đơn + Luồng phê duyệt có điều kiện
 status: todo
 type: feature
 priority: P1
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-026 — Cấu hình loại đơn
+# TASK-026 — Cấu hình loại đơn + Luồng phê duyệt có điều kiện
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Cấu hình loại đơn. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-11 (Cấu hình loại đơn, `docs/ba/stories/US-11-cau-hinh-loai-don.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-027 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Luồng phê duyệt có điều kiện.
+TASK-027 — Source: US-12 (Cấu hình luồng phê duyệt có điều kiện, `docs/ba/stories/US-12-cau-hinh-luong-phe-duyet-co-dieu-kien.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,10 @@ Source: US-11 (Cấu hình loại đơn, `docs/ba/stories/US-11-cau-hinh-loai-do
 - [ ] AC1 — Given công ty mới tạo When tôi mở Loại đơn Then thấy bộ mẫu: nghỉ phép năm, nghỉ không lương, nghỉ chế độ, đi muộn/về sớm, giải trình chấm công, làm thêm giờ, công tác
 - [ ] AC2 — Given tôi tạo loại đơn "Đề nghị cấp thiết bị" với trường "Mô tả" (chữ, bắt buộc) và "Đính kèm" (file) When tôi kích hoạt Then nhân viên công ty thấy loại đơn này khi tạo đơn
 - [ ] AC3 — Given loại đơn "Công tác" đã có đơn phát sinh When tôi xoá Then hệ thống chỉ cho ngừng dùng (negative)
+- [ ] AC4 — Given loại đơn "Nghỉ phép năm" có bước 1 = quản lý trực tiếp, bước 2 = trưởng đơn vị cấp trên với điều kiện số ngày > 3 When nhân viên gửi đơn 2 ngày Then đơn chỉ đi qua bước 1
+- [ ] AC5 — Given cùng luồng When nhân viên gửi đơn 5 ngày Then đơn đi bước 1 rồi bước 2
+- [ ] AC6 — Given nhân viên là chính trưởng đơn vị của bước 2 When gửi đơn 5 ngày Then bước 2 chuyển cho người duyệt của cấp kế, không giao cho chính người gửi (negative)
+- [ ] AC7 — Given nhân viên không có quản lý trực tiếp When gửi đơn Then bước 1 giao cho HR công ty (negative)
 
 ## Out of scope
 

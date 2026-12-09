@@ -1,6 +1,6 @@
 ---
 id: TASK-036
-title: Lập, chốt và mở khoá bảng công tháng
+title: Lập, chốt và mở khoá bảng công tháng + Nhập dữ liệu đầu kỳ: hợp đồng và quỹ phép
 status: todo
 type: feature
 priority: P1
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G3
 change: 
-depends_on: [TASK-034, TASK-033]
+depends_on: [TASK-021, TASK-032, TASK-034]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-036 — Lập, chốt và mở khoá bảng công tháng
+# TASK-036 — Lập, chốt và mở khoá bảng công tháng + Nhập dữ liệu đầu kỳ: hợp đồng và quỹ phép
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Lập, chốt và mở khoá bảng công tháng. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-22 (Lập, chốt và mở khoá bảng công tháng, `docs/ba/stories/US-22-lap-chot-va-mo-khoa-bang-cong-thang.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-043 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Nhập dữ liệu đầu kỳ: hợp đồng và quỹ phép.
+TASK-043 — Source: US-53 (Nhập dữ liệu đầu kỳ, `docs/ba/stories/US-53-nhap-du-lieu-dau-ky.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -65,6 +69,8 @@ Source: US-22 (Lập, chốt và mở khoá bảng công tháng, `docs/ba/storie
 - [ ] AC2 — Given ngày 05/03 nhân viên X có giờ vào nhưng không có giờ ra và không có đơn giải trình When lập bảng công Then ngày 05/03 của X là 0 công và được đánh dấu "thiếu dữ liệu"
 - [ ] AC3 — Given bảng công tháng 3 đã chốt When tôi mở khoá mà không nhập lý do Then hệ thống không cho mở khoá (negative)
 - [ ] AC4 — Given bảng công tháng 3 đã chốt When nhân viên chấm công bổ sung cho ngày 05/03 Then hệ thống từ chối (negative)
+- [ ] AC5 — Given 200 nhân viên đã có hồ sơ When tôi tải file quỹ phép đầu kỳ hợp lệ 200 dòng Then 200 quỹ phép được ghi với điều chỉnh "Số dư đầu kỳ"
+- [ ] AC6 — Given file hợp đồng có 1 dòng mã nhân viên không tồn tại When tôi tải lên Then không dòng nào được ghi và tôi nhận file lỗi chỉ đúng dòng đó (negative)
 
 ## Out of scope
 

@@ -1,6 +1,6 @@
 ---
 id: TASK-025
-title: Xem và tra cứu nhật ký truy cập
+title: Xem và tra cứu nhật ký truy cập + Báo cáo nhân sự hợp nhất
 status: todo
 type: feature
 priority: P2
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G6
 change: 
-depends_on: [TASK-017]
+depends_on: [TASK-017, TASK-021]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-025 — Xem và tra cứu nhật ký truy cập
+# TASK-025 — Xem và tra cứu nhật ký truy cập + Báo cáo nhân sự hợp nhất
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Xem và tra cứu nhật ký truy cập. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-51 (Xem nhật ký truy cập, `docs/ba/stories/US-51-xem-nhat-ky-truy-cap.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-037 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Báo cáo nhân sự hợp nhất.
+TASK-037 — Source: US-23 (Báo cáo nhân sự hợp nhất, `docs/ba/stories/US-23-bao-cao-nhan-su-hop-nhat.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,8 @@ Source: US-51 (Xem nhật ký truy cập, `docs/ba/stories/US-51-xem-nhat-ky-tru
 - [ ] AC1 — Given HR A đã xem CCCD của X ngày 05/03 When tôi lọc theo hồ sơ X tháng 3 Then thấy bản ghi "A — xem CCCD — 05/03" kèm IP
 - [ ] AC2 — Given tôi là nhân viên thường When mở "Nhật ký truy cập" Then hệ thống từ chối (negative)
 - [ ] AC3 — Given tôi xuất kết quả lọc ra Excel When tải xong Then việc xuất được ghi vào nhật ký
+- [ ] AC4 — Given tôi có phạm vi toàn tập đoàn When tôi mở báo cáo hợp nhất tháng 3 Then thấy số nhân sự đầu kỳ, vào, nghỉ, cuối kỳ của từng công ty và dòng tổng
+- [ ] AC5 — Given tôi chỉ có phạm vi công ty A When tôi mở báo cáo hợp nhất Then chỉ thấy số liệu công ty A, không có dòng tổng tập đoàn (negative)
 
 ## Out of scope
 

@@ -1,6 +1,6 @@
 ---
 id: TASK-034
-title: Chấm công trên web (IP/GPS)
+title: Chấm công trên web (IP/GPS) + Nhập file máy chấm công
 status: todo
 type: feature
 priority: P1
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-034 — Chấm công trên web (IP/GPS)
+# TASK-034 — Chấm công trên web (IP/GPS) + Nhập file máy chấm công
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Chấm công trên web (IP/GPS). Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-20 (Chấm công trên web, `docs/ba/stories/US-20-cham-cong-tren-web.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-035 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Nhập file máy chấm công.
+TASK-035 — Source: US-21 (Nhập file máy chấm công, `docs/ba/stories/US-21-nhap-file-may-cham-cong.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,9 @@ Source: US-20 (Chấm công trên web, `docs/ba/stories/US-20-cham-cong-tren-web
 - [ ] AC1 — Given tôi ở mạng văn phòng chi nhánh Hà Nội When tôi bấm Chấm công lúc 07:58 Then hệ thống ghi lượt 07:58 và hiển thị "Đã chấm công 07:58"
 - [ ] AC2 — Given tôi ở ngoài vùng cho phép When tôi bấm Chấm công Then hệ thống từ chối và hiển thị nút "Gửi đơn giải trình" (negative)
 - [ ] AC3 — Given tôi đã chấm công trong tháng When tôi mở "Công của tôi" Then thấy lượt chấm và công từng ngày của mình
+- [ ] AC4 — Given đã khai báo cột "Mã CC" và "Thời gian" When tôi tải file 3.000 dòng hợp lệ Then hệ thống ghi 3.000 lượt chấm và báo kết quả
+- [ ] AC5 — Given file có 10 dòng mã chấm công không khớp nhân viên When tôi tải lên Then các dòng khớp vẫn được ghi và 10 dòng hiện trong danh sách lỗi (negative)
+- [ ] AC6 — Given file chứa lượt đã nhập trước đó When tôi tải lại Then không tạo lượt trùng
 
 ## Out of scope
 

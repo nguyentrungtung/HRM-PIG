@@ -1,6 +1,6 @@
 ---
 id: TASK-015
-title: Vai trò, quyền và phạm vi dữ liệu
+title: Vai trò, quyền và phạm vi dữ liệu + Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job)
 status: todo
 type: feature
 priority: P1
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G6
 change: 
-depends_on: [TASK-014]
+depends_on: [TASK-013]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-015 — Vai trò, quyền và phạm vi dữ liệu
+# TASK-015 — Vai trò, quyền và phạm vi dữ liệu + Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job)
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Vai trò, quyền và phạm vi dữ liệu. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-08 (Tạo vai trò và gán quyền, `docs/ba/stories/US-08-tao-vai-tro-va-gan-quyen.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-016 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job).
+TASK-016 — Source: US-09 (Tạo tài khoản và gán vai trò, `docs/ba/stories/US-09-tao-tai-khoan-va-gan-vai-tro.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,9 @@ Source: US-08 (Tạo vai trò và gán quyền, `docs/ba/stories/US-08-tao-vai-t
 - [ ] AC1 — Given có vai trò mẫu "Quản lý" When tôi nhân bản thành "Trưởng ca", bỏ quyền duyệt đơn công tác, phạm vi "đơn vị" và lưu Then vai trò "Trưởng ca" xuất hiện với đúng quyền đó
 - [ ] AC2 — Given người dùng U có vai trò phạm vi "đơn vị: Kinh doanh" When U mở danh sách nhân sự Then chỉ thấy nhân viên của Kinh doanh và đơn vị con
 - [ ] AC3 — Given vai trò "Trưởng ca" đang gán cho 4 người When tôi xoá vai trò Then hệ thống từ chối và liệt kê 4 người (negative)
+- [ ] AC4 — Given nhân viên X có email hợp lệ When tôi tạo tài khoản và gán vai trò "Nhân viên" Then X nhận email kích hoạt để tự đặt mật khẩu
+- [ ] AC5 — Given tôi khoá tài khoản của X When X đang đăng nhập gửi yêu cầu tiếp theo Then X bị đăng xuất (negative)
+- [ ] AC6 — Given email đã dùng cho tài khoản khác When tôi tạo tài khoản với email đó Then hệ thống báo trùng email (negative)
 
 ## Out of scope
 
