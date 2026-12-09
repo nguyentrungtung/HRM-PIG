@@ -1,7 +1,7 @@
 ---
 id: TASK-009
 title: Khung backend Spring Modulith (shared, lỗi RFC 9457, health, test kiến trúc)
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: []
 assignee:
-branch:
+branch: feature/TASK-009-khung-backend-spring-modulith-shared-loi
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-09
 done:
 ---
 # TASK-009 — Khung backend Spring Modulith (shared, lỗi RFC 9457, health, test kiến trúc)
@@ -102,6 +102,7 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 10:52 — started on feature/TASK-009-khung-backend-spring-modulith-shared-loi (base: develop @ 1599516)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
