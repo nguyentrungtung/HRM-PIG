@@ -7,7 +7,7 @@ priority: P2
 tags: []
 size: M
 template: 3
-goal_ref: G?
+goal_ref: G6
 change: 
 depends_on: []
 assignee:
@@ -48,14 +48,14 @@ Source: SOLUTION.md §9 (bàn giao kit-appsec); yêu cầu "tiếp tục" của 
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — STRIDE T-04/T-05/T-19, SEC-07…SEC-09, SEC-18
+- [x] Data & validation — PII-REGISTER.md; SEC-03 (mật khẩu), SEC-13/SEC-14 (file, Excel)
+- [x] Edge cases — abuse cases trong THREAT-MODEL.md; job bút danh hoá idempotent (ADR-0015)
+- [x] Errors — SEC-01 (không tiết lộ tài khoản tồn tại), 429 rate limit, 403/404 IDOR
+- [x] Numbers — khoá 15 phút/5 lần, rate limit SEC-02, phiên 30 phút, lưu vĩnh viễn + bút danh hoá 10 năm; IP/GPS 12 tháng là giả định trong PII-REGISTER
+- [x] State — n/a: tài liệu bảo mật, không có máy trạng thái mới
+- [x] Integrations — Traefik, ClamAV, SMTP, ngân hàng (DFD trong THREAT-MODEL.md)
+- [x] Scope — tài liệu bảo mật + ADR; KHÔNG code, KHÔNG cấu hình Traefik/ClamAV (kit-devops), KHÔNG tư vấn pháp lý
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -63,15 +63,20 @@ Source: SOLUTION.md §9 (bàn giao kit-appsec); yêu cầu "tiếp tục" của 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [x] AC1 — Given vòng hỏi 1 đã trả lời When chạy `.agent/scripts/kit-trace` Then 0 lỗi và mọi id trong THREAT-MODEL/PII-REGISTER tồn tại
+- [x] AC2 — Given THREAT-MODEL.md có DFD When chạy `.agent/scripts/kit-run docs` Then mọi sơ đồ render được
 
 ## Out of scope
+- Cấu hình Traefik, ClamAV, backup mã hoá (kit-devops, task sau). Story mới cho bút danh hoá / thông báo đăng nhập lạ (kit-plan).
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+kit-appsec: vòng hỏi 1 (6 câu) → DFD + STRIDE (T-01…T-19) → ASVS L2 → yêu cầu SEC-01…SEC-20 → abuse cases → rủi ro chấp nhận R-01…R-04
+→ PII register → ADR-0014 (ASVS, Traefik HTTPS, ClamAV, mật khẩu, không MFA), ADR-0015 (lưu vĩnh viễn + bút danh hoá) → cập nhật
+SOLUTION §5/§7c/§9/§10, ADR-0006, ARCHITECTURE.md, file mẫu biến môi trường (tên khoá APP_REID_KEY).
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -94,6 +99,8 @@ Source: SOLUTION.md §9 (bàn giao kit-appsec); yêu cầu "tiếp tục" của 
 1.
 
 ## 7. Result
+docs/security/THREAT-MODEL.md, docs/security/PII-REGISTER.md, docs/adr/0014, docs/adr/0015 (proposed); SOLUTION.md, ARCHITECTURE.md,
+ADR-0006 cập nhật. Câu trả lời người dùng: 1a, 2b, 3a, 4a + lưu vĩnh viễn, 5b, 6a (HTTPS Traefik).
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
@@ -101,6 +108,7 @@ Source: SOLUTION.md §9 (bàn giao kit-appsec); yêu cầu "tiếp tục" của 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 08:54 — checkpoint cp-1: Threat model, PII register, ADR-0014/0015
 - 2026-12-08 23:09 — started on docs/TASK-005-appsec-threat-model-va-pii-register-hrm (base: develop @ 0122c34)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-08 — created

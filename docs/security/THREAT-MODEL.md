@@ -16,46 +16,122 @@ asvs_level: L2
      No human available → "ASSUMPTION: <recommended>"; only a human rewrites it as "CONFIRMED: <answer> (who, date)". -->
 | # | Round | Question (options) | Recommended | Answer | Who / date |
 |---|---|---|---|---|---|
-| 1 | 1 | Người dùng & nơi lưu dữ liệu: a) chỉ người dùng tại VN, dữ liệu lưu tại VN, email qua SMTP trong nước/của công ty — không chuyển dữ liệu ra nước ngoài · b) có người dùng/nhân sự ở EU (áp GDPR) · c) dùng dịch vụ nước ngoài (vd. SendGrid, S3 nước ngoài) → phải làm hồ sơ chuyển dữ liệu xuyên biên giới | a | | |
-| 2 | 1 | Xác thực 2 lớp (MFA): a) TOTP (Google/Microsoft Authenticator) bắt buộc cho vai trò quản trị, HR, kế toán lương; tuỳ chọn cho nhân viên · b) không có MFA ở bản đầu · c) bắt buộc với mọi người | a — các vai trò này xem được CCCD, lương của cả công ty | | |
-| 3 | 1 | Chính sách mật khẩu: a) theo NIST 800-63B: ≥ 10 ký tự, không ép ký tự đặc biệt, chặn mật khẩu phổ biến/đã lộ (danh sách offline), không ép đổi định kỳ · b) kiểu truyền thống: ≥ 8 ký tự, hoa + thường + số + ký tự đặc biệt, đổi mỗi 90 ngày | a — an toàn hơn và ít phiền hơn | | |
-| 4 | 1 | Thời hạn lưu sau khi nhân viên nghỉ việc: a) hồ sơ, hợp đồng, bảng công, bảng lương lưu 10 năm (theo thời hạn lưu chứng từ kế toán) rồi ẩn danh; bản scan CCCD và giấy tờ cá nhân không bắt buộc xoá sau 2 năm; nhật ký truy cập 2 năm (BR-20) · b) giữ vĩnh viễn · c) pháp chế công ty quy định (ghi số) | a — cần pháp chế xác nhận | | |
-| 5 | 1 | Cơ sở xử lý & sự đồng ý: a) dữ liệu nhân sự xử lý theo hợp đồng lao động + nghĩa vụ pháp lý (thuế, BHXH); dữ liệu ngoài mức cần (ảnh, thông tin người thân, dữ liệu nhạy cảm) cần văn bản đồng ý lúc tiếp nhận — hệ thống lưu bản đồng ý, ngày, phạm vi; người phụ trách bảo vệ dữ liệu cá nhân = trưởng HR (ghi tên) · b) không quản lý sự đồng ý trong hệ thống | a | | |
-| 6 | 1 | Truy cập & file tải lên: a) mở ra Internet qua reverse proxy HTTPS (nhân viên chấm công, gửi đơn từ điện thoại/nhà), giới hạn tốc độ, quét mã độc ClamAV mọi file tải lên · b) chỉ truy cập trong mạng nội bộ/VPN, không quét mã độc · c) chỉ nội bộ/VPN + ClamAV | a — chấm công web/GPS (US-19) cần dùng ngoài văn phòng | | |
+| 1 | 1 | Người dùng & nơi lưu dữ liệu: a) chỉ VN, dữ liệu tại VN, SMTP trong nước · b) có EU (GDPR) · c) dịch vụ nước ngoài → hồ sơ chuyển dữ liệu xuyên biên giới | a | CONFIRMED (người dùng, 2026-12-09): a — người dùng VN, file trong MinIO container; máy chủ đặt ở đâu cũng được (đặt ngoài VN → chuyển dữ liệu xuyên biên giới, rủi ro R-04) | Tùng Nguyễn, 2026-12-09 |
+| 2 | 1 | MFA: a) TOTP bắt buộc cho quản trị/HR/lương · b) không MFA bản đầu · c) bắt buộc mọi người | a | CONFIRMED (người dùng, 2026-12-09): b — không MFA ở bản đầu (rủi ro R-01) | Tùng Nguyễn, 2026-12-09 |
+| 3 | 1 | Mật khẩu: a) NIST 800-63B (≥ 10 ký tự, chặn mật khẩu lộ, không ép đổi) · b) truyền thống (8 ký tự, đủ loại, đổi 90 ngày) | a | CONFIRMED (người dùng, 2026-12-09): a | Tùng Nguyễn, 2026-12-09 |
+| 4 | 1 | Thời hạn lưu sau nghỉ việc: a) 10 năm rồi ẩn danh, scan CCCD 2 năm · b) vĩnh viễn · c) pháp chế quy định | a | CONFIRMED (người dùng, 2026-12-09): a nhưng lưu vĩnh viễn; tới hạn thì bút danh hoá, có mã bí mật để quản trị tra lại (ADR-0015, rủi ro R-03) | Tùng Nguyễn, 2026-12-09 |
+| 5 | 1 | Cơ sở xử lý & sự đồng ý: a) hợp đồng + nghĩa vụ pháp lý, lưu văn bản đồng ý cho dữ liệu ngoài mức cần · b) không quản lý đồng ý trong hệ thống | a | CONFIRMED (người dùng, 2026-12-09): b — không quản lý sự đồng ý trong hệ thống (rủi ro R-02) | Tùng Nguyễn, 2026-12-09 |
+| 6 | 1 | Truy cập & file: a) mở Internet qua HTTPS + rate limit + ClamAV · b) chỉ nội bộ/VPN, không quét · c) nội bộ/VPN + ClamAV | a | CONFIRMED (người dùng, 2026-12-09): a — mở Internet, HTTPS qua Traefik (HTTP thường chỉ ở máy dev, ADR-0014), ClamAV | Tùng Nguyễn, 2026-12-09 |
 
 ## Scope & assets
 | Asset | Sensitivity | Where |
 |---|---|---|
+| Dữ liệu nhạy cảm nhân viên: CCCD, lương, STK, MST, số BHXH | Cao (Luật 91/2025) | PostgreSQL, mã hoá trường AES-256-GCM (ADR-0013) |
+| Giấy tờ số hoá: scan CCCD, hợp đồng có lương, bằng cấp | Cao | MinIO (đường dẫn ký hạn 5 phút, ADR-0006) |
+| Hồ sơ nhân sự cơ bản, cây tổ chức, danh bạ | Trung bình | PostgreSQL |
+| Tài khoản, mật khẩu băm, phiên | Cao | PostgreSQL (Argon2id), Redis (phiên) |
+| Bảng mã tái định danh (bút danh hoá) | Rất cao | PostgreSQL `prv_reidentification`, mã hoá khoá riêng (ADR-0015) |
+| Khoá: AES trường, HMAC, tái định danh, (RSA JWT khi bật) | Rất cao | biến môi trường/secret do người vận hành cấp |
+| Bản sao lưu DB, MinIO | Cao | vùng sao lưu (kit-devops) |
+| Nhật ký truy cập `audit_log` | Cao (bằng chứng pháp lý) | PostgreSQL, chỉ thêm, ≥ 2 năm (BR-20) |
 
 ## Data-flow diagram (trust boundaries)
 ```mermaid
 flowchart LR
-  user([User / browser])
-  subgraph internet[Internet — untrusted]
-    user
+  subgraph internet[Internet — không tin cậy]
+    user([Người dùng / trình duyệt])
+    att([File máy chấm công / Excel])
   end
-  subgraph edge[Edge — TLS, WAF]
-    lb[Load balancer]
+  subgraph edge[Biên — TLS, rate limit]
+    traefik[Traefik HTTPS]
   end
-  subgraph app[App zone]
-    api[API]
+  subgraph app[Vùng ứng dụng — mạng Docker nội bộ]
+    web[frontend tĩnh]
+    api[backend Spring Modulith]
+    clam[ClamAV]
   end
-  subgraph data[Data zone]
-    db[(Database)]
+  subgraph data[Vùng dữ liệu — không mở cổng ra ngoài]
+    db[(PostgreSQL + RLS)]
+    redis[(Redis)]
+    minio[(MinIO)]
   end
-  ext[[Third-party API]]
-  user -- HTTPS --> lb --> api --> db
-  api -- HTTPS --> ext
+  smtp[[SMTP]]
+  bak[(Sao lưu)]
+  user -- HTTPS --> traefik --> web
+  traefik -- /api --> api
+  att -. tải lên qua UI .-> traefik
+  api -- quét file --> clam
+  api --> db
+  api --> redis
+  api --> minio
+  user -- link ký hạn 5 phút --> traefik
+  traefik -- /files --> minio
+  api -- TLS --> smtp
+  db --> bak
+  minio --> bak
 ```
+Điểm vào: đăng nhập/quên mật khẩu, mọi API `/api/v1`, tải file lên, link tải file ký hạn, link trong email, job nền (không có điểm vào ngoài).
 
 ## STRIDE
 | ID | Element / flow | Threat (S/T/R/I/D/E) | Likelihood | Impact | Risk | Control | Status / owner |
 |---|---|---|---|---|---|---|---|
-| T-01 | api ← user | S: credential stuffing | M | H | High | rate limit + lockout + MFA for admins | planned |
+| T-01 | đăng nhập | S: dò mật khẩu, credential stuffing | H | H | High | SEC-01, SEC-02, SEC-03 (khoá 15 phút, rate limit, chặn mật khẩu lộ); MFA chưa có → R-01 | planned |
+| T-02 | phiên | S: chiếm phiên (XSS, mạng hở, session fixation) | M | H | High | SEC-04, SEC-05, SEC-06 | planned |
+| T-03 | API thay đổi dữ liệu | T: CSRF | M | M | Medium | SEC-05 | planned |
+| T-04 | API theo id | I/E: IDOR — xem hồ sơ/phiếu lương người khác, công ty khác | H | H | High | SEC-07, SEC-08 (kiểm quyền từng đối tượng + phạm vi + RLS) | planned |
+| T-05 | vai trò | E: người dùng tự nâng quyền / HR công ty A sửa công ty B | M | H | High | SEC-08, SEC-09 | planned |
+| T-06 | trường nhạy cảm | I: lộ CCCD/lương qua API, log, export, cache | M | H | High | SEC-10, SEC-11, SEC-12 | planned |
+| T-07 | tải file lên | T: mã độc, file giả đuôi, file quá lớn | M | H | High | SEC-13 | planned |
+| T-08 | link tải file | I: chia sẻ/đoán link | L | H | Medium | đường dẫn ký hạn 5 phút sau kiểm quyền (ADR-0006), tên object là UUID | planned |
+| T-09 | nhập Excel | T: công thức Excel độc (CSV/formula injection) khi xuất lại; XXE | M | M | Medium | SEC-14 | planned |
+| T-10 | nhật ký | R: chối bỏ thao tác xem/sửa dữ liệu nhạy cảm | M | M | Medium | SEC-15 (`audit_log` chỉ thêm, ≥ 2 năm) | planned |
+| T-11 | công thức lương | T: sửa công thức để thay đổi lương | L | H | Medium | công thức có phiên bản + phê duyệt + nhật ký (ADR-0007, BR-26…BR-28) | planned |
+| T-12 | API công khai | D: dồn yêu cầu, file lớn, nhập file lớn | M | M | Medium | SEC-02, giới hạn kích thước, job nền (ADR-0005) | planned |
+| T-13 | DB/Redis/MinIO | I/T: truy cập trực tiếp từ Internet | L | H | Medium | SEC-16 (không publish cổng, mật khẩu dịch vụ, mạng nội bộ) | planned — kit-devops |
+| T-14 | sao lưu | I: lộ bản sao lưu | L | H | Medium | SEC-17 (mã hoá backup, khoá riêng) | planned — kit-devops |
+| T-15 | bảng tái định danh | I: tra danh tính người đã nghỉ | L | H | Medium | SEC-18 (ADR-0015) | planned |
+| T-16 | link email (đặt lại mật khẩu, mời) | S: dùng lại/đoán token | L | H | Medium | token một lần 32 byte, lưu SHA-256, 30 phút (ADR-0013) | planned |
+| T-17 | chuỗi cung ứng | T: thư viện/ảnh Docker độc | M | H | High | SEC-19 | planned |
+| T-18 | chấm công web | S: chấm công hộ, giả vị trí GPS/IP | M | M | Medium | kiểm vùng IP/GPS phía máy chủ (US-20), ghi IP + thiết bị; giả GPS không chặn được hoàn toàn → báo cáo bất thường | planned |
+| T-19 | quản trị hệ thống | E: tài khoản quản trị bị lộ | M | H | High | SEC-20 (ít tài khoản quản trị, mật khẩu mạnh, nhật ký); MFA → R-01 | planned |
+
+## Security requirements (ASVS L2 — ADR-0014)
+Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task tương ứng (kit-plan gán).
+| ID | Requirement | ASVS | Áp vào |
+|---|---|---|---|
+| SEC-01 | 5 lần sai liên tiếp → khoá đăng nhập 15 phút; thông báo lỗi không tiết lộ tài khoản có tồn tại | V6 | FR-16, US-10 |
+| SEC-02 | Rate limit: đăng nhập 10/phút/IP, quên mật khẩu 3/giờ/tài khoản, tải file 30/phút/người dùng → 429 | V2/V6 | Traefik + backend |
+| SEC-03 | Mật khẩu NIST: 10–128 ký tự, chặn danh sách mật khẩu phổ biến/lộ, không ép đổi định kỳ; Argon2id | V6 | US-09, US-10 |
+| SEC-04 | Cookie phiên `HttpOnly; Secure; SameSite=Lax`, đổi id khi đăng nhập, hết hạn 30 phút không hoạt động, đăng xuất xoá phiên | V7 | ADR-0004 |
+| SEC-05 | CSRF token cookie-to-header cho mọi request thay đổi; CORS chỉ origin của frontend | V3 | ADR-0004 |
+| SEC-06 | CSP chặn inline script, X-Content-Type-Options, Referrer-Policy, frame-ancestors 'none', HSTS | V3 | Traefik |
+| SEC-07 | Mọi truy cập theo id kiểm quyền đối tượng + phạm vi đơn vị (BR-01…BR-03) ở service; test IDOR cho mỗi endpoint có id | V8 | mọi module |
+| SEC-08 | Tách dữ liệu theo công ty: `companyId` từ phiên, RLS lớp hai; test chống lọt dữ liệu mỗi repository | V8 | ADR-0003 |
+| SEC-09 | Thay đổi vai trò/quyền chỉ quản trị; người dùng không gán quyền cao hơn quyền mình có; ghi nhật ký | V8 | US-08 |
+| SEC-10 | Trường nhạy cảm mã hoá AES-256-GCM; API trả dạng che (`***1234`) trừ khi có quyền "Xem dữ liệu nhạy cảm" và gọi endpoint hiện rõ | V11/V14 | BR-03, FR-14 |
+| SEC-11 | Không ghi PII, lương, token, mật khẩu vào log/URL/thông báo lỗi; không cache dữ liệu nhạy cảm (ADR-0011) | V16 | backend.md §7 |
+| SEC-12 | Xuất Excel/PDF chứa dữ liệu nhạy cảm chỉ với quyền tương ứng, ghi nhật ký | V8/V16 | US-23 |
+| SEC-13 | File: whitelist loại theo magic bytes, ≤ 20 MB, quét ClamAV trước khi lưu chính thức, tên object UUID, tải về `Content-Disposition: attachment` trừ PDF/ảnh xem trước | V5 | BR-22, US-24 |
+| SEC-14 | Nhập Excel: tắt XXE/external entity (POI an toàn), giới hạn dòng/kích thước; khi xuất, ô bắt đầu bằng `= + - @` được thoát | V5 | US-06, US-21 |
+| SEC-15 | `audit_log` chỉ thêm (không UPDATE/DELETE với user ứng dụng), lưu ≥ 2 năm, có ai/lúc nào/đối tượng/trường/hành động/IP | V16 | BR-20, NFR-04 |
+| SEC-16 | PostgreSQL, Redis (có mật khẩu), MinIO không publish cổng ra Internet; user DB của ứng dụng không phải superuser (RLS có hiệu lực) | V13 | kit-devops |
+| SEC-17 | Bản sao lưu mã hoá, khoá lưu tách khỏi máy chủ; thử khôi phục định kỳ | V14 | kit-devops |
+| SEC-18 | Bút danh hoá sau 10 năm nghỉ việc; tra lại danh tính chỉ quyền `privacy.reidentify`, nhập lý do, ghi nhật ký | V8/V14 | ADR-0015 |
+| SEC-19 | SBOM mỗi bản build, OWASP dependency-check (CVSS ≥ 7 chặn build), `npm audit`, trivy quét ảnh; phiên bản thư viện/action/ảnh ghim cố định; giấy phép không copyleft mạnh | V15 | CI |
+| SEC-20 | Thông báo email khi đăng nhập từ thiết bị/IP mới và khi đổi mật khẩu; quản trị xem danh sách phiên và thu hồi | V6/V7 | US-09, US-10 |
 
 ## Abuse cases
--
+- Nhân viên đổi `employeeId` trong URL phiếu lương để xem lương đồng nghiệp → 403/404, ghi nhật ký (SEC-07).
+- HR công ty A gọi API với id hồ sơ công ty B → không thấy (RLS + lọc), test chống lọt (SEC-08).
+- Kẻ tấn công thử hàng loạt email/mật khẩu bị lộ ở nơi khác → rate limit + khoá + chặn mật khẩu lộ (SEC-01…SEC-03).
+- Tải file `.pdf` thực chất là file thực thi/macro → magic bytes + ClamAV từ chối (SEC-13).
+- Người có quyền sửa công thức lương tăng lương cho mình → công thức cần phê duyệt, có phiên bản và nhật ký (T-11).
+- Lộ file backup DB → trường nhạy cảm và bảng tái định danh vẫn mã hoá, khoá không nằm trong backup (SEC-10, SEC-17, SEC-18).
 
 ## Accepted risks (named human + date required)
 | ID | Risk | Why accepted | Who | Date | Review by |
 |---|---|---|---|---|---|
+| R-01 | Không có MFA: lộ mật khẩu tài khoản quản trị/HR/lương = lộ dữ liệu cả công ty | Giảm phạm vi bản đầu (câu 2b); bù bằng SEC-01…SEC-03, SEC-20 | Tùng Nguyễn | 2026-12-09 | Trước go-live M2 |
+| R-02 | Không quản lý sự đồng ý xử lý dữ liệu cá nhân trong hệ thống | Câu 5b; cơ sở xử lý dựa trên hợp đồng lao động + nghĩa vụ pháp lý — **pháp chế/DPO phải xác nhận**, đồng ý (nếu cần) quản lý ngoài hệ thống | Tùng Nguyễn | 2026-12-09 | Trước go-live M1 |
+| R-03 | Lưu vĩnh viễn (chỉ bút danh hoá) có thể trái nguyên tắc lưu trong thời gian cần thiết | Câu 4; ADR-0015 — **pháp chế xác nhận** | Tùng Nguyễn | 2026-12-09 | Trước go-live M1 |
+| R-04 | Máy chủ có thể đặt ngoài VN → chuyển dữ liệu cá nhân xuyên biên giới | Câu 1 "host ở đâu cũng được"; nếu ngoài VN phải lập hồ sơ đánh giá tác động chuyển dữ liệu | Tùng Nguyễn | 2026-12-09 | Khi chọn nơi host (kit-devops) |

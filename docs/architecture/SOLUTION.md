@@ -89,6 +89,8 @@ C4Container
 ```
 | Container | Responsibility | Tech | Owns data | Scales by |
 |---|---|---|---|---|
+| Edge | Reverse proxy duy nhất ra Internet: TLS, chuyển hướng HTTP→HTTPS, header bảo mật, rate limit | Traefik 3, Let's Encrypt | — | Dọc (ADR-0014) |
+| ClamAV | Quét mã độc file tải lên | clamd | chữ ký virus | Dọc (ADR-0014) |
 | Web | Giao diện SPA, i18n | React, TypeScript, Vite, Ant Design, Nginx | — | Tĩnh, cache trình duyệt |
 | API | Mọi nghiệp vụ, worker, job định kỳ | Spring Boot 3, Java 21, Spring Modulith, Spring Security, Spring Session | — (qua DB) | Thêm instance sau load balancer (phiên ở Redis, job có khoá) |
 | Database | Nguồn sự thật | PostgreSQL 16 + RLS, Flyway | Mọi bảng nghiệp vụ, outbox, audit | Dọc (CPU/RAM); bản sao đọc khi cần báo cáo |
@@ -215,7 +217,11 @@ Một bảng duy nhất cho mọi việc nền; job mới phải thêm dòng ở
 | Cộng phép tháng | leave | `@Scheduled` + ShedLock | 00:30 ngày 1 hằng tháng | (nhân viên, tháng) | |
 | Nhắc lịch / phòng họp | calendar | `@Scheduled` + ShedLock | mỗi phút | (sự kiện, mốc nhắc) | phát `EventReminderDue` |
 | Dọn thùng rác tài liệu | document | `@Scheduled` + ShedLock | 02:00 hằng ngày | id file | xoá hẳn khi quá hạn lưu |
+| Bút danh hoá người nghỉ việc ≥ 10 năm | employee | `@Scheduled` + ShedLock | 03:00 hằng tuần | id nhân viên | ADR-0015 |
+| Xoá IP/toạ độ chấm công cũ | attendance | `@Scheduled` + ShedLock | 03:30 hằng tháng | id lượt chấm | PII register (ASSUMPTION: 12 tháng) |
 | Mã hoá lại khi xoay khoá | shared/crypto | thủ công (quản trị) | khi đổi `key_version` | id bản ghi | ADR-0013 |
+| ADR-0014 | ASVS L2; HTTPS qua Traefik; ClamAV; mật khẩu NIST; chưa MFA | proposed |
+| ADR-0015 | Lưu vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc, mã tái định danh mã hoá | proposed |
 
 Giờ chạy theo `Asia/Ho_Chi_Minh`. DevOps giám sát độ dài stream, `jobs:dead`, job định kỳ không chạy quá 2 chu kỳ.
 
@@ -224,9 +230,10 @@ Một máy chủ Docker Compose (web, api, postgres, redis, minio) on-prem hoặ
 PostgreSQL hằng đêm + lưu WAL liên tục (RPO 15 phút), sao lưu bucket MinIO; giám sát log/metrics. **Bàn giao kit-devops** với Q2, Q3, Q5, Q8.
 
 ## 9. Security (owned by AppSec → `docs/security/`) · Data
-Dữ liệu cá nhân và nhạy cảm (CCCD, lương, tài khoản ngân hàng) → đề xuất **ASVS L2**; phiên cookie (ADR-0004); RLS (ADR-0003);
-mã hoá trường nhạy cảm ở tầng ứng dụng (AES-256-GCM, khoá ngoài DB; chuẩn mật mã ở ADR-0013). **Bàn giao kit-appsec**: threat model, đăng ký dữ liệu cá nhân
-theo Luật 91/2025, chính sách mật khẩu/phiên, quét mã độc file. Data/analytics: không có (báo cáo nằm trong module reporting).
+Chốt ở TASK-005 (kit-appsec): **ASVS L2**, chỉ HTTPS qua **Traefik** (Let's Encrypt), DB/Redis/MinIO không mở cổng, **ClamAV** quét file,
+mật khẩu NIST 800-63B, chưa MFA (ADR-0014); phiên cookie (ADR-0004); RLS (ADR-0003); chuẩn mật mã (ADR-0013); lưu vĩnh viễn +
+bút danh hoá sau 10 năm nghỉ việc (ADR-0015). Yêu cầu SEC-01…SEC-20 và rủi ro chấp nhận R-01…R-04: `docs/security/THREAT-MODEL.md`;
+dữ liệu cá nhân: `docs/security/PII-REGISTER.md`. Data/analytics: không có (báo cáo nằm trong module reporting).
 
 ## 9b. Cross-cutting decisions
 - AuthN/Z: ADR-0004 (phiên Redis) + RBAC phạm vi theo đơn vị (BR-02) trong module identity.
