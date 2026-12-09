@@ -1,0 +1,20 @@
+/* Order lets Tailwind utilities override Ant Design without !important (ADR-0012). */
+@layer theme, base, antd, components, utilities;
+
+@import 'tailwindcss';
+
+/* Colours come from the CSS variables Ant Design emits from tokens.ts — never hard-code a value here. */
+@theme inline {
+  --color-primary: var(--ant-color-primary);
+  --color-danger: var(--ant-color-error);
+  --color-success: var(--ant-color-success);
+  --color-warning: var(--ant-color-warning);
+  --color-info: var(--ant-color-info);
+  --color-bg: var(--ant-color-bg-layout);
+  --color-surface: var(--ant-color-bg-container);
+  --color-border: var(--ant-color-border);
+  --color-text: var(--ant-color-text);
+  --color-text-muted: var(--ant-color-text-secondary);
+  --font-sans: var(--ant-font-family);
+  --radius-md: var(--ant-border-radius);
+}

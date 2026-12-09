@@ -1,4 +1,4 @@
-# Frontend rules — HRM-PIG (React + TS + Vite + Ant Design 5 + Tailwind 4)
+# Frontend rules — HRM-PIG (React 19 + TS + Vite + Ant Design 6 + Tailwind 4, ADR-0017)
 <!-- Project rules override .agent/rules/stack/react.md where they differ. Source: ADR-0009, ADR-0012, docs/architecture/ui-design-system.md. -->
 
 ## 1. Structure

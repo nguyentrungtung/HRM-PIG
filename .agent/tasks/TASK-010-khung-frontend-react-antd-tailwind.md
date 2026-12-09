@@ -68,9 +68,9 @@ i18n tiếng Việt, cổng lint/type/test/arch của frontend chạy thật.
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given repo When chạy `.agent/scripts/kit-run lint` và `test` cho frontend Then ESLint (0 cảnh báo), tsc strict, Vitest, dependency-cruiser pass
-- [ ] AC2 — Given `tokens.ts` đổi màu chính When build Then cả component Ant Design và class Tailwind đổi theo (ADR-0012)
-- [ ] AC4 — Given người dùng mở đường dẫn không tồn tại When tải trang Then thấy trang 404 tiếng Việt qua i18n (negative)
+- [x] AC1 — Given repo When chạy `.agent/scripts/kit-run lint` và `test` cho frontend Then ESLint (0 cảnh báo), tsc strict, Vitest, dependency-cruiser pass
+- [x] AC2 — Given `tokens.ts` đổi màu chính When build Then cả component Ant Design và class Tailwind đổi theo (ADR-0012)
+- [x] AC4 — Given người dùng mở đường dẫn không tồn tại When tải trang Then thấy trang 404 tiếng Việt qua i18n (negative)
 
 ## Out of scope
 - AC3 cũ (client API sinh từ openapi.yaml, `kit-run apigen`, TanStack Query, trang gọi `/api/v1/health`) → **TASK-047**: tách trước khi
@@ -138,13 +138,23 @@ i18n tiếng Việt, cổng lint/type/test/arch của frontend chạy thật.
 ## 4. Test plan
 <!-- Link docs/qa/TASK-010.md (create: .agent/scripts/kit-new testplan TASK-010) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-docs/qa/TASK-010.md — TC-01…TC-06.
+docs/qa/TASK-010.md — TC-01…TC-07.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
 1. Bước 1 = Slice 1 · 2. Bước 2 = Slice 2 · 3. Tài liệu, review, verify, finish.
 
 ## 7. Result
+- Khung `frontend/`: React 19, Vite 8, Ant Design 6, Tailwind 4, React Router, i18next (vi mặc định, en sẵn), dayjs `vi`; `AppLayout`
+  (header + nội dung), `NotFoundPage` (404 tiếng Việt), `RouteError`; `tokens.ts` → `theme.ts` (`cssVar` prefix `ant`) → `tailwind.css`
+  `@theme inline` chỉ tham chiếu `var(--ant-…)`. Build kiểm: `.bg-primary{background-color:var(--ant-color-primary)}`, thứ tự layer
+  theme → base → antd → components → utilities.
+- Cổng: ESLint (thêm react-hooks, cấm `style={…}` và màu tuỳ ý `bg-[#…]`), tsc strict + `noUncheckedIndexedAccess`, Prettier,
+  dependency-cruiser bật `feature-public-api-only`, `shared-not-to-features` (thử vi phạm → bị chặn, TC-02). Vitest 6/6 pass; `npm run build` OK.
+- Test viết trước và chạy đỏ (không resolve được module). File setup Vitest đặt ở `frontend/vitest.setup.ts` (ngoài `src`, vì là hạ tầng test).
+- **Chưa làm được:** `eslint-plugin-jsx-a11y` 6.10.2 khai báo peer ESLint ≤ 9, npm từ chối cài với ESLint 10 → không cài, không ép
+  (`--force`/`--legacy-peer-deps`); chờ người dùng quyết (xem Handoff). `npm audit`: 4 lỗ hổng mức moderate ở `glob` (gói dev, qua công cụ) — không `audit fix --force`.
+- Docs: ui-design-system.md (React 19/AntD 6, cách nối token), frontend.md, README (phần frontend), ADR-0017.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
@@ -152,6 +162,9 @@ docs/qa/TASK-010.md — TC-01…TC-06.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:54 — checkpoint cp-1: feat(frontend): add React skeleton, tokens and 404
+- 2026-12-09 11:54 — checkpoint cp-1: feat(frontend): add React skeleton with tokens, Tailwind, i18n and 404
+- 2026-12-09 11:54 — checkpoint cp-1: feat(frontend): add React skeleton with tokens, Tailwind, i18n and 404
 - 2026-12-09 11:48 — Plan approved by Tùng Nguyễn 
 - 2026-12-09 11:35 — started on feature/TASK-010-khung-frontend-react-ant-design-tailwind (base: develop @ bd4c3e6)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
