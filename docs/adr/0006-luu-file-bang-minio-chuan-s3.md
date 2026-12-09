@@ -26,6 +26,8 @@ cá nhân (UUID); metadata, quyền và phiên bản do module document quản l
 ghi nhật ký BR-20) rồi chuyển hướng tới **đường dẫn ký hạn 5 phút**. Kiểm loại file bằng nội dung (magic bytes), không chỉ đuôi; quét mã độc:
 kit-appsec quyết (ClamAV tuỳ chọn).
 
+> Cập nhật 2026-12-09: quét mã độc bằng **ClamAV** là bắt buộc (ADR-0014).
+
 ## Consequences
 - Tích cực: chạy được on-prem và cloud; sao lưu file tách khỏi DB.
 - Tiêu cực: MinIO cần mã hoá ở mức đĩa/bucket cho giấy tờ nhạy cảm (kit-appsec); DevOps sao lưu bucket.
