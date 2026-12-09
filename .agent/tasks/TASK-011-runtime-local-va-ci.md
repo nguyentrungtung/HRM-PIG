@@ -39,6 +39,15 @@ Runtime local (Docker Compose) và CI GitHub Actions. Giai đoạn: P0 (docs/pla
 
 Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.md, ADR liên quan.
 
+Hiện trạng (đọc 2026-12-09):
+- `compose.yaml` (kit) có backend, frontend, postgres, redis; `compose/compose.dev.yaml` build + publish cổng (postgres/redis publish ra mọi
+  interface). Chưa có minio, clamav, mailpit; backend chưa nhận biến kết nối DB/Redis; frontend nginx chưa chuyển `/api` tới backend.
+- `backend/Dockerfile` dùng `./mvnw` nhưng repo chưa có Maven wrapper → build image hỏng.
+- `.github/workflows/ci.yml` (kit, guard/quality/security) có trên `develop` nhưng GitHub Actions **chưa chạy lần nào** (API: 0 workflow,
+  0 run). Nhánh mặc định của repo là `master` (chỉ có commit khởi tạo); kit dùng `main` + `develop`.
+- `kit-ops-lint` không kiểm cổng publish (chỉ hadolint/actionlint/compose config/env parity) → AC3 phải kiểm bằng cách khác.
+- `cmd_apigen` trống; frontend chưa có client API.
+
 Gộp TASK-047 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Client API sinh từ OpenAPI và trang trạng thái hệ thống (tách từ TASK-010).
 TASK-047 — Source: TASK-010 §Out of scope (2026-12-09); docs/plan/ROADMAP.md; ADR-0009, ADR-0012.
 
@@ -50,33 +59,84 @@ TASK-047 — Source: TASK-010 §Out of scope (2026-12-09); docs/plan/ROADMAP.md;
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — n/a cho người dùng cuối; CI chỉ `permissions: contents: read` (kit). Cài đặt GitHub (nhánh mặc định, bảo vệ nhánh) do người làm (Q1, Q2)
+- [x] Data & validation — n/a; dữ liệu dev trong volume Docker, mật khẩu dev mặc định chỉ dùng local (giá trị thật không vào repo)
+- [x] Edge cases — ClamAV tải chữ ký lần đầu lâu (vài phút) → healthcheck có `start_period`; backend chờ postgres/redis healthy
+- [x] Errors — trang trạng thái: đang tải / lỗi (backend không trả lời → thông báo + nút thử lại) / thành công (4 trạng thái, ui-design-system §4)
+- [x] Numbers — máy dev: cả stack ≤ ~4 GB RAM (ClamAV ~1–1.5 GB); `kit-run up --wait` tối đa theo healthcheck
+- [x] State — n/a
+- [x] Integrations — web (nginx) → `/api` → backend:8080 → postgres/redis; minio, clamav, mailpit chạy sẵn cho task sau (chưa nối code)
+- [x] Scope — xem Out of scope
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| Q1 | Nhánh mặc định GitHub đang là `master` (rỗng), kit dùng `main` (go-live) + `develop`. Xử lý thế nào? | (chờ người dùng — đề xuất: đổi tên `master` → `main`, đặt `develop` làm nhánh mặc định; người dùng làm trong GitHub Settings) | |
+| Q2 | Sau lần CI đầu chạy xanh, bật bảo vệ nhánh `develop` bắt buộc 3 check guard/quality/security? | (chờ người dùng — đề xuất: có; người dùng bật trong GitHub Settings → Branches) | |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
 - [ ] AC1 — Given máy dev có Docker When chạy `.agent/scripts/kit-run up` Then postgres, redis, minio, clamav, mailpit, api, web đều healthy
 - [ ] AC2 — Given một PR vào `develop` When CI chạy Then các bước guard, quality, security chạy và chặn merge khi lỗi
-- [ ] AC3 — Given compose When chạy `.agent/scripts/kit-ops-lint` Then chỉ Traefik/web có `ports:` publish, DB/Redis/MinIO không (SEC-16)
+- [ ] AC3 — Given compose dev và prod When render cấu hình (`kit-compose --env dev|prod config`) Then postgres/redis/minio/clamav không publish cổng ở prod và ở dev chỉ bind `127.0.0.1` (SEC-16)
 - [ ] AC4 — Given `docs/api/openapi.yaml` When chạy `.agent/scripts/kit-run apigen` Then sinh kiểu TypeScript vào `frontend/src/shared/api` và trang mẫu gọi `/api/v1/health` hiển thị trạng thái
 
 ## Out of scope
+- Traefik + HTTPS, deploy lên VPS, CD đẩy image GHCR (TASK-044). Mật khẩu Redis, user DB không phải superuser + RLS (TASK-013).
+- Sửa `.github/workflows/ci.yml` (cổng CI của kit — chỉ đề xuất, không tự sửa). Nối code tới MinIO/ClamAV (TASK-038), SMTP (TASK-015).
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+**Runtime (AC1, AC3)**
+- `backend/Dockerfile`: build bằng image `maven:3.9-eclipse-temurin-21` thay cho `./mvnw` (không phải thêm ~300 dòng wrapper sinh tự động);
+  runtime vẫn JRE non-root. Healthcheck gọi `/actuator/health/readiness`.
+- `frontend/Dockerfile`: file nginx `frontend/nginx.conf` (SPA fallback + `location /api/ { proxy_pass http://backend:8080; }`).
+- `compose.yaml`: thêm minio, clamav (`clamav/clamav`, healthcheck `clamdcheck.sh`, `start_period` dài), mailpit lấy từ
+  `.agent/docker/catalog`; backend nhận `POSTGRES_HOST/DB/USER/PASSWORD`, `REDIS_URL`, `APP_CACHE_ENABLED`; DB mặc định `hrm` khớp
+  `application.yml`. Mạng: dịch vụ dữ liệu chỉ ở mạng nội bộ.
+- `compose/compose.dev.yaml`: mọi cổng bind `127.0.0.1` (postgres, redis, minio console, mailpit UI, backend, web).
+- Tên biến mới thêm vào file mẫu biến môi trường (giá trị dev mặc định an toàn, không phải bí mật thật).
+- AC3 kiểm bằng `deploy/check-ports.sh` (đọc `kit-compose config --format json`, lỗi nếu dịch vụ dữ liệu publish ở prod hoặc bind khác
+  127.0.0.1 ở dev) — vì `kit-ops-lint` không kiểm cổng; đề xuất người dùng thêm vào kit sau.
+
+**Client API (AC4)**
+- `cmd_apigen`: `cd frontend && npx --no-install openapi-typescript ../docs/api/openapi.yaml -o src/shared/api/schema.d.ts`
+  (openapi-typescript là devDependency, khoá phiên bản trong lockfile).
+- `shared/api/client.ts`: `openapi-fetch` `createClient<paths>`, `credentials: 'include'`, middleware gắn `X-XSRF-TOKEN` từ cookie
+  `XSRF-TOKEN` cho request không phải GET (ADR-0013); `QueryClientProvider` (TanStack Query) trong `app/providers.tsx`.
+- `features/system/`: `api/useHealth.ts` (query key factory `systemKeys.health()`), `pages/SystemStatusPage.tsx` (Ant `Result`/`Skeleton`,
+  4 trạng thái, i18n), `index.ts`; route `/he-thong`.
+- Test: Vitest + Testing Library + MSW (frontend.md §6).
+
+**CI (AC2)**
+- Không sửa `ci.yml`. Chạy cục bộ trước các bước CI có thể chạy: `kit-run install format_check lint typecheck arch specs ops testcov build docs`,
+  `kit-ci task-gates`, `kit-ci api`. Bằng chứng AC2 = lần chạy CI thật trên PR của task này (cần Q1 để Actions chạy).
+
+Thư viện thêm (lý do): `openapi-fetch`, `@tanstack/react-query` (ADR-0009, client sinh từ hợp đồng + server state);
+dev: `openapi-typescript` (sinh kiểu), `msw` (mock API trong test, frontend.md §6).
+
+### Alternatives considered
+- Thêm Maven wrapper (`mvn wrapper:wrapper`): đúng mẫu kit nhưng thêm ~300 dòng file sinh, không lợi gì khi build trong Docker. Loại.
+- Kiểm cổng bằng `kit-ops-lint`: công cụ không có kiểm tra này, sửa script kit là ngoài quyền. Loại → script dự án.
+- Client tay bằng `fetch` + kiểu tự viết: trái frontend.md §3 (không viết tay kiểu API). Loại.
+
+### Touches
+- `compose.yaml`, `compose/compose.dev.yaml`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `deploy/check-ports.sh`,
+  file mẫu biến môi trường, `.agent/project.yaml` (`cmd_apigen`), `frontend/src/{shared/api,features/system,app}`, `frontend/package.json`.
+- Docs: docs/platform/PLATFORM.md (chạy local), README, ui-design-system (không đổi). TASK-012 trở đi dùng client API này.
+
+### Risks
+- ClamAV nặng trên máy dev (RAM, tải chữ ký lâu) → `start_period` dài; nếu máy yếu có thể tắt bằng profile (ghi README).
+- CI có thể đỏ ở bước chưa chạy được cục bộ (semgrep, trivy, oasdiff cần docker) → sửa theo log CI thật.
+- Rollback: `kit-task rollback --to base`; chỉ đụng file runtime/CI và thư mục frontend mới.
+
+### Slices
+1. Dockerfile + compose (minio, clamav, mailpit, biến kết nối) + dev bind 127.0.0.1 + `deploy/check-ports.sh` → AC1, AC3. Checkpoint.
+2. Client API sinh tự động + TanStack Query + trang trạng thái hệ thống (+ test MSW) → AC4. Checkpoint.
+3. Chạy các bước CI cục bộ, sửa lỗi, docs; finish → CI thật trên PR → AC2.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -93,10 +153,11 @@ TASK-047 — Source: TASK-010 §Out of scope (2026-12-09); docs/plan/ROADMAP.md;
 ## 4. Test plan
 <!-- Link docs/qa/TASK-011.md (create: .agent/scripts/kit-new testplan TASK-011) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+docs/qa/TASK-011.md — TC-01…TC-09.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Bước 1 = Slice 1 · 2. Bước 2 = Slice 2 · 3. Bước 3 = Slice 3 (verify, review, finish, theo dõi CI).
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
