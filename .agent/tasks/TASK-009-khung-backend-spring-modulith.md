@@ -15,7 +15,7 @@ branch: feature/TASK-009-khung-backend-spring-modulith-shared-loi
 worktree:
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn  2026-12-09 10:55
 started: 2026-12-09
 done:
 ---
@@ -136,6 +136,8 @@ docs/qa/TASK-009.md — TC-01…TC-11 (mỗi AC ≥ 1 ca; test viết trước, 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 10:59 — checkpoint cp-1: Backend skeleton: pom, modulith/arch tests, health endpoint
+- 2026-12-09 10:55 — Plan approved by Tùng Nguyễn 
 - 2026-12-09 10:52 — started on feature/TASK-009-khung-backend-spring-modulith-shared-loi (base: develop @ 1599516)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
