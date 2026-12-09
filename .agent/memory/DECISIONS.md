@@ -19,4 +19,4 @@
 | ADR-0016 | 2026-12-09 | Hạ tầng: 1 VPS trong nước chạy Docker Compose cho mỗi môi trường (staging, prod); CI/CD GitHub Actions + GHCR; triển khai cuốn chiếu | accepted | docs/adr/0016-hosting-vps-trong-nuoc-docker-compose-github-actio.md |
 | ADR-0017 | 2026-12-09 | Nâng phiên bản frontend lên React 19 và Ant Design 6 | accepted | docs/adr/0017-nang-phien-ban-frontend-len-react-19-va-ant-design.md |
 | ADR-0018 | 2026-12-09 | Thay MinIO bằng Garage làm kho file S3 | accepted | docs/adr/0018-thay-minio-bang-garage-lam-kho-file-s3.md |
-| ADR-0019 | 2026-12-09 | Không dùng OpenSpec; nguồn yêu cầu là docs/ba và docs/qa | proposed | docs/adr/0019-khong-dung-openspec-nguon-yeu-cau-la-docs-ba-va-do.md |
+| ADR-0019 | 2026-12-09 | Không dùng OpenSpec; nguồn yêu cầu là docs/ba và docs/qa | accepted | docs/adr/0019-khong-dung-openspec-nguon-yeu-cau-la-docs-ba-va-do.md |

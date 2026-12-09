@@ -1,9 +1,9 @@
 ---
 id: ADR-0019
 title: Không dùng OpenSpec; nguồn yêu cầu là docs/ba và docs/qa
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-09
 date: 2026-12-09
 task: TASK-013
 ---

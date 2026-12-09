@@ -38,6 +38,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   ResponseEntity<ProblemDetail> handleBusiness(BusinessException ex, WebRequest request) {
     ErrorCode errorCode = ex.getErrorCode();
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.status(), ex.getMessage());
+    ex.getProperties().forEach(problem::setProperty);
     return ResponseEntity.status(errorCode.status()).body(enrich(problem, errorCode, request));
   }
 

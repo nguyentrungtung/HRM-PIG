@@ -14,6 +14,8 @@ tags:
     description: Liveness and readiness
   - name: identity
     description: Login, logout and the current account (ADR-0004, US-10)
+  - name: organization
+    description: Companies of the group and their unit tree (US-01, ADR-0003); system administrator only until TASK-015
 paths:
   /health:
     get:
@@ -100,6 +102,247 @@ paths:
               schema: { $ref: "#/components/schemas/CurrentAccount" }
         "401":
           $ref: "#/components/responses/Problem"
+  /companies:
+    get:
+      tags: [organization]
+      operationId: listCompanies
+      summary: Companies of the group
+      description: Companies visible to the caller (tenant context, ADR-0003), sorted by name. Small set (≤ 20), not paginated.
+      responses:
+        "200":
+          description: Companies
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Company" } }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [organization]
+      operationId: createCompany
+      summary: Create a company
+      description: >-
+        Creates a company of the caller's group (AC3). Omitted weeklyDaysOff / approvalReminderHours take the defaults
+        Saturday + Sunday and 24 hours. Code and employee-code prefix are unique in the group
+        (409 ORG_COMPANY_CODE_EXISTS / ORG_COMPANY_PREFIX_EXISTS).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanyRequest" }
+      responses:
+        "201":
+          description: Company created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Company" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /companies/{id}:
+    get:
+      tags: [organization]
+      operationId: getCompany
+      summary: One company
+      description: 404 for an unknown company and for one outside the caller's context alike (no existence leak).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Company
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Company" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [organization]
+      operationId: updateCompany
+      summary: Update a company
+      description: Omitted weeklyDaysOff / approvalReminderHours keep their value.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanyRequest" }
+      responses:
+        "200":
+          description: Company updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Company" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/units:
+    get:
+      tags: [organization]
+      operationId: listUnits
+      summary: Unit tree of a company
+      description: Flat list linked by parentId (≤ 500 units), sorted by name; 404 for a company outside the caller's context.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Units
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Unit" } }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [organization]
+      operationId: createUnit
+      summary: Add a unit
+      description: >-
+        Adds a unit under parentId of the same company (AC4). The code is unique in the company, ignoring case
+        (409 ORG_UNIT_CODE_EXISTS "Mã đơn vị đã tồn tại"); a parent of another company gives 422 ORG_UNIT_INVALID_PARENT.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UnitRequest" }
+      responses:
+        "201":
+          description: Unit created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Unit" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /units/{id}:
+    put:
+      tags: [organization]
+      operationId: updateUnit
+      summary: Rename a unit
+      description: Changes code, name and type; parentId is ignored (use the move operation).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UnitRequest" }
+      responses:
+        "200":
+          description: Unit updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Unit" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [organization]
+      operationId: deleteUnit
+      summary: Delete an empty unit
+      description: >-
+        Refused while the unit has sub-units (409 ORG_UNIT_HAS_CHILDREN) or employees (409 ORG_UNIT_HAS_EMPLOYEES,
+        property employeeCount — AC6).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Unit deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /units/{id}/move:
+    post:
+      tags: [organization]
+      operationId: moveUnit
+      summary: Move a unit with its subtree
+      description: >-
+        Re-parents the unit; its sub-units follow (AC7). A parent that is the unit itself, one of its sub-units or of
+        another company gives 422 ORG_UNIT_INVALID_PARENT. parentId null = top level.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MoveUnitRequest" }
+      responses:
+        "200":
+          description: Unit moved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Unit" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
 components:
   responses:
     Problem:
@@ -120,10 +363,62 @@ components:
         password: { type: string, maxLength: 128, format: password }
     CurrentAccount:
       type: object
-      required: [id, email]
+      required: [id, email, systemAdmin]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
+        systemAdmin: { type: boolean, description: May manage the organization (TASK-013) }
+    CompanyRequest:
+      type: object
+      required: [code, name, employeeCodePrefix]
+      properties:
+        code: { type: string, maxLength: 20, pattern: "^[A-Za-z0-9_-]+$" }
+        name: { type: string, maxLength: 200 }
+        employeeCodePrefix: { type: string, pattern: "^[A-Z0-9]{1,10}$" }
+        weeklyDaysOff:
+          type: array
+          description: ISO days of week, 1 = Monday … 7 = Sunday; default [6, 7]
+          minItems: 1
+          maxItems: 7
+          items: { type: integer, minimum: 1, maximum: 7 }
+        approvalReminderHours: { type: integer, minimum: 1, maximum: 168, description: Default 24 }
+    Company:
+      type: object
+      required: [id, code, name, employeeCodePrefix, weeklyDaysOff, approvalReminderHours, version]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        employeeCodePrefix: { type: string }
+        weeklyDaysOff: { type: array, items: { type: integer } }
+        approvalReminderHours: { type: integer }
+        version: { type: integer, format: int64 }
+    UnitType:
+      type: string
+      enum: [BRANCH, DEPARTMENT]
+    UnitRequest:
+      type: object
+      required: [code, name, type]
+      properties:
+        code: { type: string, maxLength: 20, pattern: "^[A-Za-z0-9_-]+$" }
+        name: { type: string, maxLength: 200 }
+        type: { $ref: "#/components/schemas/UnitType" }
+        parentId: { type: [string, "null"], format: uuid }
+    MoveUnitRequest:
+      type: object
+      properties:
+        parentId: { type: [string, "null"], format: uuid, description: New parent; null = top level }
+    Unit:
+      type: object
+      required: [id, companyId, code, name, type, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        parentId: { type: [string, "null"], format: uuid }
+        code: { type: string }
+        name: { type: string }
+        type: { $ref: "#/components/schemas/UnitType" }
+        version: { type: integer, format: int64 }
     Health:
       type: object
       required: [status]
@@ -141,6 +436,7 @@ components:
         instance: { type: string }
         code: { type: string, description: Business error code (ErrorCode enum), used as i18n key by the frontend }
         correlationId: { type: string }
+        employeeCount: { type: integer, description: Only with ORG_UNIT_HAS_EMPLOYEES }
         errors:
           type: array
           items:

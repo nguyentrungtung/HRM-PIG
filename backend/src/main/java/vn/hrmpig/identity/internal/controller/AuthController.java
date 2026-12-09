@@ -7,7 +7,9 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
@@ -53,7 +55,7 @@ class AuthController {
     }
     SecurityContext context = SecurityContextHolder.createEmptyContext();
     context.setAuthentication(
-        UsernamePasswordAuthenticationToken.authenticated(account, null, List.of()));
+        UsernamePasswordAuthenticationToken.authenticated(account, null, authorities(account)));
     SecurityContextHolder.setContext(context);
     contextRepository.saveContext(context, request, response);
     return ResponseEntity.noContent().build();
@@ -71,6 +73,12 @@ class AuthController {
 
   @GetMapping("/me")
   MeResponse me(@AuthenticationPrincipal AuthenticatedAccount account) {
-    return new MeResponse(account.id(), account.email());
+    return new MeResponse(account.id(), account.email(), account.systemAdmin());
+  }
+
+  private static List<GrantedAuthority> authorities(AuthenticatedAccount account) {
+    return account.systemAdmin()
+        ? List.of(new SimpleGrantedAuthority("ROLE_SYSTEM_ADMIN"))
+        : List.of();
   }
 }

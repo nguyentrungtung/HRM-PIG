@@ -1,0 +1,149 @@
+package vn.hrmpig.organization.internal.service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.organization.UnitMembershipCounter;
+import vn.hrmpig.organization.internal.dto.UnitRequest;
+import vn.hrmpig.organization.internal.dto.UnitResponse;
+import vn.hrmpig.organization.internal.entity.Company;
+import vn.hrmpig.organization.internal.entity.Unit;
+import vn.hrmpig.organization.internal.repository.UnitRepository;
+import vn.hrmpig.organization.internal.service.tree.UnitPaths;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
+
+/** The unit tree of a company: add, edit, move, delete (US-01 AC4–AC7). */
+@Service
+public class UnitService {
+
+  private static final UUID NO_ID = new UUID(0L, 0L);
+
+  private final UnitRepository units;
+  private final CompanyService companies;
+  private final List<UnitMembershipCounter> membershipCounters;
+
+  /** Wires the repository, the company lookup and every employee counter (none before TASK-017). */
+  public UnitService(
+      UnitRepository units,
+      CompanyService companies,
+      List<UnitMembershipCounter> membershipCounters) {
+    this.units = units;
+    this.companies = companies;
+    this.membershipCounters = List.copyOf(membershipCounters);
+  }
+
+  /** Every unit of a visible company. */
+  @Transactional(readOnly = true)
+  public List<UnitResponse> list(UUID companyId) {
+    companies.load(companyId);
+    return units.findByCompanyIdOrderByNameAsc(companyId).stream()
+        .map(UnitService::toResponse)
+        .toList();
+  }
+
+  /** Adds a unit under {@code request.parentId()} of the same company (AC4, AC5). */
+  @Transactional
+  public UnitResponse create(UUID companyId, UnitRequest request) {
+    Company company = companies.load(companyId);
+    if (request.parentId() != null) {
+      parentIn(companyId, request.parentId());
+    }
+    String code = request.code().strip();
+    checkCode(companyId, code, NO_ID);
+    Unit unit =
+        new Unit(
+            company.getGroupId(),
+            companyId,
+            request.parentId(),
+            code,
+            request.name().strip(),
+            request.type());
+    return toResponse(units.saveAndFlush(unit));
+  }
+
+  /** Changes code, name and type of a unit. */
+  @Transactional
+  public UnitResponse update(UUID id, UnitRequest request) {
+    Unit unit = load(id);
+    String code = request.code().strip();
+    checkCode(unit.getCompanyId(), code, id);
+    unit.rename(code, request.name().strip(), request.type());
+    return toResponse(units.saveAndFlush(unit));
+  }
+
+  /**
+   * Moves a unit with its whole subtree under {@code newParentId} ({@code null} = top level). The
+   * new parent may not be the unit itself or one of its descendants (AC7).
+   */
+  @Transactional
+  public UnitResponse move(UUID id, UUID newParentId) {
+    Unit unit = load(id);
+    String oldPath = unit.getUnitPath();
+    String newParentPath = null;
+    if (newParentId != null) {
+      Unit parent = parentIn(unit.getCompanyId(), newParentId);
+      if (UnitPaths.isSelfOrDescendant(parent.getUnitPath(), oldPath)) {
+        throw new BusinessException(
+            OrganizationErrorCode.UNIT_INVALID_PARENT,
+            "A unit cannot be moved under itself or its sub-units");
+      }
+      newParentPath = parent.getUnitPath();
+    }
+    unit.moveTo(newParentId);
+    units.rebaseSubtree(unit.getCompanyId(), oldPath, UnitPaths.child(newParentPath, id));
+    return toResponse(load(id));
+  }
+
+  /** Deletes an empty unit: no sub-units and no employees (AC6). */
+  @Transactional
+  public void delete(UUID id) {
+    Unit unit = load(id);
+    if (units.existsByParentId(id)) {
+      throw new BusinessException(
+          OrganizationErrorCode.UNIT_HAS_CHILDREN, "The unit still has sub-units");
+    }
+    long employees = membershipCounters.stream().mapToLong(c -> c.countEmployees(id)).sum();
+    if (employees > 0) {
+      throw new BusinessException(
+          OrganizationErrorCode.UNIT_HAS_EMPLOYEES,
+          "The unit still has " + employees + " employees",
+          Map.of("employeeCount", employees));
+    }
+    units.delete(unit);
+  }
+
+  private Unit load(UUID id) {
+    return units
+        .findById(id)
+        .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Unit not found"));
+  }
+
+  private Unit parentIn(UUID companyId, UUID parentId) {
+    return units
+        .findById(parentId)
+        .filter(parent -> parent.getCompanyId().equals(companyId))
+        .orElseThrow(() ->
+            new BusinessException(
+                OrganizationErrorCode.UNIT_INVALID_PARENT, "Parent unit not found in the company"));
+  }
+
+  private void checkCode(UUID companyId, String code, UUID exceptId) {
+    if (units.existsByCompanyIdAndCodeIgnoreCaseAndIdNot(companyId, code, exceptId)) {
+      throw new BusinessException(OrganizationErrorCode.UNIT_CODE_EXISTS, "Mã đơn vị đã tồn tại");
+    }
+  }
+
+  private static UnitResponse toResponse(Unit unit) {
+    return new UnitResponse(
+        unit.getId(),
+        unit.getCompanyId(),
+        unit.getParentId(),
+        unit.getCode(),
+        unit.getName(),
+        unit.getType(),
+        unit.getVersion());
+  }
+}

@@ -15,7 +15,7 @@ branch: feature/TASK-013-tap-doan-cong-ty-va-tach-du-lieu-theo-co
 worktree:
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn  2026-12-09 23:03
 started: 2026-12-09
 done:
 ---
@@ -176,6 +176,8 @@ docs/qa/TASK-013.md — TC-01…TC-14.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 23:16 — checkpoint cp-1: organization module with RLS tenant isolation and API
+- 2026-12-09 23:03 — Plan approved by Tùng Nguyễn 
 - 2026-12-09 22:46 — started on feature/TASK-013-tap-doan-cong-ty-va-tach-du-lieu-theo-co (base: develop @ a47b519)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created

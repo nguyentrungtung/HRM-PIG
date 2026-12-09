@@ -9,14 +9,21 @@ spring:
       enabled: true
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:hrm}
-    username: ${POSTGRES_USER:hrm}
-    password: ${POSTGRES_PASSWORD:}
+    # TASK-013 Q2: the app is not the table owner, so row-level security applies to it
+    username: ${APP_DB_USER:hrm_app}
+    password: ${APP_DB_PASSWORD:}
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
   flyway:
     enabled: true
+    # migrations run as the owner; afterMigrate gives hrm_app its password (db/callback)
+    user: ${POSTGRES_USER:hrm}
+    password: ${POSTGRES_PASSWORD:}
+    locations: classpath:db/migration,classpath:db/callback
+    placeholders:
+      app_db_password: ${APP_DB_PASSWORD:}
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379/0}
@@ -52,6 +59,8 @@ management:
         enabled: true
 
 app:
+  organization:
+    group-name: ${APP_GROUP_NAME:Tập đoàn} # tạo tập đoàn khi chưa có (TASK-013 Q1)
   identity:
     admin: # AC7: tài khoản quản trị đầu tiên, chỉ tạo khi chưa có tài khoản nào
       email: ${ADMIN_EMAIL:}
