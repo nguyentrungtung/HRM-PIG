@@ -1,7 +1,7 @@
 ---
 id: TASK-010
 title: Khung frontend React + Ant Design + Tailwind (token, layout, i18n, client API sinh tự động)
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -162,6 +162,7 @@ docs/qa/TASK-010.md — TC-01…TC-07.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 12:07 — finished, PR to develop
 - 2026-12-09 11:55 — checkpoint cp-2: docs(TASK-010): record review
 - 2026-12-09 11:55 — Review: BLOCKER 0 · MAJOR 0 · MINOR 2 — jsx-a11y chua cai duoc (ESLint 10), cho nguoi dung quyet; npm audit 4 moderate o glob (dev). Khong style inline, mau chi tu token, i18n day du [code 252d46054a1f]
 - 2026-12-09 11:54 — checkpoint cp-1: feat(frontend): add React skeleton, tokens and 404
