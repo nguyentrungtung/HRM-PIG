@@ -23,4 +23,6 @@
 | Frontend styling | Ant Design cho component phức tạp, Tailwind cho bố cục + component tự viết, token một nguồn | ADR-0012, `.agent/rules/project/frontend.md` | ESLint, dependency-cruiser |
 
 ## Observed in code (differences from the standard)
-Chưa có code (dự án mới). Bổ sung khi task walking skeleton dựng khung.
+- Backend (TASK-009): Spring Boot 4.2 (starter `spring-boot-starter-webmvc`, `@WebMvcTest` ở `org.springframework.boot.webmvc.test.autoconfigure`),
+  Jackson 3. Định dạng google-java-format (thụt 2 dấu cách) qua Spotless; Checkstyle `google_checks`; PMD ruleset `backend/config/pmd-ruleset.xml`.
+- Luật kiến trúc chạy bằng test: `ModularityTest` (Spring Modulith) và `ArchitectureTest` (ArchUnit, ADR-0010/0011/0013).

@@ -61,13 +61,12 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given repo mới When chạy `.agent/scripts/kit-run test` Then `ModularityTest` và `ArchitectureTest` (luật ADR-0010/0011/0013) chạy và pass
-- [ ] AC2 — Given ứng dụng đang chạy When gọi `GET /api/v1/health` Then trả 200 `{"status":"ok"}` đúng `docs/api/openapi.yaml`
-- [ ] AC3 — Given một endpoint ném `BusinessException(ErrorCode)` When gọi Then trả `application/problem+json` có `code` và `correlationId`, không có stack trace (negative)
-- [ ] AC4 — Given cấu hình `APP_CACHE_ENABLED=false` When ứng dụng khởi động Then CacheManager là NoOp (ADR-0011)
+- [x] AC1 — Given repo mới When chạy `.agent/scripts/kit-run test` Then `ModularityTest` và `ArchitectureTest` (luật ADR-0010/0011/0013) chạy và pass
+- [x] AC2 — Given ứng dụng đang chạy When gọi `GET /api/v1/health` Then trả 200 `{"status":"ok"}` đúng `docs/api/openapi.yaml`
 
 ## Out of scope
 - Xem dòng Scope ở §2.
+- AC3 (lỗi RFC 9457) và AC4 (cache bật/tắt) + test tích hợp Testcontainers → **TASK-046**: tách vì task vượt ngân sách 500 dòng (pom.xml 270 dòng), người dùng đồng ý 2026-12-09.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
@@ -115,6 +114,7 @@ Phiên bản & thư viện (thêm mới — lý do):
 - Rollback: `kit-task rollback --to base` (chỉ thêm thư mục mới).
 
 ### Slices
+> Cập nhật 2026-12-09: chỉ Slice 1 làm trong task này; Slice 2 và 3 chuyển sang TASK-046 (vượt ngân sách kích thước).
 1. pom + `HrmApplication` + `ModularityTest` + `ArchitectureTest` + `HealthController` (+ test) → AC1, AC2 (unit). Checkpoint.
 2. Mô hình lỗi: `ErrorCode`, `BusinessException`, `GlobalExceptionHandler`, `CorrelationIdFilter`, `PageResponse`, `BaseEntity` (+ test) → AC3. Checkpoint.
 3. Cache: `CacheProperties`, `CacheConfig`, `CacheNames`, `RedisKeys` (+ test) → AC4; Flyway baseline + `ApplicationIT` (Testcontainers); plugin chất lượng. Checkpoint.
@@ -122,13 +122,19 @@ Phiên bản & thư viện (thêm mới — lý do):
 ## 4. Test plan
 <!-- Link docs/qa/TASK-009.md (create: .agent/scripts/kit-new testplan TASK-009) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-docs/qa/TASK-009.md — TC-01…TC-11 (mỗi AC ≥ 1 ca; test viết trước, chạy đỏ rồi mới viết code).
+docs/qa/TASK-009.md — TC-01…TC-03 (AC1, AC2). Các ca lỗi/cache/tích hợp chuyển sang docs/qa/TASK-046.md.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1. Bước 1 = Slice 1 · 2. Bước 2 = Slice 2 · 3. Bước 3 = Slice 3 · 4. `kit-task verify`, cập nhật tài liệu, review, finish.
+1. Bước 1 = Slice 1 (checkpoint cp-1) · 2. Tách TASK-046 · 3. Cập nhật tài liệu, review, verify, finish.
 
 ## 7. Result
+- Có `backend/` Maven: Spring Boot 4.2.0, Spring Modulith 2.2.0, Java 21; `HrmApplication`, module `shared` (OPEN), `GET /api/v1/health`
+  (khớp docs/api/openapi.yaml); `application.yml` (datasource/Redis qua biến môi trường, `ddl-auto: validate`, `open-in-view: false`, log JSON
+  ngoài profile local); plugin Spotless (google-java-format — theo luật stack, thay palantir trong kế hoạch), Checkstyle `google_checks`,
+  PMD (ruleset của kit), JaCoCo, enforcer.
+- Kiểm chứng: `mvn -B test` → 11 test pass (ModularityTest, HealthControllerTest, 9 luật ArchitectureTest); `kit-run format_check lint typecheck arch` OK.
+- Docs: SOLUTION.md + ARCHITECTURE.md ghi Spring Boot 4.2; README backend; CONVENTIONS (observed). Follow-up: TASK-046 (AC3, AC4, test tích hợp).
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
@@ -136,6 +142,7 @@ docs/qa/TASK-009.md — TC-01…TC-11 (mỗi AC ≥ 1 ca; test viết trước, 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:04 — checkpoint cp-2: docs: split AC3/AC4 into TASK-046, update docs for Boot 4.2
 - 2026-12-09 10:59 — checkpoint cp-1: Backend skeleton: pom, modulith/arch tests, health endpoint
 - 2026-12-09 10:55 — Plan approved by Tùng Nguyễn 
 - 2026-12-09 10:52 — started on feature/TASK-009-khung-backend-spring-modulith-shared-loi (base: develop @ 1599516)

@@ -73,7 +73,7 @@ C4Container
   Person(user, "Người dùng", "Trình duyệt")
   System_Boundary(b, "HRM-PIG") {
     Container(web, "Web", "React + Vite, phục vụ bởi Nginx", "SPA tiếng Việt, responsive")
-    Container(api, "API", "Spring Boot 3, Java 21, Spring Modulith", "REST JSON, nghiệp vụ, worker Redis Streams, job định kỳ")
+    Container(api, "API", "Spring Boot 4.2, Java 21, Spring Modulith", "REST JSON, nghiệp vụ, worker Redis Streams, job định kỳ")
     ContainerDb(db, "Database", "PostgreSQL 16", "Dữ liệu nghiệp vụ, outbox, nhật ký")
     Container(redis, "Redis", "Redis 7 (AOF)", "Phiên, cache, Streams, khoá ShedLock")
     Container(obj, "File storage", "MinIO (S3)", "Giấy tờ, tài liệu, biên bản, công văn")
@@ -92,7 +92,7 @@ C4Container
 | Edge | Reverse proxy duy nhất ra Internet: TLS, chuyển hướng HTTP→HTTPS, header bảo mật, rate limit | Traefik 3, Let's Encrypt | — | Dọc (ADR-0014) |
 | ClamAV | Quét mã độc file tải lên | clamd | chữ ký virus | Dọc (ADR-0014) |
 | Web | Giao diện SPA, i18n | React, TypeScript, Vite, Ant Design, Nginx | — | Tĩnh, cache trình duyệt |
-| API | Mọi nghiệp vụ, worker, job định kỳ | Spring Boot 3, Java 21, Spring Modulith, Spring Security, Spring Session | — (qua DB) | Thêm instance sau load balancer (phiên ở Redis, job có khoá) |
+| API | Mọi nghiệp vụ, worker, job định kỳ | Spring Boot 4.2, Java 21, Spring Modulith, Spring Security, Spring Session | — (qua DB) | Thêm instance sau load balancer (phiên ở Redis, job có khoá) |
 | Database | Nguồn sự thật | PostgreSQL 16 + RLS, Flyway | Mọi bảng nghiệp vụ, outbox, audit | Dọc (CPU/RAM); bản sao đọc khi cần báo cáo |
 | Redis | Phiên, cache, hàng đợi | Redis 7, AOF everysec | Phiên, jobs (tạm thời) | Dọc |
 | File storage | File | MinIO | Đối tượng file | Thêm đĩa |
