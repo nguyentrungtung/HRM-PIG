@@ -38,6 +38,14 @@ done:
 Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh). Giai đoạn: P0 (docs/plan/ROADMAP.md). Ghi chú: Phiên Spring Session Redis, cookie HttpOnly, CSRF, Argon2id, khoá 15 phút (ADR-0004, ADR-0013, BR-39); tài khoản quản trị seed.
 
 Source: US-10 (Đăng nhập, đăng xuất, quên mật khẩu, `docs/ba/stories/US-10-dang-nhap-dang-xuat-quen-mat-khau.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+Hiện trạng (đọc 2026-12-09):
+- Backend chưa có Spring Security, Spring Session, module `identity` (chỉ có `shared`); `/api/v1/health` mở công khai.
+- `GlobalExceptionHandler` (TASK-046) chỉ ánh xạ `BusinessException`, lỗi validation và `Exception` → AccessDenied, Authentication,
+  optimistic lock, vi phạm ràng buộc, `ConstraintViolationException` đang ra 500 (chuyển từ TASK-011 → AC5).
+- Frontend có client openapi-fetch gửi `X-XSRF-TOKEN` từ cookie `XSRF-TOKEN` (TASK-011), chưa có trang đăng nhập/route bảo vệ.
+- modules.md: module `identity` sở hữu `iam_account`; frontend `features/identity`. SOLUTION §7: luồng đăng nhập; ADR-0004 (phiên Redis,
+  30 phút không hoạt động, khoá = xoá phiên), ADR-0013 (Argon2id m=19 MiB t=2 p=1, đổi session id khi đăng nhập, CSRF cookie-to-header).
+- data-model (BA): TAI_KHOAN = email*, nhân viên, trạng thái* (chờ kích hoạt/hoạt động/khoá), số lần sai liên tiếp.
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -46,17 +54,23 @@ Source: US-10 (Đăng nhập, đăng xuất, quên mật khẩu, `docs/ba/storie
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — mọi người dùng có tài khoản `active`; chưa đăng nhập → 401 cho API (trừ health, csrf, login), web chuyển `/dang-nhap`. Vai trò/quyền ở TASK-015
+- [x] Data & validation — email (bắt buộc, ≤ 254, so khớp không phân biệt hoa thường, unique), mật khẩu (bắt buộc, ≤ 128 khi đăng nhập); mật khẩu seed theo BR-39 (10–128)
+- [x] Edge cases — email không tồn tại: vẫn chạy băm giả để thời gian trả lời như nhau; đăng nhập đồng thời sai → cập nhật bộ đếm có `@Version`, xung đột thì thử lại 1 lần
+- [x] Errors — 401 `IDENTITY_BAD_CREDENTIALS` "Email hoặc mật khẩu không đúng"; 401 `IDENTITY_ACCOUNT_LOCKED` "Tài khoản tạm khoá 15 phút"; 401 `COMMON_UNAUTHENTICATED`; 403 `COMMON_FORBIDDEN` (thiếu CSRF); tất cả là ProblemDetail
+- [x] Numbers — 5 lần sai liên tiếp → khoá 15 phút; phiên hết hạn sau 30 phút không hoạt động (ADR-0004); băm Argon2id ~0,3–0,5 s
+- [x] State — `iam_account.status`: `pending` → `active` (TASK-015) · `active` ↔ khoá tạm theo `locked_until` (tự mở, Q4) · `disabled` (TASK-015/023)
+- [x] Integrations — web → nginx `/api` → backend → Postgres (tài khoản) + Redis (phiên). Redis chết → đăng nhập lỗi 500 chung (chưa có chế độ dự phòng)
+- [x] Scope — xem Out of scope
+- [x] Trang chủ "theo vai trò" — chưa có vai trò tới TASK-015 → mọi người vào cùng trang chủ `/`; TASK-015 điều hướng theo vai trò (Q5)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| Q1 | Tài khoản quản trị đầu tiên tạo thế nào? | Từ biến môi trường: lần khởi động đầu, nếu chưa có tài khoản nào, tạo admin từ `ADMIN_EMAIL` + `ADMIN_INITIAL_PASSWORD` | Tùng Nguyễn / 2026-12-09 |
+| Q2 | "Quên mật khẩu" làm ở đâu? | Chuyển sang TASK-015 (cùng hạ tầng email + token một lần); TASK-012 hiện link nhưng chưa bật | Tùng Nguyễn / 2026-12-09 |
+| Q3 | Playwright + axe (AC4) chạy ở đâu? | Chỉ chạy ở máy (`npm run e2e`), CI chưa chạy; ghi kết quả vào §7 | Tùng Nguyễn / 2026-12-09 |
+| Q4 | Hết 15 phút khoá thì sao? | Tự mở, bộ đếm về 0; đăng nhập đúng cũng đặt lại bộ đếm | Tùng Nguyễn / 2026-12-09 |
+| Q5 | AC1 "trang chủ theo vai trò" khi chưa có vai trò? | Đề xuất: cùng trang chủ `/`, điều hướng theo vai trò ở TASK-015 — người dùng duyệt cùng plan | agent đề xuất / 2026-12-09 |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
@@ -66,8 +80,14 @@ Source: US-10 (Đăng nhập, đăng xuất, quên mật khẩu, `docs/ba/storie
 - [ ] AC4 — Given màn hình đăng nhập When chạy Playwright kèm quét axe Then không có vi phạm WCAG 2.1 AA (thay cho ESLint jsx-a11y, quyết định 2026-12-09 ở TASK-010)
 - [ ] AC3 — Given tôi đã nhập sai 5 lần liên tiếp When tôi thử lần thứ 6 trong 15 phút Then hệ thống báo tài khoản tạm khoá (negative)
 - [ ] AC5 — Given API có bảo mật When gọi thiếu phiên / không đủ quyền / sửa bản ghi đã đổi / vi phạm ràng buộc / tham số sai Then trả ProblemDetail 401 / 403 / 409 / 409 / 400 có `code` và `correlationId`, không lộ tên ràng buộc hay stack trace (negative; chuyển từ TASK-011 ngày 2026-12-09)
+- [ ] AC6 — Given tôi đã đăng nhập When tôi bấm Đăng xuất Then phiên bị huỷ và gọi API tiếp theo bị từ chối 401
+- [ ] AC7 — Given DB chưa có tài khoản và có `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` When ứng dụng khởi động Then tạo đúng một tài khoản quản trị, mật khẩu băm Argon2id; lần khởi động sau không tạo thêm
 
 ## Out of scope
+- Quên mật khẩu / đặt lại qua email → TASK-015 (Q2). Đổi mật khẩu, danh sách phiên, cảnh báo thiết bị lạ → TASK-023.
+- Vai trò, quyền, phạm vi dữ liệu, điều hướng trang chủ theo vai trò → TASK-015. Gắn tài khoản với nhân viên → TASK-017.
+- Kiểm mật khẩu phổ biến/đã lộ (BR-39) khi đặt mật khẩu → TASK-015/023 (đăng nhập không đặt mật khẩu; seed chỉ kiểm độ dài).
+- Chạy Playwright trong CI (Q3). Giới hạn tần suất theo IP → để sau (khoá theo tài khoản đã chặn dò mật khẩu một tài khoản).
 
 Chuyển từ TASK-011 (2026-12-09), làm cùng phần bảo mật web: nginx thêm `X-Content-Type-Options: nosniff` và CSP `frame-ancestors 'none'`;
 backend đặt `server.forward-headers-strategy: framework` vì chạy sau nginx.
@@ -77,26 +97,81 @@ backend đặt `server.forward-headers-strategy: framework` vì chạy sau nginx
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+**API (contract-first, `docs/api/openapi.yaml`)** — tag `identity`, tất cả lỗi là ProblemDetail:
+- `GET /auth/csrf` → 204, đặt cookie `XSRF-TOKEN` (SPA gọi khi mở app) · `POST /auth/login` {email, password} → 204 + cookie `SESSION`
+  (401 `IDENTITY_BAD_CREDENTIALS` | `IDENTITY_ACCOUNT_LOCKED`, 400 validation) · `POST /auth/logout` → 204 · `GET /auth/me` → 200
+  `{id, email}` | 401. Bảo mật mặc định `sessionCookie`; `security: []` cho health, csrf, login. Sinh lại `schema.d.ts` (`kit-run apigen`).
+
+**Backend — module `identity` (bố cục ADR-0010, modules.md)**
+- Flyway `iam_account`: id uuid (v7), email varchar(254) + unique index `lower(email)`, password_hash, status (`pending|active|disabled`,
+  check), failed_attempts int, locked_until timestamptz, cột audit + version (kế thừa `BaseEntity`).
+- `internal/service/LoginService`: tìm theo email (không phân biệt hoa thường); không có → băm giả rồi lỗi chung (chống dò email theo
+  thời gian); `locked_until > now` → `IDENTITY_ACCOUNT_LOCKED`; sai → tăng bộ đếm, lần thứ 5 đặt `locked_until = now + 15'`
+  rồi trả lỗi; đúng → bộ đếm 0. Hết khoá: lần thử kế tiếp coi bộ đếm = 0 (Q4). Dùng `Clock` tiêm vào (backend.md).
+- `internal/controller/AuthController`: login gọi `LoginService`, đổi session id (`request.changeSessionId()`, chống session fixation),
+  lưu `SecurityContext` vào phiên; logout `session.invalidate()` + xoá context; me đọc principal.
+- `internal/config/SecurityConfig`: `SecurityFilterChain` stateful; CSRF `CookieCsrfTokenRepository.withHttpOnlyFalse()` + handler SPA;
+  permit `/api/v1/health`, `/api/v1/auth/csrf`, `/api/v1/auth/login`, `/actuator/health/**`; còn lại `authenticated()`;
+  `AuthenticationEntryPoint` → 401 `COMMON_UNAUTHENTICATED`, `AccessDeniedHandler` → 403 `COMMON_FORBIDDEN` (ProblemDetail JSON, có
+  correlationId); tắt formLogin/httpBasic. `PasswordEncoder` = `DelegatingPasswordEncoder` mặc định `{argon2}`
+  (`Argon2PasswordEncoder(16, 32, 1, 19456, 2)` — ADR-0013).
+- Spring Session Redis: namespace `hrm:session`, timeout 30m; cookie `SESSION` HttpOnly, SameSite=Lax, Secure theo `APP_COOKIE_SECURE`
+  (mặc định true; dev local false vì chạy http). `server.forward-headers-strategy: framework` (sau nginx).
+- `internal/service/AdminSeeder` (`ApplicationRunner`): nếu `iam_account` trống và có `ADMIN_EMAIL` + `ADMIN_INITIAL_PASSWORD`
+  (10–128 ký tự, BR-39) → tạo 1 tài khoản `active`; thiếu biến → log WARN, không tạo. Không có mật khẩu mặc định trong code.
+- `shared`: `CommonErrorCode.UNAUTHENTICATED` (401); `GlobalExceptionHandler` thêm AccessDenied → 403, Authentication → 401,
+  `ObjectOptimisticLockingFailureException` → 409 `COMMON_CONFLICT`, `DataIntegrityViolationException` → 409 (detail chung, không tên
+  ràng buộc), `ConstraintViolationException` → 400 + errors[]; helper public `ProblemDetails` dùng chung cho handler và security.
+
+**Frontend — `features/identity`**
+- `api/useAuth.ts`: `useMe` (401 → null), `useLogin`, `useLogout` (TanStack Query, xoá cache khi logout); gọi `/auth/csrf` trước mutation.
+- `pages/LoginPage.tsx` (route `/dang-nhap`, AntD Form): email + mật khẩu bắt buộc, nút khoá khi gửi, banner lỗi theo `code`
+  (i18n vi/en), link "Quên mật khẩu?" hiển thị nhưng vô hiệu (Q2). Thành công → `/`.
+- `components/RequireAuth.tsx`: bọc các route nội bộ; chưa có phiên → `/dang-nhap`. `AppLayout`: email người dùng + nút Đăng xuất.
+- `nginx.conf`: `X-Content-Type-Options: nosniff`, `Content-Security-Policy: frame-ancestors 'none'`, `Referrer-Policy`.
+- Playwright + axe (AC4, Q3): `playwright.config.ts` dùng `vite preview`, API giả bằng `page.route`; `npm run e2e`; chỉ chạy ở máy.
+
+**Phụ thuộc mới (lý do)**: `spring-boot-starter-security` (đăng nhập, CSRF — ADR-0004); `spring-session-data-redis` (phiên Redis —
+ADR-0004); `org.bouncycastle:bcprov-jdk18on` (bắt buộc cho `Argon2PasswordEncoder` — ADR-0013); `spring-security-test` (test).
+Frontend dev: `@playwright/test`, `@axe-core/playwright` (AC4, thay jsx-a11y — TASK-010).
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- Spring Security `formLogin` + `UsernamePasswordAuthenticationFilter` tuỳ biến JSON: ít code controller nhưng khó trả ProblemDetail
+  theo `code` và khó chèn khoá tạm/băm giả — chọn controller + `LoginService` rõ ràng, test được bằng unit test với `Clock`.
+- Đếm lần sai trong Redis (TTL 15') thay vì cột DB: tự hết hạn nhưng mất khi Redis xoá và tách khỏi trạng thái tài khoản mà BA đã mô
+  hình (TAI_KHOAN.số lần sai) — chọn cột DB.
+- Seed admin bằng Flyway với hash cố định: lộ hash/mật khẩu trong repo public — loại (Q1).
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- Backend: `pom.xml`, `application.yml`, `identity/**` (mới), `shared/CommonErrorCode`, `shared/internal/web/GlobalExceptionHandler`
+  (+ `ProblemDetails`), Flyway `V202612092200__identity_account.sql`. Mọi endpoint hiện có sau task này cần phiên, trừ health/csrf/login.
+- Frontend: `features/identity/**`, `app/router.tsx`, `shared/ui/AppLayout.tsx`, i18n, `shared/api/schema.d.ts`, `nginx.conf`,
+  `package.json` (+ script `e2e`), `playwright.config.ts`, `e2e/`.
+- Runtime/docs: `compose.yaml` + env example (`ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD`, `APP_COOKIE_SECURE`), `docs/api/openapi.yaml`,
+  SOLUTION §7 (đường dẫn `/api/v1/auth/login`), README (đăng nhập lần đầu), THREAT-MODEL (phiên/CSRF), PII-REGISTER (email tài khoản).
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- Bật Spring Security chặn mọi endpoint → test/route cũ có thể vỡ; phát hiện bằng `ApplicationIntegrationTest` + TC-11, đã permit health.
+- Cookie `Secure` trên http dev → trình duyệt bỏ cookie, đăng nhập "im lặng" thất bại; xử lý bằng `APP_COOKIE_SECURE=false` cho dev.
+- Argon2 ~0,3–0,5 s/lần làm test integration chậm → test dùng tham số Argon2 thấp qua cấu hình profile test.
+- Kích thước: ước tính ~1.100–1.300 dòng code+test (vượt ngân sách 1.000 một chút). Nếu hook dừng, tôi báo và đề xuất tách AC5
+  (ánh xạ exception) thành task riêng. Rollback: `kit-task rollback` về `kit/TASK-012/base`.
 
 ### Slices
 <!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. OpenAPI + migration + `LoginService` (khoá tạm) + AdminSeeder + test unit → AC3 (logic), AC7. Checkpoint.
+2. SecurityConfig + Spring Session + AuthController + ánh xạ exception (shared) + integration test → AC1, AC2, AC5, AC6 (API). Checkpoint.
+3. Frontend: client sinh lại, LoginPage, RequireAuth, logout, nginx header + Vitest → AC1–AC3, AC6 (UI). Checkpoint.
+4. Playwright + axe (AC4), compose/env, docs; verify, review, finish.
 
 ## 4. Test plan
 <!-- Link docs/qa/TASK-012.md (create: .agent/scripts/kit-new testplan TASK-012) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+docs/qa/TASK-012.md — TC-01…TC-15.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Bước 1–4 = Slice 1–4; mỗi bước: viết test (đỏ) → code (xanh) → `kit-run check` → checkpoint.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
