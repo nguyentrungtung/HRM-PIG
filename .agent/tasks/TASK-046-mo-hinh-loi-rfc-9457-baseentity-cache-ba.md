@@ -141,6 +141,8 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:28 — checkpoint cp-4: docs: note Docker for integration tests and error/cache config
+- 2026-12-09 11:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 — loi framework (vd 404 route) co correlationId nhung chua co code: chap nhan, code la tuy chon trong openapi; header correlation id duoc loc chong chen log; cache JSON gioi han kieu [code 14cbbd5b9a66]
 - 2026-12-09 11:28 — checkpoint cp-3: feat(shared): add Flyway baseline and Testcontainers IT
 - 2026-12-09 11:24 — checkpoint cp-2: feat(shared): add toggleable Redis cache config and RedisKeys
 - 2026-12-09 11:22 — checkpoint cp-1: feat(shared): add RFC 9457 errors, correlation id, BaseEntity
