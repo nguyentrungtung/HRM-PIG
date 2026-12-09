@@ -14,5 +14,5 @@
 | ADR-0011 | 2026-12-08 | Cache tập trung trong shared, bật/tắt và TTL bằng cấu hình | accepted | docs/adr/0011-cache-tap-trung-trong-shared-bat-tat-bang-cau-hinh.md |
 | ADR-0012 | 2026-12-08 | Giao diện: Ant Design 5 cho component phức tạp + Tailwind CSS cho bố cục và component tự viết, chung một bộ token | accepted | docs/adr/0012-frontend-styling-ant-design-ket-hop-tailwind.md |
 | ADR-0013 | 2026-12-08 | Chuẩn mật mã và token: Argon2id, AES-256-GCM, token một lần băm SHA-256, JWT RS256 cho API client | accepted | docs/adr/0013-chuan-mat-ma-va-token.md |
-| ADR-0014 | 2026-12-09 | Mức bảo mật OWASP ASVS L2; mở Internet chỉ qua HTTPS (Traefik + Let's Encrypt); quét mã độc file bằng ClamAV; chưa có MFA | proposed | docs/adr/0014-asvs-l2-https-traefik-clamav.md |
-| ADR-0015 | 2026-12-09 | Lưu dữ liệu nhân sự vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc, mã tái định danh mã hoá, chỉ quản trị dữ liệu xem có ghi nhật ký | proposed | docs/adr/0015-luu-vinh-vien-va-but-danh-hoa.md |
+| ADR-0014 | 2026-12-09 | Mức bảo mật OWASP ASVS L2; mở Internet chỉ qua HTTPS (Traefik + Let's Encrypt); quét mã độc file bằng ClamAV; chưa có MFA | accepted | docs/adr/0014-asvs-l2-https-traefik-clamav.md |
+| ADR-0015 | 2026-12-09 | Lưu dữ liệu nhân sự vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc, mã tái định danh mã hoá, chỉ quản trị dữ liệu xem có ghi nhật ký | accepted | docs/adr/0015-luu-vinh-vien-va-but-danh-hoa.md |

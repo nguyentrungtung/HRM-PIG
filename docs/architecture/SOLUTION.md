@@ -218,7 +218,7 @@ Một bảng duy nhất cho mọi việc nền; job mới phải thêm dòng ở
 | Nhắc lịch / phòng họp | calendar | `@Scheduled` + ShedLock | mỗi phút | (sự kiện, mốc nhắc) | phát `EventReminderDue` |
 | Dọn thùng rác tài liệu | document | `@Scheduled` + ShedLock | 02:00 hằng ngày | id file | xoá hẳn khi quá hạn lưu |
 | Bút danh hoá người nghỉ việc ≥ 10 năm | employee | `@Scheduled` + ShedLock | 03:00 hằng tuần | id nhân viên | ADR-0015 |
-| Xoá IP/toạ độ chấm công cũ | attendance | `@Scheduled` + ShedLock | 03:30 hằng tháng | id lượt chấm | PII register (ASSUMPTION: 12 tháng) |
+| Xoá IP/toạ độ chấm công cũ | attendance | `@Scheduled` + ShedLock | 03:30 hằng tháng | id lượt chấm | PII register (CONFIRMED (người dùng, 2026-12-09): 12 tháng) |
 | Mã hoá lại khi xoay khoá | shared/crypto | thủ công (quản trị) | khi đổi `key_version` | id bản ghi | ADR-0013 |
 | ADR-0014 | ASVS L2; HTTPS qua Traefik; ClamAV; mật khẩu NIST; chưa MFA | proposed |
 | ADR-0015 | Lưu vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc, mã tái định danh mã hoá | proposed |

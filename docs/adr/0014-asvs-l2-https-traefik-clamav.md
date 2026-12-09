@@ -1,9 +1,9 @@
 ---
 id: ADR-0014
 title: Mức bảo mật OWASP ASVS L2; mở Internet chỉ qua HTTPS (Traefik + Let's Encrypt); quét mã độc file bằng ClamAV; chưa có MFA
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-09
 date: 2026-12-09
 task: TASK-005
 ---

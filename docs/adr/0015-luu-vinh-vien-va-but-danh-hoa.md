@@ -1,9 +1,9 @@
 ---
 id: ADR-0015
 title: Lưu dữ liệu nhân sự vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc, mã tái định danh mã hoá, chỉ quản trị dữ liệu xem có ghi nhật ký
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-09
 date: 2026-12-09
 task: TASK-005
 ---
