@@ -1,7 +1,7 @@
 ---
 id: TASK-007
 title: DevOps: nen tang van hanh HRM-PIG
-status: in-progress
+status: review
 type: docs
 priority: P2
 tags: []
@@ -105,6 +105,7 @@ docs/platform/PLATFORM.md, docs/platform/sizing.md, ADR-0016 (accepted), SOLUTIO
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 10:36 — finished, PR to develop
 - 2026-12-09 10:35 — checkpoint cp-2: Simplify platform for 100 staff; accept ADR-0016
 - 2026-12-09 10:20 — checkpoint cp-1: Platform design, sizing, ADR-0016; backup pending
 - 2026-12-09 10:04 — started on docs/TASK-007-devops-nen-tang-van-hanh-hrm-pig (base: develop @ 381161c)
