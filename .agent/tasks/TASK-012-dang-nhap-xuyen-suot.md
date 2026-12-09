@@ -1,7 +1,7 @@
 ---
 id: TASK-012
 title: Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh)
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G6
 change: 
 depends_on: [TASK-009, TASK-010, TASK-011, TASK-046]
 assignee:
-branch:
+branch: feature/TASK-012-dang-nhap-xuyen-suot-walking-skeleton-ho
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-09
 done:
 ---
 # TASK-012 — Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh)
@@ -106,6 +106,7 @@ backend đặt `server.forward-headers-strategy: framework` vì chạy sau nginx
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 21:54 — started on feature/TASK-012-dang-nhap-xuyen-suot-walking-skeleton-ho (base: develop @ 30c5a69)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
