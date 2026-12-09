@@ -168,20 +168,21 @@ class OrganizationApiIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
-  void concurrentCrossMovesNeverBuildACycle() {
+  void concurrentCrossMovesNeverBuildCycles() {
     for (int round = 0; round < 5; round++) {
       String company = newCompany();
       String a = newUnit(company, "A", "Đơn vị A", "BRANCH", null);
       String b = newUnit(company, "B", "Đơn vị B", "BRANCH", null);
 
-      CompletableFuture<HttpResponse<String>> aUnderB =
+      CompletableFuture<HttpResponse<String>> firstUnderSecond =
           CompletableFuture.supplyAsync(
               () -> admin.post("/api/v1/units/" + a + "/move", parent(b)));
-      CompletableFuture<HttpResponse<String>> bUnderA =
+      CompletableFuture<HttpResponse<String>> secondUnderFirst =
           CompletableFuture.supplyAsync(
               () -> admin.post("/api/v1/units/" + b + "/move", parent(a)));
 
-      List<Integer> statuses = List.of(aUnderB.join().statusCode(), bUnderA.join().statusCode());
+      List<Integer> statuses =
+          List.of(firstUnderSecond.join().statusCode(), secondUnderFirst.join().statusCode());
       assertThat(statuses).containsExactlyInAnyOrder(200, 422);
       JsonNode units = json.readTree(admin.get("/api/v1/companies/" + company + "/units").body());
       assertThat(units).anySatisfy(u -> assertThat(u.get("parentId").isNull()).isTrue());
