@@ -15,4 +15,11 @@ export const en: Messages = {
     },
   },
   home: { title: 'Home' },
+  system: {
+    status: {
+      ok: 'System is up',
+      error: 'Cannot reach the server',
+      retry: 'Retry',
+    },
+  },
 };
