@@ -1,7 +1,7 @@
 ---
 id: TASK-010
 title: Khung frontend React + Ant Design + Tailwind (token, layout, i18n, client API sinh tự động)
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: []
 assignee:
-branch:
+branch: feature/TASK-010-khung-frontend-react-ant-design-tailwind
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-09
 done:
 ---
 # TASK-010 — Khung frontend React + Ant Design + Tailwind (token, layout, i18n, client API sinh tự động)
@@ -102,6 +102,7 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:35 — started on feature/TASK-010-khung-frontend-react-ant-design-tailwind (base: develop @ bd4c3e6)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
