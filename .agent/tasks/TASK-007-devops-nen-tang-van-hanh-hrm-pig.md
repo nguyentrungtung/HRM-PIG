@@ -96,6 +96,7 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 10:20 — checkpoint cp-1: Platform design, sizing, ADR-0016; backup pending
 - 2026-12-09 10:04 — started on docs/TASK-007-devops-nen-tang-van-hanh-hrm-pig (base: develop @ 381161c)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
