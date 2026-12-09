@@ -34,6 +34,8 @@ controller → service → repository (entity, dto, mapper MapStruct) dưới `i
 | Ngân hàng | File chi lương (tải tay) | — | — |
 
 ## Cross-cutting
+- Edge & security: chỉ HTTPS qua Traefik, ClamAV quét file, ASVS L2 (ADR-0014); SEC-01…SEC-20 trong docs/security/THREAT-MODEL.md;
+  lưu vĩnh viễn + bút danh hoá (ADR-0015); mật mã theo ADR-0013.
 - AuthN/AuthZ: phiên Spring Session trên Redis, cookie HttpOnly, CSRF; RBAC vai trò + phạm vi đơn vị (module identity).
 - Errors: RFC 9457 problem+json · Async: outbox Spring Modulith + Redis Streams · Time: UTC lưu, Asia/Ho_Chi_Minh hiển thị · i18n: vi (sẵn en).
 - Config: biến môi trường trong `.env.example`; cấu hình nghiệp vụ theo công ty trong DB.
