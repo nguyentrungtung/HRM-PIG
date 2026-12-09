@@ -1,7 +1,7 @@
 ---
 id: TASK-009
 title: Khung backend Spring Modulith (shared, lỗi RFC 9457, health, test kiến trúc)
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn  2026-12-09 10:55
 started: 2026-12-09
-done:
+done: 2026-12-09
 ---
 # TASK-009 — Khung backend Spring Modulith (shared, lỗi RFC 9457, health, test kiến trúc)
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

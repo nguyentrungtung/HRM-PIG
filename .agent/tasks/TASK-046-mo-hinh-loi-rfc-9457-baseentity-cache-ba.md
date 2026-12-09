@@ -1,7 +1,7 @@
 ---
 id: TASK-046
 title: Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt và test tích hợp (tách từ TASK-009)
-status: todo
+status: review
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-009]
 assignee:
-branch:
+branch: feature/TASK-046-mo-hinh-loi-rfc-9457-baseentity-cache-ba
 worktree:
 issue:
 created: 2026-12-09
-plan_approved:
-started:
+plan_approved: Tùng Nguyễn  2026-12-09 11:12
+started: 2026-12-09
 done:
 ---
 # TASK-046 — Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt và test tích hợp (tách từ TASK-009)
@@ -48,14 +48,15 @@ Source: TASK-009 §3 (kế hoạch đã plan-ok 2026-12-09) và quyết định 
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+<!-- Lấy từ §2 TASK-009 (đã trả lời, plan-ok 2026-12-09) — TASK-046 là phần tách ra. -->
+- [x] Actor & permission — n/a: chưa có xác thực; Spring Security vào ở TASK-012
+- [x] Data & validation — lỗi validation 400 có `errors[]` (field, message) (TC-02); BaseEntity: id UUIDv7, `version`, cột audit
+- [x] Edge cases — thiếu `X-Correlation-Id` → tự sinh UUID (TC-04); tắt riêng một cache → no-op (TC-07)
+- [x] Errors — RFC 9457: `BusinessException` → status của ErrorCode + `code`; validation → 400; lỗi khác → 500 không lộ chi tiết; luôn có `correlationId`
+- [x] Numbers — `PageResponse` size tối đa 100 (backend.md §4); TTL cache mặc định 10 phút, ghi đè theo từng cache
+- [x] State — n/a: không có thực thể có trạng thái
+- [x] Integrations — PostgreSQL 16 (Flyway baseline), Redis 7 (cache); test tích hợp bằng Testcontainers; hợp đồng lỗi `Problem` trong docs/api/openapi.yaml
+- [x] Scope — KHÔNG Spring Security (TASK-012), KHÔNG tenancy/RLS + key cache theo công ty (TASK-013), KHÔNG JobPublisher (TASK-016), KHÔNG `shared/crypto` (TASK-017), KHÔNG Dockerfile/compose/CI (TASK-011)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -63,9 +64,9 @@ Source: TASK-009 §3 (kế hoạch đã plan-ok 2026-12-09) và quyết định 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given một endpoint ném `BusinessException(ErrorCode)` When gọi Then trả `application/problem+json` có `code` và `correlationId`, không có stack trace (negative)
-- [ ] AC2 — Given cấu hình `APP_CACHE_ENABLED=false` When ứng dụng khởi động Then CacheManager là NoOp (ADR-0011)
-- [ ] AC3 — Given PostgreSQL 16 và Redis 7 thật (Testcontainers) When ứng dụng khởi động Then Flyway chạy baseline và `GET /api/v1/health` trả 200
+- [x] AC1 — Given một endpoint ném `BusinessException(ErrorCode)` When gọi Then trả `application/problem+json` có `code` và `correlationId`, không có stack trace (negative)
+- [x] AC2 — Given cấu hình `APP_CACHE_ENABLED=false` When ứng dụng khởi động Then CacheManager là NoOp (ADR-0011)
+- [x] AC3 — Given PostgreSQL 16 và Redis 7 thật (Testcontainers) When ứng dụng khởi động Then Flyway chạy baseline và `GET /api/v1/health` trả 200
 
 ## Out of scope
 
@@ -81,7 +82,7 @@ Giữ nguyên kế hoạch Slice 2 + 3 của TASK-009 (đã duyệt):
   `CorrelationIdFilter` (đọc/sinh `X-Correlation-Id`, MDC, trả header).
 - `shared/cache`: `CacheNames`, `CacheProperties` (`app.cache.*`), `CacheConfig` (tắt → `NoOpCacheManager`; bật → `RedisCacheManager` TTL
   từng cache; cache tắt riêng → no-op). `shared/redis/RedisKeys`.
-- Flyway `V202612091100__shared_baseline.sql` (`create extension if not exists btree_gist`); `ApplicationIT` với Testcontainers.
+- Flyway `V202612091100__shared_baseline.sql` (`create extension if not exists btree_gist`); `ApplicationIntegrationTest` với Testcontainers.
 - UUIDv7: `@UuidGenerator(style = VERSION_7)` của Hibernate 7.4 nếu có; nếu không, thêm `uuid-creator 6.1.1` (ghi lý do vào log).
 
 ### Alternatives considered
@@ -99,7 +100,7 @@ Giữ nguyên kế hoạch Slice 2 + 3 của TASK-009 (đã duyệt):
 ### Slices
 1. Mô hình lỗi + correlation id + `PageResponse` + `BaseEntity` (+ test) → AC1. Checkpoint.
 2. Cache config + `RedisKeys` (+ test) → AC2. Checkpoint.
-3. Flyway baseline + `ApplicationIT` (Testcontainers) → AC3. Checkpoint.
+3. Flyway baseline + `ApplicationIntegrationTest` (Testcontainers) → AC3. Checkpoint.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -123,6 +124,16 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 1.
 
 ## 7. Result
+- `shared` (public): `ErrorCode`, `CommonErrorCode` (`COMMON_*`), `BusinessException`, `BaseEntity` (UUIDv7 bằng `@UuidGenerator(style = VERSION_7)`
+  của Hibernate 7.4 — không cần thêm thư viện; audit + `@Version`), `PageResponse` (`MAX_SIZE` 100, khớp `spring.data.web.pageable.max-page-size`).
+- `shared/internal/web`: `GlobalExceptionHandler` (kế thừa `ResponseEntityExceptionHandler`, mọi lỗi có `code` + `correlationId`; 500 không lộ chi tiết),
+  `CorrelationIdFilter` (header lạ/dài > 64 ký tự bị thay bằng UUID để chống chèn log). `shared/internal/config/JpaAuditingConfig`
+  (auditor `created_by` nối ở TASK-012).
+- `shared/cache`: `CacheNames`, `CacheProperties`, `CacheConfig` (NoOp khi tắt; Redis JSON với validator kiểu chỉ cho `vn.hrmpig.`/`java.*`),
+  `ToggleableCacheManager` (tắt từng cache). `shared/redis/RedisKeys`. TTL theo ADR-0011 trong `application.yml`.
+- Flyway `V202612091100__shared_baseline.sql` (`btree_gist`); `ApplicationIntegrationTest` (Testcontainers PostgreSQL 16 + Redis 7).
+- Kiểm chứng: `mvn -B verify` → 20 unit + 1 IT pass, coverage dòng 93%, Checkstyle/PMD sạch. Test viết trước và chạy đỏ (thiếu lớp; IT đỏ vì thiếu baseline).
+- Docs: CONVENTIONS (observed) bổ sung mô hình lỗi + cache. Không đổi openapi (đã có `Problem.code`, `correlationId`).
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
@@ -130,6 +141,18 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:32 — finished, PR to develop
+- 2026-12-09 11:31 — checkpoint cp-6: docs(TASK-046): record review
+- 2026-12-09 11:31 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 — doi ten ApplicationIT thanh ApplicationIntegrationTest (google_checks), surefire/failsafe tach theo hau to; loi framework chua co code (code tuy chon trong openapi) [code 3e8f70c5c0ce]
+- 2026-12-09 11:31 — checkpoint cp-5: test: rename integration test to satisfy google_checks
+- 2026-12-09 11:28 — checkpoint cp-4: docs: note Docker for integration tests and error/cache config
+- 2026-12-09 11:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 — loi framework (vd 404 route) co correlationId nhung chua co code: chap nhan, code la tuy chon trong openapi; header correlation id duoc loc chong chen log; cache JSON gioi han kieu [code 14cbbd5b9a66]
+- 2026-12-09 11:28 — checkpoint cp-3: feat(shared): add Flyway baseline and Testcontainers IT
+- 2026-12-09 11:24 — checkpoint cp-2: feat(shared): add toggleable Redis cache config and RedisKeys
+- 2026-12-09 11:22 — checkpoint cp-1: feat(shared): add RFC 9457 errors, correlation id, BaseEntity
+- 2026-12-09 11:22 — checkpoint cp-1: feat(shared): add RFC 9457 error model, correlation id, PageResponse, BaseEntity
+- 2026-12-09 11:12 — Plan approved by Tùng Nguyễn 
+- 2026-12-09 11:10 — started on feature/TASK-046-mo-hinh-loi-rfc-9457-baseentity-cache-ba (base: develop @ 508fd1a)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 

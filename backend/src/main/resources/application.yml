@@ -17,6 +17,9 @@ spring:
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379/0}
+    web:
+      pageable:
+        max-page-size: 100 # = PageResponse.MAX_SIZE (backend.md §4)
   mvc:
     problemdetails:
       enabled: true
@@ -35,7 +38,11 @@ app:
   cache:
     enabled: ${APP_CACHE_ENABLED:true}
     default-ttl: 10m
-    specs: {}
+    specs: # tên cache: vn.hrmpig.shared.cache.CacheNames
+      org-unit-tree: { ttl: 30m }
+      role-permissions: { ttl: 15m }
+      company-settings: { ttl: 30m }
+      leave-types: { ttl: 1h, enabled: true }
 
 ---
 spring:
