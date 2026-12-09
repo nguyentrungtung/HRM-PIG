@@ -38,6 +38,9 @@ public class Account extends BaseEntity {
   @Column(name = "locked_until")
   private Instant lockedUntil;
 
+  @Column(name = "system_admin", nullable = false)
+  private boolean systemAdmin;
+
   /** For JPA only. */
   protected Account() {}
 
@@ -46,6 +49,11 @@ public class Account extends BaseEntity {
     this.email = email;
     this.passwordHash = passwordHash;
     this.status = status;
+  }
+
+  /** Makes this account the system administrator (sees the whole group, TASK-013 Q3). */
+  public void grantSystemAdmin() {
+    this.systemAdmin = true;
   }
 
   /** True while a temporary lock is in force. */
@@ -89,5 +97,9 @@ public class Account extends BaseEntity {
 
   public Instant getLockedUntil() {
     return lockedUntil;
+  }
+
+  public boolean isSystemAdmin() {
+    return systemAdmin;
   }
 }

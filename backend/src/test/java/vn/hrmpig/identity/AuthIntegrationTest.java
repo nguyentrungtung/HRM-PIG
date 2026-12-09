@@ -17,16 +17,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.identity.internal.service.AdminSeeder;
+import vn.hrmpig.support.IntegrationTestSupport;
 
 /** Login, logout and security errors over real HTTP, PostgreSQL and Redis (TASK-012). */
 @SpringBootTest(
@@ -38,20 +34,11 @@ import vn.hrmpig.identity.internal.service.AdminSeeder;
       "app.crypto.argon2.iterations=1",
       "server.servlet.session.cookie.secure=false"
     })
-@Testcontainers
-class AuthIntegrationTest {
+class AuthIntegrationTest extends IntegrationTestSupport {
 
   static final String ADMIN_PASSWORD =
       "admin-password-for-tests"; // test-only fixture, kit:allow-secret
   private static final String ADMIN = "admin@example.com";
-
-  @Container @ServiceConnection
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
-
-  @Container
-  @ServiceConnection(name = "redis")
-  static final GenericContainer<?> REDIS =
-      new GenericContainer<>("redis:7-alpine").withExposedPorts(6379);
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;
@@ -63,6 +50,10 @@ class AuthIntegrationTest {
 
   @BeforeEach
   void newBrowser() {
+    if (accounts.findByEmailIgnoreCase(ADMIN).isEmpty()) { // the database is shared by test classes
+      accounts.save(
+          new Account(ADMIN, passwordEncoder.encode(ADMIN_PASSWORD), AccountStatus.ACTIVE));
+    }
     cookies = new CookieManager();
     http = HttpClient.newBuilder().cookieHandler(cookies).build();
   }

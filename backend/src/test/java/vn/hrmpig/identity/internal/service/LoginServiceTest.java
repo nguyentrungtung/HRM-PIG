@@ -38,7 +38,7 @@ class LoginServiceTest {
     account = new Account(EMAIL, encoder.encode(PASSWORD), AccountStatus.ACTIVE);
     when(repository.findForLogin(anyString())).thenReturn(Optional.empty());
     when(repository.findForLogin(EMAIL)).thenReturn(Optional.of(account));
-    service = new LoginService(repository, encoder, clock);
+    service = new LoginService(repository, encoder, clock, java.util.UUID::randomUUID);
   }
 
   @Test

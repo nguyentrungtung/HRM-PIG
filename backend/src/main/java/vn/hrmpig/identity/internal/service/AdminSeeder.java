@@ -51,11 +51,13 @@ public class AdminSeeder implements ApplicationRunner {
     if (length < MIN_PASSWORD || length > MAX_PASSWORD) {
       throw new IllegalStateException("ADMIN_INITIAL_PASSWORD must be 10–128 characters (BR-39)");
     }
-    accounts.save(
+    Account account =
         new Account(
             admin.email().strip(),
             passwordEncoder.encode(admin.initialPassword()),
-            AccountStatus.ACTIVE));
+            AccountStatus.ACTIVE);
+    account.grantSystemAdmin();
+    accounts.save(account);
     LOG.info("Initial administrator account created");
   }
 

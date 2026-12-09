@@ -26,6 +26,9 @@ Web: http://127.0.0.1:8081 (trang trạng thái: `/he-thong`) · API: http://127
 Lần đầu ClamAV tải chữ ký vài phút.
 Đăng nhập lần đầu: đặt `ADMIN_EMAIL` + `ADMIN_INITIAL_PASSWORD` (10–128 ký tự) trong `compose/.env.dev` trước `kit-run up`; backend
 tạo tài khoản quản trị khi chưa có tài khoản nào (dev chạy http nên `APP_COOKIE_SECURE=false`). Sai 5 lần liên tiếp → khoá 15 phút. Kiểu TypeScript của API sinh bằng `.agent/scripts/kit-run apigen` từ `docs/api/openapi.yaml`.
+Hai user DB (TASK-013): Flyway chạy migration bằng `POSTGRES_USER` (chủ bảng), ứng dụng kết nối bằng `hrm_app` với mật khẩu
+`APP_DB_PASSWORD` (không chứa dấu `'`; mỗi lần migrate Flyway đặt lại mật khẩu này) — vì không phải chủ bảng nên RLS luôn áp dụng.
+Tài khoản quản trị đầu tiên là quản trị hệ thống: menu **Cơ cấu tổ chức** (`/to-chuc`) và **Công ty** (`/to-chuc/cong-ty`).
 
 ## Frontend (`frontend/`)
 Yêu cầu: Node 22+. React 19 + Vite + Ant Design 6 + Tailwind 4 (ADR-0009, ADR-0012, ADR-0017).

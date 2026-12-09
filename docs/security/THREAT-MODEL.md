@@ -78,7 +78,7 @@ flowchart LR
 | T-01 | đăng nhập | S: dò mật khẩu, credential stuffing | H | H | High | SEC-01, SEC-02, SEC-03 (khoá 15 phút, rate limit, chặn mật khẩu lộ); MFA chưa có → R-01 | partial — khoá 15 phút + lỗi chung + băm giả chống dò email (TASK-012); rate limit IP, chặn mật khẩu lộ: sau |
 | T-02 | phiên | S: chiếm phiên (XSS, mạng hở, session fixation) | M | H | High | SEC-04, SEC-05, SEC-06 | implemented (TASK-012): cookie HttpOnly/SameSite/Secure, đổi id khi đăng nhập, 30 phút; header nosniff + frame-ancestors |
 | T-03 | API thay đổi dữ liệu | T: CSRF | M | M | Medium | SEC-05 | implemented (TASK-012): cookie-to-header, POST thiếu token → 403 |
-| T-04 | API theo id | I/E: IDOR — xem hồ sơ/phiếu lương người khác, công ty khác | H | H | High | SEC-07, SEC-08 (kiểm quyền từng đối tượng + phạm vi + RLS) | planned |
+| T-04 | API theo id | I/E: IDOR — xem hồ sơ/phiếu lương người khác, công ty khác | H | H | High | SEC-07, SEC-08 (kiểm quyền từng đối tượng + phạm vi + RLS) | partial — tách công ty xong (TASK-013: Hibernate filter + RLS, 404 cho công ty ngoài ngữ cảnh); kiểm từng đối tượng theo vai trò ở TASK-015 |
 | T-05 | vai trò | E: người dùng tự nâng quyền / HR công ty A sửa công ty B | M | H | High | SEC-08, SEC-09 | planned |
 | T-06 | trường nhạy cảm | I: lộ CCCD/lương qua API, log, export, cache | M | H | High | SEC-10, SEC-11, SEC-12 | planned |
 | T-07 | tải file lên | T: mã độc, file giả đuôi, file quá lớn | M | H | High | SEC-13 | planned |

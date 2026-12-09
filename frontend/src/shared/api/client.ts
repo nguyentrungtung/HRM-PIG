@@ -41,3 +41,21 @@ export const api = createClient<paths>({
   fetch: (request: Request) => globalThis.fetch(request),
 });
 api.use(csrfMiddleware);
+
+/** Makes sure the XSRF-TOKEN cookie exists before a state-changing call (ADR-0013). */
+export async function ensureCsrf(): Promise<void> {
+  if (readCookie(document.cookie, CSRF_COOKIE) === undefined) {
+    await api.GET('/auth/csrf');
+  }
+}
+
+/** A failed API call carrying the backend problem (`code`, extra properties such as `employeeCount`). */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string | undefined,
+    readonly properties: Readonly<Record<string, unknown>> = {},
+  ) {
+    super(code ?? `HTTP_${String(status)}`);
+  }
+}

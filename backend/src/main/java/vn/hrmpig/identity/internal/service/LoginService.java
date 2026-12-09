@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 
 /** Checks e-mail + password and applies the temporary lock (AC2, AC3). */
@@ -17,13 +18,19 @@ public class LoginService {
   private final AccountRepository accounts;
   private final PasswordEncoder passwordEncoder;
   private final Clock clock;
+  private final OrganizationFacade organization;
   private final String dummyHash;
 
   /** Wires dependencies and prepares the dummy hash used for unknown e-mails. */
-  public LoginService(AccountRepository accounts, PasswordEncoder passwordEncoder, Clock clock) {
+  public LoginService(
+      AccountRepository accounts,
+      PasswordEncoder passwordEncoder,
+      Clock clock,
+      OrganizationFacade organization) {
     this.accounts = accounts;
     this.passwordEncoder = passwordEncoder;
     this.clock = clock;
+    this.organization = organization;
     this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
   }
 
@@ -46,6 +53,7 @@ public class LoginService {
       throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);
     }
     account.recordSuccess();
-    return new AuthenticatedAccount(account.getId(), account.getEmail());
+    return new AuthenticatedAccount(
+        account.getId(), account.getEmail(), organization.groupId(), account.isSystemAdmin());
   }
 }
