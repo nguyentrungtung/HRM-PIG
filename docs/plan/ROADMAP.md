@@ -4,7 +4,7 @@
 ## Milestones
 | # | Milestone | Mục tiêu | Tiêu chí hoàn thành | Hạn |
 |---|---|---|---|---|
-| P0 | Walking skeleton | Backend + frontend + compose + CI + đăng nhập chạy xuyên suốt | TASK-009…TASK-012 + TASK-046 xong; đăng nhập e2e pass trên `kit-run up` | 31/12/2026 |
+| P0 | Walking skeleton | Backend + frontend + compose + CI + đăng nhập chạy xuyên suốt | TASK-009…TASK-012 + TASK-046, TASK-047 xong; đăng nhập e2e pass trên `kit-run up` | 31/12/2026 |
 | M1 | Hồ sơ, phân quyền, đơn từ, chấm công, tài liệu số (G1, G2, G3, G6, G7, G9 danh bạ) | Must + Should của E1–E6, US-49…US-51, US-53 (phần hợp đồng/phép) | Mọi AC của TASK-013…TASK-045 có test pass; go-live trên VPS (TASK-044) | 28/02/2027 |
 | M2 | Lương, tài sản, phòng họp, công văn, lịch, checklist, tổng quan (G4, G5, G8, G9) | Stories E7–E11, US-52, US-53 (phần lương/tài sản) | Kỳ lương đầu tiên khớp bộ số liệu đối chiếu (NFR-08) | 31/03/2027 |
 
@@ -16,8 +16,9 @@ Ngày bắt đầu tính: 09/12/2026 (người dùng không đặt ngày khác).
 | TASK-009 | P0 | — | - | M | Yes | todo | Khung backend Spring Modulith (shared, lỗi RFC 9457, health, test kiến trúc) |
 | TASK-046 | P0 | — | TASK-009 | M | khi phụ thuộc xong | todo | Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt, test tích hợp (tách từ TASK-009) |
 | TASK-010 | P0 | — | - | M | Yes | todo | Khung frontend React + Ant Design + Tailwind (token, layout, i18n, client API sinh tự động) |
-| TASK-011 | P0 | — | TASK-009, TASK-010, TASK-046 | M | khi phụ thuộc xong | todo | Runtime local (Docker Compose) và CI GitHub Actions |
-| TASK-012 | P0 | US-10 | TASK-009, TASK-010, TASK-046 | M | khi phụ thuộc xong | todo | Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh) |
+| TASK-047 | P0 | — | TASK-010 | M | khi phụ thuộc xong | todo | Client API sinh từ OpenAPI và trang trạng thái hệ thống (tách từ TASK-010) |
+| TASK-011 | P0 | — | TASK-009, TASK-010, TASK-046, TASK-047 | M | khi phụ thuộc xong | todo | Runtime local (Docker Compose) và CI GitHub Actions |
+| TASK-012 | P0 | US-10 | TASK-009, TASK-010, TASK-046, TASK-047 | M | khi phụ thuộc xong | todo | Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh) |
 | TASK-013 | M1 | — | TASK-012 | M | khi phụ thuộc xong | todo | Tập đoàn, công ty và tách dữ liệu theo công ty (RLS) |
 | TASK-014 | M1 | US-01 | TASK-013 | M | khi phụ thuộc xong | todo | Cây đơn vị tổ chức |
 | TASK-015 | M1 | US-08 | TASK-014 | M | khi phụ thuộc xong | todo | Vai trò, quyền và phạm vi dữ liệu |
@@ -106,6 +107,10 @@ flowchart LR
   TASK009 --> TASK046
   TASK046["TASK-046: Lỗi RFC 9457, BaseEntity, cache"]
   TASK046 --> TASK011
+  TASK047["TASK-047: Client API sinh tự động"]
+  TASK010 --> TASK047
+  TASK047 --> TASK011
+  TASK047 --> TASK012
   TASK046 --> TASK012
   TASK009 --> TASK011
   TASK010 --> TASK011
