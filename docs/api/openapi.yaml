@@ -51,9 +51,8 @@ paths:
       description: >-
         Creates a server-side session (cookie SESSION, HttpOnly). Wrong e-mail and wrong password give the same error;
         5 consecutive failures lock the account for 15 minutes.
-      security: []
-      parameters:
-        - $ref: "#/components/parameters/XsrfToken"
+      security:
+        - csrfHeader: []
       requestBody:
         required: true
         content:
@@ -77,8 +76,9 @@ paths:
       operationId: logout
       summary: End the current session
       description: Invalidates the server-side session; the next call needs a new login.
-      parameters:
-        - $ref: "#/components/parameters/XsrfToken"
+      security:
+        - sessionCookie: []
+          csrfHeader: []
       responses:
         "204":
           description: Session ended
@@ -101,13 +101,6 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
 components:
-  parameters:
-    XsrfToken:
-      name: X-XSRF-TOKEN
-      in: header
-      required: true
-      description: Value of cookie XSRF-TOKEN (GET /auth/csrf)
-      schema: { type: string }
   responses:
     Problem:
       description: Error (RFC 9457 problem details)
@@ -117,6 +110,7 @@ components:
   # Pagination parameters (cursor, pageSize ≤ 100) are added here when the first list endpoint is designed (kit-api).
   securitySchemes:
     sessionCookie: { type: apiKey, in: cookie, name: SESSION, description: Spring Session id stored in Redis (ADR-0004) }
+    csrfHeader: { type: apiKey, in: header, name: X-XSRF-TOKEN, description: Value of cookie XSRF-TOKEN (GET /auth/csrf); required on every state-changing request }
   schemas:
     LoginRequest:
       type: object

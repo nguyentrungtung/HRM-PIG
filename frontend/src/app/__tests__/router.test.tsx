@@ -1,8 +1,24 @@
 import { render, screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppProviders } from '../providers';
 import { routes } from '../router';
+
+// Logged-in session: every app route except /dang-nhap sits behind RequireAuth.
+const server = setupServer(
+  http.get(`${window.location.origin}/api/v1/auth/me`, () =>
+    HttpResponse.json({ id: '0190f0d6-0000-7000-8000-000000000001', email: 'admin@example.com' }),
+  ),
+);
+
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+});
+afterAll(() => {
+  server.close();
+});
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });

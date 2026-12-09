@@ -18,6 +18,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app-local-only}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       APP_CACHE_ENABLED: ${APP_CACHE_ENABLED:-true}
+      # TASK-012: first admin (created only while no account exists) and session cookie Secure flag
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
+      APP_COOKIE_SECURE: ${APP_COOKIE_SECURE:-true}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

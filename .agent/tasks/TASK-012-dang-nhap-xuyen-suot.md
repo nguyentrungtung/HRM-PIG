@@ -181,6 +181,8 @@ docs/qa/TASK-012.md — TC-01…TC-15.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 22:20 — checkpoint cp-2: login page, route guard, logout, nginx headers
+- 2026-12-09 22:19 — checkpoint cp-2: login page, route guard, logout, nginx headers
 - 2026-12-09 22:11 — checkpoint cp-1: backend login API with session, CSRF and lockout
 - 2026-12-09 22:10 — checkpoint cp-1: backend login API: session, CSRF, lockout, admin seed, problem errors
 - 2026-12-09 22:10 — checkpoint cp-1: backend login API: session, CSRF, lockout, admin seed, problem errors

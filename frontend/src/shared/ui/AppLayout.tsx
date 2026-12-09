@@ -1,14 +1,20 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet } from 'react-router';
 
-/** Page frame: header + content. Permission-based menu comes with TASK-012/TASK-015. */
-export function AppLayout(): ReactElement {
+interface AppLayoutProps {
+  /** Right side of the header (account menu); the app layer passes it so shared/ stays feature-free. */
+  headerExtra?: ReactNode;
+}
+
+/** Page frame: header + content. Permission-based menu comes with TASK-015. */
+export function AppLayout({ headerExtra }: AppLayoutProps): ReactElement {
   const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-bg font-sans text-text">
-      <header className="flex h-14 items-center border-b border-border bg-surface px-4">
+      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4">
         <span className="text-base font-semibold text-primary">{t('app.name')}</span>
+        {headerExtra}
       </header>
       <main className="mx-auto w-full max-w-7xl p-4">
         <Outlet />
