@@ -12,6 +12,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import vn.hrmpig.shared.ProblemDetails;
 
 /**
  * Reads or generates {@code X-Correlation-Id}, puts it in the MDC and the request, and echoes it in
@@ -22,7 +23,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 class CorrelationIdFilter extends OncePerRequestFilter {
 
   static final String HEADER = "X-Correlation-Id";
-  static final String ATTRIBUTE = CorrelationIdFilter.class.getName() + ".id";
+  static final String ATTRIBUTE = ProblemDetails.CORRELATION_ATTRIBUTE;
   static final String MDC_KEY = "correlationId";
 
   private static final Pattern SAFE = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");

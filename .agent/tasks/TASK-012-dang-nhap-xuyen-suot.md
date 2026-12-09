@@ -15,7 +15,7 @@ branch: feature/TASK-012-dang-nhap-xuyen-suot-walking-skeleton-ho
 worktree:
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn  2026-12-09 22:01
 started: 2026-12-09
 done:
 ---
@@ -181,6 +181,10 @@ docs/qa/TASK-012.md — TC-01…TC-15.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 22:11 — checkpoint cp-1: backend login API with session, CSRF and lockout
+- 2026-12-09 22:10 — checkpoint cp-1: backend login API: session, CSRF, lockout, admin seed, problem errors
+- 2026-12-09 22:10 — checkpoint cp-1: backend login API: session, CSRF, lockout, admin seed, problem errors
+- 2026-12-09 22:01 — Plan approved by Tùng Nguyễn 
 - 2026-12-09 21:54 — started on feature/TASK-012-dang-nhap-xuyen-suot-walking-skeleton-ho (base: develop @ 30c5a69)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created

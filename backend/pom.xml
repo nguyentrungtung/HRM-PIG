@@ -20,6 +20,7 @@
     <coverage.min>0.70</coverage.min>
     <spring-modulith.version>2.2.0</spring-modulith.version>
     <mapstruct.version>1.6.3</mapstruct.version>
+    <bouncycastle.version>1.87</bouncycastle.version>
     <archunit.version>1.5.1</archunit.version>
   </properties>
 
@@ -72,6 +73,22 @@
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-core</artifactId>
     </dependency>
+    <!-- TASK-012: đăng nhập, CSRF (ADR-0004) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security</artifactId>
+    </dependency>
+    <!-- TASK-012: phiên lưu Redis (ADR-0004) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-session-data-redis</artifactId>
+    </dependency>
+    <!-- TASK-012: Argon2PasswordEncoder cần BouncyCastle (ADR-0013) -->
+    <dependency>
+      <groupId>org.bouncycastle</groupId>
+      <artifactId>bcprov-jdk18on</artifactId>
+      <version>${bouncycastle.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.mapstruct</groupId>
       <artifactId>mapstruct</artifactId>
@@ -91,6 +108,11 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-test</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

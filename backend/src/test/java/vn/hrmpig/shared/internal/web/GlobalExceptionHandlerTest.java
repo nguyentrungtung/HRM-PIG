@@ -3,6 +3,7 @@ package vn.hrmpig.shared.internal.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -11,13 +12,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
+import jakarta.validation.Validation;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,6 +36,7 @@ import vn.hrmpig.shared.CommonErrorCode;
 
 @WebMvcTest(GlobalExceptionHandlerTest.ProbeController.class)
 @Import(GlobalExceptionHandlerTest.ProbeController.class)
+@WithMockUser
 class GlobalExceptionHandlerTest {
 
   private static final String UUID_REGEX =
@@ -52,6 +60,7 @@ class GlobalExceptionHandlerTest {
   void validationErrorListsFields() throws Exception {
     mvc.perform(
             post("/probe/validate")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"\"}"))
         .andExpect(status().isBadRequest())
@@ -81,8 +90,50 @@ class GlobalExceptionHandlerTest {
     assertThat(result.getResponse().getHeader(CorrelationIdFilter.HEADER)).isEqualTo(bodyId);
   }
 
+  @Test
+  void mapsSecurityAndPersistenceExceptions() throws Exception {
+    mvc.perform(get("/probe/denied"))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("COMMON_FORBIDDEN"))
+        .andExpect(jsonPath("$.correlationId").isNotEmpty());
+    mvc.perform(get("/probe/stale"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("COMMON_CONFLICT"));
+    mvc.perform(get("/probe/duplicate"))
+        .andExpect(status().isConflict())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("COMMON_CONFLICT"))
+        .andExpect(content().string(not(containsString("uq_secret"))));
+    mvc.perform(get("/probe/constraint"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("COMMON_VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.errors[0].field").value("name"));
+  }
+
   @RestController
   static class ProbeController {
+
+    @GetMapping("/probe/denied")
+    void denied() {
+      throw new AccessDeniedException("no");
+    }
+
+    @GetMapping("/probe/stale")
+    void stale() {
+      throw new ObjectOptimisticLockingFailureException(Object.class, "id");
+    }
+
+    @GetMapping("/probe/duplicate")
+    void duplicate() {
+      throw new DataIntegrityViolationException("violates unique constraint \"uq_secret\"");
+    }
+
+    @GetMapping("/probe/constraint")
+    void constraint() {
+      try (var factory = Validation.buildDefaultValidatorFactory()) {
+        throw new ConstraintViolationException(factory.getValidator().validate(new NameBody("")));
+      }
+    }
 
     @GetMapping("/probe/business")
     void business() {
