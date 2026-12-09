@@ -207,6 +207,7 @@ thường → TASK-015; IP/toạ độ chi nhánh → task chấm công.
 - Rollback: `kit-task rollback`; migration chỉ thêm bảng/cột/role (không xoá dữ liệu).
 
 ## Progress log
+- 2026-12-09 23:39 — Review: BLOCKER 0 · MAJOR 1 fixed (concurrent cross moves could build a cycle: company row lock + test) · MINOR 1 (unique race gives generic 409 COMMON_CONFLICT) — self-review against code-review checklist [code e8ec4c31c64c]
 - 2026-12-09 23:38 — checkpoint cp-5: lock company row during unit tree changes
 - 2026-12-09 23:35 — checkpoint cp-4: runtime config and docs for organization
 - 2026-12-09 23:34 — checkpoint cp-3: organization screens for companies and unit tree
