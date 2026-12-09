@@ -17,7 +17,7 @@ issue:
 created: 2026-12-08
 plan_approved:
 started: 2026-12-08
-done: 2026-12-08
+done: 2026-12-09
 ---
 # TASK-004 — SA: kien truc giai phap HRM-PIG
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

@@ -27,11 +27,11 @@ cần xác nhận (rủi ro R-03).
 - **Mốc bút danh hoá**: 10 năm sau ngày nghỉ việc (cấu hình theo công ty `privacy.pseudonymize_after_years`, mặc định 10). Job
   định kỳ (SOLUTION §7c) thay các trường định danh (họ tên, ngày sinh, CCCD, địa chỉ, điện thoại, email, STK, MST, số BHXH, ảnh)
   bằng mã `PSN-<UUIDv7 rút gọn>`; số liệu nghiệp vụ (công, lương, hợp đồng) giữ nguyên để báo cáo.
-- **Mã tái định danh**: giá trị gốc chuyển sang bảng `prv_reidentification(pseudonym, employee_id, payload_enc, key_version, created_at)`,
+- **Mã tái định danh**: giá trị gốc chuyển sang bảng `emp_reidentification(pseudonym, employee_id, payload_enc, key_version, created_at)`,
   `payload_enc` mã hoá AES-256-GCM bằng **khoá riêng** `APP_REID_KEY` (khác khoá trường nhạy cảm). Đọc thẳng DB chỉ thấy mã và chuỗi mã hoá.
 - **Tra lại danh tính**: chỉ vai trò "Quản trị dữ liệu" (quyền `privacy.reidentify`), qua màn hình, nhập lý do; mỗi lần ghi `audit_log`.
 - **Giấy tờ cá nhân không bắt buộc** (scan CCCD…) của người đã nghỉ > 2 năm: giữ nhưng chỉ "Quản trị dữ liệu" xem/tải.
-- Thuộc module mới hay có sẵn: đặt trong `employee` (job + bảng `prv_`) — cập nhật modules.md khi task cài đặt.
+- Thuộc module mới hay có sẵn: đặt trong `employee` (job + bảng `emp_reidentification`) — cập nhật modules.md khi task cài đặt.
 
 ## Consequences
 - Tích cực: đáp ứng "lưu vĩnh viễn + tra lại được"; lộ backup không lộ danh tính người đã nghỉ lâu.

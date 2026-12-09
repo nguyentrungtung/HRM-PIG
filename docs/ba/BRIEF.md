@@ -64,6 +64,12 @@ Vai trò là tuỳ chỉnh (RBAC) — đây là vai trò điển hình. Chi ti�
 | 22 | 4 | B | Kỳ lương: a) HR tính từ bảng công đã chốt → rà soát → lãnh đạo/kế toán duyệt (luồng duyệt) → chốt → phiếu lương xem trong ứng dụng, email chỉ báo có phiếu → xuất Excel chi lương cho ngân hàng · b) không cần duyệt | a | a (theo đề xuất) | người dùng, 2026-12-08 |
 | 23 | 4 | D | Phòng họp: a) danh mục phòng, đặt theo khung giờ trên lịch, chặn trùng, mời người tham dự, huỷ/đổi; phòng có cờ "cần duyệt" dùng luồng duyệt · b) không có cờ cần duyệt | a | a (theo đề xuất) | người dùng, 2026-12-08 |
 | 24 | 4 | D | Công văn: a) sổ công văn đến/đi, cấp số tự động theo sổ/năm · b) a + trình ký công văn đi qua luồng duyệt, chuyển xử lý công văn đến kèm ý kiến chỉ đạo | b | b (theo đề xuất) | người dùng, 2026-12-08 |
+| 25 | 5 | G | Dữ liệu đầu kỳ: a) hồ sơ, hợp đồng đang hiệu lực, quỹ phép tồn, thông tin lương, tài sản đang cấp phát — mỗi loại một file Excel mẫu · b) chỉ hồ sơ, còn lại nhập tay | a | a (theo đề xuất) → US-53, BR-44 | người dùng, 2026-12-09 |
+| 26 | 5 | G | Ai xem nhật ký truy cập: a) Quản trị + vai trò Kiểm toán chỉ đọc, lọc, xuất Excel · b) chỉ Quản trị, không màn hình riêng | a | a (theo đề xuất) → US-51, BR-42 | người dùng, 2026-12-09 |
+| 27 | 5 | G | Bảo mật tài khoản: a) tự đổi mật khẩu, xem/đăng xuất phiên từ xa, email khi đăng nhập thiết bị mới, quản trị thu hồi phiên · b) chỉ đổi mật khẩu | a | a (theo đề xuất) → US-49, BR-39, BR-40 | người dùng, 2026-12-09 |
+| 28 | 5 | G | Vai trò tra lại danh tính: a) "Quản trị dữ liệu" tách khỏi Quản trị hệ thống · b) gộp vào Quản trị hệ thống | a | a (theo đề xuất) → US-52, BR-43 | người dùng, 2026-12-09 |
+| 29 | 5 | G | Khoá tài khoản khi nghỉ việc: a) tự khoá khi hết ngày nghỉ việc có hiệu lực; phiếu lương cũ do HR gửi · b) HR khoá tay | a | a (theo đề xuất) → US-50, BR-41 | người dùng, 2026-12-09 |
+| 30 | 5 | G | IP/GPS chấm công: a) xoá sau 12 tháng kể từ chốt kỳ công, giờ chấm công giữ vĩnh viễn · b) lưu vĩnh viễn | a | a (theo đề xuất) → BR-43, FR-66 | người dùng, 2026-12-09 |
 
 ## Giả định & ràng buộc
 Ràng buộc: phân quyền đơn giản, dễ dùng (câu 1) · stack cố định theo ADR-0001 · 3 tháng, 2 mốc · 500–5.000 nhân sự · Luật 91/2025.

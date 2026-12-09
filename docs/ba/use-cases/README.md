@@ -37,6 +37,10 @@ flowchart LR
     U27["UC-27 Lịch và nhắc nhở"]
     U28["UC-28 Checklist tiếp nhận và nghỉ việc"]
     U29["UC-29 Bảng tổng quan HR"]
+    U30["UC-30 Bảo mật tài khoản và phiên"]
+    U31["UC-31 Tra cứu nhật ký truy cập"]
+    U32["UC-32 Bút danh hoá và tra lại danh tính"]
+    U33["UC-33 Nhập dữ liệu đầu kỳ"]
   end
   QT --- U01
   HR --- U01
@@ -87,6 +91,12 @@ flowchart LR
   HR --- U29
   LD --- U29
   QL --- U29
+  NV --- U30
+  QT --- U30
+  KT(["Kiểm toán"]) --- U31
+  QT --- U31
+  QTDL(["Quản trị dữ liệu"]) --- U32
+  HR --- U33
 ```
 
 | UC | Tên | Goal | Stories |
@@ -121,3 +131,7 @@ flowchart LR
 | UC-27 | [Lịch và nhắc nhở](UC-27-lich-va-nhac-nho.md) | G8 (M2) | US-44, US-45 |
 | UC-28 | [Checklist tiếp nhận và nghỉ việc](UC-28-checklist-tiep-nhan-va-nghi-viec.md) | G9 (M2) | US-46, US-47 |
 | UC-29 | [Bảng tổng quan HR](UC-29-bang-tong-quan-hr.md) | G9 (M2) | US-48 |
+| UC-30 | [Bảo mật tài khoản và phiên đăng nhập](UC-30-bao-mat-tai-khoan-va-phien-dang-nhap.md) | G6 (M1) | US-49, US-50 |
+| UC-31 | [Tra cứu nhật ký truy cập](UC-31-tra-cuu-nhat-ky-truy-cap.md) | G6 (M1) | US-51 |
+| UC-32 | [Bút danh hoá và tra lại danh tính](UC-32-but-danh-hoa-va-tra-lai-danh-tinh.md) | G6 (M2) | US-52 |
+| UC-33 | [Nhập dữ liệu đầu kỳ](UC-33-nhap-du-lieu-dau-ky.md) | G1 (M1) | US-53 |

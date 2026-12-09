@@ -62,6 +62,15 @@
 | FR-56 | WHEN HR khai báo ngày nghỉ việc của nhân viên, the system SHALL tạo checklist nghỉ việc từ mẫu và liệt kê tài sản đang cấp để thu hồi (BR-37). | Event-driven | Must | G9 | US-46, US-47 |
 | FR-57 | IF checklist nghỉ việc còn việc chưa hoàn thành và chưa được bỏ qua kèm lý do, THEN the system SHALL không cho đóng hồ sơ nghỉ việc (BR-37). | Unwanted | Must | G9 | US-47 |
 | FR-58 | WHEN người dùng mở bảng tổng quan HR, the system SHALL hiển thị các chỉ số của BR-38 trong phạm vi quyền của người dùng. | Event-driven | Should | G9 | US-48 |
+| FR-59 | WHEN người dùng đổi mật khẩu, the system SHALL yêu cầu mật khẩu hiện tại, kiểm mật khẩu mới theo BR-39 và kết thúc mọi phiên khác của người dùng. | Event-driven | Must | G6 | US-49 |
+| FR-60 | WHEN người dùng đăng nhập thành công từ thiết bị chưa từng dùng, the system SHALL gửi email cảnh báo kèm thời điểm, IP, trình duyệt (BR-40). | Event-driven | Must | G6 | US-49 |
+| FR-61 | WHEN người dùng mở danh sách phiên đăng nhập, the system SHALL liệt kê phiên đang hoạt động và cho đăng xuất từng phiên; quản trị thu hồi được mọi phiên của một tài khoản (BR-40). | Event-driven | Must | G6 | US-49 |
+| FR-62 | WHEN ngày nghỉ việc có hiệu lực của nhân viên kết thúc, the system SHALL khoá tài khoản của nhân viên đó và kết thúc mọi phiên (BR-41). | Event-driven | Must | G6 | US-50 |
+| FR-63 | WHEN Quản trị hoặc Kiểm toán tra cứu nhật ký truy cập, the system SHALL lọc theo người thao tác, hồ sơ, hành động, khoảng thời gian, cho xuất Excel và ghi nhật ký việc tra cứu/xuất (BR-42). | Event-driven | Should | G6 | US-51 |
+| FR-64 | WHEN nhân viên đã nghỉ việc đủ số năm cấu hình của công ty, the system SHALL bút danh hoá các trường định danh và lưu giá trị gốc dạng mã hoá (BR-43). | Event-driven | Should | G6 | US-52 |
+| FR-65 | IF người dùng không có vai trò Quản trị dữ liệu hoặc không nhập lý do, THEN the system SHALL từ chối tra lại danh tính (BR-43). | Unwanted | Should | G6 | US-52 |
+| FR-66 | WHILE lượt chấm công thuộc kỳ công đã chốt quá 12 tháng, the system SHALL xoá IP và toạ độ của lượt đó, giữ giờ chấm công (BR-43). | State-driven | Should | G6 | US-52 |
+| FR-67 | WHEN HR tải file dữ liệu đầu kỳ, the system SHALL kiểm toàn bộ file theo BR-44 trước khi ghi và không ghi dòng nào nếu có lỗi. | Event-driven | Must | G1 | US-53 |
 
 ## Non-functional requirements
 | ID | Category | Requirement | Measure |
@@ -126,6 +135,11 @@ Mỗi story một file trong `docs/ba/stories/`; nhóm theo epic ở `story-map.
 - US-46 Mẫu checklist tiếp nhận và nghỉ việc — UC-28, E11 → `stories/US-46-mau-checklist-tiep-nhan-va-nghi-viec.md`
 - US-47 Thực hiện checklist nghỉ việc và bàn giao tài sản — UC-28, E11 → `stories/US-47-thuc-hien-checklist-nghi-viec-va-ban-giao-tai-san.md`
 - US-48 Bảng tổng quan HR — UC-29, E11 → `stories/US-48-bang-tong-quan-hr.md`
+- US-49 Đổi mật khẩu và quản lý phiên đăng nhập — UC-30, E2 → `stories/US-49-doi-mat-khau-va-quan-ly-phien-dang-nhap.md`
+- US-50 Tự khoá tài khoản khi nghỉ việc — UC-30, E2 → `stories/US-50-tu-khoa-tai-khoan-khi-nghi-viec.md`
+- US-51 Xem nhật ký truy cập — UC-31, E2 → `stories/US-51-xem-nhat-ky-truy-cap.md`
+- US-52 Bút danh hoá và tra lại danh tính — UC-32, E2 → `stories/US-52-but-danh-hoa-va-tra-lai-danh-tinh.md`
+- US-53 Nhập dữ liệu đầu kỳ — UC-33, E1 → `stories/US-53-nhap-du-lieu-dau-ky.md`
 
 ## Business rules
 | ID | Rule |
@@ -168,6 +182,12 @@ Mỗi story một file trong `docs/ba/stories/`; nhóm theo epic ở `story-map.
 | BR-36 | Lịch gồm: sự kiện công ty (HR tạo, mời theo công ty/đơn vị/người); sự kiện cá nhân và nhắc việc (chỉ người tạo thấy); sự kiện tự động: ngày nghỉ có đơn đã duyệt (bản thân và quản lý thấy), ngày lễ (mọi người trong công ty), sinh nhật, hạn hợp đồng và giấy tờ (HR thấy). Sự kiện lặp hằng ngày/tuần/tháng/năm; nhắc trước X phút qua email và trong ứng dụng (mặc định 15 phút). CONFIRMED (người dùng, 2026-12-08): sinh nhật hiển thị ngày/tháng (không năm sinh) cho mọi người trong công ty. |
 | BR-37 | Checklist tiếp nhận / nghỉ việc: mẫu theo công ty, mỗi việc có người phụ trách (vai trò hoặc người cụ thể) và hạn tính theo ngày vào làm / ngày nghỉ việc. Checklist nghỉ việc tự liệt kê tài sản đang cấp cho nhân viên để thu hồi (BR-31). CONFIRMED (người dùng, 2026-12-08): hồ sơ nghỉ việc chỉ đóng được khi mọi việc hoàn thành, hoặc HR bỏ qua từng việc kèm lý do. |
 | BR-38 | Bảng tổng quan HR chỉ tính trên dữ liệu trong phạm vi quyền của người xem (BR-01, BR-02): tổng nhân sự, vào/nghỉ trong tháng, tỉ lệ nghỉ việc, cơ cấu theo đơn vị/giới tính/loại hợp đồng, hợp đồng và giấy tờ sắp hết hạn, sinh nhật trong tháng, đơn đang chờ duyệt. |
+| BR-39 | CONFIRMED (người dùng, 2026-12-09): mật khẩu theo NIST 800-63B (ADR-0014): 10–128 ký tự, không ép loại ký tự, chặn mật khẩu phổ biến/đã lộ, không ép đổi định kỳ; đổi mật khẩu phải nhập mật khẩu hiện tại; đổi xong kết thúc mọi phiên khác. |
+| BR-40 | CONFIRMED (người dùng, 2026-12-09): đăng nhập thành công từ thiết bị chưa từng dùng → email cảnh báo (thời điểm, IP, trình duyệt). Người dùng xem phiên đang hoạt động và đăng xuất từ xa; quản trị thu hồi mọi phiên của một tài khoản. Bù cho việc chưa có MFA (R-01). |
+| BR-41 | CONFIRMED (người dùng, 2026-12-09): tài khoản của nhân viên tự khoá khi hết ngày nghỉ việc có hiệu lực, mọi phiên bị kết thúc; huỷ quyết định nghỉ việc trước ngày đó thì không khoá. Người đã nghỉ cần phiếu lương cũ → HR xuất PDF gửi. |
+| BR-42 | CONFIRMED (người dùng, 2026-12-09): nhật ký truy cập (BR-20) chỉ vai trò Quản trị và Kiểm toán (chỉ đọc) xem, trong phạm vi quyền; lọc theo người thao tác, hồ sơ, hành động, thời gian (tối đa 12 tháng mỗi lần); xuất Excel; việc xem/xuất nhật ký cũng được ghi nhật ký. |
+| BR-43 | CONFIRMED (người dùng, 2026-12-09): lưu dữ liệu nhân sự vĩnh viễn; sau N năm nghỉ việc (mặc định 10, cấu hình theo công ty) bút danh hoá trường định danh (ADR-0015). Chỉ vai trò Quản trị dữ liệu tra lại danh tính, nhập lý do ≥ 10 ký tự, xem 5 phút, không xuất file, có nhật ký; một tài khoản không được giữ cùng lúc vai trò Quản trị hệ thống và Quản trị dữ liệu. Giấy tờ không bắt buộc của người nghỉ > 2 năm chỉ Quản trị dữ liệu xem. IP và toạ độ chấm công xoá sau 12 tháng kể từ chốt kỳ công. |
+| BR-44 | CONFIRMED (người dùng, 2026-12-09): dữ liệu đầu kỳ nhập bằng file Excel mẫu theo từng loại: hợp đồng đang hiệu lực, quỹ phép tồn tại ngày bắt đầu, thông tin lương hiện tại, tài sản đang cấp phát. Tham chiếu nhân viên theo mã nhân viên đã có; kiểm toàn bộ file trước khi ghi như BR-08; nhập lại cùng loại cập nhật theo khoá, không tạo trùng; quỹ phép ghi thành điều chỉnh lý do "Số dư đầu kỳ"; thông tin lương cần quyền nhạy cảm (BR-03); mỗi lần nhập ghi nhật ký. |
 
 ## Traceability
 Goal → FR → US → AC → TASK → Test case: `RTM.md` (kit-plan điền TASK, kit-testcases điền test).

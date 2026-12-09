@@ -9,6 +9,8 @@
 | Kế toán / người duyệt kỳ lương | Tài chính | Lương đúng, có kiểm soát | H | Duyệt kỳ lương, file chi lương | Mỗi kỳ lương |
 | Văn thư / hành chính | Hành chính | Sổ công văn, tài sản, phòng họp | M | Cấp số tự động, biên bản tài sản | Khi duyệt story |
 | Nhân viên | Người dùng cuối | Gửi đơn, chấm công, xem hồ sơ/công | L | Dễ dùng trên điện thoại | Khi demo |
+| Kiểm toán nội bộ / pháp chế | Tuân thủ Luật 91/2025 | Bằng chứng ai xem dữ liệu cá nhân; xác nhận R-02…R-04 | M | Nhật ký truy cập, xuất Excel (US-51) | Trước go-live |
+| Quản trị dữ liệu | Người được giao tra lại danh tính | Tra danh tính khi có căn cứ | L | Màn hình tra lại có lý do (US-52) | Khi cần |
 
 ## RACI (key decisions / deliverables)
 | Decision / deliverable | Responsible | Accountable | Consulted | Informed |

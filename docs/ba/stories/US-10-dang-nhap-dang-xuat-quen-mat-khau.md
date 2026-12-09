@@ -34,7 +34,7 @@ BR-02
 - [x] **Success State:** toast "Đã lưu"/"Đã gửi" và cập nhật danh sách tại chỗ.
 
 ## Data notes
-Mật khẩu: tối thiểu 8 ký tự (chính sách chi tiết: kit-appsec).
+Mật khẩu theo BR-39 (10–128 ký tự, chặn mật khẩu phổ biến/đã lộ — ADR-0014).
 
 ## INVEST check
 - [x] Independent  - [x] Negotiable  - [x] Valuable  - [x] Estimable  - [x] Small  - [x] Testable
