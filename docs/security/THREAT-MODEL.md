@@ -75,9 +75,9 @@ flowchart LR
 ## STRIDE
 | ID | Element / flow | Threat (S/T/R/I/D/E) | Likelihood | Impact | Risk | Control | Status / owner |
 |---|---|---|---|---|---|---|---|
-| T-01 | đăng nhập | S: dò mật khẩu, credential stuffing | H | H | High | SEC-01, SEC-02, SEC-03 (khoá 15 phút, rate limit, chặn mật khẩu lộ); MFA chưa có → R-01 | planned |
-| T-02 | phiên | S: chiếm phiên (XSS, mạng hở, session fixation) | M | H | High | SEC-04, SEC-05, SEC-06 | planned |
-| T-03 | API thay đổi dữ liệu | T: CSRF | M | M | Medium | SEC-05 | planned |
+| T-01 | đăng nhập | S: dò mật khẩu, credential stuffing | H | H | High | SEC-01, SEC-02, SEC-03 (khoá 15 phút, rate limit, chặn mật khẩu lộ); MFA chưa có → R-01 | partial — khoá 15 phút + lỗi chung + băm giả chống dò email (TASK-012); rate limit IP, chặn mật khẩu lộ: sau |
+| T-02 | phiên | S: chiếm phiên (XSS, mạng hở, session fixation) | M | H | High | SEC-04, SEC-05, SEC-06 | implemented (TASK-012): cookie HttpOnly/SameSite/Secure, đổi id khi đăng nhập, 30 phút; header nosniff + frame-ancestors |
+| T-03 | API thay đổi dữ liệu | T: CSRF | M | M | Medium | SEC-05 | implemented (TASK-012): cookie-to-header, POST thiếu token → 403 |
 | T-04 | API theo id | I/E: IDOR — xem hồ sơ/phiếu lương người khác, công ty khác | H | H | High | SEC-07, SEC-08 (kiểm quyền từng đối tượng + phạm vi + RLS) | planned |
 | T-05 | vai trò | E: người dùng tự nâng quyền / HR công ty A sửa công ty B | M | H | High | SEC-08, SEC-09 | planned |
 | T-06 | trường nhạy cảm | I: lộ CCCD/lương qua API, log, export, cache | M | H | High | SEC-10, SEC-11, SEC-12 | planned |

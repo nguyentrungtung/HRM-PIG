@@ -43,6 +43,10 @@ function useBackend(loginResult: () => Response) {
           })
         : problem('COMMON_UNAUTHENTICATED'),
     ),
+    http.post(`${api}/auth/logout`, () => {
+      loggedIn = false;
+      return new HttpResponse(null, { status: 204 });
+    }),
     http.post(`${api}/auth/login`, () => {
       loginCalls++;
       return loginResult();
@@ -110,5 +114,20 @@ describe('LoginPage', () => {
     expect(await screen.findByText('Vui lòng nhập email')).toBeInTheDocument();
     expect(screen.getByText('Vui lòng nhập mật khẩu')).toBeInTheDocument();
     expect(loginCalls).toBe(0);
+  });
+
+  it('logs out and returns to the login page', async () => {
+    useBackend(() => {
+      loggedIn = true;
+      return new HttpResponse(null, { status: 204 });
+    });
+    const router = renderLogin();
+    await submit('admin@example.com', 'admin-password');
+    await screen.findByText('admin@example.com');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Đăng xuất' }));
+
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/dang-nhap');
   });
 });

@@ -36,8 +36,8 @@ class LoginServiceTest {
   void setUp() {
     PasswordEncoder encoder = new PrefixEncoder();
     account = new Account(EMAIL, encoder.encode(PASSWORD), AccountStatus.ACTIVE);
-    when(repository.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
-    when(repository.findByEmailIgnoreCase(EMAIL)).thenReturn(Optional.of(account));
+    when(repository.findForLogin(anyString())).thenReturn(Optional.empty());
+    when(repository.findForLogin(EMAIL)).thenReturn(Optional.of(account));
     service = new LoginService(repository, encoder, clock);
   }
 
@@ -74,7 +74,7 @@ class LoginServiceTest {
         .isEqualTo(IdentityErrorCode.BAD_CREDENTIALS);
 
     Account pending = new Account("new@example.com", "x" + PASSWORD, AccountStatus.PENDING);
-    when(repository.findByEmailIgnoreCase("new@example.com")).thenReturn(Optional.of(pending));
+    when(repository.findForLogin("new@example.com")).thenReturn(Optional.of(pending));
     assertThatThrownBy(() -> service.login("new@example.com", PASSWORD))
         .extracting(e -> ((BusinessException) e).getErrorCode())
         .isEqualTo(IdentityErrorCode.BAD_CREDENTIALS);

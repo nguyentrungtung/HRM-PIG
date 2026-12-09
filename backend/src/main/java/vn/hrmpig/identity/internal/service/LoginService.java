@@ -33,7 +33,7 @@ public class LoginService {
    */
   @Transactional(noRollbackFor = BusinessException.class)
   public AuthenticatedAccount login(String email, String rawPassword) {
-    Account account = accounts.findByEmailIgnoreCase(email.strip()).orElse(null);
+    Account account = accounts.findForLogin(email.strip()).orElse(null);
     if (account == null || account.getStatus() != AccountStatus.ACTIVE) {
       passwordEncoder.matches(rawPassword, dummyHash); // same cost as a real check
       throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);

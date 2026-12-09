@@ -8,6 +8,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -109,6 +112,29 @@ class AuthIntegrationTest {
 
     assertThat(sixth.statusCode()).isEqualTo(401);
     assertThat(sixth.body()).contains("\"code\":\"IDENTITY_ACCOUNT_LOCKED\"");
+  }
+
+  @Test
+  void concurrentFailuresAreAllCounted() throws Exception {
+    String email = "parallel@example.com";
+    accounts.save(
+        new Account(email, passwordEncoder.encode("right-password"), AccountStatus.ACTIVE));
+    csrf();
+    List<CompletableFuture<HttpResponse<String>>> attempts = new ArrayList<>();
+    for (int i = 0; i < 8; i++) {
+      attempts.add(
+          CompletableFuture.supplyAsync(() -> {
+            try {
+              return login(email, "wrong-password", true);
+            } catch (Exception e) {
+              throw new IllegalStateException(e);
+            }
+          }));
+    }
+
+    assertThat(attempts).allSatisfy(a -> assertThat(a.join().statusCode()).isEqualTo(401));
+    assertThat(accounts.findByEmailIgnoreCase(email))
+        .hasValueSatisfying(a -> assertThat(a.getLockedUntil()).isNotNull());
   }
 
   @Test

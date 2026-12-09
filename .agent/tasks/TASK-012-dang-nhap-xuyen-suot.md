@@ -56,7 +56,7 @@ Hiện trạng (đọc 2026-12-09):
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
 - [x] Actor & permission — mọi người dùng có tài khoản `active`; chưa đăng nhập → 401 cho API (trừ health, csrf, login), web chuyển `/dang-nhap`. Vai trò/quyền ở TASK-015
 - [x] Data & validation — email (bắt buộc, ≤ 254, so khớp không phân biệt hoa thường, unique), mật khẩu (bắt buộc, ≤ 128 khi đăng nhập); mật khẩu seed theo BR-39 (10–128)
-- [x] Edge cases — email không tồn tại: vẫn chạy băm giả để thời gian trả lời như nhau; đăng nhập đồng thời sai → cập nhật bộ đếm có `@Version`, xung đột thì thử lại 1 lần
+- [x] Edge cases — email không tồn tại: vẫn chạy băm giả để thời gian trả lời như nhau; đăng nhập đồng thời sai → khoá dòng tài khoản (`SELECT … FOR UPDATE`, SOLUTION §7b) để không mất lượt đếm (đổi từ "`@Version` + thử lại" khi làm: thử lại vẫn để lọt lượt)
 - [x] Errors — 401 `IDENTITY_BAD_CREDENTIALS` "Email hoặc mật khẩu không đúng"; 401 `IDENTITY_ACCOUNT_LOCKED` "Tài khoản tạm khoá 15 phút"; 401 `COMMON_UNAUTHENTICATED`; 403 `COMMON_FORBIDDEN` (thiếu CSRF); tất cả là ProblemDetail
 - [x] Numbers — 5 lần sai liên tiếp → khoá 15 phút; phiên hết hạn sau 30 phút không hoạt động (ADR-0004); băm Argon2id ~0,3–0,5 s
 - [x] State — `iam_account.status`: `pending` → `active` (TASK-015) · `active` ↔ khoá tạm theo `locked_until` (tự mở, Q4) · `disabled` (TASK-015/023)
@@ -75,13 +75,13 @@ Hiện trạng (đọc 2026-12-09):
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tài khoản đã kích hoạt When tôi nhập đúng email và mật khẩu Then tôi vào trang chủ theo vai trò
-- [ ] AC2 — Given tôi nhập sai mật khẩu When tôi bấm Đăng nhập Then hệ thống báo "Email hoặc mật khẩu không đúng" mà không cho biết email có tồn tại (negative)
-- [ ] AC4 — Given màn hình đăng nhập When chạy Playwright kèm quét axe Then không có vi phạm WCAG 2.1 AA (thay cho ESLint jsx-a11y, quyết định 2026-12-09 ở TASK-010)
-- [ ] AC3 — Given tôi đã nhập sai 5 lần liên tiếp When tôi thử lần thứ 6 trong 15 phút Then hệ thống báo tài khoản tạm khoá (negative)
-- [ ] AC5 — Given API có bảo mật When gọi thiếu phiên / không đủ quyền / sửa bản ghi đã đổi / vi phạm ràng buộc / tham số sai Then trả ProblemDetail 401 / 403 / 409 / 409 / 400 có `code` và `correlationId`, không lộ tên ràng buộc hay stack trace (negative; chuyển từ TASK-011 ngày 2026-12-09)
-- [ ] AC6 — Given tôi đã đăng nhập When tôi bấm Đăng xuất Then phiên bị huỷ và gọi API tiếp theo bị từ chối 401
-- [ ] AC7 — Given DB chưa có tài khoản và có `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` When ứng dụng khởi động Then tạo đúng một tài khoản quản trị, mật khẩu băm Argon2id; lần khởi động sau không tạo thêm
+- [x] AC1 — Given tài khoản đã kích hoạt When tôi nhập đúng email và mật khẩu Then tôi vào trang chủ theo vai trò
+- [x] AC2 — Given tôi nhập sai mật khẩu When tôi bấm Đăng nhập Then hệ thống báo "Email hoặc mật khẩu không đúng" mà không cho biết email có tồn tại (negative)
+- [x] AC4 — Given màn hình đăng nhập When chạy Playwright kèm quét axe Then không có vi phạm WCAG 2.1 AA (thay cho ESLint jsx-a11y, quyết định 2026-12-09 ở TASK-010)
+- [x] AC3 — Given tôi đã nhập sai 5 lần liên tiếp When tôi thử lần thứ 6 trong 15 phút Then hệ thống báo tài khoản tạm khoá (negative)
+- [x] AC5 — Given API có bảo mật When gọi thiếu phiên / không đủ quyền / sửa bản ghi đã đổi / vi phạm ràng buộc / tham số sai Then trả ProblemDetail 401 / 403 / 409 / 409 / 400 có `code` và `correlationId`, không lộ tên ràng buộc hay stack trace (negative; chuyển từ TASK-011 ngày 2026-12-09)
+- [x] AC6 — Given tôi đã đăng nhập When tôi bấm Đăng xuất Then phiên bị huỷ và gọi API tiếp theo bị từ chối 401
+- [x] AC7 — Given DB chưa có tài khoản và có `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD` When ứng dụng khởi động Then tạo đúng một tài khoản quản trị, mật khẩu băm Argon2id; lần khởi động sau không tạo thêm
 
 ## Out of scope
 - Quên mật khẩu / đặt lại qua email → TASK-015 (Q2). Đổi mật khẩu, danh sách phiên, cảnh báo thiết bị lạ → TASK-023.
@@ -167,7 +167,7 @@ Frontend dev: `@playwright/test`, `@axe-core/playwright` (AC4, thay jsx-a11y —
 ## 4. Test plan
 <!-- Link docs/qa/TASK-012.md (create: .agent/scripts/kit-new testplan TASK-012) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-docs/qa/TASK-012.md — TC-01…TC-15.
+docs/qa/TASK-012.md — TC-01…TC-16.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -177,10 +177,36 @@ docs/qa/TASK-012.md — TC-01…TC-15.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Thay đổi**
+- Backend module `identity` (mới): `iam_account` (Flyway), `LoginService` (lỗi chung, băm giả cho email lạ, khoá 15 phút sau 5 lần
+  sai, khoá dòng khi đăng nhập), `AdminSeeder` (admin đầu tiên từ `ADMIN_EMAIL`/`ADMIN_INITIAL_PASSWORD`), `AuthController`
+  (`/auth/csrf|login|logout|me`), `SecurityConfig` (từ chối mặc định, CSRF cookie-to-header, 401/403 dạng ProblemDetail).
+  Spring Session Redis (30 phút, cookie HttpOnly/SameSite=Lax/Secure theo `APP_COOKIE_SECURE`), `forward-headers-strategy`.
+- `shared`: `CurrentUser`, `ProblemDetails`, `CommonErrorCode.UNAUTHENTICATED`, `PasswordHashingConfig` (Argon2id ADR-0013),
+  `ClockConfig`, auditor JPA lấy id người đăng nhập; `GlobalExceptionHandler` ánh xạ AccessDenied 403, Authentication 401,
+  optimistic lock 409, vi phạm ràng buộc 409 (không lộ tên), ConstraintViolation 400 (AC5).
+- Frontend `features/identity`: `LoginPage` (`/dang-nhap`), `RequireAuth`, `AccountMenu` (email + Đăng xuất), hook TanStack Query;
+  client API lấy `fetch` lúc gọi (để MSW/polyfill áp dụng); nginx thêm `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy`.
+- Playwright + axe (`npm run e2e`, chỉ chạy ở máy — Q3). Phụ thuộc mới: spring-boot-starter-security, session-data-redis,
+  bcprov-jdk18on 1.87, security-test; `@playwright/test`, `@axe-core/playwright` (dev).
+
+**Kiểm chứng**
+- Backend: `LoginServiceTest` 3/3 (biên 4/5 lần, 14:59/15:00), `AuthIntegrationTest` 8/8 (Postgres + Redis thật, gồm 8 lần sai
+  song song), `GlobalExceptionHandlerTest` 5/5; toàn bộ test cũ xanh. Frontend Vitest 17/17. Playwright + axe 1/1: 0 vi phạm
+  WCAG 2.1 AA (trang trống và có banner lỗi). `kit-run format_check lint typecheck arch api ops` xanh; `npm audit --omit=dev` 0.
+- Thủ công trên `kit-run up` (dev, admin tạm qua biến shell): qua nginx `:8081` csrf 204 → me 401 ProblemDetail → login 204
+  (`SESSION` HttpOnly, SameSite=Lax) → me 200; header nosniff + CSP có mặt.
+
+**Docs**: `docs/api/openapi.yaml` (tag identity, scheme `csrfHeader`), SOLUTION §7 (đường dẫn v1) + §7b (khoá dòng khi đăng nhập),
+THREAT-MODEL (T-01 một phần, T-02, T-03 đã làm), RTM (US-10), README (đăng nhập lần đầu, e2e), `.env*.example`.
+
+**Ngân sách**: người dùng nâng `size_loc_m` lên 2000 (2026-12-09) khi task chạm 1.104 dòng.
+**Tiếp theo**: quên mật khẩu → TASK-015; rate limit IP, chặn mật khẩu lộ → TASK-015/023; Playwright trong CI khi người dùng muốn.
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 22:30 — checkpoint cp-3: playwright axe check, row lock on login, docs
 - 2026-12-09 22:20 — checkpoint cp-2: login page, route guard, logout, nginx headers
 - 2026-12-09 22:19 — checkpoint cp-2: login page, route guard, logout, nginx headers
 - 2026-12-09 22:11 — checkpoint cp-1: backend login API with session, CSRF and lockout
