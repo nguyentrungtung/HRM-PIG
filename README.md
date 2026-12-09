@@ -23,10 +23,14 @@ Biến cấu hình (PostgreSQL, Redis, cache): xem file mẫu biến môi trư�
 deploy/check-ports.sh          # SEC-16: dịch vụ dữ liệu không mở cổng ra ngoài
 ```
 Web: http://127.0.0.1:8081 (trang trạng thái: `/he-thong`) · API: http://127.0.0.1:8080 · Mailpit: http://127.0.0.1:8025.
-Lần đầu ClamAV tải chữ ký vài phút. Kiểu TypeScript của API sinh bằng `.agent/scripts/kit-run apigen` từ `docs/api/openapi.yaml`.
+Lần đầu ClamAV tải chữ ký vài phút.
+Đăng nhập lần đầu: đặt `ADMIN_EMAIL` + `ADMIN_INITIAL_PASSWORD` (10–128 ký tự) trong `compose/.env.dev` trước `kit-run up`; backend
+tạo tài khoản quản trị khi chưa có tài khoản nào (dev chạy http nên `APP_COOKIE_SECURE=false`). Sai 5 lần liên tiếp → khoá 15 phút. Kiểu TypeScript của API sinh bằng `.agent/scripts/kit-run apigen` từ `docs/api/openapi.yaml`.
 
 ## Frontend (`frontend/`)
 Yêu cầu: Node 22+. React 19 + Vite + Ant Design 6 + Tailwind 4 (ADR-0009, ADR-0012, ADR-0017).
+Kiểm tra trình duyệt + khả năng truy cập (axe, WCAG 2.1 AA): `cd frontend && npx playwright install chromium && npm run e2e`
+(chỉ chạy ở máy, CI chưa chạy — TASK-012).
 
 ```bash
 cd frontend

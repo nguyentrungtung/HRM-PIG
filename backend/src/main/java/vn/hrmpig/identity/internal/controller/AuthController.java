@@ -1,0 +1,76 @@
+package vn.hrmpig.identity.internal.controller;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import vn.hrmpig.identity.internal.dto.LoginRequest;
+import vn.hrmpig.identity.internal.dto.MeResponse;
+import vn.hrmpig.identity.internal.service.AuthenticatedAccount;
+import vn.hrmpig.identity.internal.service.LoginService;
+
+/** Session login for the web app (ADR-0004); contract in docs/api/openapi.yaml (tag identity). */
+@RestController
+@RequestMapping("/api/v1/auth")
+class AuthController {
+
+  private final LoginService loginService;
+  private final SecurityContextRepository contextRepository;
+
+  AuthController(LoginService loginService, SecurityContextRepository contextRepository) {
+    this.loginService = loginService;
+    this.contextRepository = contextRepository;
+  }
+
+  /** Issues the {@code XSRF-TOKEN} cookie the SPA echoes in {@code X-XSRF-TOKEN}. */
+  @GetMapping("/csrf")
+  ResponseEntity<Void> csrf(CsrfToken token) {
+    token.getToken(); // loading the deferred token writes the cookie
+    return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/login")
+  ResponseEntity<Void> login(
+      @Valid @RequestBody LoginRequest body,
+      HttpServletRequest request,
+      HttpServletResponse response) {
+    AuthenticatedAccount account = loginService.login(body.email(), body.password());
+    if (request.getSession(false) != null) {
+      request.changeSessionId(); // no session fixation (ADR-0013)
+    }
+    SecurityContext context = SecurityContextHolder.createEmptyContext();
+    context.setAuthentication(
+        UsernamePasswordAuthenticationToken.authenticated(account, null, List.of()));
+    SecurityContextHolder.setContext(context);
+    contextRepository.saveContext(context, request, response);
+    return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/logout")
+  ResponseEntity<Void> logout(HttpServletRequest request) {
+    HttpSession session = request.getSession(false);
+    if (session != null) {
+      session.invalidate();
+    }
+    SecurityContextHolder.clearContext();
+    return ResponseEntity.noContent().build();
+  }
+
+  @GetMapping("/me")
+  MeResponse me(@AuthenticationPrincipal AuthenticatedAccount account) {
+    return new MeResponse(account.id(), account.email());
+  }
+}

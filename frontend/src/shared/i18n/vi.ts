@@ -13,6 +13,22 @@ export const vi = {
     },
   },
   home: { title: 'Trang chủ' },
+  identity: {
+    login: {
+      title: 'Đăng nhập',
+      email: 'Email',
+      password: 'Mật khẩu',
+      submit: 'Đăng nhập',
+      forgot: 'Quên mật khẩu?',
+      emailRequired: 'Vui lòng nhập email',
+      emailInvalid: 'Email không hợp lệ',
+      passwordRequired: 'Vui lòng nhập mật khẩu',
+      badCredentials: 'Email hoặc mật khẩu không đúng',
+      locked: 'Tài khoản tạm khoá 15 phút do nhập sai nhiều lần. Vui lòng thử lại sau.',
+      failed: 'Không đăng nhập được. Vui lòng thử lại sau.',
+    },
+    logout: 'Đăng xuất',
+  },
   system: {
     status: {
       ok: 'Hệ thống đang hoạt động',

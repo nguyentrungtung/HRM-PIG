@@ -1,0 +1,51 @@
+package vn.hrmpig.identity.internal.service;
+
+import java.time.Clock;
+import java.util.UUID;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.identity.internal.entity.Account;
+import vn.hrmpig.identity.internal.entity.AccountStatus;
+import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.shared.BusinessException;
+
+/** Checks e-mail + password and applies the temporary lock (AC2, AC3). */
+@Service
+public class LoginService {
+
+  private final AccountRepository accounts;
+  private final PasswordEncoder passwordEncoder;
+  private final Clock clock;
+  private final String dummyHash;
+
+  /** Wires dependencies and prepares the dummy hash used for unknown e-mails. */
+  public LoginService(AccountRepository accounts, PasswordEncoder passwordEncoder, Clock clock) {
+    this.accounts = accounts;
+    this.passwordEncoder = passwordEncoder;
+    this.clock = clock;
+    this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
+  }
+
+  /**
+   * Returns the account when the password matches; otherwise throws a {@link BusinessException}
+   * that does not reveal whether the e-mail exists.
+   */
+  @Transactional(noRollbackFor = BusinessException.class)
+  public AuthenticatedAccount login(String email, String rawPassword) {
+    Account account = accounts.findForLogin(email.strip()).orElse(null);
+    if (account == null || account.getStatus() != AccountStatus.ACTIVE) {
+      passwordEncoder.matches(rawPassword, dummyHash); // same cost as a real check
+      throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);
+    }
+    if (account.isLocked(clock.instant())) {
+      throw new BusinessException(IdentityErrorCode.ACCOUNT_LOCKED);
+    }
+    if (!passwordEncoder.matches(rawPassword, account.getPasswordHash())) {
+      account.recordFailure(clock.instant());
+      throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);
+    }
+    account.recordSuccess();
+    return new AuthenticatedAccount(account.getId(), account.getEmail());
+  }
+}

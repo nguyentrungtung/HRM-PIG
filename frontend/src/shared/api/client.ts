@@ -37,5 +37,7 @@ const csrfMiddleware: Middleware = {
 export const api = createClient<paths>({
   baseUrl: `${window.location.origin}/api/v1`,
   credentials: 'include',
+  // Resolve fetch per call (not at import), so test interceptors and polyfills installed later apply.
+  fetch: (request: Request) => globalThis.fetch(request),
 });
 api.use(csrfMiddleware);

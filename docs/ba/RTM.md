@@ -20,7 +20,7 @@
 | G6 | FR-13 | US-08 | AC1–AC3 | TASK-015 | — | planned |
 | G6 | FR-14 | US-02 | AC1–AC4 | TASK-017 | — | planned |
 | G6 | FR-15 | US-09 | AC1–AC3 | TASK-015 | — | planned |
-| G6 | FR-16 | US-10 | AC1–AC3 | TASK-012 | — | planned |
+| G6 | FR-16 | US-10 | AC1–AC3 | TASK-012 | docs/qa/TASK-012.md TC-01…TC-10 | done (quên mật khẩu → TASK-015) |
 | G2 | FR-17 | US-11 | AC1–AC3 | TASK-026 | — | planned |
 | G2 | FR-17 | US-12 | AC1–AC4 | TASK-026 | — | planned |
 | G2 | FR-18 | US-12 | AC1–AC4 | TASK-026 | — | planned |

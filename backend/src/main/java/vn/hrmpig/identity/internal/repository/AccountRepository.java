@@ -1,0 +1,25 @@
+package vn.hrmpig.identity.internal.repository;
+
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import vn.hrmpig.identity.internal.entity.Account;
+
+/** Accounts by id and by e-mail (case-insensitive, matches the {@code lower(email)} index). */
+public interface AccountRepository extends JpaRepository<Account, UUID> {
+
+  /** Finds an account by e-mail, ignoring case. */
+  Optional<Account> findByEmailIgnoreCase(String email);
+
+  /**
+   * Same lookup with a row lock ({@code SELECT … FOR UPDATE}): concurrent logins of one account run
+   * one after another, so no failure is lost from the lockout counter (SOLUTION §7b).
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select a from Account a where lower(a.email) = lower(:email)")
+  Optional<Account> findForLogin(@Param("email") String email);
+}

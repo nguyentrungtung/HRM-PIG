@@ -12,6 +12,8 @@ servers:
 tags:
   - name: health
     description: Liveness and readiness
+  - name: identity
+    description: Login, logout and the current account (ADR-0004, US-10)
 paths:
   /health:
     get:
@@ -31,11 +33,97 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
+  /auth/csrf:
+    get:
+      tags: [identity]
+      operationId: getCsrfToken
+      summary: Issue the CSRF cookie
+      description: Sets cookie XSRF-TOKEN; the SPA echoes it in header X-XSRF-TOKEN on state-changing requests.
+      security: []
+      responses:
+        "204":
+          description: Cookie XSRF-TOKEN set
+  /auth/login:
+    post:
+      tags: [identity]
+      operationId: login
+      summary: Log in with e-mail and password
+      description: >-
+        Creates a server-side session (cookie SESSION, HttpOnly). Wrong e-mail and wrong password give the same error;
+        5 consecutive failures lock the account for 15 minutes.
+      security:
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "204":
+          description: Logged in; cookie SESSION set
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          description: IDENTITY_BAD_CREDENTIALS or IDENTITY_ACCOUNT_LOCKED
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "403":
+          $ref: "#/components/responses/Problem"
+  /auth/logout:
+    post:
+      tags: [identity]
+      operationId: logout
+      summary: End the current session
+      description: Invalidates the server-side session; the next call needs a new login.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Session ended
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /auth/me:
+    get:
+      tags: [identity]
+      operationId: getCurrentAccount
+      summary: The logged-in account
+      description: Returns the account of the current session, or 401 when there is none (the SPA redirects to login).
+      responses:
+        "200":
+          description: Current account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CurrentAccount" }
+        "401":
+          $ref: "#/components/responses/Problem"
 components:
+  responses:
+    Problem:
+      description: Error (RFC 9457 problem details)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
   # Pagination parameters (cursor, pageSize ≤ 100) are added here when the first list endpoint is designed (kit-api).
   securitySchemes:
     sessionCookie: { type: apiKey, in: cookie, name: SESSION, description: Spring Session id stored in Redis (ADR-0004) }
+    csrfHeader: { type: apiKey, in: header, name: X-XSRF-TOKEN, description: Value of cookie XSRF-TOKEN (GET /auth/csrf); required on every state-changing request }
   schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, maxLength: 128, format: password }
+    CurrentAccount:
+      type: object
+      required: [id, email]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
     Health:
       type: object
       required: [status]

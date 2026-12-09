@@ -1,14 +1,19 @@
 package vn.hrmpig.shared.internal.web;
 
+import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -18,6 +23,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.ErrorCode;
+import vn.hrmpig.shared.ProblemDetails;
 
 /**
  * Renders every error as RFC 9457 problem details with {@code code} and {@code correlationId};
@@ -33,6 +39,43 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ErrorCode errorCode = ex.getErrorCode();
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.status(), ex.getMessage());
     return ResponseEntity.status(errorCode.status()).body(enrich(problem, errorCode, request));
+  }
+
+  @ExceptionHandler(AuthenticationException.class)
+  ResponseEntity<ProblemDetail> handleUnauthenticated(WebRequest request) {
+    return problem(CommonErrorCode.UNAUTHENTICATED, "Authentication required", request);
+  }
+
+  @ExceptionHandler(AccessDeniedException.class)
+  ResponseEntity<ProblemDetail> handleDenied(WebRequest request) {
+    return problem(CommonErrorCode.FORBIDDEN, "Access denied", request);
+  }
+
+  @ExceptionHandler(OptimisticLockingFailureException.class)
+  ResponseEntity<ProblemDetail> handleStale(WebRequest request) {
+    return problem(
+        CommonErrorCode.CONFLICT, "The record was changed by someone else; reload it", request);
+  }
+
+  /** Constraint names and SQL stay in the log, never in the response. */
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  ResponseEntity<ProblemDetail> handleIntegrity(
+      DataIntegrityViolationException ex, WebRequest request) {
+    LOG.warn("Data integrity violation: {}", ex.getMostSpecificCause().getClass().getSimpleName());
+    return problem(CommonErrorCode.CONFLICT, "The data conflicts with existing records", request);
+  }
+
+  @ExceptionHandler(ConstraintViolationException.class)
+  ResponseEntity<ProblemDetail> handleConstraint(
+      ConstraintViolationException ex, WebRequest request) {
+    List<Map<String, String>> errors =
+        ex.getConstraintViolations().stream()
+            .map(v -> Map.of("field", v.getPropertyPath().toString(), "message", v.getMessage()))
+            .toList();
+    ResponseEntity<ProblemDetail> response =
+        problem(CommonErrorCode.VALIDATION_FAILED, "Invalid request", request);
+    response.getBody().setProperty("errors", errors);
+    return response;
   }
 
   @ExceptionHandler(Exception.class)
@@ -81,11 +124,15 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return response;
   }
 
+  private static ResponseEntity<ProblemDetail> problem(
+      ErrorCode errorCode, String detail, WebRequest request) {
+    ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.status(), detail);
+    return ResponseEntity.status(errorCode.status()).body(enrich(problem, errorCode, request));
+  }
+
   private static ProblemDetail enrich(
       ProblemDetail problem, ErrorCode errorCode, WebRequest request) {
-    problem.setProperty("code", errorCode.code());
-    problem.setProperty("correlationId", correlationId(request));
-    return problem;
+    return ProblemDetails.withCode(problem, errorCode, correlationId(request));
   }
 
   private static Object correlationId(WebRequest request) {

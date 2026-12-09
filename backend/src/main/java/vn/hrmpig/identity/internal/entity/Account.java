@@ -1,0 +1,93 @@
+package vn.hrmpig.identity.internal.entity;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
+import java.time.Duration;
+import java.time.Instant;
+import vn.hrmpig.shared.BaseEntity;
+
+/**
+ * Login account (TAI_KHOAN). Holds the consecutive-failure counter and the temporary lock of AC3.
+ */
+@Entity
+@Table(name = "iam_account")
+public class Account extends BaseEntity {
+
+  /** Consecutive failures that lock the account (AC3). */
+  public static final int MAX_FAILED_ATTEMPTS = 5;
+
+  /** How long a lock lasts before it lifts by itself (Q4). */
+  public static final Duration LOCK_DURATION = Duration.ofMinutes(15);
+
+  @Column(name = "email", nullable = false, length = 254)
+  private String email;
+
+  @Column(name = "password_hash", nullable = false)
+  private String passwordHash;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "status", nullable = false, length = 20)
+  private AccountStatus status;
+
+  @Column(name = "failed_attempts", nullable = false)
+  private int failedAttempts;
+
+  @Column(name = "locked_until")
+  private Instant lockedUntil;
+
+  /** For JPA only. */
+  protected Account() {}
+
+  /** Creates an account with an already hashed password. */
+  public Account(String email, String passwordHash, AccountStatus status) {
+    this.email = email;
+    this.passwordHash = passwordHash;
+    this.status = status;
+  }
+
+  /** True while a temporary lock is in force. */
+  public boolean isLocked(Instant now) {
+    return lockedUntil != null && now.isBefore(lockedUntil);
+  }
+
+  /** Counts a wrong password; the fifth in a row locks the account for {@link #LOCK_DURATION}. */
+  public void recordFailure(Instant now) {
+    if (lockedUntil != null && !isLocked(now)) {
+      failedAttempts = 0;
+      lockedUntil = null;
+    }
+    failedAttempts++;
+    if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+      lockedUntil = now.plus(LOCK_DURATION);
+    }
+  }
+
+  /** A successful login clears the counter and any expired lock. */
+  public void recordSuccess() {
+    failedAttempts = 0;
+    lockedUntil = null;
+  }
+
+  public String getEmail() {
+    return email;
+  }
+
+  public String getPasswordHash() {
+    return passwordHash;
+  }
+
+  public AccountStatus getStatus() {
+    return status;
+  }
+
+  public int getFailedAttempts() {
+    return failedAttempts;
+  }
+
+  public Instant getLockedUntil() {
+    return lockedUntil;
+  }
+}

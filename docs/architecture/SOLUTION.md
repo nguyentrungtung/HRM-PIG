@@ -133,7 +133,7 @@ sequenceDiagram
   participant R as Redis
   participant D as PostgreSQL
   U->>W: email + mật khẩu
-  W->>A: POST /api/auth/login (CSRF token)
+  W->>A: POST /api/v1/auth/login (X-XSRF-TOKEN)
   A->>D: tìm tài khoản, số lần sai
   alt đúng mật khẩu và không bị khoá
     A->>R: tạo phiên (vai trò, phạm vi)
@@ -193,6 +193,7 @@ sequenceDiagram
 | Hotspot (BR / FR) | Pattern | Algorithm / data structure | Complexity & limits | Consistency / concurrency | Test approach |
 |---|---|---|---|---|---|
 | Định tuyến phê duyệt (BR-10, BR-12, FR-18, FR-19) | Strategy cho kiểu người duyệt + Specification cho điều kiện | Khi gửi: duyệt từng bước, đánh giá điều kiện bằng bộ máy biểu thức ADR-0007 (chỉ so sánh), giải người duyệt (quản lý trực tiếp = trưởng đơn vị của đơn vị chính; nếu là chính người gửi → cấp trên), áp uỷ quyền, rỗng → HR công ty; **chụp lại tuyến** vào đơn | O(số bước × độ sâu cây) | Mỗi lượt duyệt dùng khoá lạc quan (`version`) → thao tác thứ hai bị từ chối (UC-09 E3) | Bảng quyết định: loại người duyệt × điều kiện × uỷ quyền × người gửi là người duyệt |
+| Khoá tạm khi đăng nhập sai (US-10 AC3, TASK-012) | Bộ đếm trên `iam_account` | `SELECT … FOR UPDATE` dòng tài khoản khi đăng nhập → so mật khẩu (Argon2id) → tăng/đặt lại bộ đếm; lần sai thứ 5 đặt `locked_until = now + 15'`; email lạ → băm giả để thời gian như nhau | O(1); mỗi tài khoản xử lý tuần tự (~0,3–0,5 s/lần) | Khoá dòng tuần tự hoá các lần thử song song → không mất lượt đếm (khoá lạc quan làm mất lượt và trả 409) | Test đồng thời 8 lần sai song song → đều 401, tài khoản bị khoá; Clock giả cho biên 14:59/15:00 |
 | Phạm vi dữ liệu (BR-01…BR-03) | Policy object + query filter | `unit_path` (materialized path, vd. `/c1/u3/u7/`) → lọc `LIKE prefix%`; quyền cache theo phiên | O(1) mỗi truy vấn | RLS lớp hai (ADR-0003) | Test chống lọt dữ liệu cho mọi repository; test che trường nhạy cảm |
 | Tính công ngày (BR-14…BR-16) | Class tính toán thuần trong `attendance/internal/service/timesheet/` (ADR-0010) | Với mỗi (nhân viên, ngày): ca hiệu lực (gán theo nhân viên > đơn vị) → cửa sổ ca (ca qua đêm thuộc ngày bắt đầu) → lượt đầu/cuối trong cửa sổ ± biên → muộn/sớm − dung sai → loại ngày (lễ, nghỉ tuần, đơn đã duyệt) | O(lượt chấm) mỗi kỳ; 5.000 NV × 31 ngày theo lô | Bảng công `Đã chốt` khoá ghi (BR-17) bằng kiểm trạng thái + `ApprovalGuard` | Bảng ví dụ: ca thường, ca đêm, thiếu lượt, lễ, phép nửa ngày, dung sai biên |
 | Quỹ phép (BR-13) | Class tính toán thuần trong `leave/internal/service/` + job tháng | được hưởng = (ngày cơ bản + ⌊thâm niên/5⌋) × tháng làm việc/12, cộng dồn theo tháng; phép tồn về 0 sau hạn | O(1) mỗi NV | Trừ phép trong listener `RequestApproved` idempotent | Bảng ví dụ thâm niên, vào giữa năm, hết hạn phép tồn |

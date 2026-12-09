@@ -9,7 +9,13 @@ import { AppProviders } from '../../../app/providers';
 import { routes } from '../../../app/router';
 
 const healthUrl = `${window.location.origin}/api/v1/health`;
-const server = setupServer();
+const meUrl = `${window.location.origin}/api/v1/auth/me`;
+// Logged-in session: the status page sits behind RequireAuth.
+const server = setupServer(
+  http.get(meUrl, () =>
+    HttpResponse.json({ id: '0190f0d6-0000-7000-8000-000000000001', email: 'admin@example.com' }),
+  ),
+);
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
