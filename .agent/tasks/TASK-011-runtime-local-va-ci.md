@@ -1,7 +1,7 @@
 ---
 id: TASK-011
 title: Runtime local (Docker Compose) và CI GitHub Actions
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-009, TASK-010, TASK-046, TASK-047]
 assignee:
-branch:
+branch: feature/TASK-011-runtime-local-docker-compose-va-ci-githu
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-09
 done:
 ---
 # TASK-011 — Runtime local (Docker Compose) và CI GitHub Actions
@@ -101,6 +101,7 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 13:46 — started on feature/TASK-011-runtime-local-docker-compose-va-ci-githu (base: develop @ ee50026)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
