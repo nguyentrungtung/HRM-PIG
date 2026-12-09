@@ -1,25 +1,25 @@
 ---
-id: TASK-005
-title: AppSec: threat model va PII register HRM-PIG
+id: TASK-007
+title: DevOps: nen tang van hanh HRM-PIG
 status: review
 type: docs
 priority: P2
 tags: []
 size: M
 template: 3
-goal_ref: G6
+goal_ref: G1
 change: 
 depends_on: []
 assignee:
-branch: docs/TASK-005-appsec-threat-model-va-pii-register-hrm
+branch: docs/TASK-007-devops-nen-tang-van-hanh-hrm-pig
 worktree:
 issue:
-created: 2026-12-08
+created: 2026-12-09
 plan_approved:
-started: 2026-12-08
+started: 2026-12-09
 done:
 ---
-# TASK-005 — AppSec: threat model va PII register HRM-PIG
+# TASK-007 — DevOps: nen tang van hanh HRM-PIG
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -35,11 +35,10 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
-Thiết kế bảo mật (kit-appsec) cho HRM-PIG: threat model (DFD + STRIDE), mức ASVS, yêu cầu bảo mật kiểm được, danh mục dữ liệu cá nhân
-theo Luật 91/2025 + Nghị định 356/2025, rà ADR-0004/0006/0013, chuỗi cung ứng. Đầu vào: docs/architecture/SOLUTION.md §9, BR-20…BR-23,
-FR-14…FR-16, NFR-03/NFR-04. Vòng hỏi 1 (6 câu) ghi ở docs/security/THREAT-MODEL.md › Clarifications Q&A.
+Thiết kế nền tảng vận hành (kit-devops) cho HRM-PIG: môi trường, hosting, CI/CD, triển khai, secrets, log, sao lưu, sizing, theo
+SOLUTION §8 và ADR-0014. Người dùng chọn cách đơn giản vì công ty hiện ~100 người.
 
-Source: SOLUTION.md §9 (bàn giao kit-appsec); yêu cầu "tiếp tục" của người dùng sau khi merge PR #4, 2026-12-08.
+Source: SOLUTION.md §8 (bàn giao kit-devops); câu trả lời của người dùng 2026-12-09 (1a 2a 3a 6a, bỏ giám sát, bỏ sao lưu phức tạp, Gmail SMTP).
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -48,14 +47,14 @@ Source: SOLUTION.md §9 (bàn giao kit-appsec); yêu cầu "tiếp tục" của 
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [x] Actor & permission — STRIDE T-04/T-05/T-19, SEC-07…SEC-09, SEC-18
-- [x] Data & validation — PII-REGISTER.md; SEC-03 (mật khẩu), SEC-13/SEC-14 (file, Excel)
-- [x] Edge cases — abuse cases trong THREAT-MODEL.md; job bút danh hoá idempotent (ADR-0015)
-- [x] Errors — SEC-01 (không tiết lộ tài khoản tồn tại), 429 rate limit, 403/404 IDOR
-- [x] Numbers — khoá 15 phút/5 lần, rate limit SEC-02, phiên 30 phút, lưu vĩnh viễn + bút danh hoá 10 năm; IP/GPS 12 tháng là giả định trong PII-REGISTER
-- [x] State — n/a: tài liệu bảo mật, không có máy trạng thái mới
-- [x] Integrations — Traefik, ClamAV, SMTP, ngân hàng (DFD trong THREAT-MODEL.md)
-- [x] Scope — tài liệu bảo mật + ADR; KHÔNG code, KHÔNG cấu hình Traefik/ClamAV (kit-devops), KHÔNG tư vấn pháp lý
+- [x] Actor & permission — IT nội bộ vận hành VPS; deploy prod qua GitHub Actions (ADR-0016)
+- [x] Data & validation — n/a: không có dữ liệu nghiệp vụ mới; staging chỉ dữ liệu giả
+- [x] Edge cases — deploy hỏng → rollback IMAGE_TAG; máy hỏng → snapshot (R-06)
+- [x] Errors — n/a: tài liệu vận hành
+- [x] Numbers — sizing.md: ~100 người hiện tại, prod 4 vCPU / 8 GB / 100 GB, ~1–2 triệu VND/tháng
+- [x] State — n/a
+- [x] Integrations — Gmail SMTP, GHCR, Let's Encrypt
+- [x] Scope — chỉ thiết kế + tài liệu; KHÔNG viết compose prod/workflow CI (task dựng hạ tầng sau), KHÔNG giám sát (R-05)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -63,20 +62,19 @@ Source: SOLUTION.md §9 (bàn giao kit-appsec); yêu cầu "tiếp tục" của 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [x] AC1 — Given vòng hỏi 1 đã trả lời When chạy `.agent/scripts/kit-trace` Then 0 lỗi và mọi id trong THREAT-MODEL/PII-REGISTER tồn tại
-- [x] AC2 — Given THREAT-MODEL.md có DFD When chạy `.agent/scripts/kit-run docs` Then mọi sơ đồ render được
+- [x] AC1 — Given vòng hỏi DevOps đã trả lời When chạy `.agent/scripts/kit-trace` Then 0 lỗi và không còn câu hỏi chờ trong PLATFORM.md
+- [x] AC2 — Given PLATFORM.md có sơ đồ triển khai When chạy `.agent/scripts/kit-run docs` Then mọi sơ đồ render được
 
 ## Out of scope
-- Cấu hình Traefik, ClamAV, backup mã hoá (kit-devops, task sau). Story mới cho bút danh hoá / thông báo đăng nhập lạ (kit-plan).
+- Viết compose overlay prod, workflow GitHub Actions, runbook cài VPS — task dựng hạ tầng do kit-plan tạo.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
-kit-appsec: vòng hỏi 1 (6 câu) → DFD + STRIDE (T-01…T-19) → ASVS L2 → yêu cầu SEC-01…SEC-20 → abuse cases → rủi ro chấp nhận R-01…R-04
-→ PII register → ADR-0014 (ASVS, Traefik HTTPS, ClamAV, mật khẩu, không MFA), ADR-0015 (lưu vĩnh viễn + bút danh hoá) → cập nhật
-SOLUTION §5/§7c/§9/§10, ADR-0006, ARCHITECTURE.md, file mẫu biến môi trường (tên khoá APP_REID_KEY).
+kit-devops: vòng hỏi 1 (6 câu) + vòng 2 (câu 7–12, người dùng chọn đơn giản) → PLATFORM.md (môi trường, topology, CI/CD, deploy, secrets,
+log tối thiểu, snapshot, việc người làm, rủi ro R-05/R-06) → sizing.md cho ~100 người → ADR-0016 → SOLUTION §0/§2/§8.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -91,7 +89,7 @@ SOLUTION §5/§7c/§9/§10, ADR-0006, ARCHITECTURE.md, file mẫu biến môi tr
 <!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-005.md (create: .agent/scripts/kit-new testplan TASK-005) — part of the plan the human approves (size S: before verify).
+<!-- Link docs/qa/TASK-007.md (create: .agent/scripts/kit-new testplan TASK-007) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
 
 ## 5. Implementation steps
@@ -99,8 +97,7 @@ SOLUTION §5/§7c/§9/§10, ADR-0006, ARCHITECTURE.md, file mẫu biến môi tr
 1.
 
 ## 7. Result
-docs/security/THREAT-MODEL.md, docs/security/PII-REGISTER.md, docs/adr/0014, docs/adr/0015 (proposed); SOLUTION.md, ARCHITECTURE.md,
-ADR-0006 cập nhật. Câu trả lời người dùng: 1a, 2b, 3a, 4a + lưu vĩnh viễn, 5b, 6a (HTTPS Traefik).
+docs/platform/PLATFORM.md, docs/platform/sizing.md, ADR-0016 (accepted), SOLUTION.md cập nhật RPO/RTO và §8; biến SMTP Gmail thêm vào file mẫu biến môi trường.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
@@ -108,11 +105,12 @@ ADR-0006 cập nhật. Câu trả lời người dùng: 1a, 2b, 3a, 4a + lưu v�
 ## Risks / rollback notes
 
 ## Progress log
-- 2026-12-09 09:41 — finished, PR to develop
-- 2026-12-09 08:54 — checkpoint cp-1: Threat model, PII register, ADR-0014/0015
-- 2026-12-08 23:09 — started on docs/TASK-005-appsec-threat-model-va-pii-register-hrm (base: develop @ 0122c34)
+- 2026-12-09 10:36 — finished, PR to develop
+- 2026-12-09 10:35 — checkpoint cp-2: Simplify platform for 100 staff; accept ADR-0016
+- 2026-12-09 10:20 — checkpoint cp-1: Platform design, sizing, ADR-0016; backup pending
+- 2026-12-09 10:04 — started on docs/TASK-007-devops-nen-tang-van-hanh-hrm-pig (base: develop @ 381161c)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
-- 2026-12-08 — created
+- 2026-12-09 — created
 
 ## Handoff notes
 <!-- Written by kit-handoff: exact next step, open questions, gotchas. -->
