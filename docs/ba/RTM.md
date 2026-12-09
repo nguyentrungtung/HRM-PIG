@@ -76,3 +76,12 @@
 | G9 | FR-56 | US-47 | AC1–AC3 | — | — | planned |
 | G9 | FR-57 | US-47 | AC1–AC3 | — | — | planned |
 | G9 | FR-58 | US-48 | AC1–AC2 | — | — | planned |
+| G6 | FR-59 | US-49 | AC1–AC5 | — | — | planned |
+| G6 | FR-60 | US-49 | AC1–AC5 | — | — | planned |
+| G6 | FR-61 | US-49 | AC1–AC5 | — | — | planned |
+| G6 | FR-62 | US-50 | AC1–AC3 | — | — | planned |
+| G6 | FR-63 | US-51 | AC1–AC3 | — | — | planned |
+| G6 | FR-64 | US-52 | AC1–AC4 | — | — | planned |
+| G6 | FR-65 | US-52 | AC1–AC4 | — | — | planned |
+| G6 | FR-66 | US-52 | AC1–AC4 | — | — | planned |
+| G1 | FR-67 | US-53 | AC1–AC3 | — | — | planned |

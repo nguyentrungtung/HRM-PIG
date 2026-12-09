@@ -7,7 +7,7 @@ priority: P2
 tags: []
 size: M
 template: 3
-goal_ref: G?
+goal_ref: G6
 change: 
 depends_on: []
 assignee:
@@ -35,6 +35,10 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Bổ sung BA cho phạm vi phát sinh từ SA/AppSec: bảo mật tài khoản (bù cho việc chưa có MFA), tự khoá tài khoản khi nghỉ việc,
+tra cứu nhật ký truy cập, bút danh hoá + tra lại danh tính (ADR-0015), nhập dữ liệu đầu kỳ khi go-live.
+
+Source: câu hỏi "còn gì cần BA phân tích không?" và trả lời "làm theo đề xuất" của người dùng, 2026-12-09; THREAT-MODEL.md (SEC-18, SEC-20).
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -43,14 +47,14 @@ done:
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — vai trò mới Kiểm toán, Quản trị dữ liệu (BR-42, BR-43); tách khỏi Quản trị hệ thống
+- [x] Data & validation — BR-39 (mật khẩu), BR-44 (file đầu kỳ), docs/ba/data-model.md (3 thực thể mới)
+- [x] Edge cases — nhập lại không trùng (BR-44), huỷ nghỉ việc trước ngày hiệu lực (BR-41), lọc nhật ký tối đa 12 tháng
+- [x] Errors — exception flows UC-30…UC-33; AC negative trong US-49…US-53
+- [x] Numbers — 10 năm bút danh hoá, 12 tháng IP/GPS, xem danh tính 5 phút, lý do ≥ 10 ký tự
+- [x] State — tài khoản: hoạt động → khoá (nghỉ việc) (BR-41); không thêm máy trạng thái khác
+- [x] Integrations — email cảnh báo qua SMTP (notification); sự kiện nghỉ việc từ employee → identity
+- [x] Scope — chỉ tài liệu BA; KHÔNG MFA (R-01), KHÔNG quản lý sự đồng ý (R-02)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -58,15 +62,20 @@ done:
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [x] AC1 — Given vòng hỏi 5 đã trả lời When chạy `.agent/scripts/kit-trace` Then 0 lỗi và US-49…US-53, UC-30…UC-33, FR-59…FR-67, BR-39…BR-44 nối với nhau trong RTM
+- [x] AC2 — Given 4 use case mới có sơ đồ When chạy `.agent/scripts/kit-run docs` Then mọi sơ đồ render được
 
 ## Out of scope
+- MFA, quản lý sự đồng ý (rủi ro chấp nhận ở TASK-005). Đầu vào còn treo: file máy chấm công, mẫu file ngân hàng, bộ số liệu lương, dữ liệu as-is.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+kit-ba bổ sung: vòng hỏi 5 (câu 25–30, BRIEF) → UC-30…UC-33 + US-49…US-53 (kit-new) → FR-59…FR-67, BR-39…BR-44 → RTM, story map,
+use-case README, data-model BA, stakeholders; US-10 sửa chính sách mật khẩu theo BR-39; modules.md thêm bảng; đổi tên bảng
+tái định danh sang `emp_reidentification` cho đúng tiền tố module.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -89,6 +98,7 @@ done:
 1.
 
 ## 7. Result
+4 use case, 5 story, 9 FR, 6 BR mới; RTM/story map/README/data-model/stakeholders cập nhật. Nhánh xếp chồng trên TASK-005 (PR #5).
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
@@ -96,6 +106,7 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 09:47 — checkpoint cp-1: BA: US-49..US-53, UC-30..UC-33, BR-39..BR-44
 - 2026-12-09 09:41 — started on docs/TASK-006-ba-bo-sung-bao-mat-tai-khoan-nhat-ky-but (base: develop @ 0122c34)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created

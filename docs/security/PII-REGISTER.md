@@ -22,7 +22,7 @@ updated: 2026-12-09
 | Quá trình công tác, điều chuyển, đơn từ, nghỉ phép | cơ bản (lý do nghỉ ốm có thể là sức khoẻ = nhạy cảm) | Quản lý lao động, phép, công | Thực hiện hợp đồng | `emp_assignment`, `wf_*`, `lv_*` | Đĩa/backup | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | Người duyệt, HR, quản lý trong phạm vi | Không | Bút danh hoá |
 | Tài khoản đăng nhập: tên, mật khẩu băm, lịch sử đăng nhập/IP | cơ bản | Xác thực, bảo mật (SEC-01, SEC-20) | Lợi ích hợp pháp bảo mật hệ thống (pháp chế xác nhận) | `iam_account`, Redis (phiên) | Mật khẩu Argon2id | Tài khoản: vô hiệu khi nghỉ việc; lịch sử đăng nhập 2 năm | Quản trị | Không | Vô hiệu tài khoản; job xoá lịch sử |
 | Nhật ký truy cập `audit_log` | cơ bản (chứa id người xem/bị xem) | Bằng chứng tuân thủ (BR-20, NFR-04) | Nghĩa vụ pháp lý | `audit_log` (chỉ thêm) | Đĩa/backup | ≥ 2 năm (BR-20); theo câu 4: vĩnh viễn | Quản trị, kiểm toán nội bộ | Không | Không xoá qua giao diện |
-| Bảng mã tái định danh | như dữ liệu gốc (gồm cả nhạy cảm) | Tra lại danh tính sau bút danh hoá | như dữ liệu gốc | `prv_reidentification` AES-256-GCM khoá riêng | Trường (khoá `APP_REID_KEY`) | Vĩnh viễn | Chỉ "Quản trị dữ liệu", nhập lý do, có nhật ký (SEC-18) | Không | — |
+| Bảng mã tái định danh | như dữ liệu gốc (gồm cả nhạy cảm) | Tra lại danh tính sau bút danh hoá | như dữ liệu gốc | `emp_reidentification` AES-256-GCM khoá riêng | Trường (khoá `APP_REID_KEY`) | Vĩnh viễn | Chỉ "Quản trị dữ liệu", nhập lý do, có nhật ký (SEC-18) | Không | — |
 | Biên bản tài sản (người nhận, chữ ký/xác nhận) | cơ bản | Quản lý tài sản (US-37…US-39) | Thực hiện hợp đồng | `ast_handover`, MinIO | Đĩa/backup | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | HR/hành chính | Không | Bút danh hoá |
 
 ## Notes

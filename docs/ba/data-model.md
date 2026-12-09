@@ -94,5 +94,8 @@ erDiagram
 | SO_CONG_VAN / CONG_VAN | sổ: loại* (đến/đi), năm*, số hiện tại*; công văn: số*, số/ký hiệu gốc, ngày*, nơi gửi/nhận*, trích yếu*, file*, người xử lý, ý kiến chỉ đạo, hạn, trạng thái* | BR-34, BR-35 |
 | SU_KIEN / NGUOI_THAM_DU | tiêu đề*, thời gian*, lặp, loại* (công ty/cá nhân), nhắc trước (phút)*, phòng họp; người tham dự theo người/đơn vị | BR-36 |
 | MAU_CHECKLIST / CHECKLIST | mẫu: loại*, danh sách việc (tên, người phụ trách, hạn ± ngày)*; checklist: nhân viên*, loại*, từng việc (trạng thái, người làm, lý do bỏ qua) | BR-37 |
+| THIET_BI_DANG_NHAP | tài khoản*, mã thiết bị (băm)*, trình duyệt, lần đầu*, lần cuối*, IP cuối | BR-40 |
+| BUT_DANH | mã PSN*, nhân viên*, giá trị định danh gốc (mã hoá)*, ngày bút danh hoá* | BR-43 |
+| LO_NHAP_DAU_KY | công ty*, loại*, file*, người nhập*, thời điểm*, số dòng*, kết quả* | BR-44 |
 
 Dữ liệu cá nhân (Luật 91/2025/QH15): toàn bộ NHAN_VIEN, HOP_DONG, LUOT_CHAM_CONG (IP, vị trí); nhạy cảm theo BR-03; thêm GIAY_TO loại nhạy cảm, THONG_TIN_LUONG, PHIEU_LUONG. Đăng ký dữ liệu cá nhân và căn cứ pháp lý: kit-appsec.

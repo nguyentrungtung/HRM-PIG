@@ -30,7 +30,7 @@ asvs_level: L2
 | Giấy tờ số hoá: scan CCCD, hợp đồng có lương, bằng cấp | Cao | MinIO (đường dẫn ký hạn 5 phút, ADR-0006) |
 | Hồ sơ nhân sự cơ bản, cây tổ chức, danh bạ | Trung bình | PostgreSQL |
 | Tài khoản, mật khẩu băm, phiên | Cao | PostgreSQL (Argon2id), Redis (phiên) |
-| Bảng mã tái định danh (bút danh hoá) | Rất cao | PostgreSQL `prv_reidentification`, mã hoá khoá riêng (ADR-0015) |
+| Bảng mã tái định danh (bút danh hoá) | Rất cao | PostgreSQL `emp_reidentification`, mã hoá khoá riêng (ADR-0015) |
 | Khoá: AES trường, HMAC, tái định danh, (RSA JWT khi bật) | Rất cao | biến môi trường/secret do người vận hành cấp |
 | Bản sao lưu DB, MinIO | Cao | vùng sao lưu (kit-devops) |
 | Nhật ký truy cập `audit_log` | Cao (bằng chứng pháp lý) | PostgreSQL, chỉ thêm, ≥ 2 năm (BR-20) |
