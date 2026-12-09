@@ -70,8 +70,8 @@ TASK-047 — Source: TASK-010 §Out of scope (2026-12-09); docs/plan/ROADMAP.md;
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
-| Q1 | Nhánh mặc định GitHub đang là `master` (rỗng), kit dùng `main` (go-live) + `develop`. Xử lý thế nào? | (chờ người dùng — đề xuất: đổi tên `master` → `main`, đặt `develop` làm nhánh mặc định; người dùng làm trong GitHub Settings) | |
-| Q2 | Sau lần CI đầu chạy xanh, bật bảo vệ nhánh `develop` bắt buộc 3 check guard/quality/security? | (chờ người dùng — đề xuất: có; người dùng bật trong GitHub Settings → Branches) | |
+| Q1 | Nhánh mặc định GitHub đang là `master` (rỗng), kit dùng `main` (go-live) + `develop`. Xử lý thế nào? | Đổi tên `master` → `main`, đặt `develop` làm nhánh mặc định (người dùng làm trong GitHub Settings) | Tùng Nguyễn / 2026-12-09 |
+| Q2 | Sau lần CI đầu chạy xanh, bật bảo vệ nhánh `develop` bắt buộc 3 check guard/quality/security? | Có — bắt buộc guard/quality/security trên `develop` (người dùng bật sau lần CI xanh đầu) | Tùng Nguyễn / 2026-12-09 |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
