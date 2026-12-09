@@ -176,6 +176,7 @@ docs/qa/TASK-013.md — TC-01…TC-14.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 23:33 — checkpoint cp-2: organization screens for companies and unit tree
 - 2026-12-09 23:16 — checkpoint cp-1: organization module with RLS tenant isolation and API
 - 2026-12-09 23:03 — Plan approved by Tùng Nguyễn 
 - 2026-12-09 22:46 — started on feature/TASK-013-tap-doan-cong-ty-va-tach-du-lieu-theo-co (base: develop @ a47b519)

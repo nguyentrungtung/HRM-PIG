@@ -5,6 +5,7 @@ import { AppLayout } from '../shared/ui/AppLayout';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
 import { RouteError } from '../shared/ui/RouteError';
 import { HomePage } from './HomePage';
+import { MainNav } from './MainNav';
 
 /** Feature routes are added here, lazy-loaded per feature (frontend.md §1). */
 export const routes: RouteObject[] = [
@@ -13,7 +14,7 @@ export const routes: RouteObject[] = [
     path: '/',
     element: (
       <RequireAuth>
-        <AppLayout headerExtra={<AccountMenu />} />
+        <AppLayout headerExtra={<AccountMenu />} nav={<MainNav />} />
       </RequireAuth>
     ),
     errorElement: <RouteError />,
@@ -24,6 +25,20 @@ export const routes: RouteObject[] = [
         lazy: async (): Promise<{ Component: ComponentType }> => {
           const { SystemStatusPage } = await import('../features/system');
           return { Component: SystemStatusPage };
+        },
+      },
+      {
+        path: 'to-chuc',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { OrgTreePage } = await import('../features/organization');
+          return { Component: OrgTreePage };
+        },
+      },
+      {
+        path: 'to-chuc/cong-ty',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { CompaniesPage } = await import('../features/organization');
+          return { Component: CompaniesPage };
         },
       },
       { path: '*', element: <NotFoundPage /> },

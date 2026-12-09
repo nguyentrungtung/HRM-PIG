@@ -1,0 +1,47 @@
+import { Form, Modal } from 'antd';
+import type { ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSaveCompany, type Company, type CompanyRequest } from '../api/useOrganization';
+import { CompanyFields } from './CompanyFields';
+import { ErrorAlert } from './ErrorAlert';
+
+/** Defaults of a new company (TASK-013 Q5): Saturday + Sunday off, remind after 24 hours. */
+const DEFAULTS: Partial<CompanyRequest> = { weeklyDaysOff: [6, 7], approvalReminderHours: 24 };
+
+interface CompanyDialogProps {
+  /** The company to edit, or undefined to create one. */
+  company?: Company;
+  onClose: () => void;
+}
+
+/** Create / edit a company in a modal; closes on success, shows the backend error otherwise. */
+export function CompanyDialog({ company, onClose }: CompanyDialogProps): ReactElement {
+  const { t } = useTranslation();
+  const save = useSaveCompany();
+  const [form] = Form.useForm<CompanyRequest>();
+  return (
+    <Modal
+      open
+      title={company ? t('organization.companies.edit') : t('organization.companies.add')}
+      okText={t('organization.save')}
+      cancelText={t('organization.cancel')}
+      confirmLoading={save.isPending}
+      onOk={() => {
+        form.submit();
+      }}
+      onCancel={onClose}
+    >
+      <ErrorAlert error={save.error} />
+      <Form<CompanyRequest>
+        form={form}
+        layout="vertical"
+        initialValues={company ?? DEFAULTS}
+        onFinish={(body) => {
+          save.mutate({ id: company?.id, body }, { onSuccess: onClose });
+        }}
+      >
+        <CompanyFields />
+      </Form>
+    </Modal>
+  );
+}

@@ -5,7 +5,7 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { api } from '../../../shared/api/client';
+import { api, ensureCsrf } from '../../../shared/api/client';
 import type { components } from '../../../shared/api/schema';
 
 export type CurrentAccount = components['schemas']['CurrentAccount'];
@@ -21,11 +21,6 @@ export class LoginError extends Error {
   constructor(readonly code: string | undefined) {
     super(code ?? 'LOGIN_FAILED');
   }
-}
-
-/** Makes sure the XSRF-TOKEN cookie exists before a state-changing call (ADR-0013). */
-async function ensureCsrf(): Promise<void> {
-  await api.GET('/auth/csrf');
 }
 
 /** Current account, or `null` when there is no session (401). */
