@@ -27,12 +27,12 @@ asvs_level: L2
 | Asset | Sensitivity | Where |
 |---|---|---|
 | Dữ liệu nhạy cảm nhân viên: CCCD, lương, STK, MST, số BHXH | Cao (Luật 91/2025) | PostgreSQL, mã hoá trường AES-256-GCM (ADR-0013) |
-| Giấy tờ số hoá: scan CCCD, hợp đồng có lương, bằng cấp | Cao | MinIO (đường dẫn ký hạn 5 phút, ADR-0006) |
+| Giấy tờ số hoá: scan CCCD, hợp đồng có lương, bằng cấp | Cao | Garage (đường dẫn ký hạn 5 phút, ADR-0006) |
 | Hồ sơ nhân sự cơ bản, cây tổ chức, danh bạ | Trung bình | PostgreSQL |
 | Tài khoản, mật khẩu băm, phiên | Cao | PostgreSQL (Argon2id), Redis (phiên) |
 | Bảng mã tái định danh (bút danh hoá) | Rất cao | PostgreSQL `emp_reidentification`, mã hoá khoá riêng (ADR-0015) |
 | Khoá: AES trường, HMAC, tái định danh, (RSA JWT khi bật) | Rất cao | biến môi trường/secret do người vận hành cấp |
-| Bản sao lưu DB, MinIO | Cao | vùng sao lưu (kit-devops) |
+| Bản sao lưu DB, Garage | Cao | vùng sao lưu (kit-devops) |
 | Nhật ký truy cập `audit_log` | Cao (bằng chứng pháp lý) | PostgreSQL, chỉ thêm, ≥ 2 năm (BR-20) |
 
 ## Data-flow diagram (trust boundaries)
@@ -53,7 +53,7 @@ flowchart LR
   subgraph data[Vùng dữ liệu — không mở cổng ra ngoài]
     db[(PostgreSQL + RLS)]
     redis[(Redis)]
-    minio[(MinIO)]
+    garage[(Garage)]
   end
   smtp[[SMTP]]
   bak[(Sao lưu)]
@@ -63,12 +63,12 @@ flowchart LR
   api -- quét file --> clam
   api --> db
   api --> redis
-  api --> minio
+  api --> garage
   user -- link ký hạn 5 phút --> traefik
-  traefik -- /files --> minio
+  traefik -- /files --> garage
   api -- TLS --> smtp
   db --> bak
-  minio --> bak
+  garage --> bak
 ```
 Điểm vào: đăng nhập/quên mật khẩu, mọi API `/api/v1`, tải file lên, link tải file ký hạn, link trong email, job nền (không có điểm vào ngoài).
 
@@ -87,7 +87,7 @@ flowchart LR
 | T-10 | nhật ký | R: chối bỏ thao tác xem/sửa dữ liệu nhạy cảm | M | M | Medium | SEC-15 (`audit_log` chỉ thêm, ≥ 2 năm) | planned |
 | T-11 | công thức lương | T: sửa công thức để thay đổi lương | L | H | Medium | công thức có phiên bản + phê duyệt + nhật ký (ADR-0007, BR-26…BR-28) | planned |
 | T-12 | API công khai | D: dồn yêu cầu, file lớn, nhập file lớn | M | M | Medium | SEC-02, giới hạn kích thước, job nền (ADR-0005) | planned |
-| T-13 | DB/Redis/MinIO | I/T: truy cập trực tiếp từ Internet | L | H | Medium | SEC-16 (không publish cổng, mật khẩu dịch vụ, mạng nội bộ) | planned — kit-devops |
+| T-13 | DB/Redis/Garage | I/T: truy cập trực tiếp từ Internet | L | H | Medium | SEC-16 (không publish cổng, mật khẩu dịch vụ, mạng nội bộ) | planned — kit-devops |
 | T-14 | sao lưu | I: lộ bản sao lưu | L | H | Medium | SEC-17 (mã hoá backup, khoá riêng) | planned — kit-devops |
 | T-15 | bảng tái định danh | I: tra danh tính người đã nghỉ | L | H | Medium | SEC-18 (ADR-0015) | planned |
 | T-16 | link email (đặt lại mật khẩu, mời) | S: dùng lại/đoán token | L | H | Medium | token một lần 32 byte, lưu SHA-256, 30 phút (ADR-0013) | planned |
@@ -114,7 +114,7 @@ Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task 
 | SEC-13 | File: whitelist loại theo magic bytes, ≤ 20 MB, quét ClamAV trước khi lưu chính thức, tên object UUID, tải về `Content-Disposition: attachment` trừ PDF/ảnh xem trước | V5 | BR-22, US-24 |
 | SEC-14 | Nhập Excel: tắt XXE/external entity (POI an toàn), giới hạn dòng/kích thước; khi xuất, ô bắt đầu bằng `= + - @` được thoát | V5 | US-06, US-21 |
 | SEC-15 | `audit_log` chỉ thêm (không UPDATE/DELETE với user ứng dụng), lưu ≥ 2 năm, có ai/lúc nào/đối tượng/trường/hành động/IP | V16 | BR-20, NFR-04 |
-| SEC-16 | PostgreSQL, Redis (có mật khẩu), MinIO không publish cổng ra Internet; user DB của ứng dụng không phải superuser (RLS có hiệu lực) | V13 | kit-devops |
+| SEC-16 | PostgreSQL, Redis (có mật khẩu), Garage không publish cổng ra Internet; user DB của ứng dụng không phải superuser (RLS có hiệu lực) | V13 | kit-devops |
 | SEC-17 | Bản sao lưu mã hoá, khoá lưu tách khỏi máy chủ; thử khôi phục định kỳ | V14 | kit-devops |
 | SEC-18 | Bút danh hoá sau 10 năm nghỉ việc; tra lại danh tính chỉ quyền `privacy.reidentify`, nhập lý do, ghi nhật ký | V8/V14 | ADR-0015 |
 | SEC-19 | SBOM mỗi bản build, OWASP dependency-check (CVSS ≥ 7 chặn build), `npm audit`, trivy quét ảnh; phiên bản thư viện/action/ảnh ghim cố định; giấy phép không copyleft mạnh | V15 | CI |

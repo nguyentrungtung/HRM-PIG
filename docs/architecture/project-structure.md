@@ -56,7 +56,7 @@ backend/
     ModularityTest.java          # ApplicationModules.verify()
     ArchitectureTest.java        # ArchUnit (from .agent/stack/java-maven/snippets)
     <module>/                    # XxxServiceTest (JUnit 5 + Mockito), XxxControllerTest (@WebMvcTest), XxxRepositoryIT (@DataJpaTest +
-                                 #   Testcontainers), @ApplicationModuleTest; Testcontainers PostgreSQL/Redis/MinIO cho tích hợp
+                                 #   Testcontainers), @ApplicationModuleTest; Testcontainers PostgreSQL/Redis/Garage cho tích hợp
 ```
 
 ## 3. Frontend feature layout (1 feature ↔ 1 backend module)

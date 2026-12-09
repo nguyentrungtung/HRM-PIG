@@ -4,7 +4,7 @@
 ## Overview
 Monorepo: `backend/` = một ứng dụng Spring Boot 4.2 / Java 21 dạng **modular monolith Spring Modulith** (16 module, ADR-0002);
 `frontend/` = React + TypeScript + Vite + Ant Design (ADR-0009). PostgreSQL 16 là nguồn sự thật, tách dữ liệu theo công ty bằng cột
-+ RLS (ADR-0003); Redis cho phiên đăng nhập (ADR-0004), cache, Redis Streams + ShedLock cho việc nền (ADR-0005); MinIO cho file (ADR-0006).
++ RLS (ADR-0003); Redis cho phiên đăng nhập (ADR-0004), cache, Redis Streams + ShedLock cho việc nền (ADR-0005); Garage (S3) cho file (ADR-0006, ADR-0018).
 Chạy bằng Docker Compose trên một máy chủ on-prem/VPS.
 
 ```mermaid
@@ -13,7 +13,7 @@ flowchart LR
   web -->|/api JSON, cookie phiên| api[backend Spring Modulith]
   api --> db[(PostgreSQL + RLS)]
   api --> redis[(Redis: phiên, cache, Streams)]
-  api --> minio[(MinIO: file)]
+  api --> garage[(Garage: file)]
   api --> smtp[SMTP]
 ```
 
@@ -22,7 +22,7 @@ Danh sách module, bảng sở hữu, phụ thuộc cho phép: `.agent/rules/pro
 controller → service → repository (entity, dto, mapper MapStruct) dưới `internal/`; module khác chỉ gọi `XxxFacade` + `dto/` + `event/` (ADR-0010). Bố cục thư mục: `docs/architecture/project-structure.md`.
 
 ## Data
-- Stores: PostgreSQL 16 (Flyway, `backend/src/main/resources/db/migration/`, `V<yyyyMMddHHmm>__<module>_<verb>_<detail>.sql`), Redis 7, MinIO.
+- Stores: PostgreSQL 16 (Flyway, `backend/src/main/resources/db/migration/`, `V<yyyyMMddHHmm>__<module>_<verb>_<detail>.sql`), Redis 7, Garage.
 - Khoá UUIDv7 (ADR-0008); mọi bảng nghiệp vụ có `group_id`, `company_id` + RLS; tiền tố bảng theo module. Chi tiết: `docs/architecture/data-model.md`.
 - Dữ liệu nhạy cảm (CCCD, lương, tài khoản ngân hàng, MST, số BHXH) mã hoá tầng ứng dụng; mọi lần xem ghi `audit_log` (BR-20).
 

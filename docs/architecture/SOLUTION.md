@@ -61,7 +61,7 @@ C4Context
 - **Một PostgreSQL** dùng chung, tách theo công ty bằng cột + lọc bắt buộc + **RLS** (ADR-0003) → đạt Q1, báo cáo hợp nhất một truy vấn.
 - **Redis** cho phiên đăng nhập (ADR-0004), cache đọc nóng (cây tổ chức, quyền), **Redis Streams** cho việc nặng + ShedLock cho job định kỳ (ADR-0005).
 - **Outbox** bằng event publication registry của Spring Modulith → Q8.
-- **MinIO** cho file (ADR-0006); **UUIDv7** làm khoá (ADR-0008).
+- **Garage** (API S3) cho file (ADR-0006, ADR-0018); **UUIDv7** làm khoá (ADR-0008).
 - Luật hay đổi nằm trong **cấu hình có phiên bản/ngày hiệu lực**: luồng duyệt, công thức lương (bộ máy riêng, ADR-0007), bảng BH/thuế → Q6.
 - **Contract-first API** (`docs/api/openapi.yaml`, kit-api), client TypeScript sinh tự động; frontend React + Ant Design + Tailwind (ADR-0009, ADR-0012).
 - Q2: chấm công là một INSERT nhỏ, không khoá dòng, index `(employee_id, punched_at)`; kiểm vùng IP/GPS trong bộ nhớ (cấu hình cache Redis).
@@ -76,7 +76,7 @@ C4Container
     Container(api, "API", "Spring Boot 4.2, Java 21, Spring Modulith", "REST JSON, nghiệp vụ, worker Redis Streams, job định kỳ")
     ContainerDb(db, "Database", "PostgreSQL 16", "Dữ liệu nghiệp vụ, outbox, nhật ký")
     Container(redis, "Redis", "Redis 7 (AOF)", "Phiên, cache, Streams, khoá ShedLock")
-    Container(obj, "File storage", "MinIO (S3)", "Giấy tờ, tài liệu, biên bản, công văn")
+    Container(obj, "File storage", "Garage (S3)", "Giấy tờ, tài liệu, biên bản, công văn")
   }
   System_Ext(smtp, "SMTP")
   Rel(user, web, "Dùng", "HTTPS")
@@ -95,7 +95,7 @@ C4Container
 | API | Mọi nghiệp vụ, worker, job định kỳ | Spring Boot 4.2, Java 21, Spring Modulith, Spring Security, Spring Session | — (qua DB) | Thêm instance sau load balancer (phiên ở Redis, job có khoá) |
 | Database | Nguồn sự thật | PostgreSQL 16 + RLS, Flyway | Mọi bảng nghiệp vụ, outbox, audit | Dọc (CPU/RAM); bản sao đọc khi cần báo cáo |
 | Redis | Phiên, cache, hàng đợi | Redis 7, AOF everysec | Phiên, jobs (tạm thời) | Dọc |
-| File storage | File | MinIO | Đối tượng file | Thêm đĩa |
+| File storage | File | Garage | Đối tượng file | Thêm đĩa |
 
 ## 6. Modules & boundaries
 Nguồn sự thật: `.agent/rules/project/modules.md`; bố cục thư mục: `docs/architecture/project-structure.md`.
@@ -230,7 +230,7 @@ Chốt ở TASK-007 (ADR-0016): 1 VPS trong VN + Docker Compose (prod 4 vCPU / 8
 không giám sát (R-05), chỉ snapshot VPS (R-06), email qua Gmail SMTP. Chi tiết: `docs/platform/PLATFORM.md`, `docs/platform/sizing.md`.
 
 ## 9. Security (owned by AppSec → `docs/security/`) · Data
-Chốt ở TASK-005 (kit-appsec): **ASVS L2**, chỉ HTTPS qua **Traefik** (Let's Encrypt), DB/Redis/MinIO không mở cổng, **ClamAV** quét file,
+Chốt ở TASK-005 (kit-appsec): **ASVS L2**, chỉ HTTPS qua **Traefik** (Let's Encrypt), DB/Redis/Garage không mở cổng, **ClamAV** quét file,
 mật khẩu NIST 800-63B, chưa MFA (ADR-0014); phiên cookie (ADR-0004); RLS (ADR-0003); chuẩn mật mã (ADR-0013); lưu vĩnh viễn +
 bút danh hoá sau 10 năm nghỉ việc (ADR-0015). Yêu cầu SEC-01…SEC-20 và rủi ro chấp nhận R-01…R-04: `docs/security/THREAT-MODEL.md`;
 dữ liệu cá nhân: `docs/security/PII-REGISTER.md`. Data/analytics: không có (báo cáo nằm trong module reporting).
@@ -254,7 +254,9 @@ on-prem: chi phí máy sẵn có + lưu trữ sao lưu ngoài máy. Không có p
 | ADR-0003 | Tách dữ liệu theo công ty: cột + lọc + RLS | accepted |
 | ADR-0004 | Phiên máy chủ lưu Redis, cookie HttpOnly | accepted |
 | ADR-0005 | Outbox Spring Modulith + Redis Streams + ShedLock | accepted |
-| ADR-0006 | MinIO (S3) cho file | accepted |
+| ADR-0006 | Kho file S3 (công cụ: Garage theo ADR-0018) | accepted |
+| ADR-0017 | React 19 + Ant Design 6 | accepted |
+| ADR-0018 | Thay MinIO bằng Garage làm kho file S3 | proposed |
 | ADR-0007 | Bộ máy công thức lương tự viết trên cây JSON | accepted |
 | ADR-0008 | Khoá chính UUIDv7 | accepted |
 | ADR-0009 | Frontend React + Vite + Ant Design | accepted |

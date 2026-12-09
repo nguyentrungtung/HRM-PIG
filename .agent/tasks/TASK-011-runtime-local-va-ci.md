@@ -167,6 +167,7 @@ docs/qa/TASK-011.md — TC-01…TC-09.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 14:35 — checkpoint cp-3: docs: describe local runtime and switch file storage to Garage
 - 2026-12-09 14:28 — checkpoint cp-2: feat(frontend): add generated API client and status page
 - 2026-12-09 14:24 — checkpoint cp-1: feat(runtime): add compose stack with Garage, ClamAV, Mailpit
 - 2026-12-09 13:59 — Plan approved by Tùng Nguyễn 
