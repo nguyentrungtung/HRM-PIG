@@ -21,7 +21,7 @@ Mỗi AC phải có ít nhất 1 dòng; mỗi dòng phải trỏ tới file test
 | ID | AC / scenario | Type | Level | Precondition / data | Steps / input | Expected | Automated in | Status |
 |---|---|---|---|---|---|---|---|---|
 | TC-01 | AC1 — ranh giới module Spring Modulith | positive | unit | ứng dụng có module `shared` (open) | `ApplicationModules.of(HrmApplication.class).verify()` | không vi phạm | `backend/src/test/java/vn/hrmpig/ModularityTest.java::verifiesModuleStructure` | pass |
-| TC-02 | AC1 — luật phân lớp & hạ tầng (ADR-0010/0011/0013) | positive | unit | classpath `vn.hrmpig` | ArchUnit: controller→service→repository, `*Facade` là interface ở gốc module, không field injection, không `System.out`, Redis chỉ trong `shared.cache`/`shared.redis`, `javax.crypto` chỉ trong `shared.crypto`/`identity` | mọi luật pass | `backend/src/test/java/vn/hrmpig/ArchitectureTest.java` (mỗi luật một `@ArchTest`) | pass |
+| TC-02 | AC1 — luật phân lớp & hạ tầng (ADR-0010/0011/0013) | positive | unit | classpath `vn.hrmpig` | ArchUnit: controller→service→repository, `*Facade` là interface ở gốc module, không field injection, không `System.out`, Redis chỉ trong `shared.cache`/`shared.redis`, `javax.crypto` chỉ trong `shared.crypto`/`identity` | mọi luật pass (9 `@ArchTest` trong cùng file) | backend/src/test/java/vn/hrmpig/ArchitectureTest.java::controllersAreNotUsedByOtherCode | pass |
 | TC-03 | AC2 — health đúng hợp đồng | positive | unit | — | `GET /api/v1/health` | 200, `{"status":"ok"}`, `Content-Type: application/json` | `backend/src/test/java/vn/hrmpig/shared/internal/controller/HealthControllerTest.java::returnsOk` | pass |
 
 ## Edge & negative cases checklist

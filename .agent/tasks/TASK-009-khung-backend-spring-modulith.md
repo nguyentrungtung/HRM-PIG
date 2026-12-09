@@ -142,6 +142,8 @@ docs/qa/TASK-009.md — TC-01…TC-03 (AC1, AC2). Các ca lỗi/cache/tích hợ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:04 — checkpoint cp-3: docs(qa): fix TASK-009 test refs and record review
+- 2026-12-09 11:04 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — slice 1: luat phan lop/facade/redis/crypto co ArchUnit; health khop openapi; khong secret; cau hinh qua bien moi truong [code 4dff42be8a65]
 - 2026-12-09 11:04 — checkpoint cp-2: docs: split AC3/AC4 into TASK-046, update docs for Boot 4.2
 - 2026-12-09 10:59 — checkpoint cp-1: Backend skeleton: pom, modulith/arch tests, health endpoint
 - 2026-12-09 10:55 — Plan approved by Tùng Nguyễn 
