@@ -76,10 +76,10 @@ TASK-047 — Source: TASK-010 §Out of scope (2026-12-09); docs/plan/ROADMAP.md;
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given máy dev có Docker When chạy `.agent/scripts/kit-run up` Then postgres, redis, garage (thay MinIO — ADR-0018), clamav, mailpit, api, web đều healthy
+- [x] AC1 — Given máy dev có Docker When chạy `.agent/scripts/kit-run up` Then postgres, redis, garage (thay MinIO — ADR-0018), clamav, mailpit, api, web đều healthy
 - [ ] AC2 — Given một PR vào `develop` When CI chạy Then các bước guard, quality, security chạy và chặn merge khi lỗi
-- [ ] AC3 — Given compose dev và prod When render cấu hình (`kit-compose --env dev|prod config`) Then postgres/redis/garage/clamav không publish cổng ở prod và ở dev chỉ bind `127.0.0.1` (SEC-16)
-- [ ] AC4 — Given `docs/api/openapi.yaml` When chạy `.agent/scripts/kit-run apigen` Then sinh kiểu TypeScript vào `frontend/src/shared/api` và trang mẫu gọi `/api/v1/health` hiển thị trạng thái
+- [x] AC3 — Given compose dev và prod When render cấu hình (`kit-compose --env dev|prod config`) Then postgres/redis/garage/clamav không publish cổng ở prod và ở dev chỉ bind `127.0.0.1` (SEC-16)
+- [x] AC4 — Given `docs/api/openapi.yaml` When chạy `.agent/scripts/kit-run apigen` Then sinh kiểu TypeScript vào `frontend/src/shared/api` và trang mẫu gọi `/api/v1/health` hiển thị trạng thái
 
 ## Out of scope
 - Traefik + HTTPS, deploy lên VPS, CD đẩy image GHCR (TASK-044). Mật khẩu Redis, user DB không phải superuser + RLS (TASK-013).
@@ -163,6 +163,29 @@ docs/qa/TASK-011.md — TC-01…TC-09.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Thay đổi**
+- Runtime: `backend/Dockerfile` (build bằng image Maven, không cần wrapper; chạy uid 10001), `frontend/Dockerfile` + `nginx.conf`
+  (nginx không root, `/api/` → backend), `compose.yaml` thêm garage (thay MinIO — ADR-0018), clamav-debian, mailpit, biến kết nối
+  DB/Redis cho backend, healthcheck mọi dịch vụ; `compose/compose.dev.yaml` bind `127.0.0.1`; `deploy/check-ports.sh` (SEC-16).
+- Client API: `cmd_apigen` (openapi-typescript 7.13.0 qua npx), `frontend/src/shared/api/{schema.d.ts,client.ts}` (openapi-fetch,
+  cookie + CSRF), TanStack Query, trang `/he-thong` (đang tải / lỗi + thử lại / thành công).
+- CI: ghim `aquasecurity/trivy-action` theo SHA v0.36.0 (tag `0.28.0` không tồn tại → job security hỏng từ bước tải action;
+  người dùng đồng ý sửa 2026-12-09). Trivy chạy được thì báo DS-0002 (HIGH) ở `frontend/Dockerfile` → thêm `USER 101`.
+
+**Kiểm chứng**
+- AC1: `kit-run up` → 7 dịch vụ healthy; `GET 127.0.0.1:8081/api/v1/health` → 200 (TC-01, TC-02 manual pass).
+- AC3: `deploy/check-ports.sh` cho dev/staging/prod → OK (TC-07…TC-09).
+- AC4: `kit-run apigen` + `kit-ci api` (Spectral, client khớp, oasdiff) xanh; Vitest 11/11 (client CSRF, trang trạng thái MSW).
+- AC2: CI chạy thật trên PR #12 (run 48254245860: guard xanh, security lỗi tag trivy → đã sửa; run 48257418640: semgrep xanh, trivy DS-0002 → đã sửa). Bảo vệ nhánh `develop` (TC-04)
+  do người dùng bật sau khi merge.
+- Cục bộ: format, lint, typecheck, arch, test + coverage, dup, build, ops lint, docs đều xanh.
+
+**Docs**: README (chạy bằng Docker), PLATFORM, ARCHITECTURE, SOLUTION, THREAT-MODEL, PII-REGISTER, sizing, project-structure,
+ADR-0018 (proposed), ADR-0006 ghi chú.
+
+**Chuyển sang TASK-012**: xử lý exception còn trả 500 (AccessDenied→403, Authentication→401, OptimisticLock→409,
+DataIntegrityViolation→409, ConstraintViolation→400); header bảo mật nginx (nosniff, CSP/frame-ancestors);
+`server.forward-headers-strategy` cho backend sau proxy.
 
 ## Risks / rollback notes
 

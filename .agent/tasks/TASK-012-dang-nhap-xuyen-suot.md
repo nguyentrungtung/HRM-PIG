@@ -65,8 +65,12 @@ Source: US-10 (Đăng nhập, đăng xuất, quên mật khẩu, `docs/ba/storie
 - [ ] AC2 — Given tôi nhập sai mật khẩu When tôi bấm Đăng nhập Then hệ thống báo "Email hoặc mật khẩu không đúng" mà không cho biết email có tồn tại (negative)
 - [ ] AC4 — Given màn hình đăng nhập When chạy Playwright kèm quét axe Then không có vi phạm WCAG 2.1 AA (thay cho ESLint jsx-a11y, quyết định 2026-12-09 ở TASK-010)
 - [ ] AC3 — Given tôi đã nhập sai 5 lần liên tiếp When tôi thử lần thứ 6 trong 15 phút Then hệ thống báo tài khoản tạm khoá (negative)
+- [ ] AC5 — Given API có bảo mật When gọi thiếu phiên / không đủ quyền / sửa bản ghi đã đổi / vi phạm ràng buộc / tham số sai Then trả ProblemDetail 401 / 403 / 409 / 409 / 400 có `code` và `correlationId`, không lộ tên ràng buộc hay stack trace (negative; chuyển từ TASK-011 ngày 2026-12-09)
 
 ## Out of scope
+
+Chuyển từ TASK-011 (2026-12-09), làm cùng phần bảo mật web: nginx thêm `X-Content-Type-Options: nosniff` và CSP `frame-ancestors 'none'`;
+backend đặt `server.forward-headers-strategy: framework` vì chạy sau nginx.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
