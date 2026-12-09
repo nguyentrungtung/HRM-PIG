@@ -1,6 +1,9 @@
 spring:
   application:
     name: hrm-backend
+  autoconfigure:
+    # TASK-012: login is our own (AuthController); no generated in-memory user / password in the log
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   threads:
     virtual:
       enabled: true
