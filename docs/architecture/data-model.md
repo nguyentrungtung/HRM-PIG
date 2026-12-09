@@ -40,6 +40,43 @@ updated: 2026-12-08
 ## ERD — mô hình logic
 Mô hình nghiệp vụ đầy đủ: `docs/ba/data-model.md`. ERD vật lý từng module được vẽ trong task đầu tiên chạm module đó (kit-datamodel), cùng migration.
 
+### organization (TASK-013, `V202612100900__organization.sql`)
+```mermaid
+erDiagram
+    org_group ||--o{ org_company : "có"
+    org_company ||--o{ org_unit : "có"
+    org_unit |o--o{ org_unit : "cha của"
+    org_group {
+        uuid id PK
+        varchar code
+        varchar name
+    }
+    org_company {
+        uuid id PK
+        uuid group_id FK
+        varchar code
+        varchar name
+        varchar employee_code_prefix
+        smallint_array weekly_days_off
+        int approval_reminder_hours
+        varchar status
+    }
+    org_unit {
+        uuid id PK
+        uuid group_id FK
+        uuid company_id FK
+        uuid parent_id FK
+        varchar code
+        varchar name
+        varchar type
+        text unit_path
+    }
+```
+Tách dữ liệu (ADR-0003): ứng dụng kết nối bằng `hrm_app` (không phải chủ bảng); mỗi lần lấy kết nối đặt `app.group_id`,
+`app.company_ids`, `app.all_companies`. Chính sách RLS `app_company_visible(group_id, company_id)` trên `org_company` (cột `id`)
+và `org_unit`; không có ngữ cảnh → không thấy dòng nào. `org_group`, `iam_account` không bật RLS (cấp trên tenant).
+Lớp 1: Hibernate filter `tenantGroup` / `tenantCompany` tự bật cho mọi phiên, áp dụng cả khi tải theo id.
+
 ## Data dictionary
 Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp vụ:
 | Table.column | Type | Null | Constraint / index | Meaning | PII |
@@ -50,5 +87,13 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 | *.created_at / updated_at | timestamptz | no | — | Thời điểm tạo/sửa | no |
 | *.created_by / updated_by | uuid | yes | — | Tài khoản thao tác | no |
 | *.version | bigint | no | khoá lạc quan | Chống ghi đè đồng thời | no |
+| org_company.(group_id, lower(code)) | uuid, varchar(20) | no | unique `uq_org_company_code` | Mã công ty trong tập đoàn | no |
+| org_company.(group_id, employee_code_prefix) | uuid, varchar(10) | no | unique; check `^[A-Z0-9]{1,10}$` | Tiền tố mã nhân viên | no |
+| org_company.weekly_days_off | smallint[] | no | 1–7 phần tử, ⊂ {1..7} (ISO, 1 = Thứ Hai); mặc định ứng dụng {6,7} | Ngày nghỉ hằng tuần | no |
+| org_company.approval_reminder_hours | int | no | 1–168; mặc định ứng dụng 24 | Nhắc duyệt sau N giờ | no |
+| org_unit.(company_id, lower(code)) | uuid, varchar(20) | no | unique `uq_org_unit_code` | Mã đơn vị trong công ty (US-01 AC5) | no |
+| org_unit.parent_id | uuid | yes | FK org_unit; index | Đơn vị cha (null = cấp cao nhất) | no |
+| org_unit.unit_path | text | no | trigger tính khi insert; index `(company_id, unit_path text_pattern_ops)` | Materialized path `/<gốc>/…/<id>/` — phạm vi đơn vị (ADR-0003) | no |
+| iam_account.system_admin | boolean | no | mặc định false | Quản trị hệ thống: thấy cả tập đoàn đến khi có vai trò (TASK-015) | no |
 | cal_booking.(room_id, during) | uuid, tstzrange | no | `EXCLUDE USING gist (room_id WITH =, during WITH &&) WHERE status <> 'cancelled'` | Chống đặt trùng (BR-33) | no |
 | cor_letter.(register_id, year, number) | uuid, int, int | yes (dự thảo) | unique | Số công văn (BR-35) | no |

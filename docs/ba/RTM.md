@@ -2,8 +2,8 @@
 <!-- kit-ba điền Goal→AC; kit-plan điền Task; kit-testcases điền Test. Không còn ô trống khi phát hành. -->
 | Goal | Requirement | Story | AC | Task | Test case | Status |
 |---|---|---|---|---|---|---|
-| G1 | FR-01 | US-01 | AC1–AC3 | TASK-013 | — | planned |
-| G1 | FR-02 | US-01 | AC1–AC3 | TASK-013 | — | planned |
+| G1 | FR-01 | US-01 | AC1–AC3 | TASK-013 | docs/qa/TASK-013.md TC-01…TC-14 | done (trưởng đơn vị → TASK-017) |
+| G1 | FR-02 | US-01 | AC1–AC3 | TASK-013 | docs/qa/TASK-013.md TC-01…TC-14 | done |
 | G1 | FR-03 | US-02 | AC1–AC4 | TASK-017 | — | planned |
 | G1 | FR-04 | US-03 | AC1–AC3 | TASK-018 | — | planned |
 | G1 | FR-05 | US-04 | AC1–AC2 | TASK-018 | — | planned |

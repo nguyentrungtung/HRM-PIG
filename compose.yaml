@@ -16,6 +16,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       POSTGRES_USER: ${POSTGRES_USER:-app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app-local-only}
+      # TASK-013: the app connects as hrm_app (not the owner) so row-level security applies;
+      # Flyway still migrates as POSTGRES_USER and sets hrm_app's password from APP_DB_PASSWORD
+      APP_DB_USER: ${APP_DB_USER:-hrm_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-db-local-only}
+      APP_GROUP_NAME: ${APP_GROUP_NAME:-Tập đoàn}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       APP_CACHE_ENABLED: ${APP_CACHE_ENABLED:-true}
       # TASK-012: first admin (created only while no account exists) and session cookie Secure flag
