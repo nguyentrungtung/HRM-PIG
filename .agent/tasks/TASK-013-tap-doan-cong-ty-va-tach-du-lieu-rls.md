@@ -1,6 +1,6 @@
 ---
 id: TASK-013
-title: Tập đoàn, công ty và tách dữ liệu theo công ty (RLS)
+title: Tập đoàn, công ty và tách dữ liệu theo công ty (RLS) + Cây đơn vị tổ chức
 status: todo
 type: feature
 priority: P1
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-013 — Tập đoàn, công ty và tách dữ liệu theo công ty (RLS)
+# TASK-013 — Tập đoàn, công ty và tách dữ liệu theo công ty (RLS) + Cây đơn vị tổ chức
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Tập đoàn, công ty và tách dữ liệu theo công ty (RLS). Giai đoạn: M1 (docs/plan/ROADMAP.md). Ghi chú: Nền tảng ADR-0003; phần dữ liệu tập đoàn/công ty của US-01.
 
 Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.md, ADR liên quan.
+
+Gộp TASK-014 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Cây đơn vị tổ chức.
+TASK-014 — Source: US-01 (Dựng cây cơ cấu tổ chức, `docs/ba/stories/US-01-dung-cay-co-cau-to-chuc.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,9 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 - [ ] AC1 — Given 2 công ty A, B có dữ liệu When người dùng công ty A truy vấn Then không thấy bản ghi công ty B (test chống lọt dữ liệu, SEC-08)
 - [ ] AC2 — Given truy vấn chạy bằng user DB của ứng dụng When bỏ qua bộ lọc ứng dụng Then RLS PostgreSQL vẫn chặn dữ liệu công ty khác (negative)
 - [ ] AC3 — Given quản trị tập đoàn When tạo công ty mới với tiền tố mã nhân viên Then công ty xuất hiện trong danh sách và có cài đặt mặc định
+- [ ] AC4 — Given tôi có quyền quản lý tổ chức When tôi thêm phòng ban "Kế toán" dưới chi nhánh "Hà Nội" với mã chưa dùng Then cây hiển thị "Kế toán" là con của "Hà Nội"
+- [ ] AC5 — Given công ty đã có đơn vị mã "KT" When tôi tạo đơn vị khác mã "KT" trong cùng công ty Then hệ thống báo "Mã đơn vị đã tồn tại" và không lưu (negative)
+- [ ] AC6 — Given phòng "Kế toán" còn 3 nhân viên When tôi xoá phòng Then hệ thống từ chối và báo còn 3 nhân viên (negative)
 
 ## Out of scope
 

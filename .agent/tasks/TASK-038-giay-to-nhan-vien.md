@@ -1,6 +1,6 @@
 ---
 id: TASK-038
-title: Tải và quản lý giấy tờ nhân viên (MinIO + ClamAV)
+title: Tải và quản lý giấy tờ nhân viên (MinIO + ClamAV) + Nhắc giấy tờ sắp hết hạn
 status: todo
 type: feature
 priority: P1
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G7
 change: 
-depends_on: [TASK-017, TASK-011]
+depends_on: [TASK-011, TASK-017]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-038 — Tải và quản lý giấy tờ nhân viên (MinIO + ClamAV)
+# TASK-038 — Tải và quản lý giấy tờ nhân viên (MinIO + ClamAV) + Nhắc giấy tờ sắp hết hạn
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Tải và quản lý giấy tờ nhân viên (MinIO + ClamAV). Giai đoạn: M1 (docs/plan/ROADMAP.md). Ghi chú: Link ký hạn 5 phút (ADR-0006), ClamAV (ADR-0014).
 
 Source: US-24 (Tải và quản lý giấy tờ của nhân viên, `docs/ba/stories/US-24-tai-va-quan-ly-giay-to-cua-nhan-vien.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-039 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Nhắc giấy tờ sắp hết hạn.
+TASK-039 — Source: US-25 (Nhắc giấy tờ sắp hết hạn, `docs/ba/stories/US-25-nhac-giay-to-sap-het-han.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,8 @@ Source: US-24 (Tải và quản lý giấy tờ của nhân viên, `docs/ba/stor
 - [ ] AC1 — Given tôi là HR có quyền với hồ sơ X When tôi tải file PDF 3 MB loại "Bằng cấp" Then file hiện trong tab Giấy tờ của X, xem trước được trên web
 - [ ] AC2 — Given tôi chọn file 25 MB When tôi tải lên Then hệ thống báo vượt 20 MB và không lưu (negative)
 - [ ] AC3 — Given loại "CCCD scan" đánh dấu nhạy cảm và tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở tab Giấy tờ của nhân viên đơn vị mình Then không xem/tải được file CCCD (negative)
+- [ ] AC4 — Given chứng chỉ của X hết hạn 30/06 When tới ngày 31/05 Then giấy tờ có nhãn "Sắp hết hạn" và HR công ty nhận thông báo
+- [ ] AC5 — Given giấy tờ không có ngày hết hạn When hệ thống quét hằng ngày Then không có nhắc nào (negative)
 
 ## Out of scope
 

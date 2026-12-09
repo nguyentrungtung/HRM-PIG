@@ -1,6 +1,6 @@
 ---
 id: TASK-011
-title: Runtime local (Docker Compose) và CI GitHub Actions
+title: Runtime local (Docker Compose) và CI GitHub Actions + client API sinh từ OpenAPI
 status: in-progress
 type: feature
 priority: P1
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G1
 change: 
-depends_on: [TASK-009, TASK-010, TASK-046, TASK-047]
+depends_on: [TASK-009, TASK-010, TASK-046]
 assignee:
 branch: feature/TASK-011-runtime-local-docker-compose-va-ci-githu
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started: 2026-12-09
 done:
 ---
-# TASK-011 — Runtime local (Docker Compose) và CI GitHub Actions
+# TASK-011 — Runtime local (Docker Compose) và CI GitHub Actions + client API sinh từ OpenAPI
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Runtime local (Docker Compose) và CI GitHub Actions. Giai đoạn: P0 (docs/plan/ROADMAP.md). Ghi chú: Dockerfile multi-stage non-root (kit-docker).
 
 Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.md, ADR liên quan.
+
+Gộp TASK-047 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Client API sinh từ OpenAPI và trang trạng thái hệ thống (tách từ TASK-010).
+TASK-047 — Source: TASK-010 §Out of scope (2026-12-09); docs/plan/ROADMAP.md; ADR-0009, ADR-0012.
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,7 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 - [ ] AC1 — Given máy dev có Docker When chạy `.agent/scripts/kit-run up` Then postgres, redis, minio, clamav, mailpit, api, web đều healthy
 - [ ] AC2 — Given một PR vào `develop` When CI chạy Then các bước guard, quality, security chạy và chặn merge khi lỗi
 - [ ] AC3 — Given compose When chạy `.agent/scripts/kit-ops-lint` Then chỉ Traefik/web có `ports:` publish, DB/Redis/MinIO không (SEC-16)
+- [ ] AC4 — Given `docs/api/openapi.yaml` When chạy `.agent/scripts/kit-run apigen` Then sinh kiểu TypeScript vào `frontend/src/shared/api` và trang mẫu gọi `/api/v1/health` hiển thị trạng thái
 
 ## Out of scope
 

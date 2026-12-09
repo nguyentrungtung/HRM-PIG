@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G6
 change: 
-depends_on: [TASK-009, TASK-010, TASK-046, TASK-047]
+depends_on: [TASK-009, TASK-010, TASK-011, TASK-046]
 assignee:
 branch:
 worktree:

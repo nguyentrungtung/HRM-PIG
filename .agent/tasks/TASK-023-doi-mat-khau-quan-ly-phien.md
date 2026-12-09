@@ -1,6 +1,6 @@
 ---
 id: TASK-023
-title: Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ
+title: Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ + Tự khoá tài khoản khi nghỉ việc
 status: todo
 type: feature
 priority: P1
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G6
 change: 
-depends_on: [TASK-016]
+depends_on: [TASK-015, TASK-017]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-023 — Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ
+# TASK-023 — Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ + Tự khoá tài khoản khi nghỉ việc
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-49 (Đổi mật khẩu và quản lý phiên đăng nhập, `docs/ba/stories/US-49-doi-mat-khau-va-quan-ly-phien-dang-nhap.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-024 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Tự khoá tài khoản khi nghỉ việc.
+TASK-024 — Source: US-50 (Tự khoá tài khoản khi nghỉ việc, `docs/ba/stories/US-50-tu-khoa-tai-khoan-khi-nghi-viec.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -66,6 +70,9 @@ Source: US-49 (Đổi mật khẩu và quản lý phiên đăng nhập, `docs/ba
 - [ ] AC3 — Given tôi đăng nhập thành công từ trình duyệt chưa từng dùng When đăng nhập xong Then tôi nhận email cảnh báo có thời điểm, IP, trình duyệt
 - [ ] AC4 — Given tôi có 3 phiên đang hoạt động When tôi chọn "Đăng xuất" một phiên Then phiên đó hết hiệu lực ngay ở lần gọi tiếp theo
 - [ ] AC5 — Given quản trị chọn tài khoản X When bấm "Thu hồi mọi phiên" Then mọi phiên của X hết hiệu lực
+- [ ] AC6 — Given X có ngày nghỉ việc 30/04 When hết ngày 30/04 Then tài khoản X bị khoá và mọi phiên của X hết hiệu lực
+- [ ] AC7 — Given tài khoản X đã khoá do nghỉ việc When X đăng nhập Then hệ thống báo tài khoản không còn hiệu lực (negative)
+- [ ] AC8 — Given HR huỷ quyết định nghỉ việc của X trước 30/04 When hết ngày 30/04 Then tài khoản X không bị khoá
 
 ## Out of scope
 

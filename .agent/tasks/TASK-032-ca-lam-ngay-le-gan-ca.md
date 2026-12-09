@@ -1,6 +1,6 @@
 ---
 id: TASK-032
-title: Ca làm, ngày nghỉ tuần, ngày lễ, gán ca
+title: Ca làm, ngày nghỉ tuần, ngày lễ, gán ca + Chính sách phép năm và quỹ phép
 status: todo
 type: feature
 priority: P1
@@ -9,7 +9,7 @@ size: M
 template: 3
 goal_ref: G3
 change: 
-depends_on: [TASK-017]
+depends_on: [TASK-017, TASK-028]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-032 — Ca làm, ngày nghỉ tuần, ngày lễ, gán ca
+# TASK-032 — Ca làm, ngày nghỉ tuần, ngày lễ, gán ca + Chính sách phép năm và quỹ phép
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -38,6 +38,10 @@ done:
 Ca làm, ngày nghỉ tuần, ngày lễ, gán ca. Giai đoạn: M1 (docs/plan/ROADMAP.md).
 
 Source: US-19 (Ca làm, ngày nghỉ tuần, ngày lễ và gán ca, `docs/ba/stories/US-19-ca-lam-ngay-nghi-tuan-ngay-le-va-gan-ca.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
+Gộp TASK-033 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Chính sách phép năm và quỹ phép.
+TASK-033 — Source: US-18 (Chính sách phép năm và quỹ phép, `docs/ba/stories/US-18-chinh-sach-phep-nam-va-quy-phep.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -64,6 +68,9 @@ Source: US-19 (Ca làm, ngày nghỉ tuần, ngày lễ và gán ca, `docs/ba/st
 - [ ] AC1 — Given ca "Đêm" 22:00–06:00 When nhân viên chấm vào 21:58 ngày 05/03 và ra 06:03 ngày 06/03 Then cả hai lượt thuộc ngày công 05/03
 - [ ] AC2 — Given phòng Kho gán ca "Hành chính" và nhân viên X ở phòng Kho được gán riêng ca "Đêm" từ 01/03 When tính công ngày 02/03 của X Then dùng ca "Đêm"
 - [ ] AC3 — Given X đã gán ca "Đêm" 01/03–31/03 When tôi gán thêm cho X ca "Hành chính" 15/03–20/03 Then hệ thống báo chồng ngày (negative)
+- [ ] AC4 — Given chính sách mặc định 12 ngày, +1 ngày mỗi 5 năm When nhân viên có thâm niên 6 năm Then quỹ phép năm là 13 ngày, cộng dồn theo tháng
+- [ ] AC5 — Given hạn dùng phép tồn là 31/03 When sang ngày 01/04 Then phép tồn năm trước của mọi nhân viên về 0
+- [ ] AC6 — Given tôi điều chỉnh quỹ phép thủ công When tôi lưu mà không nhập lý do Then hệ thống không cho lưu (negative)
 
 ## Out of scope
 
