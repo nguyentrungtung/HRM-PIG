@@ -1,7 +1,7 @@
 ---
 id: TASK-013
 title: Tập đoàn, công ty và tách dữ liệu theo công ty (RLS) + Cây đơn vị tổ chức
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -207,6 +207,7 @@ thường → TASK-015; IP/toạ độ chi nhánh → task chấm công.
 - Rollback: `kit-task rollback`; migration chỉ thêm bảng/cột/role (không xoá dữ liệu).
 
 ## Progress log
+- 2026-12-09 23:54 — finished, PR to develop
 - 2026-12-09 23:52 — Review: BLOCKER 0 · MAJOR 1 fixed (concurrent cross moves could build a cycle: company row lock + test) · MINOR 1 (unique race gives generic 409 COMMON_CONFLICT) — re-reviewed after checkstyle rename in test [code 3222aaa33f35]
 - 2026-12-10 — Vượt ngân sách size M (3.821 dòng; code ~2.570, còn lại test/docs/kiểu API sinh tự động): người dùng (Tùng Nguyễn) đồng ý chốt task ở kích thước này, không thêm phạm vi
 - 2026-12-09 23:39 — Review: BLOCKER 0 · MAJOR 1 fixed (concurrent cross moves could build a cycle: company row lock + test) · MINOR 1 (unique race gives generic 409 COMMON_CONFLICT) — self-review against code-review checklist [code e8ec4c31c64c]
