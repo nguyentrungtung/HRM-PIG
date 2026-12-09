@@ -64,9 +64,9 @@ Source: TASK-009 §3 (kế hoạch đã plan-ok 2026-12-09) và quyết định 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given một endpoint ném `BusinessException(ErrorCode)` When gọi Then trả `application/problem+json` có `code` và `correlationId`, không có stack trace (negative)
-- [ ] AC2 — Given cấu hình `APP_CACHE_ENABLED=false` When ứng dụng khởi động Then CacheManager là NoOp (ADR-0011)
-- [ ] AC3 — Given PostgreSQL 16 và Redis 7 thật (Testcontainers) When ứng dụng khởi động Then Flyway chạy baseline và `GET /api/v1/health` trả 200
+- [x] AC1 — Given một endpoint ném `BusinessException(ErrorCode)` When gọi Then trả `application/problem+json` có `code` và `correlationId`, không có stack trace (negative)
+- [x] AC2 — Given cấu hình `APP_CACHE_ENABLED=false` When ứng dụng khởi động Then CacheManager là NoOp (ADR-0011)
+- [x] AC3 — Given PostgreSQL 16 và Redis 7 thật (Testcontainers) When ứng dụng khởi động Then Flyway chạy baseline và `GET /api/v1/health` trả 200
 
 ## Out of scope
 
@@ -124,6 +124,16 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 1.
 
 ## 7. Result
+- `shared` (public): `ErrorCode`, `CommonErrorCode` (`COMMON_*`), `BusinessException`, `BaseEntity` (UUIDv7 bằng `@UuidGenerator(style = VERSION_7)`
+  của Hibernate 7.4 — không cần thêm thư viện; audit + `@Version`), `PageResponse` (`MAX_SIZE` 100, khớp `spring.data.web.pageable.max-page-size`).
+- `shared/internal/web`: `GlobalExceptionHandler` (kế thừa `ResponseEntityExceptionHandler`, mọi lỗi có `code` + `correlationId`; 500 không lộ chi tiết),
+  `CorrelationIdFilter` (header lạ/dài > 64 ký tự bị thay bằng UUID để chống chèn log). `shared/internal/config/JpaAuditingConfig`
+  (auditor `created_by` nối ở TASK-012).
+- `shared/cache`: `CacheNames`, `CacheProperties`, `CacheConfig` (NoOp khi tắt; Redis JSON với validator kiểu chỉ cho `vn.hrmpig.`/`java.*`),
+  `ToggleableCacheManager` (tắt từng cache). `shared/redis/RedisKeys`. TTL theo ADR-0011 trong `application.yml`.
+- Flyway `V202612091100__shared_baseline.sql` (`btree_gist`); `ApplicationIT` (Testcontainers PostgreSQL 16 + Redis 7).
+- Kiểm chứng: `mvn -B verify` → 20 unit + 1 IT pass, coverage dòng 93%, Checkstyle/PMD sạch. Test viết trước và chạy đỏ (thiếu lớp; IT đỏ vì thiếu baseline).
+- Docs: CONVENTIONS (observed) bổ sung mô hình lỗi + cache. Không đổi openapi (đã có `Problem.code`, `correlationId`).
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
@@ -131,6 +141,7 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:28 — checkpoint cp-3: feat(shared): add Flyway baseline and Testcontainers IT
 - 2026-12-09 11:24 — checkpoint cp-2: feat(shared): add toggleable Redis cache config and RedisKeys
 - 2026-12-09 11:22 — checkpoint cp-1: feat(shared): add RFC 9457 errors, correlation id, BaseEntity
 - 2026-12-09 11:22 — checkpoint cp-1: feat(shared): add RFC 9457 error model, correlation id, PageResponse, BaseEntity

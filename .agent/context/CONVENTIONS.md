@@ -25,4 +25,7 @@
 ## Observed in code (differences from the standard)
 - Backend (TASK-009): Spring Boot 4.2 (starter `spring-boot-starter-webmvc`, `@WebMvcTest` ở `org.springframework.boot.webmvc.test.autoconfigure`),
   Jackson 3. Định dạng google-java-format (thụt 2 dấu cách) qua Spotless; Checkstyle `google_checks`; PMD ruleset `backend/config/pmd-ruleset.xml`.
+- Lỗi (TASK-046): ném `BusinessException(<Module>ErrorCode.X)`; mã có tiền tố module (vd. `COMMON_NOT_FOUND`) và là khoá i18n ở frontend;
+  `GlobalExceptionHandler` trả RFC 9457 kèm `code`, `correlationId`. Entity kế thừa `BaseEntity`; danh sách trả `PageResponse<T>`.
+- Cache: khai báo tên trong `CacheNames`, TTL/bật-tắt trong `app.cache.specs` (application.yml); không dùng Redis trực tiếp ngoài `shared`.
 - Luật kiến trúc chạy bằng test: `ModularityTest` (Spring Modulith) và `ArchitectureTest` (ArchUnit, ADR-0010/0011/0013).
