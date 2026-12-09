@@ -131,6 +131,7 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:24 — checkpoint cp-2: feat(shared): add toggleable Redis cache config and RedisKeys
 - 2026-12-09 11:22 — checkpoint cp-1: feat(shared): add RFC 9457 errors, correlation id, BaseEntity
 - 2026-12-09 11:22 — checkpoint cp-1: feat(shared): add RFC 9457 error model, correlation id, PageResponse, BaseEntity
 - 2026-12-09 11:12 — Plan approved by Tùng Nguyễn 
