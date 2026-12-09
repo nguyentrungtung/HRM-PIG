@@ -1,7 +1,7 @@
 ---
 id: TASK-012
 title: Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh)
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -206,6 +206,7 @@ THREAT-MODEL (T-01 một phần, T-02, T-03 đã làm), RTM (US-10), README (đ�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 22:36 — finished, PR to develop
 - 2026-12-09 22:35 — Review: BLOCKER 0 · MAJOR 2 fixed (lost lockout counts under parallel logins → row lock; generated default user password logged → auto-config excluded) · MINOR 2 → TASK-015/023 (IP rate limit, full CSP) — self review [code b2e4110673d2]
 - 2026-12-09 22:30 — Review: BLOCKER 0 · MAJOR 1 fixed (lost lockout counts under parallel logins → row lock) · MINOR 2 → TASK-015/023 (IP rate limit, full CSP) — self review [code 84cfbbdc05c4]
 - 2026-12-09 22:30 — checkpoint cp-3: playwright axe check, row lock on login, docs
