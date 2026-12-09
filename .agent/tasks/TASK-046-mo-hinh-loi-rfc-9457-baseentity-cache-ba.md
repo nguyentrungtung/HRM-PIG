@@ -141,6 +141,8 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:31 — checkpoint cp-6: docs(TASK-046): record review
+- 2026-12-09 11:31 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 — doi ten ApplicationIT thanh ApplicationIntegrationTest (google_checks), surefire/failsafe tach theo hau to; loi framework chua co code (code tuy chon trong openapi) [code 3e8f70c5c0ce]
 - 2026-12-09 11:31 — checkpoint cp-5: test: rename integration test to satisfy google_checks
 - 2026-12-09 11:28 — checkpoint cp-4: docs: note Docker for integration tests and error/cache config
 - 2026-12-09 11:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 — loi framework (vd 404 route) co correlationId nhung chua co code: chap nhan, code la tuy chon trong openapi; header correlation id duoc loc chong chen log; cache JSON gioi han kieu [code 14cbbd5b9a66]
