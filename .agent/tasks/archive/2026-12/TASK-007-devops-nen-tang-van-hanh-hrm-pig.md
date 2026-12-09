@@ -1,7 +1,7 @@
 ---
 id: TASK-007
 title: DevOps: nen tang van hanh HRM-PIG
-status: review
+status: done
 type: docs
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved:
 started: 2026-12-09
-done:
+done: 2026-12-09
 ---
 # TASK-007 — DevOps: nen tang van hanh HRM-PIG
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
