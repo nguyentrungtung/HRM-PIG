@@ -1,7 +1,7 @@
 ---
 id: TASK-046
 title: Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt và test tích hợp (tách từ TASK-009)
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-009]
 assignee:
-branch:
+branch: feature/TASK-046-mo-hinh-loi-rfc-9457-baseentity-cache-ba
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-09
 done:
 ---
 # TASK-046 — Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt và test tích hợp (tách từ TASK-009)
@@ -130,6 +130,7 @@ docs/qa/TASK-046.md — TC-01…TC-08 (chuyển từ docs/qa/TASK-009.md TC-04�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 11:10 — started on feature/TASK-046-mo-hinh-loi-rfc-9457-baseentity-cache-ba (base: develop @ 508fd1a)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
