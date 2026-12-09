@@ -181,7 +181,7 @@ docs/qa/TASK-011.md — TC-01…TC-09.
 - Cục bộ: format, lint, typecheck, arch, test + coverage, dup, build, ops lint, docs đều xanh.
 
 **Docs**: README (chạy bằng Docker), PLATFORM, ARCHITECTURE, SOLUTION, THREAT-MODEL, PII-REGISTER, sizing, project-structure,
-ADR-0018 (proposed), ADR-0006 ghi chú.
+ADR-0018 (accepted), ADR-0006 ghi chú.
 
 **Chuyển sang TASK-012**: xử lý exception còn trả 500 (AccessDenied→403, Authentication→401, OptimisticLock→409,
 DataIntegrityViolation→409, ConstraintViolation→400); header bảo mật nginx (nosniff, CSP/frame-ancestors);
@@ -190,6 +190,7 @@ DataIntegrityViolation→409, ConstraintViolation→400); header bảo mật ngi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 15:07 — Review: BLOCKER 0 · MAJOR 0 · MINOR 2 → TASK-012 (nginx security headers, forward-headers) — self review [code 260b3a5c4204]
 - 2026-12-09 14:35 — checkpoint cp-3: docs: describe local runtime and switch file storage to Garage
 - 2026-12-09 14:28 — checkpoint cp-2: feat(frontend): add generated API client and status page
 - 2026-12-09 14:24 — checkpoint cp-1: feat(runtime): add compose stack with Garage, ClamAV, Mailpit

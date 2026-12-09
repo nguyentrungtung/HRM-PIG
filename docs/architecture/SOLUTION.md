@@ -256,7 +256,7 @@ on-prem: chi phí máy sẵn có + lưu trữ sao lưu ngoài máy. Không có p
 | ADR-0005 | Outbox Spring Modulith + Redis Streams + ShedLock | accepted |
 | ADR-0006 | Kho file S3 (công cụ: Garage theo ADR-0018) | accepted |
 | ADR-0017 | React 19 + Ant Design 6 | accepted |
-| ADR-0018 | Thay MinIO bằng Garage làm kho file S3 | proposed |
+| ADR-0018 | Thay MinIO bằng Garage làm kho file S3 | accepted |
 | ADR-0007 | Bộ máy công thức lương tự viết trên cây JSON | accepted |
 | ADR-0008 | Khoá chính UUIDv7 | accepted |
 | ADR-0009 | Frontend React + Vite + Ant Design | accepted |
