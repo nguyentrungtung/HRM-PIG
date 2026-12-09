@@ -77,7 +77,7 @@ TASK-047 — Source: TASK-010 §Out of scope (2026-12-09); docs/plan/ROADMAP.md;
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
 - [x] AC1 — Given máy dev có Docker When chạy `.agent/scripts/kit-run up` Then postgres, redis, garage (thay MinIO — ADR-0018), clamav, mailpit, api, web đều healthy
-- [ ] AC2 — Given một PR vào `develop` When CI chạy Then các bước guard, quality, security chạy và chặn merge khi lỗi
+- [x] AC2 — Given một PR vào `develop` When CI chạy Then các bước guard, quality, security chạy và chặn merge khi lỗi
 - [x] AC3 — Given compose dev và prod When render cấu hình (`kit-compose --env dev|prod config`) Then postgres/redis/garage/clamav không publish cổng ở prod và ở dev chỉ bind `127.0.0.1` (SEC-16)
 - [x] AC4 — Given `docs/api/openapi.yaml` When chạy `.agent/scripts/kit-run apigen` Then sinh kiểu TypeScript vào `frontend/src/shared/api` và trang mẫu gọi `/api/v1/health` hiển thị trạng thái
 
@@ -176,8 +176,8 @@ docs/qa/TASK-011.md — TC-01…TC-09.
 - AC1: `kit-run up` → 7 dịch vụ healthy; `GET 127.0.0.1:8081/api/v1/health` → 200 (TC-01, TC-02 manual pass).
 - AC3: `deploy/check-ports.sh` cho dev/staging/prod → OK (TC-07…TC-09).
 - AC4: `kit-run apigen` + `kit-ci api` (Spectral, client khớp, oasdiff) xanh; Vitest 11/11 (client CSRF, trang trạng thái MSW).
-- AC2: CI chạy thật trên PR #12 (run 48254245860: guard xanh, security lỗi tag trivy → đã sửa; run 48257418640: semgrep xanh, trivy DS-0002 → đã sửa). Bảo vệ nhánh `develop` (TC-04)
-  do người dùng bật sau khi merge.
+- AC2: CI chạy thật trên PR #12 (run 48254245860: guard xanh, security lỗi tag trivy → đã sửa; run 48257418640: semgrep xanh, trivy DS-0002 → đã sửa). Bảo vệ nhánh `develop` và `main` bật
+  bằng `gh api` (người dùng đồng ý 2026-12-09): 3 check bắt buộc, admin không bỏ qua → PR #12 `BLOCKED` khi CI đỏ (TC-04).
 - Cục bộ: format, lint, typecheck, arch, test + coverage, dup, build, ops lint, docs đều xanh.
 
 **Docs**: README (chạy bằng Docker), PLATFORM, ARCHITECTURE, SOLUTION, THREAT-MODEL, PII-REGISTER, sizing, project-structure,
