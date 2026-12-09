@@ -48,14 +48,15 @@ Source: TASK-009 §3 (kế hoạch đã plan-ok 2026-12-09) và quyết định 
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+<!-- Lấy từ §2 TASK-009 (đã trả lời, plan-ok 2026-12-09) — TASK-046 là phần tách ra. -->
+- [x] Actor & permission — n/a: chưa có xác thực; Spring Security vào ở TASK-012
+- [x] Data & validation — lỗi validation 400 có `errors[]` (field, message) (TC-02); BaseEntity: id UUIDv7, `version`, cột audit
+- [x] Edge cases — thiếu `X-Correlation-Id` → tự sinh UUID (TC-04); tắt riêng một cache → no-op (TC-07)
+- [x] Errors — RFC 9457: `BusinessException` → status của ErrorCode + `code`; validation → 400; lỗi khác → 500 không lộ chi tiết; luôn có `correlationId`
+- [x] Numbers — `PageResponse` size tối đa 100 (backend.md §4); TTL cache mặc định 10 phút, ghi đè theo từng cache
+- [x] State — n/a: không có thực thể có trạng thái
+- [x] Integrations — PostgreSQL 16 (Flyway baseline), Redis 7 (cache); test tích hợp bằng Testcontainers; hợp đồng lỗi `Problem` trong docs/api/openapi.yaml
+- [x] Scope — KHÔNG Spring Security (TASK-012), KHÔNG tenancy/RLS + key cache theo công ty (TASK-013), KHÔNG JobPublisher (TASK-016), KHÔNG `shared/crypto` (TASK-017), KHÔNG Dockerfile/compose/CI (TASK-011)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
