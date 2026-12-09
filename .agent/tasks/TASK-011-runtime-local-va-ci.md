@@ -1,7 +1,7 @@
 ---
 id: TASK-011
 title: Runtime local (Docker Compose) và CI GitHub Actions + client API sinh từ OpenAPI
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -190,6 +190,7 @@ DataIntegrityViolation→409, ConstraintViolation→400); header bảo mật ngi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-09 21:37 — finished, PR to develop
 - 2026-12-09 15:07 — Review: BLOCKER 0 · MAJOR 0 · MINOR 2 → TASK-012 (nginx security headers, forward-headers) — self review [code 260b3a5c4204]
 - 2026-12-09 14:35 — checkpoint cp-3: docs: describe local runtime and switch file storage to Garage
 - 2026-12-09 14:28 — checkpoint cp-2: feat(frontend): add generated API client and status page
