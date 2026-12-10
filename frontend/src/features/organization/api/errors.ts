@@ -12,6 +12,14 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
 };
 
 /**
+ * Someone else saved first (stale `version`, TASK-049 AC1): the open form can never be saved, so the
+ * dialog closes and the page shows the message over the reloaded data.
+ */
+export function isConflict(error: Error): boolean {
+  return error instanceof ApiError && error.code === 'COMMON_CONFLICT';
+}
+
+/**
  * i18n key + values of an organization error (e.g. employee count of AC6). Anything that is not an
  * {@link ApiError} — a network failure — gets the generic message (TASK-049 AC5).
  */

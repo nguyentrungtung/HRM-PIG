@@ -13,6 +13,7 @@ import type { Company, Unit, UnitRequest } from '../api/useOrganization';
 const api = `${window.location.origin}/api/v1`;
 const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
 const HANOI_ID = '0190f0d6-0000-7000-8000-0000000000a1';
+const CONFLICT = 'Dữ liệu đã được người khác thay đổi. Vui lòng tải lại và sửa lại.';
 
 function problem(status: number, code: string, extra: Record<string, unknown> = {}) {
   return HttpResponse.json(
@@ -206,11 +207,10 @@ describe('OrgTreePage', () => {
     await user.type(within(dialog).getByLabelText('Tên đơn vị'), ' 2');
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
-    expect(
-      await within(dialog).findByText(
-        'Dữ liệu đã được người khác thay đổi. Vui lòng tải lại và sửa lại.',
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(CONFLICT)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
     expect(sent).toMatchObject({ name: 'Hà Nội 2', version: 0 });
   });
 });
@@ -264,6 +264,29 @@ describe('CompaniesPage', () => {
       await within(dialog).findByText('Không lưu được. Vui lòng thử lại.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Công ty PIG')).toBeInTheDocument();
+  });
+
+  it('closes a stale company form and reports the conflict', async () => {
+    let sent: { version?: number } | undefined;
+    server.use(
+      http.put(`${api}/companies/:id`, async ({ request }) => {
+        sent = (await request.json()) as { version?: number };
+        return problem(409, 'COMMON_CONFLICT');
+      }),
+      ...orgBackend().handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/to-chuc/cong-ty');
+
+    await user.click(await screen.findByRole('button', { name: 'Sửa' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    expect(await screen.findByText(CONFLICT)).toBeInTheDocument();
+    expect(sent?.version).toBe(0);
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('shows load error with retry', async () => {

@@ -1,6 +1,7 @@
 import { Empty, Select, Tree } from 'antd';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isConflict } from '../api/errors';
 import { buildTree, type UnitNode } from '../api/unitTree';
 import {
   useChangeUnit,
@@ -58,8 +59,8 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
 
   const run = (unitChange: UnitChange): void => {
     change.mutate(unitChange, {
-      onSuccess: () => {
-        setDialog(null);
+      onSettled: (_data, error) => {
+        if (dialogDone(error)) setDialog(null);
       },
     });
   };
@@ -104,6 +105,11 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
       )}
     </div>
   );
+}
+
+/** Saved, or the form was stale (it can never be saved): close it, the page shows the conflict. */
+function dialogDone(error: Error | null): boolean {
+  return !error || isConflict(error);
 }
 
 /** A dialog and the unit it acts on (the parent for "add"), captured when it opened. */

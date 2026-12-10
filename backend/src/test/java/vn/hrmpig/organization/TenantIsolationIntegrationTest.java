@@ -13,7 +13,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -134,18 +138,38 @@ class TenantIsolationIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
-  void groupCreationIsIdempotentUnderConcurrency() {
-    String code = "G" + code();
-    List<CompletableFuture<Void>> starts = new ArrayList<>();
-    for (int i = 0; i < 4; i++) {
-      starts.add(
-          CompletableFuture.runAsync(() ->
-              transaction.executeWithoutResult(s -> groups.insertIfAbsent(code, "Tập đoàn"))));
+  void groupCreationIsIdempotentUnderConcurrency() throws Exception {
+    final String code = "G" + code();
+    final int instances = 4;
+    ExecutorService pool = Executors.newFixedThreadPool(instances);
+    CountDownLatch go = new CountDownLatch(1);
+    List<Future<?>> starts = new ArrayList<>();
+    try {
+      for (int i = 0; i < instances; i++) {
+        starts.add(
+            pool.submit(() -> {
+              go.await();
+              transaction.executeWithoutResult(s -> groups.insertIfAbsent(code, "Tập đoàn"));
+              return null;
+            }));
+      }
+      go.countDown();
+      for (Future<?> start : starts) {
+        start.get(30, TimeUnit.SECONDS);
+      }
+
+      assertThat(groups.findAll()).filteredOn(g -> g.getCode().equals(code)).hasSize(1);
+    } finally {
+      pool.shutdownNow();
+      try (Connection owner =
+              DriverManager.getConnection(
+                  POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+          PreparedStatement delete =
+              owner.prepareStatement("delete from org_group where code = ?")) {
+        delete.setString(1, code);
+        delete.executeUpdate();
+      }
     }
-
-    starts.forEach(CompletableFuture::join);
-
-    assertThat(groups.findAll()).filteredOn(g -> g.getCode().equals(code)).hasSize(1);
   }
 
   private static Connection appConnection() throws SQLException {

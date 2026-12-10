@@ -2,6 +2,7 @@ import { Form, Input, Modal } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSaveCompany, type Company, type CompanyRequest } from '../api/useOrganization';
+import { isConflict } from '../api/errors';
 import { CompanyFields } from './CompanyFields';
 import { ErrorAlert } from './ErrorAlert';
 
@@ -12,10 +13,12 @@ interface CompanyDialogProps {
   /** The company to edit, or undefined to create one. */
   company?: Company;
   onClose: () => void;
+  /** Called (instead of keeping the dialog open) when someone else saved the company first. */
+  onConflict: (error: Error) => void;
 }
 
 /** Create / edit a company in a modal; closes on success, shows the backend error otherwise. */
-export function CompanyDialog({ company, onClose }: CompanyDialogProps): ReactElement {
+export function CompanyDialog({ company, onClose, onConflict }: CompanyDialogProps): ReactElement {
   const { t } = useTranslation();
   const save = useSaveCompany();
   const [form] = Form.useForm<CompanyRequest>();
@@ -37,7 +40,17 @@ export function CompanyDialog({ company, onClose }: CompanyDialogProps): ReactEl
         layout="vertical"
         initialValues={company ?? DEFAULTS}
         onFinish={(body) => {
-          save.mutate({ id: company?.id, body }, { onSuccess: onClose });
+          save.mutate(
+            { id: company?.id, body },
+            {
+              onSuccess: onClose,
+              onError: (error) => {
+                if (isConflict(error)) {
+                  onConflict(error);
+                }
+              },
+            },
+          );
         }}
       >
         <CompanyFields />
