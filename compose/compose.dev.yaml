@@ -19,3 +19,10 @@ services:
     ports: ["127.0.0.1:${GARAGE_S3_PORT:-3900}:3900"]
   mailpit:
     ports: ["127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"]
+  swagger-ui: # dev only (TASK-051): read-only docs of the API contract docs/api/openapi.yaml, no calls to the backend
+    image: swaggerapi/swagger-ui:v5.18.2
+    environment:
+      SWAGGER_JSON: /api/openapi.yaml
+      SUPPORTED_SUBMIT_METHODS: "[]"
+    volumes: ["./docs/api:/api:ro"]
+    ports: ["127.0.0.1:${SWAGGER_UI_PORT:-8082}:8080"]

@@ -1,13 +1,48 @@
 import type { ComponentType } from 'react';
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity';
 import { AppLayout } from '../shared/ui/AppLayout';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
 import { RouteError } from '../shared/ui/RouteError';
 import { HomePage } from './HomePage';
-import { MainNav } from './MainNav';
+import { SideMenu } from './SideMenu';
 
-/** Feature routes are added here, lazy-loaded per feature (frontend.md §1). */
+type Lazy = () => Promise<{ Component: ComponentType }>;
+
+/**
+ * Feature routes, lazy-loaded per feature (frontend.md §1). `handle.crumb` is the i18n key of the route's
+ * breadcrumb label (TASK-051); a new page also gets a link in navigation.ts.
+ */
+const page = {
+  systemStatus: (async () => ({
+    Component: (await import('../features/system')).SystemStatusPage,
+  })) satisfies Lazy,
+  orgTree: (async () => ({
+    Component: (await import('../features/organization')).OrgTreePage,
+  })) satisfies Lazy,
+  companies: (async () => ({
+    Component: (await import('../features/organization')).CompaniesPage,
+  })) satisfies Lazy,
+  roles: (async () => ({
+    Component: (await import('../features/access')).RolesPage,
+  })) satisfies Lazy,
+  accounts: (async () => ({
+    Component: (await import('../features/access')).AccountsPage,
+  })) satisfies Lazy,
+  employees: (async () => ({
+    Component: (await import('../features/employee')).EmployeesPage,
+  })) satisfies Lazy,
+  newEmployee: (async () => ({
+    Component: (await import('../features/employee')).NewEmployeePage,
+  })) satisfies Lazy,
+  employee: (async () => ({
+    Component: (await import('../features/employee')).EmployeePage,
+  })) satisfies Lazy,
+  myProfile: (async () => ({
+    Component: (await import('../features/employee')).MyProfilePage,
+  })) satisfies Lazy,
+};
+
 export const routes: RouteObject[] = [
   { path: '/dang-nhap', element: <LoginPage />, errorElement: <RouteError /> },
   { path: '/kich-hoat', element: <ActivatePage />, errorElement: <RouteError /> },
@@ -15,76 +50,49 @@ export const routes: RouteObject[] = [
     path: '/',
     element: (
       <RequireAuth>
-        <AppLayout headerExtra={<AccountMenu />} nav={<MainNav />} />
+        <AppLayout
+          account={<AccountMenu />}
+          renderMenu={(onNavigate) => <SideMenu onNavigate={onNavigate} />}
+        />
       </RequireAuth>
     ),
     errorElement: <RouteError />,
+    handle: { crumb: 'layout.home' },
     children: [
       { index: true, element: <HomePage /> },
-      {
-        path: 'he-thong',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { SystemStatusPage } = await import('../features/system');
-          return { Component: SystemStatusPage };
-        },
-      },
+      { path: 'he-thong', lazy: page.systemStatus, handle: { crumb: 'layout.items.systemStatus' } },
       {
         path: 'to-chuc',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { OrgTreePage } = await import('../features/organization');
-          return { Component: OrgTreePage };
-        },
+        handle: { crumb: 'layout.groups.organization' },
+        children: [
+          { index: true, lazy: page.orgTree },
+          {
+            path: 'cong-ty',
+            lazy: page.companies,
+            handle: { crumb: 'organization.nav.companies' },
+          },
+        ],
       },
       {
-        path: 'to-chuc/cong-ty',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { CompaniesPage } = await import('../features/organization');
-          return { Component: CompaniesPage };
-        },
-      },
-      {
-        path: 'phan-quyen/vai-tro',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { RolesPage } = await import('../features/access');
-          return { Component: RolesPage };
-        },
-      },
-      {
-        path: 'phan-quyen/tai-khoan',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { AccountsPage } = await import('../features/access');
-          return { Component: AccountsPage };
-        },
+        path: 'phan-quyen',
+        handle: { crumb: 'layout.groups.access' },
+        children: [
+          { index: true, element: <Navigate to="vai-tro" replace /> },
+          { path: 'vai-tro', lazy: page.roles, handle: { crumb: 'access.nav.roles' } },
+          { path: 'tai-khoan', lazy: page.accounts, handle: { crumb: 'access.nav.accounts' } },
+        ],
       },
       {
         path: 'nhan-su',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { EmployeesPage } = await import('../features/employee');
-          return { Component: EmployeesPage };
-        },
+        handle: { crumb: 'employee.nav.list' },
+        children: [
+          { index: true, lazy: page.employees },
+          { path: 'moi', lazy: page.newEmployee, handle: { crumb: 'employee.list.add' } },
+          { path: ':id', lazy: page.employee, handle: { crumb: 'layout.crumbs.employee' } },
+        ],
       },
-      {
-        path: 'nhan-su/moi',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { NewEmployeePage } = await import('../features/employee');
-          return { Component: NewEmployeePage };
-        },
-      },
-      {
-        path: 'nhan-su/:id',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { EmployeePage } = await import('../features/employee');
-          return { Component: EmployeePage };
-        },
-      },
-      {
-        path: 'ho-so-cua-toi',
-        lazy: async (): Promise<{ Component: ComponentType }> => {
-          const { MyProfilePage } = await import('../features/employee');
-          return { Component: MyProfilePage };
-        },
-      },
-      { path: '*', element: <NotFoundPage /> },
+      { path: 'ho-so-cua-toi', lazy: page.myProfile, handle: { crumb: 'employee.nav.mine' } },
+      { path: '*', element: <NotFoundPage />, handle: { crumb: 'common.notFound.title' } },
     ],
   },
 ];

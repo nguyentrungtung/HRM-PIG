@@ -1,10 +1,10 @@
-import { Button } from 'antd';
+import { Avatar, Button, Dropdown, type MenuProps } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useLogout, useMe } from '../api/useAuth';
 
-/** E-mail of the logged-in account and the logout button (AC6). */
+/** Account menu of the header: e-mail, "my profile" and logout (AC6 of TASK-012, TASK-051 AC7). */
 export function AccountMenu(): ReactElement | null {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -13,22 +13,35 @@ export function AccountMenu(): ReactElement | null {
   if (!me.data) {
     return null;
   }
+  const { email } = me.data;
+  const items: MenuProps['items'] = [
+    { key: 'mine', label: <Link to="/ho-so-cua-toi">{t('employee.nav.mine')}</Link> },
+    { type: 'divider' },
+    {
+      key: 'logout',
+      label: t('identity.logout'),
+      disabled: logout.isPending,
+      onClick: () => {
+        logout.mutate(undefined, {
+          onSettled: () => {
+            void navigate('/dang-nhap', { replace: true });
+          },
+        });
+      },
+    },
+  ];
   return (
-    <div className="flex items-center gap-3">
-      <span className="text-sm break-all text-text-muted">{me.data.email}</span>
+    <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
       <Button
-        size="small"
-        loading={logout.isPending}
-        onClick={() => {
-          logout.mutate(undefined, {
-            onSettled: () => {
-              void navigate('/dang-nhap', { replace: true });
-            },
-          });
-        }}
+        type="text"
+        className="flex min-w-0 items-center gap-2"
+        aria-label={t('identity.accountMenu', { email })}
       >
-        {t('identity.logout')}
+        <Avatar size="small" className="bg-primary" aria-hidden>
+          {email.charAt(0).toUpperCase()}
+        </Avatar>
+        <span className="hidden truncate text-sm text-text-muted sm:inline">{email}</span>
       </Button>
-    </div>
+    </Dropdown>
   );
 }

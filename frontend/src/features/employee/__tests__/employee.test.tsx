@@ -204,11 +204,13 @@ describe('employee', () => {
         dependents: [],
       });
 
-      await user.click(screen.getByRole('link', { name: 'Danh sách nhân sự' }));
+      await user.click(
+        within(screen.getByRole('main')).getByRole('link', { name: 'Danh sách nhân sự' }),
+      );
       expect(await screen.findByText('PIG00001')).toBeInTheDocument();
 
       // AC5: my profile is read-only, sensitive fields in full
-      const nav = screen.getByRole('navigation');
+      const nav = screen.getByRole('navigation', { name: 'Menu chính' });
       await user.click(within(nav).getByRole('link', { name: 'Hồ sơ của tôi' }));
       expect(await screen.findByText('001090000009')).toBeInTheDocument();
       expect(screen.getByText(/Vui lòng liên hệ phòng Nhân sự/)).toBeInTheDocument();
@@ -222,8 +224,8 @@ describe('employee', () => {
     const user = userEvent.setup();
     renderAt('/');
 
-    const nav = await screen.findByRole('navigation');
-    expect(within(nav).queryByRole('link', { name: 'Nhân sự' })).not.toBeInTheDocument();
+    const nav = await screen.findByRole('navigation', { name: 'Menu chính' });
+    expect(within(nav).queryByRole('link', { name: 'Danh sách nhân sự' })).not.toBeInTheDocument();
     await user.click(within(nav).getByRole('link', { name: 'Hồ sơ của tôi' }));
     expect(
       await screen.findByText(

@@ -15,7 +15,7 @@ branch: feature/TASK-051-master-layout-frontend-sidebar-header-br
 worktree: ../HRM-TASK-051
 issue:
 created: 2026-12-10
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-10 22:35
 started: 2026-12-10
 done:
 ---
@@ -194,6 +194,11 @@ toast, tooltip), Playwright + axe (1280 px, 360 px), kiểm tay Swagger UI.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 22:47 — checkpoint cp-1: feat(frontend): master layout and Swagger UI for dev
+- 2026-12-10 22:47 — checkpoint cp-1: master layout: sidebar, header, breadcrumb, footer, toast, tooltip; Swagger UI dev
+- 2026-12-10 22:47 — checkpoint cp-1: Swagger UI in dev compose; master layout with sidebar, header, breadcrumb, footer, account menu, useNotify, IconButton
+- 2026-12-10 22:35 — plan-ok: Tùng Nguyễn duyệt trong chat (đang dùng remote trên điện thoại, không có terminal) và yêu cầu agent chạy `kit-task plan-ok TASK-051` thay.
+- 2026-12-10 22:35 — Plan approved by Tùng Nguyễn
 - 2026-12-10 22:28 — started in worktree ../HRM-TASK-051 on feature/TASK-051-master-layout-frontend-sidebar-header-br (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-10 — created

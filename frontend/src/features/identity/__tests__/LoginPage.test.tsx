@@ -128,7 +128,10 @@ describe('LoginPage', () => {
     await submit('admin@example.com', 'admin-password');
     await screen.findByText('admin@example.com');
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    // logout sits in the account menu of the header (TASK-051 AC7)
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /admin@example\.com/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Đăng xuất' }));
 
     expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/dang-nhap');

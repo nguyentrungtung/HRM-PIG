@@ -6,12 +6,23 @@ afterEach(() => {
   cleanup();
 });
 
-// jsdom has no matchMedia; Ant Design's responsive Form/Grid needs it.
+// jsdom has no matchMedia; Ant Design's responsive Form/Grid and the app layout need it. Width queries
+// are answered from window.innerWidth (jsdom: 1024 = desktop), so a test can set the viewport (TASK-051).
+function matchesWidth(query: string): boolean {
+  const min = /min-width:\s*(\d+)px/.exec(query);
+  const max = /max-width:\s*(\d+)px/.exec(query);
+  if (!min && !max) {
+    return false;
+  }
+  const width = window.innerWidth;
+  return (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]));
+}
+
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string): MediaQueryList =>
     ({
-      matches: false,
+      matches: matchesWidth(query),
       media: query,
       onchange: null,
       addEventListener: () => undefined,

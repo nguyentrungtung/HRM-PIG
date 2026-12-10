@@ -1,0 +1,263 @@
+import { QueryClient } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { CurrentAccount } from '../../features/identity';
+import { visibleMenu } from '../navigation';
+import { AppProviders } from '../providers';
+import { routes } from '../router';
+
+const api = `${window.location.origin}/api/v1`;
+const FLOW_TIMEOUT = 20_000;
+const DESKTOP = 1280;
+
+function account(overrides: Partial<CurrentAccount> = {}): CurrentAccount {
+  return {
+    id: '0190f0d6-0000-7000-8000-000000000001',
+    email: 'hr@example.com',
+    systemAdmin: false,
+    permissions: ['EMPLOYEES:VIEW'],
+    scope: { wholeGroup: false, companies: {} },
+    ...overrides,
+  };
+}
+
+let me: CurrentAccount = account();
+
+const server = setupServer(
+  http.get(`${api}/auth/me`, () => HttpResponse.json(me)),
+  // pages under the layout load their own data; an empty answer is enough to render the frame
+  http.get(`${api}/employees`, () =>
+    HttpResponse.json({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
+  ),
+  http.get(`${api}/employees/:id`, () => new HttpResponse(null, { status: 404 })),
+  http.get(`${api}/companies`, () => HttpResponse.json([])),
+);
+
+beforeAll(() => {
+  server.listen();
+});
+afterEach(() => {
+  server.resetHandlers();
+  me = account();
+  window.localStorage.clear();
+  setViewport(DESKTOP);
+});
+afterAll(() => {
+  server.close();
+});
+
+function setViewport(width: number): void {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(
+    <AppProviders queryClient={queryClient}>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  );
+  return { router, view };
+}
+
+async function sidebar(): Promise<HTMLElement> {
+  return screen.findByRole('navigation', { name: 'Menu chính' });
+}
+
+function breadcrumb(): HTMLElement {
+  return screen.getByRole('navigation', { name: 'Đường dẫn' });
+}
+
+describe('master layout', () => {
+  it('shows sidebar, header, breadcrumb, content and footer on desktop', async () => {
+    setViewport(DESKTOP);
+    renderAt('/nhan-su');
+
+    const nav = await sidebar();
+    expect(within(nav).getByRole('link', { name: 'Danh sách nhân sự' })).toHaveAttribute(
+      'href',
+      '/nhan-su',
+    );
+    expect(within(nav).getByRole('menuitem', { name: 'Danh sách nhân sự' })).toHaveClass(
+      'ant-menu-item-selected',
+    );
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    expect(within(breadcrumb()).getByText('Nhân sự')).toBeInTheDocument();
+  });
+
+  it(
+    'collapses the sidebar and remembers it',
+    async () => {
+      setViewport(DESKTOP);
+      const user = userEvent.setup();
+      const first = renderAt('/');
+      await sidebar();
+
+      await user.click(screen.getByRole('button', { name: 'Thu gọn menu' }));
+
+      expect(await screen.findByRole('button', { name: 'Mở rộng menu' })).toBeInTheDocument();
+      expect(window.localStorage.getItem('layout:sider-collapsed')).toBe('true');
+
+      first.view.unmount();
+      renderAt('/');
+      expect(await screen.findByRole('button', { name: 'Mở rộng menu' })).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it('treats an unknown stored value as expanded', async () => {
+    window.localStorage.setItem('layout:sider-collapsed', 'abc');
+    renderAt('/');
+
+    expect(await screen.findByRole('button', { name: 'Thu gọn menu' })).toBeInTheDocument();
+  });
+
+  it('starts collapsed on tablet', async () => {
+    setViewport(800);
+    renderAt('/');
+
+    expect(await screen.findByRole('button', { name: 'Mở rộng menu' })).toBeInTheDocument();
+  });
+
+  it(
+    'opens the menu in a drawer on mobile and closes it after navigating',
+    async () => {
+      setViewport(360);
+      const user = userEvent.setup();
+      const { router } = renderAt('/');
+
+      await screen.findByRole('main');
+      expect(screen.queryByRole('navigation', { name: 'Menu chính' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+      const drawer = await screen.findByRole('dialog');
+      await user.click(within(drawer).getByRole('link', { name: 'Hồ sơ của tôi' }));
+
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/ho-so-cua-toi');
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('navigation', { name: 'Menu chính' })).not.toBeInTheDocument();
+      });
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it('builds the breadcrumb from the matched routes', async () => {
+    renderAt('/nhan-su/0190f0d6-0000-7000-8000-0000000000e1');
+
+    await sidebar();
+    const trail = breadcrumb();
+    expect(within(trail).getByRole('link', { name: 'Trang chủ' })).toHaveAttribute('href', '/');
+    expect(within(trail).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute(
+      'href',
+      '/nhan-su',
+    );
+    expect(within(trail).getByText('Hồ sơ nhân viên')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('shows a not-found crumb and keeps static routes before params', async () => {
+    const lost = renderAt('/khong-ton-tai');
+    await sidebar();
+    expect(within(breadcrumb()).getByText('Không tìm thấy trang')).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    lost.view.unmount();
+
+    me = account({ permissions: ['EMPLOYEES:VIEW', 'EMPLOYEES:CREATE'] });
+    renderAt('/nhan-su/moi');
+    await sidebar();
+    expect(within(breadcrumb()).getByText('Thêm hồ sơ')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('shows year and app version in the footer', async () => {
+    renderAt('/');
+
+    const footer = await screen.findByRole('contentinfo');
+    expect(footer).toHaveTextContent(`© ${String(new Date().getFullYear())} HRM-PIG`);
+    expect(footer).toHaveTextContent(`v${import.meta.env.VITE_APP_VERSION}`);
+  });
+
+  it(
+    'gives every icon-only button a label and tooltip',
+    async () => {
+      const user = userEvent.setup();
+      renderAt('/');
+      await sidebar();
+
+      const toggle = screen.getByRole('button', { name: 'Thu gọn menu' });
+      await user.hover(toggle);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Thu gọn menu');
+
+      const iconOnly = screen
+        .getAllByRole('button')
+        .filter((button) => button.textContent.trim() === '');
+      for (const button of iconOnly) {
+        expect(button).toHaveAccessibleName();
+      }
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'opens the account menu with my profile and logout',
+    async () => {
+      const user = userEvent.setup();
+      renderAt('/');
+
+      await user.click(await screen.findByRole('button', { name: /hr@example\.com/ }));
+
+      const logout = await screen.findByRole('menuitem', { name: 'Đăng xuất' });
+      const accountMenu = logout.closest<HTMLElement>('[role="menu"]');
+      expect(accountMenu).not.toBeNull();
+      // the sidebar has the same link; this one belongs to the account menu
+      expect(
+        within(accountMenu ?? document.body).getByRole('menuitem', { name: 'Hồ sơ của tôi' }),
+      ).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+});
+
+describe('visibleMenu', () => {
+  const labels = (forMe: CurrentAccount | null): string[] =>
+    visibleMenu(forMe).flatMap((entry) =>
+      'items' in entry ? entry.items.map((item) => item.to) : [entry.to],
+    );
+
+  it('filters menu items by authority and drops empty groups', () => {
+    const none = account({ permissions: [] });
+    expect(labels(none)).toEqual(['/', '/ho-so-cua-toi']);
+    expect(visibleMenu(none).map((entry) => entry.key)).toEqual(['home', 'personal']);
+
+    expect(labels(account({ permissions: ['USERS:VIEW'] }))).toEqual([
+      '/',
+      '/ho-so-cua-toi',
+      '/phan-quyen/vai-tro',
+      '/phan-quyen/tai-khoan',
+    ]);
+
+    expect(labels(account({ systemAdmin: true, permissions: [] }))).toEqual([
+      '/',
+      '/ho-so-cua-toi',
+      '/nhan-su',
+      '/to-chuc',
+      '/to-chuc/cong-ty',
+      '/phan-quyen/vai-tro',
+      '/phan-quyen/tai-khoan',
+      '/he-thong',
+    ]);
+  });
+
+  it('shows only public entries without a session', () => {
+    expect(labels(null)).toEqual(['/', '/ho-so-cua-toi']);
+  });
+});
