@@ -93,6 +93,9 @@ TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stori
 CONFIRMED: chức danh là chữ tự do (chưa có danh mục chức danh). (Tùng Nguyễn, 2026-12-10)
 CONFIRMED: email hồ sơ duy nhất trong tập đoàn (không phân biệt hoa thường) — để liên kết tài khoản ↔ nhân viên không mơ hồ. (Tùng Nguyễn, 2026-12-10)
 CONFIRMED: nhân viên xem trường nhạy cảm của chính mình (US-05) cũng ghi nhật ký (BR-20 "mọi lần xem"). (Tùng Nguyễn, 2026-12-10)
+ASSUMPTION: đọc danh sách công ty và cây đơn vị (`GET /companies`, `/companies/{id}`, `/companies/{id}/units`) cho mọi người đã đăng nhập,
+  chỉ trong các công ty của họ (tenant + RLS) — form hồ sơ cần chọn công ty/đơn vị; sửa vẫn chỉ quản trị hệ thống. Trước đây (TASK-013) chỉ quản trị được đọc.
+ASSUMPTION: vai trò phạm vi GROUP mang quyền của nó sang mọi công ty trong tập đoàn (`CallerAccess.can`); các phạm vi khác chỉ trong công ty của vai trò.
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
@@ -181,6 +184,7 @@ docs/qa/TASK-017.md — TC-01…TC-16.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 19:04 — checkpoint cp-5: feat(employee): add employee list, record, form and my profile pages
 - 2026-12-10 18:53 — checkpoint cp-4: feat(employee): add employee records API with masking and audit
 - 2026-12-10 18:40 — checkpoint cp-3: feat(audit): add field encryption and append-only audit log
 - 2026-12-10 18:39 — checkpoint cp-3: feat(shared,audit): add field cipher, blind index and append-only audit log

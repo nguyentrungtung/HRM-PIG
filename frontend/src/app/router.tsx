@@ -56,6 +56,34 @@ export const routes: RouteObject[] = [
           return { Component: AccountsPage };
         },
       },
+      {
+        path: 'nhan-su',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { EmployeesPage } = await import('../features/employee');
+          return { Component: EmployeesPage };
+        },
+      },
+      {
+        path: 'nhan-su/moi',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { NewEmployeePage } = await import('../features/employee');
+          return { Component: NewEmployeePage };
+        },
+      },
+      {
+        path: 'nhan-su/:id',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { EmployeePage } = await import('../features/employee');
+          return { Component: EmployeePage };
+        },
+      },
+      {
+        path: 'ho-so-cua-toi',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { MyProfilePage } = await import('../features/employee');
+          return { Component: MyProfilePage };
+        },
+      },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

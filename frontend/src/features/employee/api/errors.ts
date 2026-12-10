@@ -1,0 +1,36 @@
+import { ApiError } from '../../../shared/api/client';
+
+const ERROR_KEYS: Partial<Record<string, string>> = {
+  EMPLOYEE_NATIONAL_ID_EXISTS: 'employee.errors.nationalIdExists',
+  EMPLOYEE_EMAIL_EXISTS: 'employee.errors.emailExists',
+  EMPLOYEE_INVALID_UNIT: 'employee.errors.invalidUnit',
+  EMPLOYEE_COMPANY_CHANGE: 'employee.errors.companyChange',
+  EMPLOYEE_PROFILE_NOT_LINKED: 'employee.errors.notLinked',
+  COMMON_CONFLICT: 'employee.errors.conflict',
+  COMMON_FORBIDDEN: 'employee.errors.forbidden',
+  COMMON_NOT_FOUND: 'employee.errors.notFound',
+  COMMON_VALIDATION_FAILED: 'employee.errors.invalid',
+};
+
+/** i18n key of a failed employee call. */
+export function errorKey(error: Error): string {
+  const code = error instanceof ApiError ? error.code : undefined;
+  return (code ? ERROR_KEYS[code] : undefined) ?? 'employee.errors.failed';
+}
+
+/** Server field errors (400) as `{ field, message }`, to show on the form fields. */
+export function fieldErrors(error: Error): { field: string; message: string }[] {
+  if (!(error instanceof ApiError) || !Array.isArray(error.properties.errors)) {
+    return [];
+  }
+  return (error.properties.errors as { field?: unknown; message?: unknown }[]).flatMap((e) =>
+    typeof e.field === 'string'
+      ? [{ field: e.field, message: typeof e.message === 'string' ? e.message : '' }]
+      : [],
+  );
+}
+
+/** True when the caller's account has no employee record. */
+export function isNotLinked(error: Error | null): boolean {
+  return error instanceof ApiError && error.code === 'EMPLOYEE_PROFILE_NOT_LINKED';
+}

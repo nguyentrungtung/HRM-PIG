@@ -19,7 +19,7 @@ tags:
   - name: employee
     description: Employee records with encrypted sensitive fields, and "my profile" (US-02, US-05, ADR-0013)
   - name: organization
-    description: Companies of the group and their unit tree (US-01, ADR-0003); system administrator only until TASK-015
+    description: "Companies of the group and their unit tree (US-01, ADR-0003). Read by any signed-in user within their companies (TASK-017); changed by the system administrator"
 paths:
   /health:
     get:
