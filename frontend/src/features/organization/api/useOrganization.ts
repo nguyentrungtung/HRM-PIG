@@ -36,9 +36,13 @@ export function useCompanies(): UseQueryResult<Company[]> {
   });
 }
 
+/**
+ * Create or update a company. Errors are {@link ApiError} for HTTP failures and plain `Error`s for
+ * network failures; the list is reloaded either way, so a 409 shows the other editor's data.
+ */
 export function useSaveCompany(): UseMutationResult<
   Company,
-  ApiError,
+  Error,
   { id?: string; body: CompanyRequest }
 > {
   const queryClient = useQueryClient();
@@ -50,7 +54,7 @@ export function useSaveCompany(): UseMutationResult<
         : await api.POST('/companies', { body });
       return data ?? fail(response, error);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: organizationKeys.companies() }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: organizationKeys.companies() }),
   });
 }
 
@@ -73,8 +77,8 @@ export type UnitChange =
   | { kind: 'move'; id: string; parentId: string | null }
   | { kind: 'delete'; id: string };
 
-/** Every change of the unit tree of one company; refreshes the tree afterwards. */
-export function useChangeUnit(companyId: string): UseMutationResult<void, ApiError, UnitChange> {
+/** Every change of the unit tree of one company; refreshes the tree afterwards, also after errors. */
+export function useChangeUnit(companyId: string): UseMutationResult<void, Error, UnitChange> {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (change) => {
@@ -84,7 +88,7 @@ export function useChangeUnit(companyId: string): UseMutationResult<void, ApiErr
         fail(result.response, result.error);
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: organizationKeys.units(companyId) }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: organizationKeys.units(companyId) }),
   });
 }
 

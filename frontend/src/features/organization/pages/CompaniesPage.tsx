@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCompanies, type Company } from '../api/useOrganization';
 import { CompanyDialog } from '../components/CompanyDialog';
+import { QueryError } from '../components/QueryError';
 
 function columns(t: TFunction, onEdit: (company: Company) => void): TableColumnsType<Company> {
   return [
@@ -51,6 +52,7 @@ export function CompaniesPage(): ReactElement {
           {t('organization.companies.add')}
         </Button>
       </div>
+      {companies.isError && <QueryError onRetry={() => void companies.refetch()} />}
       <Table<Company>
         rowKey="id"
         loading={companies.isLoading}

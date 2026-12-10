@@ -172,7 +172,9 @@ paths:
       tags: [organization]
       operationId: updateCompany
       summary: Update a company
-      description: Omitted weeklyDaysOff / approvalReminderHours keep their value.
+      description: >-
+        Omitted weeklyDaysOff / approvalReminderHours keep their value. The body must carry the version the editor saw:
+        missing → 400, changed by someone else since → 409 COMMON_CONFLICT (nothing is written).
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       security:
@@ -259,7 +261,9 @@ paths:
       tags: [organization]
       operationId: updateUnit
       summary: Rename a unit
-      description: Changes code, name and type; parentId is ignored (use the move operation).
+      description: >-
+        Changes code, name and type; parentId is ignored (use the move operation). The body must carry the version the
+        editor saw: missing → 400, changed by someone else since → 409 COMMON_CONFLICT (nothing is written).
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       security:
@@ -382,6 +386,11 @@ components:
           maxItems: 7
           items: { type: integer, minimum: 1, maximum: 7 }
         approvalReminderHours: { type: integer, minimum: 1, maximum: 168, description: Default 24 }
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Version the editor saw (from Company.version). Required on update (400 if missing, 409 if stale); ignored on create.
     Company:
       type: object
       required: [id, code, name, employeeCodePrefix, weeklyDaysOff, approvalReminderHours, version]
@@ -404,6 +413,11 @@ components:
         name: { type: string, maxLength: 200 }
         type: { $ref: "#/components/schemas/UnitType" }
         parentId: { type: [string, "null"], format: uuid }
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Version the editor saw (from Unit.version). Required on update (400 if missing, 409 if stale); ignored on create.
     MoveUnitRequest:
       type: object
       properties:

@@ -16,6 +16,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -168,6 +170,79 @@ class OrganizationApiIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void movedSubtreeKeepsItsPathUnderTheNewParent() {
+    String company = newCompany();
+    String north = newUnit(company, "MB", "Miền Bắc", "BRANCH", null);
+    String hanoi = newUnit(company, "HN", "Hà Nội", "BRANCH", null);
+    String accounting = newUnit(company, "KT", "Kế toán", "DEPARTMENT", hanoi);
+
+    admin.post("/api/v1/units/" + hanoi + "/move", parent(north));
+
+    String path =
+        owner()
+            .queryForObject(
+                "select unit_path from org_unit where id = ?::uuid", String.class, accounting);
+    assertThat(path).isEqualTo("/" + north + "/" + hanoi + "/" + accounting + "/");
+  }
+
+  @Test
+  void staleUnitFormIsRejected() {
+    String company = newCompany();
+    String unit = newUnit(company, "KT", "Kế toán", "DEPARTMENT", null);
+
+    HttpResponse<String> first =
+        admin.put("/api/v1/units/" + unit, unitUpdate("KT", "Kế toán A", "DEPARTMENT", 0));
+    HttpResponse<String> stale =
+        admin.put("/api/v1/units/" + unit, unitUpdate("KT", "Kế toán", "BRANCH", 0));
+
+    assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
+    assertThat(stale.statusCode()).isEqualTo(409);
+    assertThat(stale.body()).contains("\"code\":\"COMMON_CONFLICT\"");
+    JsonNode list = json.readTree(admin.get("/api/v1/companies/" + company + "/units").body());
+    assertThat(list)
+        .singleElement()
+        .satisfies(u -> {
+          assertThat(u.get("name").asString()).isEqualTo("Kế toán A");
+          assertThat(u.get("type").asString()).isEqualTo("DEPARTMENT");
+        });
+  }
+
+  @Test
+  void staleCompanyFormIsRejected() {
+    String code = code();
+    String id = newCompany(code);
+
+    HttpResponse<String> first =
+        admin.put("/api/v1/companies/" + id, companyUpdate(code, "Tên mới", code, 0));
+    HttpResponse<String> stale =
+        admin.put("/api/v1/companies/" + id, companyUpdate(code, "Tên cũ", code, 0));
+    HttpResponse<String> current =
+        admin.put("/api/v1/companies/" + id, companyUpdate(code, "Tên mới hơn", code, 1));
+
+    assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
+    assertThat(stale.statusCode()).isEqualTo(409);
+    assertThat(stale.body()).contains("\"code\":\"COMMON_CONFLICT\"");
+    assertThat(current.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(current.body()).get("version").asLong()).isEqualTo(2);
+  }
+
+  @Test
+  void updateWithoutVersionIsRejected() {
+    String code = code();
+    String company = newCompany(code);
+    String unit = newUnit(company, "KT", "Kế toán", "DEPARTMENT", null);
+
+    HttpResponse<String> unitResponse =
+        admin.put("/api/v1/units/" + unit, unit("KT", "Kế toán", "DEPARTMENT", null));
+    HttpResponse<String> companyResponse =
+        admin.put("/api/v1/companies/" + company, company(code, code));
+
+    assertThat(unitResponse.statusCode()).isEqualTo(400);
+    assertThat(unitResponse.body()).contains("\"code\":\"COMMON_VALIDATION_FAILED\"");
+    assertThat(companyResponse.statusCode()).isEqualTo(400);
+  }
+
+  @Test
   void concurrentCrossMovesNeverBuildCycles() {
     for (int round = 0; round < 5; round++) {
       String company = newCompany();
@@ -204,7 +279,10 @@ class OrganizationApiIntegrationTest extends IntegrationTestSupport {
   }
 
   private String newCompany() {
-    String code = code();
+    return newCompany(code());
+  }
+
+  private String newCompany(String code) {
     HttpResponse<String> created = admin.post("/api/v1/companies", company(code, code));
     assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
     return json.readTree(created.body()).get("id").asString();
@@ -225,6 +303,22 @@ class OrganizationApiIntegrationTest extends IntegrationTestSupport {
   private static String unit(String code, String name, String type, String parentId) {
     return "{\"code\":\"%s\",\"name\":\"%s\",\"type\":\"%s\",\"parentId\":%s}"
         .formatted(code, name, type, parentId == null ? "null" : "\"" + parentId + "\"");
+  }
+
+  private static String unitUpdate(String code, String name, String type, long version) {
+    return "{\"code\":\"%s\",\"name\":\"%s\",\"type\":\"%s\",\"version\":%d}"
+        .formatted(code, name, type, version);
+  }
+
+  private static String companyUpdate(String code, String name, String prefix, long version) {
+    return ("{\"code\":\"%s\",\"name\":\"%s\",\"employeeCodePrefix\":\"%s\"," + "\"version\":%d}")
+        .formatted(code, name, prefix, version);
+  }
+
+  private static JdbcTemplate owner() {
+    return new JdbcTemplate(
+        new DriverManagerDataSource(
+            POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
   }
 
   private static String parent(String parentId) {

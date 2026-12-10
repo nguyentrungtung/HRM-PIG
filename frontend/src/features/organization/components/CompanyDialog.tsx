@@ -1,4 +1,4 @@
-import { Form, Modal } from 'antd';
+import { Form, Input, Modal } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSaveCompany, type Company, type CompanyRequest } from '../api/useOrganization';
@@ -41,6 +41,9 @@ export function CompanyDialog({ company, onClose }: CompanyDialogProps): ReactEl
         }}
       >
         <CompanyFields />
+        <Form.Item name="version" hidden>
+          <Input />
+        </Form.Item>
       </Form>
     </Modal>
   );

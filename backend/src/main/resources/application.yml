@@ -10,7 +10,7 @@ spring:
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:hrm}
     # TASK-013 Q2: the app is not the table owner, so row-level security applies to it
-    username: ${APP_DB_USER:hrm_app}
+    username: hrm_app # created by the migrations; fixed on purpose (TASK-049)
     password: ${APP_DB_PASSWORD:}
   jpa:
     open-in-view: false

@@ -154,6 +154,8 @@ docs/qa/TASK-049.md — TC-01…TC-12.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 13:20 — checkpoint cp-1: frontend: lỗi mạng, Thử lại, version, giữ cha + test
+- 2026-12-10 13:20 — checkpoint cp-1: frontend: lỗi mạng, Thử lại, version, giữ cha khi thêm + test TC-05..08
 - 2026-12-10 11:31 — started on bugfix/TASK-049-sua-gop-y-review-pr-14-chong-ghi-de-khi (base: develop @ 440331c)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-10 — created

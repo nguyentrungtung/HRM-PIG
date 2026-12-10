@@ -62,6 +62,7 @@ public class CompanyService {
   @Transactional
   public CompanyResponse update(UUID id, CompanyRequest request) {
     Company company = load(id);
+    StaleEdits.check(request.version(), company.getVersion());
     List<Integer> daysOff = toList(company.getWeeklyDaysOff());
     CompanySettings settings = settings(request, daysOff, company.getApprovalReminderHours());
     checkUnique(settings, id);

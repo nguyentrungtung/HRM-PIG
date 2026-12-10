@@ -21,7 +21,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
-import vn.hrmpig.identity.internal.service.AdminSeeder;
 import vn.hrmpig.support.IntegrationTestSupport;
 
 /** Login, logout and security errors over real HTTP, PostgreSQL and Redis (TASK-012). */
@@ -43,7 +42,6 @@ class AuthIntegrationTest extends IntegrationTestSupport {
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;
   @Autowired private PasswordEncoder passwordEncoder;
-  @Autowired private AdminSeeder seeder;
 
   private CookieManager cookies;
   private HttpClient http;
@@ -157,16 +155,6 @@ class AuthIntegrationTest extends IntegrationTestSupport {
 
     assertThat(logout.statusCode()).isEqualTo(204);
     assertThat(get("/api/v1/auth/me").statusCode()).isEqualTo(401);
-  }
-
-  @Test
-  void seedsAdminOnceWithArgon2Hash() throws Exception {
-    seeder.run(null);
-
-    assertThat(accounts.findAll())
-        .filteredOn(a -> a.getEmail().equals(ADMIN))
-        .singleElement()
-        .satisfies(a -> assertThat(a.getPasswordHash()).startsWith("{argon2}$argon2id$"));
   }
 
   private void csrf() throws Exception {

@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ import vn.hrmpig.organization.internal.dto.UnitRequest;
 import vn.hrmpig.organization.internal.dto.UnitResponse;
 import vn.hrmpig.organization.internal.entity.Unit;
 import vn.hrmpig.organization.internal.entity.UnitType;
+import vn.hrmpig.organization.internal.repository.GroupRepository;
 import vn.hrmpig.organization.internal.repository.UnitRepository;
 import vn.hrmpig.organization.internal.service.CompanyService;
 import vn.hrmpig.organization.internal.service.UnitService;
@@ -42,6 +44,7 @@ class TenantIsolationIntegrationTest extends IntegrationTestSupport {
   @Autowired private UnitService units;
   @Autowired private UnitRepository unitRepository;
   @Autowired private TransactionTemplate transaction;
+  @Autowired private GroupRepository groups;
 
   private UUID groupId;
   private UUID companyA;
@@ -130,6 +133,21 @@ class TenantIsolationIntegrationTest extends IntegrationTestSupport {
     }
   }
 
+  @Test
+  void groupCreationIsIdempotentUnderConcurrency() {
+    String code = "G" + code();
+    List<CompletableFuture<Void>> starts = new ArrayList<>();
+    for (int i = 0; i < 4; i++) {
+      starts.add(
+          CompletableFuture.runAsync(() ->
+              transaction.executeWithoutResult(s -> groups.insertIfAbsent(code, "Tập đoàn"))));
+    }
+
+    starts.forEach(CompletableFuture::join);
+
+    assertThat(groups.findAll()).filteredOn(g -> g.getCode().equals(code)).hasSize(1);
+  }
+
   private static Connection appConnection() throws SQLException {
     return DriverManager.getConnection(POSTGRES.getJdbcUrl(), "hrm_app", APP_DB_PASSWORD);
   }
@@ -169,11 +187,11 @@ class TenantIsolationIntegrationTest extends IntegrationTestSupport {
 
   private static CompanyRequest company() {
     String code = code();
-    return new CompanyRequest(code, "Công ty " + code, code, null, null);
+    return new CompanyRequest(code, "Công ty " + code, code, null, null, null);
   }
 
   private static UnitRequest unit(String code) {
-    return new UnitRequest(code, "Đơn vị " + code, UnitType.BRANCH, null);
+    return new UnitRequest(code, "Đơn vị " + code, UnitType.BRANCH, null, null);
   }
 
   static String code() {

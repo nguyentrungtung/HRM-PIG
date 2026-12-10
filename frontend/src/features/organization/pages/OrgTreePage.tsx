@@ -10,6 +10,7 @@ import {
   type UnitChange,
 } from '../api/useOrganization';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { QueryError } from '../components/QueryError';
 import { MoveDialog } from '../components/MoveDialog';
 import { UnitActions, type UnitDialogKind } from '../components/UnitActions';
 import { UnitDialog } from '../components/UnitDialog';
@@ -33,10 +34,10 @@ export function OrgTreePage(): ReactElement {
           options={(companies.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
         />
       </div>
-      {companyId ? (
-        <CompanyTree key={companyId} companyId={companyId} />
-      ) : (
-        !companies.isLoading && <Empty description={t('organization.tree.noCompany')} />
+      {companies.isError && <QueryError onRetry={() => void companies.refetch()} />}
+      {companyId && <CompanyTree key={companyId} companyId={companyId} />}
+      {!companyId && companies.isSuccess && (
+        <Empty description={t('organization.tree.noCompany')} />
       )}
     </section>
   );
@@ -47,7 +48,7 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
   const units = useUnits(companyId);
   const change = useChangeUnit(companyId);
   const [selectedId, setSelectedId] = useState<string>();
-  const [dialog, setDialog] = useState<UnitDialogKind | null>(null);
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const list = useMemo(() => units.data ?? [], [units.data]);
   const tree = useMemo(() => buildTree(list), [list]);
   const selected = list.find((u) => u.id === selectedId);
@@ -67,19 +68,24 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
     <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
       <div className="rounded border border-border bg-surface p-3">
         {dialog === null && <ErrorAlert error={change.error} />}
-        <UnitTree
-          tree={tree}
-          loading={units.isLoading}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-        />
+        {units.isError ? (
+          <QueryError onRetry={() => void units.refetch()} />
+        ) : (
+          <UnitTree
+            tree={tree}
+            loading={units.isLoading}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+          />
+        )}
       </div>
       <UnitActions
         selected={selected}
         addTitle={addTitle}
         onOpen={(kind) => {
           change.reset();
-          setDialog(kind);
+          // the target is fixed when the dialog opens: a refresh meanwhile must not change it (TASK-049 AC7)
+          setDialog({ kind, target: selected, title: addTitle });
         }}
         onDelete={(unit) => {
           run({ kind: 'delete', id: unit.id });
@@ -87,10 +93,8 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
       />
       {dialog && (
         <TreeDialog
-          kind={dialog}
-          selected={selected}
+          dialog={dialog}
           units={list}
-          addTitle={addTitle}
           change={change}
           run={run}
           onClose={() => {
@@ -100,6 +104,13 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
       )}
     </div>
   );
+}
+
+/** A dialog and the unit it acts on (the parent for "add"), captured when it opened. */
+interface OpenDialog {
+  kind: UnitDialogKind;
+  target?: Unit;
+  title: string;
 }
 
 interface UnitTreeProps {
@@ -138,23 +149,22 @@ function UnitTree({ tree, loading, selectedId, onSelect }: UnitTreeProps): React
 }
 
 interface TreeDialogProps {
-  kind: UnitDialogKind;
-  selected?: Unit;
+  dialog: OpenDialog;
   units: readonly Unit[];
-  addTitle: string;
   change: ReturnType<typeof useChangeUnit>;
   run: (change: UnitChange) => void;
   onClose: () => void;
 }
 
-function TreeDialog({ kind, selected, units, addTitle, change, run, onClose }: TreeDialogProps) {
+function TreeDialog({ dialog, units, change, run, onClose }: TreeDialogProps) {
   const { t } = useTranslation();
   const common = { pending: change.isPending, error: change.error, onCancel: onClose };
-  if (kind === 'add') {
+  const selected = dialog.target;
+  if (dialog.kind === 'add') {
     return (
       <UnitDialog
         {...common}
-        title={addTitle}
+        title={dialog.title}
         onSubmit={(body) => {
           run({ kind: 'create', body: { ...body, parentId: selected?.id ?? null } });
         }}
@@ -164,7 +174,7 @@ function TreeDialog({ kind, selected, units, addTitle, change, run, onClose }: T
   if (!selected) {
     return null;
   }
-  return kind === 'edit' ? (
+  return dialog.kind === 'edit' ? (
     <UnitDialog
       {...common}
       title={t('organization.edit')}

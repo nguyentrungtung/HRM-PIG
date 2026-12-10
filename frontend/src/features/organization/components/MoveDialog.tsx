@@ -1,7 +1,6 @@
 import { Modal, TreeSelect } from 'antd';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ApiError } from '../../../shared/api/client';
 import { buildTree, subtreeIds, type UnitNode } from '../api/unitTree';
 import type { Unit } from '../api/useOrganization';
 import { ErrorAlert } from './ErrorAlert';
@@ -19,7 +18,7 @@ interface MoveDialogProps {
   unit: Unit;
   units: readonly Unit[];
   pending: boolean;
-  error: ApiError | null;
+  error: Error | null;
   onCancel: () => void;
   onSubmit: (parentId: string | null) => void;
 }

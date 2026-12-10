@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { setupServer } from 'msw/node';
@@ -67,6 +67,9 @@ function orgBackend(options: { employeesInUnit?: number } = {}): OrgBackend {
     http.get(`${api}/companies/:companyId/units`, () => HttpResponse.json(units)),
     http.post(`${api}/companies/:companyId/units`, async ({ request }) => {
       const body = (await request.json()) as UnitRequest;
+      if (body.parentId && !units.some((u) => u.id === body.parentId)) {
+        return problem(422, 'ORG_UNIT_INVALID_PARENT');
+      }
       if (units.some((u) => u.code.toLowerCase() === body.code.toLowerCase())) {
         return problem(409, 'ORG_UNIT_CODE_EXISTS');
       }
@@ -101,14 +104,19 @@ afterAll(() => {
   server.close();
 });
 
-function renderTree() {
+function renderAt(path: string): QueryClient {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter(routes, { initialEntries: ['/to-chuc'] });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(
     <AppProviders queryClient={queryClient}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
+  return queryClient;
+}
+
+function renderTree(): QueryClient {
+  return renderAt('/to-chuc');
 }
 
 describe('OrgTreePage', () => {
@@ -149,6 +157,62 @@ describe('OrgTreePage', () => {
 
     expect(await screen.findByText('Không xoá được: đơn vị còn 3 nhân viên')).toBeInTheDocument();
   });
+
+  it('keeps the parent chosen when the dialog opened', async () => {
+    const backend = orgBackend();
+    let sent: UnitRequest | undefined;
+    server.use(
+      http.post(`${api}/companies/:companyId/units`, async ({ request }) => {
+        sent = (await request.clone().json()) as UnitRequest;
+        return undefined;
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    const queryClient = renderTree();
+
+    await user.click(await screen.findByText('Hà Nội (HN)'));
+    await user.click(screen.getByRole('button', { name: 'Thêm đơn vị dưới "Hà Nội"' }));
+    const dialog = await screen.findByRole('dialog');
+    backend.units.splice(0, backend.units.length);
+    await act(() => queryClient.invalidateQueries());
+    await waitFor(() => {
+      expect(screen.queryByText('Hà Nội (HN)')).not.toBeInTheDocument();
+    });
+    await user.type(within(dialog).getByLabelText('Tên đơn vị'), 'Kế toán');
+    await user.type(within(dialog).getByLabelText('Mã đơn vị'), 'KT');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    expect(await within(dialog).findByText(/Đơn vị cha không hợp lệ/)).toBeInTheDocument();
+    expect(sent?.parentId).toBe(HANOI_ID);
+    expect(backend.units).toHaveLength(0);
+  });
+
+  it('sends the version and reports a conflict', async () => {
+    let sent: UnitRequest | undefined;
+    server.use(
+      ...orgBackend().handlers,
+      http.put(`${api}/units/:id`, async ({ request }) => {
+        sent = (await request.json()) as UnitRequest;
+        return problem(409, 'COMMON_CONFLICT');
+      }),
+    );
+    const user = userEvent.setup();
+    renderTree();
+
+    await user.click(await screen.findByText('Hà Nội (HN)'));
+    await user.click(screen.getByRole('button', { name: 'Sửa' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Tên đơn vị'), ' 2');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    expect(
+      await within(dialog).findByText(
+        'Dữ liệu đã được người khác thay đổi. Vui lòng tải lại và sửa lại.',
+      ),
+    ).toBeInTheDocument();
+    expect(sent).toMatchObject({ name: 'Hà Nội 2', version: 0 });
+  });
 });
 
 describe('CompaniesPage', () => {
@@ -179,6 +243,49 @@ describe('CompaniesPage', () => {
       weeklyDaysOff: [6, 7],
       approvalReminderHours: 24,
     });
+  });
+
+  it('shows a generic message on network failure', async () => {
+    server.use(
+      http.post(`${api}/companies`, () => HttpResponse.error()),
+      ...orgBackend().handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/to-chuc/cong-ty');
+
+    await user.click(await screen.findByRole('button', { name: 'Thêm công ty' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Mã công ty'), 'HN2');
+    await user.type(within(dialog).getByLabelText('Tên công ty'), 'Công ty Hà Nội 2');
+    await user.type(within(dialog).getByLabelText('Tiền tố mã nhân viên'), 'hn');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    expect(
+      await within(dialog).findByText('Không lưu được. Vui lòng thử lại.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Công ty PIG')).toBeInTheDocument();
+  });
+
+  it('shows load error with retry', async () => {
+    let failures = 1;
+    server.use(
+      http.get(`${api}/companies`, () => {
+        if (failures > 0) {
+          failures -= 1;
+          return problem(500, 'COMMON_INTERNAL');
+        }
+        return undefined;
+      }),
+      ...orgBackend().handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/to-chuc/cong-ty');
+
+    expect(await screen.findByText('Không tải được dữ liệu.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
+
+    expect(await screen.findByText('Công ty PIG')).toBeInTheDocument();
+    expect(screen.queryByText('Không tải được dữ liệu.')).not.toBeInTheDocument();
   });
 });
 

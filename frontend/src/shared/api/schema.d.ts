@@ -142,7 +142,7 @@ export interface paths {
         get: operations["getCompany"];
         /**
          * Update a company
-         * @description Omitted weeklyDaysOff / approvalReminderHours keep their value.
+         * @description Omitted weeklyDaysOff / approvalReminderHours keep their value. The body must carry the version the editor saw: missing → 400, changed by someone else since → 409 COMMON_CONFLICT (nothing is written).
          */
         put: operations["updateCompany"];
         post?: never;
@@ -186,7 +186,7 @@ export interface paths {
         get?: never;
         /**
          * Rename a unit
-         * @description Changes code, name and type; parentId is ignored (use the move operation).
+         * @description Changes code, name and type; parentId is ignored (use the move operation). The body must carry the version the editor saw: missing → 400, changed by someone else since → 409 COMMON_CONFLICT (nothing is written).
          */
         put: operations["updateUnit"];
         post?: never;
@@ -246,6 +246,11 @@ export interface components {
             weeklyDaysOff?: number[];
             /** @description Default 24 */
             approvalReminderHours?: number;
+            /**
+             * Format: int64
+             * @description Version the editor saw (from Company.version). Required on update (400 if missing, 409 if stale); ignored on create.
+             */
+            version?: number;
         };
         Company: {
             /** Format: uuid */
@@ -266,6 +271,11 @@ export interface components {
             type: components["schemas"]["UnitType"];
             /** Format: uuid */
             parentId?: string | null;
+            /**
+             * Format: int64
+             * @description Version the editor saw (from Unit.version). Required on update (400 if missing, 409 if stale); ignored on create.
+             */
+            version?: number;
         };
         MoveUnitRequest: {
             /**
