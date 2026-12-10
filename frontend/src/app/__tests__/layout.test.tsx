@@ -119,12 +119,33 @@ describe('master layout', () => {
     expect(await screen.findByRole('button', { name: 'Thu gọn menu' })).toBeInTheDocument();
   });
 
-  it('starts collapsed on tablet', async () => {
-    setViewport(800);
+  it.each([
+    [639, 'mobile'],
+    [640, 'collapsed'],
+    [800, 'collapsed'],
+    [1023, 'collapsed'],
+    [1024, 'open'],
+  ] as const)('at %i px the menu is %s', async (width, state) => {
+    setViewport(width);
     renderAt('/');
 
-    expect(await screen.findByRole('button', { name: 'Mở rộng menu' })).toBeInTheDocument();
+    const name = { mobile: 'Mở menu', collapsed: 'Mở rộng menu', open: 'Thu gọn menu' }[state];
+    expect(await screen.findByRole('button', { name })).toBeInTheDocument();
   });
+
+  it(
+    'names a collapsed menu item on hover',
+    async () => {
+      window.localStorage.setItem('layout:sider-collapsed', 'true');
+      const user = userEvent.setup();
+      renderAt('/nhan-su');
+
+      const nav = await sidebar();
+      await user.hover(within(nav).getByRole('link', { name: 'Trang chủ' }));
+      expect(await screen.findByRole('tooltip', { name: 'Trang chủ' })).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
 
   it(
     'opens the menu in a drawer on mobile and closes it after navigating',
@@ -143,6 +164,30 @@ describe('master layout', () => {
       await waitFor(() => {
         expect(router.state.location.pathname).toBe('/ho-so-cua-toi');
       });
+      await waitFor(() => {
+        expect(screen.queryByRole('navigation', { name: 'Menu chính' })).not.toBeInTheDocument();
+      });
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'closes the drawer when the route changes some other way (Back)',
+    async () => {
+      setViewport(360);
+      const user = userEvent.setup();
+      const { router } = renderAt('/');
+      await screen.findByRole('main');
+
+      await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+      expect(await screen.findByRole('navigation', { name: 'Menu chính' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Mở menu' })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+
+      await router.navigate('/ho-so-cua-toi');
+
       await waitFor(() => {
         expect(screen.queryByRole('navigation', { name: 'Menu chính' })).not.toBeInTheDocument();
       });

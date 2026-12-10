@@ -1,4 +1,4 @@
-import { Avatar, Button, Dropdown, type MenuProps } from 'antd';
+import { Avatar, Button, Dropdown, Tooltip, type MenuProps } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -31,14 +31,17 @@ export function AccountMenu(): ReactElement | null {
     },
   ];
   return (
-    <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
-      <Button type="text" className="flex min-w-0 items-center gap-2">
-        <Avatar size="small" className="bg-primary" aria-hidden>
-          {email.charAt(0).toUpperCase()}
-        </Avatar>
-        {/* name of the button; read aloud but not shown on small screens */}
-        <span className="sr-only truncate text-sm text-text-muted sm:not-sr-only">{email}</span>
-      </Button>
-    </Dropdown>
+    // on small screens only the avatar shows: the tooltip tells whose account it is (AC10)
+    <Tooltip title={email} placement="bottomLeft">
+      <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
+        <Button type="text" className="flex min-w-0 items-center gap-2">
+          <Avatar size="small" className="bg-primary" aria-hidden>
+            {email.charAt(0).toUpperCase()}
+          </Avatar>
+          {/* name of the button; read aloud but not shown on small screens */}
+          <span className="sr-only truncate text-sm text-text-muted sm:not-sr-only">{email}</span>
+        </Button>
+      </Dropdown>
+    </Tooltip>
   );
 }

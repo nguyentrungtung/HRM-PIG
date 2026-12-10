@@ -27,9 +27,6 @@ export function AppBreadcrumb(): ReactElement {
         <Link to={crumb.to}>{crumb.label}</Link>
       ),
   }));
-  return (
-    <nav aria-label={t('layout.breadcrumb')}>
-      <Breadcrumb items={items} />
-    </nav>
-  );
+  // Ant's Breadcrumb is itself the <nav> landmark; extra props land on it
+  return <Breadcrumb aria-label={t('layout.breadcrumb')} items={items} />;
 }

@@ -84,27 +84,27 @@ breadcrumb), Swagger, toast, tooltip. Liên quan NFR-05 (responsive, dùng đư�
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Cho người dùng đã đăng nhập, màn hình ≥ 1024 px, Khi mở bất kỳ trang nào trong ứng dụng, Thì thấy sidebar trái (menu nhóm
+- [x] AC1 — Cho người dùng đã đăng nhập, màn hình ≥ 1024 px, Khi mở bất kỳ trang nào trong ứng dụng, Thì thấy sidebar trái (menu nhóm
   theo module, mục đang mở được tô sáng, nhóm chứa nó mở sẵn), header, breadcrumb, nội dung trang và footer.
-- [ ] AC2 — Cho sidebar đang mở rộng, Khi bấm nút thu gọn (tooltip "Thu gọn menu"), Thì sidebar chỉ còn icon và rê chuột vào icon hiện
+- [x] AC2 — Cho sidebar đang mở rộng, Khi bấm nút thu gọn (tooltip "Thu gọn menu"), Thì sidebar chỉ còn icon và rê chuột vào icon hiện
   tên mục; Khi tải lại trang, Thì vẫn ở trạng thái thu gọn.
-- [ ] AC3 — Cho màn hình 640–1023 px, Khi mở ứng dụng lần đầu, Thì sidebar ở trạng thái thu gọn.
-- [ ] AC4 — Cho màn hình < 640 px, Khi bấm nút menu ở header (tooltip "Mở menu"), Thì menu mở dạng Drawer; Khi chọn một mục, Thì chuyển
+- [x] AC3 — Cho màn hình 640–1023 px, Khi mở ứng dụng lần đầu, Thì sidebar ở trạng thái thu gọn.
+- [x] AC4 — Cho màn hình < 640 px, Khi bấm nút menu ở header (tooltip "Mở menu"), Thì menu mở dạng Drawer; Khi chọn một mục, Thì chuyển
   trang và Drawer đóng; trang không cuộn ngang ở 360 px.
-- [ ] AC5 — Cho đang ở `/nhan-su/:id`, Khi trang hiển thị, Thì breadcrumb là "Trang chủ / Nhân sự / Hồ sơ nhân viên", các cấp trên là
+- [x] AC5 — Cho đang ở `/nhan-su/:id`, Khi trang hiển thị, Thì breadcrumb là "Trang chủ / Nhân sự / Hồ sơ nhân viên", các cấp trên là
   link, cấp cuối là trang hiện tại (`aria-current="page"`); Khi ở đường dẫn không tồn tại, Thì breadcrumb là "Trang chủ / Không tìm thấy
   trang".
-- [ ] AC6 — Cho người dùng không có `EMPLOYEES:VIEW` và không phải quản trị hệ thống, Khi xem sidebar, Thì không thấy mục "Danh sách
+- [x] AC6 — Cho người dùng không có `EMPLOYEES:VIEW` và không phải quản trị hệ thống, Khi xem sidebar, Thì không thấy mục "Danh sách
   nhân sự" và nhóm không còn mục nào bị ẩn; Khi là quản trị hệ thống, Thì thấy mọi mục kể cả "Trạng thái hệ thống".
-- [ ] AC7 — Cho người dùng đã đăng nhập, Khi mở menu tài khoản ở header, Thì thấy email, "Hồ sơ của tôi" và "Đăng xuất"; Khi bấm
+- [x] AC7 — Cho người dùng đã đăng nhập, Khi mở menu tài khoản ở header, Thì thấy email, "Hồ sơ của tôi" và "Đăng xuất"; Khi bấm
   "Đăng xuất", Thì về `/dang-nhap`.
-- [ ] AC8 — Khi xem footer, Thì thấy "© <năm hiện tại> HRM-PIG" và phiên bản ứng dụng lấy từ `frontend/package.json`.
-- [ ] AC9 — Cho thao tác lưu thành công ở trang Tài khoản / Hồ sơ nhân viên, Khi lưu xong, Thì toast thành công hiện qua helper dùng
+- [x] AC8 — Khi xem footer, Thì thấy "© <năm hiện tại> HRM-PIG" và phiên bản ứng dụng lấy từ `frontend/package.json`.
+- [x] AC9 — Cho thao tác lưu thành công ở trang Tài khoản / Hồ sơ nhân viên, Khi lưu xong, Thì toast thành công hiện qua helper dùng
   chung `useNotify` (feature không còn gọi `message.*` trực tiếp).
-- [ ] AC10 — Khi xem layout, Thì mọi nút chỉ có icon đều có `aria-label` và tooltip cùng nội dung.
+- [x] AC10 — Khi xem layout, Thì mọi nút chỉ có icon đều có `aria-label` và tooltip cùng nội dung.
 - [ ] AC11 — Cho môi trường dev chạy bằng `kit-run up`, Khi mở `http://127.0.0.1:8082`, Thì Swagger UI hiển thị `docs/api/openapi.yaml`
   và không có nút "Try it out"; Khi xem cấu hình staging/prod, Thì không có service swagger-ui.
-- [ ] AC12 — Cho layout đã đăng nhập ở 1280 px và 360 px, Khi quét axe (Playwright), Thì không có vi phạm WCAG 2.1 AA.
+- [x] AC12 — Cho layout đã đăng nhập ở 1280 px và 360 px, Khi quét axe (Playwright), Thì không có vi phạm WCAG 2.1 AA.
 
 ## Out of scope
 Chuông thông báo (TASK-030) · chuyển giao diện sáng/tối · chọn công ty đang làm việc · breadcrumb có tên nhân viên · Swagger
@@ -184,16 +184,45 @@ toast, tooltip), Playwright + axe (1280 px, 360 px), kiểm tay Swagger UI.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Swagger UI: service `swagger-ui` trong `compose/compose.dev.yaml` (127.0.0.1:${SWAGGER_UI_PORT:-8082}, chỉ đọc, tắt "Try it out"),
+   tên biến trong `compose/.env.dev.example`, README; `deploy/check-ports.sh` OK, staging/prod không có service này.
+2. Layout (cp-1): `navigation.ts` + `visibleMenu`/`selectedLink`, `SideMenu`, `AppLayout` (Sider/Header/Content/Footer, `MenuButton`,
+   Drawer cho mobile), `useViewport` (matchMedia 639/1023 px), `useSiderCollapsed`, `AppBreadcrumb`, route lồng + `handle.crumb`,
+   `AccountMenu` dạng Dropdown, `IconButton`, `useNotify` thay 3 chỗ `message.success`, i18n vi/en, version qua
+   `import.meta.env.VITE_APP_VERSION` (Vite `define`, package.json 0.1.0). Test cũ sửa theo hành vi mới (thu phạm vi truy vấn vào
+   "Menu chính"/`main`, đăng xuất qua menu tài khoản).
+3. Trợ năng (cp-2): `e2e/layout.spec.ts` — axe tìm ra 2 lỗi thật và đã sửa: màu breadcrumb mặc định của Ant (tương phản 3.33) →
+   token component Breadcrumb dùng `textMuted`/`text`; nút tài khoản có `aria-label` khác chữ hiển thị → bỏ `aria-label`, email là tên
+   nút (ẩn bằng `sr-only` trên màn hình nhỏ).
+Lệch so với §3: dùng hook `useViewport` theo đúng breakpoint 640/1024 của ui-design-system thay vì `Grid.useBreakpoint` của Ant (Ant
+dùng 576/768/992); breadcrumb đặt đầu vùng nội dung thay vì trong header (header trên 360 px không đủ chỗ); không thêm vào `vitest.setup`
+helper riêng — `matchMedia` giả trả lời theo `window.innerWidth`, test đặt `innerWidth`. `@ant-design/icons` vốn đã là dependency của
+antd (^6.3.4), nay khai báo trực tiếp nên không thêm mã mới vào bundle ngoài các icon dùng.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+- Hành vi: mọi trang sau đăng nhập có sidebar trái nhóm theo module (lọc theo quyền, thu gọn được và nhớ lựa chọn; tablet thu gọn sẵn;
+  mobile mở bằng Drawer), header (nút menu có tooltip, tên app, menu tài khoản: Hồ sơ của tôi / Đăng xuất), breadcrumb tự động, nội dung
+  trang, footer "© năm HRM-PIG · v0.1.0". Toast dùng chung `useNotify`, nút icon dùng `IconButton`. Swagger UI dev tại
+  http://127.0.0.1:8082. `/phan-quyen` chuyển về `/phan-quyen/vai-tro`; "Trạng thái hệ thống" có trong menu của quản trị hệ thống.
+- Kiểm chứng: vitest 53 test (14 file, trong đó `app/__tests__/layout.test.tsx` 18 test, `shared/ui/__tests__/use-notify.test.tsx`),
+  Playwright 3 test (axe WCAG 2.1 AA ở 1280 px, 1280 px thu gọn, 360 px + Drawer, không cuộn ngang), `kit-run format_check lint
+  typecheck` OK, `deploy/check-ports.sh` OK; ảnh chụp desktop / thu gọn / Drawer mobile đã xem.
+- Docs: `docs/architecture/ui-design-system.md` §6 (AppLayout, AppBreadcrumb, IconButton, useNotify → built),
+  `.agent/rules/project/frontend.md` §1 (cách thêm trang: route + `handle.crumb` + `navigation.ts`; toast/nút icon), README (Swagger UI),
+  `docs/qa/TASK-051.md`.
+- Review (code-reviewer): BLOCKER 0 · MAJOR 0 · MINOR 5 → 4 sửa (breadcrumb một landmark `<nav>` duy nhất; Drawer đóng khi đổi route
+  bằng cách khác như Back hoặc rời kích thước mobile; test mốc 639/640/1023/1024 px; test tooltip khi menu thu gọn), 1 là AC11 kiểm tay ·
+  NIT 3 → 2 sửa (tooltip email cho nút tài khoản; `aria-expanded` cho nút menu/Drawer), 1 bỏ qua (khoá `handle.crumb` chưa kiểm kiểu theo
+  `Messages` — test breadcrumb bắt lỗi gõ sai ở các route hiện có).
+- Follow-up: chuông thông báo ở header khi làm TASK-030.
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 22:56 — checkpoint cp-3: fix(frontend): review fixes for drawer, breadcrumb, tooltips
 - 2026-12-10 22:51 — checkpoint cp-2: test(frontend): axe scan of layout, fix contrast; docs
 - 2026-12-10 22:47 — checkpoint cp-1: feat(frontend): master layout and Swagger UI for dev
 - 2026-12-10 22:47 — checkpoint cp-1: master layout: sidebar, header, breadcrumb, footer, toast, tooltip; Swagger UI dev

@@ -2,7 +2,7 @@ import { MenuFoldOutlined, MenuOutlined, MenuUnfoldOutlined } from '@ant-design/
 import { Drawer, Layout } from 'antd';
 import { useCallback, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { IconButton } from './IconButton';
 import { useSiderCollapsed } from './useSiderCollapsed';
@@ -25,20 +25,35 @@ function stay(): void {
 interface MenuButtonProps {
   mobile: boolean;
   collapsed: boolean;
+  drawerOpen: boolean;
   onOpen: () => void;
   onToggle: () => void;
 }
 
 /** Mobile: opens the menu drawer; otherwise collapses / expands the sidebar (AC2, AC4, AC10). */
-function MenuButton({ mobile, collapsed, onOpen, onToggle }: MenuButtonProps): ReactElement {
+function MenuButton({
+  mobile,
+  collapsed,
+  drawerOpen,
+  onOpen,
+  onToggle,
+}: MenuButtonProps): ReactElement {
   const { t } = useTranslation();
   if (mobile) {
-    return <IconButton label={t('layout.openMenu')} icon={<MenuOutlined />} onClick={onOpen} />;
+    return (
+      <IconButton
+        label={t('layout.openMenu')}
+        icon={<MenuOutlined />}
+        expanded={drawerOpen}
+        onClick={onOpen}
+      />
+    );
   }
   return (
     <IconButton
       label={collapsed ? t('layout.expand') : t('layout.collapse')}
       icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+      expanded={!collapsed}
       onClick={onToggle}
     />
   );
@@ -118,17 +133,24 @@ export function AppLayout({ renderMenu, account }: AppLayoutProps): ReactElement
   const { t } = useTranslation();
   const viewport = useViewport();
   const [collapsed, setCollapsed] = useSiderCollapsed(viewport);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const closeDrawer = useCallback(() => {
-    setDrawerOpen(false);
-  }, []);
+  const { pathname } = useLocation();
+  // the drawer belongs to the page it was opened on: Back / a new route or leaving the mobile size closes it
+  const [drawerOpenedAt, setDrawerOpenedAt] = useState<string | null>(null);
   const mobile = viewport === 'mobile';
+  if (!mobile && drawerOpenedAt !== null) {
+    setDrawerOpenedAt(null);
+  }
+  const drawerOpen = mobile && drawerOpenedAt === pathname;
+  const closeDrawer = useCallback(() => {
+    setDrawerOpenedAt(null);
+  }, []);
   const menuButton = (
     <MenuButton
       mobile={mobile}
       collapsed={collapsed}
+      drawerOpen={drawerOpen}
       onOpen={() => {
-        setDrawerOpen(true);
+        setDrawerOpenedAt(pathname);
       }}
       onToggle={() => {
         setCollapsed(!collapsed);
