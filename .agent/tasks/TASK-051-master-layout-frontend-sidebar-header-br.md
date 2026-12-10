@@ -207,7 +207,7 @@ antd (^6.3.4), nay khai báo trực tiếp nên không thêm mã mới vào bund
   mobile mở bằng Drawer), header (nút menu có tooltip, tên app, menu tài khoản: Hồ sơ của tôi / Đăng xuất), breadcrumb tự động, nội dung
   trang, footer "© năm HRM-PIG · v0.1.0". Toast dùng chung `useNotify`, nút icon dùng `IconButton`. Swagger UI dev tại
   http://127.0.0.1:8082. `/phan-quyen` chuyển về `/phan-quyen/vai-tro`; "Trạng thái hệ thống" có trong menu của quản trị hệ thống.
-- Kiểm chứng: vitest 53 test (14 file, trong đó `app/__tests__/layout.test.tsx` 18 test, `shared/ui/__tests__/use-notify.test.tsx`),
+- Kiểm chứng: vitest 54 test (14 file, trong đó `app/__tests__/layout.test.tsx` 19 test, `shared/ui/__tests__/use-notify.test.tsx`),
   Playwright 3 test (axe WCAG 2.1 AA ở 1280 px, 1280 px thu gọn, 360 px + Drawer, không cuộn ngang), `kit-run format_check lint
   typecheck` OK, `deploy/check-ports.sh` OK; ảnh chụp desktop / thu gọn / Drawer mobile đã xem.
 - Docs: `docs/architecture/ui-design-system.md` §6 (AppLayout, AppBreadcrumb, IconButton, useNotify → built),
@@ -222,6 +222,8 @@ antd (^6.3.4), nay khai báo trực tiếp nên không thêm mã mới vào bund
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 22:58 — checkpoint cp-4: test(frontend): menu waits for the session; one test per QA row
+- 2026-12-10 22:57 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 (4 fixed, 1 = AC11 manual check) · NIT 3 (2 fixed) — by code-reviewer [code 4d5feeb22f6c]
 - 2026-12-10 22:56 — checkpoint cp-3: fix(frontend): review fixes for drawer, breadcrumb, tooltips
 - 2026-12-10 22:51 — checkpoint cp-2: test(frontend): axe scan of layout, fix contrast; docs
 - 2026-12-10 22:47 — checkpoint cp-1: feat(frontend): master layout and Swagger UI for dev

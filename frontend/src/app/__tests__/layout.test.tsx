@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -111,6 +111,21 @@ describe('master layout', () => {
     },
     FLOW_TIMEOUT,
   );
+
+  it('shows no menu before the session is known', async () => {
+    server.use(
+      http.get(`${api}/auth/me`, async () => {
+        await delay(200);
+        return HttpResponse.json(account({ permissions: [] }));
+      }),
+    );
+    renderAt('/');
+
+    // no frame and no permission-gated link may flash while /auth/me is loading
+    expect(screen.queryByRole('navigation', { name: 'Menu chính' })).not.toBeInTheDocument();
+    const nav = await sidebar();
+    expect(within(nav).queryByRole('link', { name: 'Danh sách nhân sự' })).not.toBeInTheDocument();
+  });
 
   it('treats an unknown stored value as expanded', async () => {
     window.localStorage.setItem('layout:sider-collapsed', 'abc');
