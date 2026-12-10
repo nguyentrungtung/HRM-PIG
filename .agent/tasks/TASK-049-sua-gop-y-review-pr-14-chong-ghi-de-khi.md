@@ -178,6 +178,7 @@ docs/qa/TASK-049.md — TC-01…TC-14.
 - Rollback: `kit-task rollback`; không có migration mới.
 
 ## Progress log
+- 2026-12-10 13:44 — Review: BLOCKER 0 · MAJOR 1 fixed (save error not delayed by list refresh) · MINOR 1 skipped (field injection in IT: ArchUnit rule covers main code) — CodeRabbit PR #15 [code 3bd0b30b06c4]
 - 2026-12-10 13:43 — checkpoint cp-5: CodeRabbit: lỗi lưu hiện ngay, tải lại danh sách chạy nền
 - 2026-12-10 13:33 — finished, PR to develop
 - 2026-12-10 13:29 — checkpoint cp-4: AC10 kiểm thủ công: header 360px
