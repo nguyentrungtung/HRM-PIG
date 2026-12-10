@@ -42,6 +42,31 @@ export const api = createClient<paths>({
 });
 api.use(csrfMiddleware);
 
+const unauthorizedListeners = new Set<() => void>();
+
+/**
+ * Calls `listener` whenever the backend answers 401 outside `/auth/*`: the session ended (logged out
+ * elsewhere, account locked — TASK-015 AC5), so the app goes back to the login page. Returns an
+ * unsubscribe function.
+ */
+export function onUnauthorized(listener: () => void): () => void {
+  unauthorizedListeners.add(listener);
+  return () => {
+    unauthorizedListeners.delete(listener);
+  };
+}
+
+api.use({
+  onResponse({ request, response }) {
+    if (response.status === 401 && !new URL(request.url).pathname.includes('/api/v1/auth/')) {
+      unauthorizedListeners.forEach((listener) => {
+        listener();
+      });
+    }
+    return response;
+  },
+});
+
 /** Makes sure the XSRF-TOKEN cookie exists before a state-changing call (ADR-0013). */
 export async function ensureCsrf(): Promise<void> {
   if (readCookie(document.cookie, CSRF_COOKIE) === undefined) {

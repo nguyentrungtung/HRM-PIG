@@ -10,6 +10,7 @@ import type { components } from '../../../shared/api/schema';
 
 export type CurrentAccount = components['schemas']['CurrentAccount'];
 type LoginRequest = components['schemas']['LoginRequest'];
+type ActivateRequest = components['schemas']['ActivateRequest'];
 
 export const identityKeys = {
   all: ['identity'] as const,
@@ -64,6 +65,27 @@ export function useLogout(): UseMutationResult<void, Error, void> {
     onSettled: () => {
       queryClient.clear();
       queryClient.setQueryData(identityKeys.me(), null);
+    },
+  });
+}
+
+/**
+ * Whether the account may use a feature action (`USERS:VIEW`, …): the system administrator may do
+ * everything. Hides UI only — the backend always enforces (frontend.md §1).
+ */
+export function can(me: CurrentAccount | null | undefined, authority: string): boolean {
+  return me ? me.systemAdmin || me.permissions.includes(authority) : false;
+}
+
+/** Accepts an invitation: sets the password of the account (US-09 AC1). */
+export function useActivate(): UseMutationResult<void, LoginError, ActivateRequest> {
+  return useMutation({
+    mutationFn: async (body: ActivateRequest) => {
+      await ensureCsrf();
+      const { error, response } = await api.POST('/auth/activate', { body });
+      if (!response.ok) {
+        throw new LoginError(error?.code);
+      }
     },
   });
 }

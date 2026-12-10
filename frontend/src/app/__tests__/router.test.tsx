@@ -9,7 +9,13 @@ import { routes } from '../router';
 // Logged-in session: every app route except /dang-nhap sits behind RequireAuth.
 const server = setupServer(
   http.get(`${window.location.origin}/api/v1/auth/me`, () =>
-    HttpResponse.json({ id: '0190f0d6-0000-7000-8000-000000000001', email: 'admin@example.com' }),
+    HttpResponse.json({
+      id: '0190f0d6-0000-7000-8000-000000000001',
+      email: 'admin@example.com',
+      systemAdmin: false,
+      permissions: [],
+      scope: { wholeGroup: false, companies: {} },
+    }),
   ),
 );
 

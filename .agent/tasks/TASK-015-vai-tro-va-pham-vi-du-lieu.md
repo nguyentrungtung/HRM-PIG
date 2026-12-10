@@ -196,6 +196,7 @@ docs/qa/TASK-015.md — TC-01…TC-14.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 16:49 — checkpoint cp-4: slice 4: roles, accounts, activation pages; 401 to login
 - 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock
 - 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock
 - 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock

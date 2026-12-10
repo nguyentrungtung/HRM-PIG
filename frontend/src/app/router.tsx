@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
-import { AccountMenu, LoginPage, RequireAuth } from '../features/identity';
+import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity';
 import { AppLayout } from '../shared/ui/AppLayout';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
 import { RouteError } from '../shared/ui/RouteError';
@@ -10,6 +10,7 @@ import { MainNav } from './MainNav';
 /** Feature routes are added here, lazy-loaded per feature (frontend.md §1). */
 export const routes: RouteObject[] = [
   { path: '/dang-nhap', element: <LoginPage />, errorElement: <RouteError /> },
+  { path: '/kich-hoat', element: <ActivatePage />, errorElement: <RouteError /> },
   {
     path: '/',
     element: (
@@ -39,6 +40,20 @@ export const routes: RouteObject[] = [
         lazy: async (): Promise<{ Component: ComponentType }> => {
           const { CompaniesPage } = await import('../features/organization');
           return { Component: CompaniesPage };
+        },
+      },
+      {
+        path: 'phan-quyen/vai-tro',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { RolesPage } = await import('../features/access');
+          return { Component: RolesPage };
+        },
+      },
+      {
+        path: 'phan-quyen/tai-khoan',
+        lazy: async (): Promise<{ Component: ComponentType }> => {
+          const { AccountsPage } = await import('../features/access');
+          return { Component: AccountsPage };
         },
       },
       { path: '*', element: <NotFoundPage /> },
