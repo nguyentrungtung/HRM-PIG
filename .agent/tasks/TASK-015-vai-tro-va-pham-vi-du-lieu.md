@@ -1,7 +1,7 @@
 ---
 id: TASK-015
 title: Vai trò, quyền và phạm vi dữ liệu + Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job)
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -217,6 +217,7 @@ task sau (TASK-023).
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 17:15 — finished, PR to develop
 - 2026-12-10 17:13 — checkpoint cp-8: test plan references resolve
 - 2026-12-10 17:06 — Review: BLOCKER 1 fixed · MAJOR 3 fixed · MINOR 4: 3 fixed, 1 → TASK-023 — by code-reviewer [code 686966517e70]
 - 2026-12-10 17:06 — checkpoint cp-7: review fixes: per-company rights, no token in outbox
