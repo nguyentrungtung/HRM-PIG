@@ -33,7 +33,7 @@ Mỗi AC phải có ít nhất 1 dòng; mỗi dòng phải trỏ tới file test
 | TC-09 | AC8 — tạo tập đoàn đồng thời | concurrency | integration | DB dùng chung | 4 luồng riêng, chốt CountDownLatch, gọi insertIfAbsent cùng mã; GroupService.run đi qua insertIfAbsent (unit) | không lỗi; một dòng mã đó | backend/src/test/java/vn/hrmpig/organization/TenantIsolationIntegrationTest.java::groupCreationIsIdempotentUnderConcurrency | pass |
 | TC-10 | AC9 — seeder tạo một quản trị hệ thống | positive | unit | kho tài khoản rỗng (giả) | run() hai lần | 1 tài khoản, system_admin, hash `{argon2}`; lần 2 không tạo | backend/src/test/java/vn/hrmpig/identity/internal/service/AdminSeederTest.java::seedsOneSystemAdminOnce | pass |
 | TC-11 | TASK-013 TC-09 bổ sung — path nhánh con sau khi chuyển | regression | integration | MB, HN > KT | chuyển HN dưới MB | unit_path(KT) = /MB-id/HN-id/KT-id/ | backend/src/test/java/vn/hrmpig/organization/OrganizationApiIntegrationTest.java::movedSubtreeKeepsItsPathUnderTheNewParent | pass |
-| TC-12 | AC10 — header ở 360px | positive | manual | đăng nhập quản trị, viewport 360px | mở trang chủ | không cuộn ngang, nút Đăng xuất hiện | manual — bố cục CSS, jsdom không tính layout; kiểm bằng DevTools 360px | manual — chờ người dùng kiểm |
+| TC-12 | AC10 — header ở 360px | positive | manual | đăng nhập quản trị, viewport 360px | mở trang chủ | không cuộn ngang, nút Đăng xuất hiện | manual — bố cục CSS, jsdom không tính layout; kiểm bằng DevTools 360px | manual — pass 2026-12-10 (người dùng kiểm) |
 
 ## Edge & negative cases checklist
 - [ ] **Boundaries (BVA):** Min length, max length, 0, negative values, string trimming.

@@ -15,7 +15,7 @@ branch: bugfix/TASK-049-sua-gop-y-review-pr-14-chong-ghi-de-khi
 worktree:
 issue:
 created: 2026-12-10
-plan_approved:
+plan_approved: Tùng Nguyễn  2026-12-10 13:29
 started: 2026-12-10
 done:
 ---
@@ -83,7 +83,7 @@ Sửa các lỗi review chỉ ra mà TASK-013 để lại. Đã đọc code (dev
 - [x] AC7 — Given hộp "Thêm đơn vị dưới Hà Nội" đang mở When Hà Nội bị xoá rồi danh sách tải lại và tôi bấm Lưu Then request vẫn gửi `parentId` = Hà Nội (backend trả 422), không tạo đơn vị cấp cao nhất — test: TC-07 keeps the parent chosen when the dialog opened
 - [x] AC8 — Given DB trống When hai instance cùng tạo tập đoàn khi khởi động Then cả hai chạy xong không lỗi và chỉ có một tập đoàn — test: TC-09 groupCreationIsIdempotentUnderConcurrency, TC-14 GroupServiceTest
 - [x] AC9 — Given chưa có tài khoản nào When `AdminSeeder` chạy hai lần Then tạo đúng một tài khoản quản trị hệ thống, mật khẩu băm Argon2id (test không phụ thuộc fixture của test đăng nhập) — test: TC-10 AdminSeederTest::seedsOneSystemAdminOnce
-- [ ] AC10 — Given quản trị hệ thống trên màn hình rộng 360px When xem header Then header xuống dòng, không cuộn ngang, nút Đăng xuất nhìn thấy được
+- [x] AC10 — Given quản trị hệ thống trên màn hình rộng 360px When xem header Then header xuống dòng, không cuộn ngang, nút Đăng xuất nhìn thấy được — test: TC-12 thủ công (người dùng kiểm DevTools 360px, 2026-12-10: ổn)
 
 ## Out of scope
 - Mật khẩu mặc định `POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app-local-only}` trong `compose.yaml` (cùng loại lỗi, có từ trước TASK-013) → đề xuất task riêng vì đổi cả dịch vụ postgres.
@@ -140,7 +140,7 @@ thêm `environment: APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-db-local-only}`. C�
 ## 4. Test plan
 <!-- Link docs/qa/TASK-049.md (create: .agent/scripts/kit-new testplan TASK-049) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-docs/qa/TASK-049.md — TC-01…TC-12.
+docs/qa/TASK-049.md — TC-01…TC-14.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -165,8 +165,7 @@ docs/qa/TASK-049.md — TC-01…TC-12.
   `kit-run format_check lint typecheck arch`: OK.
 - TC-04 (thủ công): `docker compose --env-file /dev/null -f compose.yaml -f compose/compose.<env>.yaml config` → prod/staging
   `APP_DB_PASSWORD: ""`, không có `APP_DB_USER`; dev `app-db-local-only`.
-- TC-12 / AC10 (header 360px): **chưa kiểm** — jsdom không tính bố cục, stack local đang chạy bản develop. Người dùng kiểm bằng
-  DevTools 360px sau khi `kit-run up` bản này.
+- TC-12 / AC10 (header 360px): thủ công — người dùng kiểm bằng DevTools 360px ngày 2026-12-10: không cuộn ngang, nút Đăng xuất hiện.
 
 **Docs**: `docs/api/openapi.yaml` (+ client sinh lại), README (APP_DB_PASSWORD), `docs/qa/TASK-013.md` (lệnh chạy, TC-09, TC-10),
 `docs/ba/RTM.md` FR-02, `.env*.example`.
@@ -179,6 +178,9 @@ docs/qa/TASK-049.md — TC-01…TC-12.
 - Rollback: `kit-task rollback`; không có migration mới.
 
 ## Progress log
+- 2026-12-10 13:29 — checkpoint cp-4: AC10 kiểm thủ công: header 360px
+- 2026-12-10 13:29 — Plan approved by Tùng Nguyễn 
+- 2026-12-10 13:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 3: 2 fixed (stale form closes on 409; AC8 test real concurrency + GroupServiceTest), 1 follow-up (UUIDv7 helper) · NIT 1 (AC10 manual) — by code-reviewer [code 575473400f5b]
 - 2026-12-10 13:27 — checkpoint cp-3: review: form cũ đóng khi 409, test AC8 đồng thời thật
 - 2026-12-10 13:21 — checkpoint cp-2: docs: QA, RTM, README, kết quả TASK-049
 - 2026-12-10 13:20 — checkpoint cp-1: frontend: lỗi mạng, Thử lại, version, giữ cha + test
