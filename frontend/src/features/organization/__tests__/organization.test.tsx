@@ -125,31 +125,38 @@ function renderTree(): QueryClient {
   return renderAt('/to-chuc');
 }
 
+// a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
+const FLOW_TIMEOUT = 20_000;
+
 describe('OrgTreePage', () => {
-  it('adds a unit under the selected parent and shows duplicate code error', async () => {
-    const backend = orgBackend();
-    server.use(...backend.handlers);
-    const user = userEvent.setup();
-    renderTree();
+  it(
+    'adds a unit under the selected parent and shows duplicate code error',
+    async () => {
+      const backend = orgBackend();
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderTree();
 
-    await user.click(await screen.findByText('Hà Nội (HN)'));
-    await user.click(screen.getByRole('button', { name: 'Thêm đơn vị dưới "Hà Nội"' }));
-    let dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText('Tên đơn vị'), 'Kế toán');
-    await user.type(within(dialog).getByLabelText('Mã đơn vị'), 'KT');
-    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+      await user.click(await screen.findByText('Hà Nội (HN)'));
+      await user.click(screen.getByRole('button', { name: 'Thêm đơn vị dưới "Hà Nội"' }));
+      let dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Tên đơn vị'), 'Kế toán');
+      await user.type(within(dialog).getByLabelText('Mã đơn vị'), 'KT');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
-    expect(await screen.findByText('Kế toán (KT)')).toBeInTheDocument();
-    expect(backend.units.find((u) => u.code === 'KT')?.parentId).toBe(backend.units[0]?.id);
+      expect(await screen.findByText('Kế toán (KT)')).toBeInTheDocument();
+      expect(backend.units.find((u) => u.code === 'KT')?.parentId).toBe(backend.units[0]?.id);
 
-    await user.click(screen.getByRole('button', { name: 'Thêm đơn vị dưới "Hà Nội"' }));
-    dialog = await screen.findByRole('dialog');
-    await user.type(within(dialog).getByLabelText('Tên đơn vị'), 'Kế toán 2');
-    await user.type(within(dialog).getByLabelText('Mã đơn vị'), 'kt');
-    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+      await user.click(screen.getByRole('button', { name: 'Thêm đơn vị dưới "Hà Nội"' }));
+      dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Tên đơn vị'), 'Kế toán 2');
+      await user.type(within(dialog).getByLabelText('Mã đơn vị'), 'kt');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
-    expect(await within(dialog).findByText('Mã đơn vị đã tồn tại')).toBeInTheDocument();
-  });
+      expect(await within(dialog).findByText('Mã đơn vị đã tồn tại')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
 
   it('shows employee count when delete is refused', async () => {
     server.use(...orgBackend({ employeesInUnit: 3 }).handlers);

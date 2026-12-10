@@ -7,3 +7,13 @@ Standard topic tags:
 Query by topic:
   .agent/scripts/kit-context --topic <topic>
 -->
+- 2026-12-09 [auth] Đếm số lần đăng nhập sai bị mất khi đăng nhập song song (TASK-012) → cập nhật bộ đếm dưới khoá dòng (`SELECT … FOR UPDATE`), có test đồng thời.
+- 2026-12-09 [security] Spring Boot tự sinh mật khẩu user mặc định và in ra log (TASK-012) → loại `UserDetailsServiceAutoConfiguration`; rà log khởi động khi thêm security.
+- 2026-12-09 [database] Hai lệnh chuyển đơn vị chéo nhau chạy song song tạo vòng trong cây (TASK-013) → khoá dòng công ty trước khi đổi cha, test đồng thời thật.
+- 2026-12-10 [frontend] Form sửa cũ ghi đè thay đổi mới (TASK-049) → gửi `version`, 409 thì đóng form cũ và tải lại; lỗi lưu hiện ngay, không chờ tải lại danh sách.
+- 2026-12-10 [security] Kiểm quyền bằng tập quyền gộp của mọi công ty → người có quyền ở công ty A thao tác được ở công ty B (TASK-015 BLOCKER) → luôn kiểm theo công ty (`RoleGuard.check*`, `CallerAccess.can(companyId, …)`).
+- 2026-12-10 [security] Token kích hoạt nằm trong sự kiện outbox, lưu thô ở `event_publication` (TASK-015) → sự kiện chỉ mang id; bí mật sinh trong listener.
+- 2026-12-10 [security] Vai trò phạm vi GROUP mang quyền sang công ty không được giao (TASK-017 BLOCKER) → phạm vi dữ liệu và quyền là hai trục riêng; test chéo công ty cho mỗi endpoint.
+- 2026-12-10 [security] Sửa email hồ sơ làm chuyển liên kết tài khoản → chiếm hồ sơ (TASK-017 BLOCKER) → liên kết chỉ khi hồ sơ chưa liên kết, không bao giờ di chuyển bởi một lần sửa.
+- 2026-12-10 [security] Người chỉ thấy dạng che (`****1234`) vẫn sửa được trường nhạy cảm, ghi đè STK mù (TASK-017 MAJOR) → sửa hồ sơ cần quyền xem nhạy cảm.
+- 2026-12-10 [architecture] Qua 6 task tính năng, docs sống theo module, daily, LESSONS gần như trống: gate living docs qua chỉ nhờ README/openapi; bỏ OpenSpec (ADR-0019) mà không có gì thay specs → mỗi task điền bảng "Docs impact" ở §7 và cập nhật `docs/modules/<module>.md` (luật `.agent/rules/project/documentation.md`).

@@ -1,0 +1,86 @@
+---
+title: Module employee — hồ sơ nhân sự
+category: reference
+status: draft
+owner: backend
+updated: 2026-12-10
+---
+# Module employee — hồ sơ nhân sự
+
+> [!NOTE]
+> Mô tả hệ thống **như hiện tại**. Sửa trong cùng PR với code đổi hành vi (`.agent/rules/project/documentation.md`).
+
+## Mục đích và phạm vi hiện có
+Tạo, sửa, xem hồ sơ nhân sự cơ bản; nhân viên xem hồ sơ của mình. Đã làm: US-02 (AC1–AC9), US-05 — TASK-017.
+Chưa làm: trường tuỳ chỉnh (TASK-018), điều chuyển/kiêm nhiệm (TASK-019), nhập Excel (TASK-021), hợp đồng (TASK-022).
+
+| Thành phần | Vị trí |
+|---|---|
+| Backend | `backend/src/main/java/vn/hrmpig/employee/` (`internal/{controller,service,repository,entity,dto}`) |
+| Frontend | `frontend/src/features/employee/` — `/nhan-su`, `/nhan-su/moi`, `/nhan-su/:id`, `/ho-so-cua-toi` |
+| Migration | `V202612102000__employee.sql` |
+| Test | `EmployeeIntegrationTest`, `employee.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md` |
+
+## Dữ liệu
+Bảng `emp_employee`, `emp_dependent`, `emp_education`, `emp_code_counter` — chi tiết cột, ERD: [data-model](../architecture/data-model.md).
+Mọi bảng có RLS theo `group_id`/`company_id` (ADR-0003).
+
+| Ràng buộc | Cách làm | Lỗi trả về |
+|---|---|---|
+| Mã NV = tiền tố công ty + 5 chữ số, không sửa (BR-04) | `emp_code_counter` khoá dòng khi cấp số (`EmployeeKeys.nextCode`) | — |
+| CCCD duy nhất toàn tập đoàn với hồ sơ đang làm việc (BR-04) | chỉ mục HMAC `national_id_hash`, unique có điều kiện `status = 'ACTIVE'` | 409 `NATIONAL_ID_EXISTS` |
+| Email duy nhất trong tập đoàn | unique `(group_id, lower(email))` | 409 `EMAIL_EXISTS` |
+| Một tài khoản ↔ một hồ sơ | unique `account_id` | 409 `ACCOUNT_LINKED` |
+| Đơn vị thuộc công ty của hồ sơ | `EmployeeGuard.checkUnit` | 422 `INVALID_UNIT` |
+| Không đổi công ty bằng sửa hồ sơ (đó là điều chuyển) | `EmployeeService.update` | 422 `COMPANY_CHANGE` |
+| Sửa trên bản cũ | `version` khoá lạc quan (`StaleEdits.check`) | 409 |
+
+Trường bắt buộc/tuỳ chọn và giới hạn độ dài: BR-07, chi tiết trong `EmployeeRequest` và TASK-017 §2 (Q4).
+
+## Dữ liệu nhạy cảm (BR-03, ADR-0013)
+- CCCD, MST, số BHXH, STK, MST người phụ thuộc: mã hoá AES-256-GCM trong ứng dụng (`shared/crypto/FieldCipher`,
+  `EncryptedStringConverter`); khoá `APP_FIELD_ENC_KEY`, chỉ mục HMAC `APP_FIELD_HMAC_KEY`.
+- Người không có quyền xem đầy đủ nhận dạng che: che ít nhất một nửa ký tự, tối đa hiện 4 số cuối (`EmployeeMapper.mask`).
+- Thấy đầy đủ khi: có `SENSITIVE:VIEW` trong công ty của hồ sơ, **hoặc** là chủ hồ sơ (tài khoản đã liên kết).
+- **Sửa hồ sơ cần quyền xem đầy đủ** — người chỉ thấy dạng che không được ghi đè giá trị nhạy cảm (403).
+
+## API
+Hợp đồng: tag `employee` trong [openapi.yaml](../api/openapi.yaml).
+
+| Endpoint | Quyền |
+|---|---|
+| `GET /api/v1/employees` (lọc `companyId`, `unitId` gồm con, `status`, `q` theo tên/mã; phân trang) | chỉ trả các dòng thoả `EMPLOYEES:VIEW` trong công ty **và** phạm vi dữ liệu |
+| `POST /api/v1/employees` | `EMPLOYEES:CREATE` trong công ty + đơn vị nằm trong phạm vi |
+| `GET /api/v1/employees/{id}` | `EMPLOYEES:VIEW` + phạm vi; ngoài phạm vi → 403 |
+| `PUT /api/v1/employees/{id}` | `EMPLOYEES:UPDATE` + phạm vi (cả đơn vị cũ và mới) + quyền xem nhạy cảm |
+| `GET /api/v1/employees/me` | chỉ cần đăng nhập; chưa liên kết hồ sơ → 404 `PROFILE_NOT_LINKED` |
+
+Quyền và phạm vi lấy từ `CallerAccess` của module identity, **luôn theo từng công ty** (không dùng tập quyền gộp).
+Quản trị hệ thống thấy mọi hồ sơ.
+
+## Nhật ký (BR-20)
+Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao tác:
+- mở hồ sơ hiện đầy đủ trường nhạy cảm (kể cả `/me`) → `VIEW_SENSITIVE`;
+- tạo → `CREATE`; sửa → `UPDATE` kèm **tên** các trường đã đổi (`Changes`, `EmployeeField`), không lưu giá trị.
+
+## Liên kết tài khoản ↔ hồ sơ (`AccountLinker`)
+- Khi lưu hồ sơ **chưa liên kết**: tìm tài khoản cùng email (`IdentityFacade.accountIdByEmail`) và gắn.
+- Khi tạo tài khoản: sự kiện `AccountCreated` (outbox, sau commit) → gắn hồ sơ cùng email ở mọi công ty của tập đoàn; chạy
+  transaction riêng (`REQUIRES_NEW`) để ngữ cảnh RLS toàn tập đoàn có hiệu lực; xung đột version thử lại 3 lần.
+- **Đã liên kết thì không bao giờ chuyển** khi sửa email — tránh chiếm hồ sơ người khác.
+
+## Liên quan module khác
+- organization: tiền tố mã (`employeeCodePrefix`), kiểm đơn vị; module này cài `UnitMembershipCounter`
+  (`EmployeeMembershipCounter`) để chặn xoá đơn vị còn nhân viên đang làm (US-01 AC6).
+- identity: `CallerAccess`, `IdentityFacade`, sự kiện `AccountCreated`.
+
+## Điểm dễ sai
+- Kiểm quyền theo công ty của **hồ sơ**, không theo công ty "đang chọn" của người dùng (LESSONS 2026-12-10).
+- Vai trò phạm vi GROUP không tự mang quyền sang công ty chưa được giao quyền.
+- Đọc chéo công ty phải chạy transaction mới; RLS đặt lúc lấy connection.
+
+## Còn mở
+- Màn hình tra cứu nhật ký → TASK-025. Xoay khoá mã hoá (`FieldCipher` mới đọc `key_version` hiện tại) → task sau.
+
+## Nguồn
+US-02, US-05, BR-03, BR-04, BR-07, BR-20, BR-21 (`docs/ba/`) · ADR-0003, ADR-0013 · TASK-017.
