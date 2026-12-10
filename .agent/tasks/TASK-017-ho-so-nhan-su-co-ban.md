@@ -1,7 +1,7 @@
 ---
 id: TASK-017
 title: Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập) + Nhân viên xem hồ sơ của mình
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -215,6 +215,7 @@ docs/qa/TASK-017.md — TC-01…TC-16.
 - Khoá mã hoá: thiếu → backend dừng khi khởi động (có chủ đích); mất khoá → mất dữ liệu nhạy cảm (README hướng dẫn sao lưu).
 
 ## Progress log
+- 2026-12-10 19:29 — finished, PR to develop
 - 2026-12-10 19:16 — Review: BLOCKER 2 fixed · MAJOR 1 fixed · MINOR 3 fixed, 1 deferred (key rotation) — by code-reviewer [code a50e5ebad8a4]
 - 2026-12-10 19:04 — checkpoint cp-5: feat(employee): add employee list, record, form and my profile pages
 - 2026-12-10 18:53 — checkpoint cp-4: feat(employee): add employee records API with masking and audit
