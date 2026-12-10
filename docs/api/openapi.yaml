@@ -16,6 +16,8 @@ tags:
     description: Login, logout and the current account (ADR-0004, US-10)
   - name: access
     description: Roles, permissions, data scopes and accounts (US-08, US-09)
+  - name: employee
+    description: Employee records with encrypted sensitive fields, and "my profile" (US-02, US-05, ADR-0013)
   - name: organization
     description: Companies of the group and their unit tree (US-01, ADR-0003); system administrator only until TASK-015
 paths:
@@ -647,6 +649,139 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /employees:
+    get:
+      tags: [employee]
+      operationId: listEmployees
+      summary: Employee records in the caller's data scope
+      description: >-
+        Sorted by code. Per company the caller needs EMPLOYEES:VIEW there, and a record shows only when it lies in their
+        data scope (group, company, unit with sub-units, or their own record) (TASK-017 AC7). Never returns sensitive fields.
+      parameters:
+        - { name: companyId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: unitId, in: query, required: false, description: The unit and its sub-units, schema: { type: string, format: uuid } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/EmployeeStatus" } }
+        - { name: q, in: query, required: false, description: "Part of the name or code, case ignored", schema: { type: string, maxLength: 100 } }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: One page of records
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeePage" }
+        "401":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [employee]
+      operationId: createEmployee
+      summary: Create an employee record
+      description: >-
+        Needs EMPLOYEES:CREATE in the company and the unit inside the caller's data scope (403 COMMON_FORBIDDEN). The code is
+        the company prefix + 5 digits (PIG00001). The unit must belong to the company (422 EMPLOYEE_INVALID_UNIT); a working
+        employee of the group with the same national id gives 409 EMPLOYEE_NATIONAL_ID_EXISTS; the same e-mail 409
+        EMPLOYEE_EMAIL_EXISTS. Links the account with the same e-mail. Logged (CREATE, field names only).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeRequest" }
+      responses:
+        "201":
+          description: Record created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeSaved" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /employees/me:
+    get:
+      tags: [employee]
+      operationId: getMyEmployee
+      summary: The caller's own record ("Hồ sơ của tôi")
+      description: >-
+        No permission needed; sensitive fields in full and the view is logged (US-05, BR-20). 404
+        EMPLOYEE_PROFILE_NOT_LINKED when no record has the caller's e-mail.
+      responses:
+        "200":
+          description: The record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Employee" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /employees/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [employee]
+      operationId: getEmployee
+      summary: One employee record
+      description: >-
+        Needs EMPLOYEES:VIEW in the record's company and the record inside the caller's data scope (403). Sensitive fields
+        (national id, tax codes, social insurance number, bank account) are masked as ********1234 unless the caller holds
+        SENSITIVE:VIEW there or it is their own record; when shown in full the view is logged (TASK-017 Q3, BR-20).
+      responses:
+        "200":
+          description: The record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Employee" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [employee]
+      operationId: updateEmployee
+      summary: Change an employee record
+      description: >-
+        Needs EMPLOYEES:UPDATE and the record and its new unit inside the caller's data scope (403). The company cannot change
+        (422 EMPLOYEE_COMPANY_CHANGE; transfers come in TASK-018). Send the version you saw (400 without it, 409
+        COMMON_CONFLICT when stale). The audit log gets the names of the changed fields, never their values (AC9).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeRequest" }
+      responses:
+        "200":
+          description: Record changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeSaved" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
 components:
   responses:
     Problem:
@@ -654,7 +789,19 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
-  # Pagination parameters (cursor, pageSize ≤ 100) are added here when the first list endpoint is designed (kit-api).
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      description: Zero-based page number
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      required: false
+      description: Page size (at most 100)
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
   securitySchemes:
     sessionCookie: { type: apiKey, in: cookie, name: SESSION, description: Spring Session id stored in Redis (ADR-0004) }
     csrfHeader: { type: apiKey, in: header, name: X-XSRF-TOKEN, description: Value of cookie XSRF-TOKEN (GET /auth/csrf); required on every state-changing request }
@@ -859,6 +1006,153 @@ components:
           type: object
           description: Reach per company id
           additionalProperties: { $ref: "#/components/schemas/CompanyReach" }
+    Gender:
+      type: string
+      enum: [MALE, FEMALE, OTHER]
+    EmployeeStatus:
+      type: string
+      enum: [ACTIVE, TERMINATED]
+      description: TERMINATED is set by the leaving process (TASK-023)
+    EmergencyContact:
+      type: object
+      properties:
+        name: { type: [string, "null"], maxLength: 150 }
+        relation: { type: [string, "null"], maxLength: 50 }
+        phone: { type: [string, "null"], pattern: "^0\\d{9}$" }
+    Dependent:
+      type: object
+      required: [fullName, relation]
+      properties:
+        fullName: { type: string, maxLength: 150 }
+        relation: { type: string, maxLength: 50 }
+        dateOfBirth: { type: [string, "null"], format: date }
+        taxCode: { type: [string, "null"], description: "10–13 digits; masked in responses like other sensitive fields" }
+    Education:
+      type: object
+      required: [level, school]
+      properties:
+        level: { type: string, maxLength: 50 }
+        school: { type: string, maxLength: 200 }
+        major: { type: [string, "null"], maxLength: 150 }
+        graduationYear: { type: [integer, "null"], minimum: 1950, maximum: 2100 }
+    EmployeeRequest:
+      type: object
+      description: >-
+        BR-07. Date of birth before the hire date (else 400 with field bornBeforeHire). Empty optional strings count as absent.
+      required: [companyId, unitId, fullName, dateOfBirth, gender, nationalId, phone, email, hireDate, jobTitle]
+      properties:
+        companyId: { type: string, format: uuid, description: Cannot change on update }
+        unitId: { type: string, format: uuid }
+        fullName: { type: string, minLength: 1, maxLength: 150 }
+        dateOfBirth: { type: string, format: date }
+        gender: { $ref: "#/components/schemas/Gender" }
+        nationalId: { type: string, pattern: "^\\d{12}$", description: CCCD, sensitive }
+        phone: { type: string, pattern: "^0\\d{9}$" }
+        email: { type: string, format: email, maxLength: 254, description: Unique in the group, case ignored }
+        hireDate: { type: string, format: date }
+        jobTitle: { type: string, minLength: 1, maxLength: 100 }
+        address: { type: [string, "null"], maxLength: 500 }
+        taxCode: { type: [string, "null"], pattern: "^\\d{10,13}$", description: Sensitive }
+        socialInsuranceNo: { type: [string, "null"], pattern: "^\\d{10}$", description: Sensitive }
+        bankAccount: { type: [string, "null"], pattern: "^\\d{1,30}$", description: Sensitive }
+        bankName: { type: [string, "null"], maxLength: 100 }
+        emergencyContact:
+          oneOf:
+            - $ref: "#/components/schemas/EmergencyContact"
+            - type: "null"
+        dependents:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/Dependent" }
+        education:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/Education" }
+        version: { type: [integer, "null"], format: int64, minimum: 0, description: Required on update }
+    Employee:
+      type: object
+      required:
+        - id
+        - code
+        - companyId
+        - unitId
+        - fullName
+        - dateOfBirth
+        - gender
+        - nationalId
+        - phone
+        - email
+        - hireDate
+        - jobTitle
+        - dependents
+        - education
+        - status
+        - sensitiveMasked
+        - version
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, description: "Company prefix + 5 digits, e.g. PIG00001" }
+        companyId: { type: string, format: uuid }
+        unitId: { type: string, format: uuid }
+        fullName: { type: string }
+        dateOfBirth: { type: string, format: date }
+        gender: { $ref: "#/components/schemas/Gender" }
+        nationalId: { type: string, description: "Masked as ********1234 when sensitiveMasked" }
+        phone: { type: string }
+        email: { type: string, format: email }
+        hireDate: { type: string, format: date }
+        jobTitle: { type: string }
+        address: { type: [string, "null"] }
+        taxCode: { type: [string, "null"] }
+        socialInsuranceNo: { type: [string, "null"] }
+        bankAccount: { type: [string, "null"] }
+        bankName: { type: [string, "null"] }
+        emergencyContact:
+          oneOf:
+            - $ref: "#/components/schemas/EmergencyContact"
+            - type: "null"
+        dependents:
+          type: array
+          items: { $ref: "#/components/schemas/Dependent" }
+        education:
+          type: array
+          items: { $ref: "#/components/schemas/Education" }
+        status: { $ref: "#/components/schemas/EmployeeStatus" }
+        accountId: { type: [string, "null"], format: uuid, description: Linked login account (same e-mail) }
+        sensitiveMasked: { type: boolean }
+        version: { type: integer, format: int64 }
+    EmployeeListItem:
+      type: object
+      required: [id, code, fullName, companyId, unitId, jobTitle, email, phone, hireDate, status]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        fullName: { type: string }
+        companyId: { type: string, format: uuid }
+        unitId: { type: string, format: uuid }
+        jobTitle: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        hireDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/EmployeeStatus" }
+    EmployeePage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: "#/components/schemas/EmployeeListItem" }
+        page: { type: integer, description: Zero-based }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    EmployeeSaved:
+      type: object
+      required: [id, code, version]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        version: { type: integer, format: int64 }
     Health:
       type: object
       required: [status]

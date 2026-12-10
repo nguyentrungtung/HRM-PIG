@@ -1,0 +1,36 @@
+package vn.hrmpig.employee.internal.repository;
+
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import vn.hrmpig.employee.EmployeeStatus;
+import vn.hrmpig.employee.internal.entity.Employee;
+
+/** Employee records; RLS limits every query to the caller's companies. */
+public interface EmployeeRepository
+    extends JpaRepository<Employee, UUID>, JpaSpecificationExecutor<Employee> {
+
+  /** The record linked to a login account. */
+  Optional<Employee> findByAccountId(UUID accountId);
+
+  /** The record with this e-mail, compared without case. */
+  Optional<Employee> findByEmailIgnoreCase(String email);
+
+  /** Employees of a unit in a given state (not its sub-units). */
+  long countByUnitIdAndStatus(UUID unitId, EmployeeStatus status);
+
+  /**
+   * Takes the next employee number of a company (BR-04). The upsert locks the counter row until the
+   * transaction ends, so two concurrent creations never get the same number.
+   */
+  @Query(
+      value =
+          "insert into emp_code_counter (company_id, group_id, last_value) values (:companyId,"
+              + " :groupId, 1) on conflict (company_id) do update set last_value ="
+              + " emp_code_counter.last_value + 1 returning last_value",
+      nativeQuery = true)
+  long nextNumber(@Param("companyId") UUID companyId, @Param("groupId") UUID groupId);
+}

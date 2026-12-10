@@ -8,7 +8,7 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
 
-/** TC-15 (TASK-017): AES-256-GCM round trip, tamper detection and the HMAC blind index. */
+/** TC-14 (TASK-017): AES-256-GCM round trip, tamper detection and the HMAC blind index. */
 class FieldCipherTest {
 
   private static final SecureRandom RANDOM = new SecureRandom();

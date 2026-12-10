@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.identity.AccountCreated;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.internal.dto.AccountRequest;
 import vn.hrmpig.identity.internal.dto.AccountResponse;
@@ -79,6 +80,7 @@ public class AccountService {
     List<RoleAssignment> held =
         assigner.assign(account.getId(), request.assignments(), Action.CREATE);
     invitations.send(account);
+    events.publishEvent(new AccountCreated(account.getId(), account.getEmail()));
     return toResponse(account, held, assigner.rolesById(held));
   }
 

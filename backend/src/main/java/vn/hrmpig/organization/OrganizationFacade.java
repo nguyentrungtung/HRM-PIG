@@ -20,6 +20,9 @@ public interface OrganizationFacade {
   /** Company of a visible unit; empty for unknown or invisible units. */
   Optional<UUID> unitCompanyId(UUID unitId);
 
+  /** Employee code prefix of a visible company (BR-04); empty for unknown or invisible ones. */
+  Optional<String> employeeCodePrefix(UUID companyId);
+
   /** The unit and all its sub-units (data scope "unit", BR-02); empty when invisible. */
   Set<UUID> unitSubtree(UUID unitId);
 }

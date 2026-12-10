@@ -1,0 +1,30 @@
+package vn.hrmpig.employee.internal.entity;
+
+import java.util.EnumSet;
+import java.util.Set;
+
+/** Names of record fields written to the audit log (BR-20): never their values. */
+public enum EmployeeField {
+  FULL_NAME,
+  DATE_OF_BIRTH,
+  GENDER,
+  NATIONAL_ID,
+  PHONE,
+  EMAIL,
+  HIRE_DATE,
+  UNIT,
+  JOB_TITLE,
+  ADDRESS,
+  TAX_CODE,
+  SOCIAL_INSURANCE_NO,
+  BANK_ACCOUNT,
+  BANK_NAME,
+  EMERGENCY_CONTACT,
+  DEPENDENTS,
+  DEPENDENT_TAX_CODE,
+  EDUCATION;
+
+  /** Fields that are encrypted and masked (BR-03). */
+  public static final Set<EmployeeField> SENSITIVE =
+      EnumSet.of(NATIONAL_ID, TAX_CODE, SOCIAL_INSURANCE_NO, BANK_ACCOUNT, DEPENDENT_TAX_CODE);
+}

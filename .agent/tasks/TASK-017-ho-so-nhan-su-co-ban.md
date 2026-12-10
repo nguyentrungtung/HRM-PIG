@@ -181,6 +181,7 @@ docs/qa/TASK-017.md — TC-01…TC-16.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 18:53 — checkpoint cp-4: feat(employee): add employee records API with masking and audit
 - 2026-12-10 18:40 — checkpoint cp-3: feat(audit): add field encryption and append-only audit log
 - 2026-12-10 18:39 — checkpoint cp-3: feat(shared,audit): add field cipher, blind index and append-only audit log
 - 2026-12-10 18:30 — Plan approved by Tùng Nguyễn 

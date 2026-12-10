@@ -26,7 +26,7 @@ import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
 import vn.hrmpig.support.IntegrationTestSupport;
 
-/** TC-14 (TASK-017, BR-20): entries are written in the caller's transaction and never changed. */
+/** TC-13 (TASK-017, BR-20): entries are written in the caller's transaction and never changed. */
 @SpringBootTest
 class AuditLogIntegrationTest extends IntegrationTestSupport {
 

@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.organization.internal.entity.Company;
 import vn.hrmpig.organization.internal.repository.CompanyRepository;
 import vn.hrmpig.organization.internal.repository.UnitRepository;
 
@@ -45,6 +46,12 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Transactional(readOnly = true)
   public Optional<UUID> unitCompanyId(UUID unitId) {
     return units.findCompanyIdById(unitId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<String> employeeCodePrefix(UUID companyId) {
+    return companies.findById(companyId).map(Company::getEmployeeCodePrefix);
   }
 
   @Override
