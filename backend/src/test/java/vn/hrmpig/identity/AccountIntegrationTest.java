@@ -100,16 +100,14 @@ class AccountIntegrationTest extends IntegrationTestSupport {
     try (ApiClient owner = new ApiClient(port).login(email, NEW_PASSWORD)) {
       assertThat(owner.get("/api/v1/auth/me").body()).contains("REQUESTS:CREATE");
     }
-    await()
-        .atMost(Duration.ofSeconds(10))
-        .untilAsserted(() ->
-            assertThat(
-                    owner()
-                        .queryForObject(
-                            "select count(*) from event_publication where serialized_event like ?",
-                            Integer.class,
-                            "%" + token + "%"))
-                .isZero());
+    // ADR-0013: only the hash is stored — the outbox never holds the raw token
+    assertThat(
+            owner()
+                .queryForObject(
+                    "select count(*) from event_publication where serialized_event like ?",
+                    Integer.class,
+                    "%" + token + "%"))
+        .isZero();
   }
 
   @Test
@@ -145,18 +143,19 @@ class AccountIntegrationTest extends IntegrationTestSupport {
         .send(any(SimpleMailMessage.class));
     String email = "retry-" + UUID.randomUUID() + "@congty.vn";
 
-    assertThat(admin.post("/api/v1/accounts", account(email, employeeRole())).statusCode())
-        .isEqualTo(201);
+    HttpResponse<String> created = admin.post("/api/v1/accounts", account(email, employeeRole()));
+    assertThat(created.statusCode()).isEqualTo(201);
+    String id = json.readTree(created.body()).get("id").asString();
     await()
         .atMost(Duration.ofSeconds(10))
-        .untilAsserted(() -> assertThat(openInvitations(email)).isEqualTo(1));
+        .untilAsserted(() -> assertThat(openInvitations(id)).isEqualTo(1));
 
     failed.resubmit(ResubmissionOptions.defaults().withMinAge(Duration.ZERO));
 
     assertThat(tokenSentTo(email)).isNotBlank();
     await()
         .atMost(Duration.ofSeconds(10))
-        .untilAsserted(() -> assertThat(openInvitations(email)).isZero());
+        .untilAsserted(() -> assertThat(openInvitations(id)).isZero());
     doNothing().when(mail).send(any(SimpleMailMessage.class));
   }
 
@@ -234,13 +233,13 @@ class AccountIntegrationTest extends IntegrationTestSupport {
             token -> token != null);
   }
 
-  private int openInvitations(String email) {
+  private int openInvitations(String accountId) {
     return owner()
         .queryForObject(
             "select count(*) from event_publication where completion_date is null"
                 + " and serialized_event like ?",
             Integer.class,
-            "%" + email + "%");
+            "%" + accountId + "%");
   }
 
   private String employeeRole() {

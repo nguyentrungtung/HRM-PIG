@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.internal.dto.PermissionDto;
 import vn.hrmpig.identity.internal.dto.RoleRequest;
 import vn.hrmpig.identity.internal.dto.RoleResponse;
@@ -51,6 +52,7 @@ public class RoleService {
   @Transactional(readOnly = true)
   public List<RoleResponse> list(UUID companyId) {
     requireCompany(companyId);
+    RoleGuard.checkManages(companyId, Action.VIEW);
     return roles.findByCompanyIdOrderByNameAsc(companyId).stream()
         .map(RoleService::toResponse)
         .toList();
@@ -60,8 +62,9 @@ public class RoleService {
   @Transactional
   public RoleResponse create(UUID companyId, RoleRequest request) {
     requireCompany(companyId);
+    RoleGuard.checkManages(companyId, Action.CREATE);
     RoleDefinition definition = definition(request);
-    RoleGuard.checkGrantable(definition);
+    RoleGuard.checkGrantable(companyId, definition, null);
     checkUnique(companyId, definition.name(), NO_ID);
     return toResponse(roles.save(new Role(organization.groupId(), companyId, definition)));
   }
@@ -72,8 +75,24 @@ public class RoleService {
     Role role = load(id);
     StaleEdits.check(request.version(), role.getVersion());
     RoleDefinition definition = definition(request);
-    RoleGuard.checkGrantable(role.definition());
-    RoleGuard.checkGrantable(definition);
+    UUID companyId = role.getCompanyId();
+    RoleGuard.checkManages(companyId, Action.UPDATE);
+    RoleGuard.checkGrantable(companyId, role.definition(), null);
+    RoleGuard.checkGrantable(companyId, definition, null);
+    UUID caller = RoleGuard.callerId();
+    if (!RoleGuard.callerIsSystemAdmin()
+        && caller != null
+        && assignments.existsByAccountIdAndRoleId(caller, id)) {
+      throw new BusinessException(
+          IdentityErrorCode.PRIVILEGE_ESCALATION, "You cannot change a role you hold");
+    }
+    if (definition.scope() != role.getScope() && assignments.existsByRoleId(id)) {
+      // holders were assigned for the old scope (a UNIT role carries a unit, others do not)
+      throw new BusinessException(
+          IdentityErrorCode.ROLE_IN_USE,
+          "The scope of an assigned role cannot change",
+          Map.of("accounts", assignments.findAccountEmailsByRoleId(id)));
+    }
     checkUnique(role.getCompanyId(), definition.name(), id);
     role.apply(definition);
     RoleResponse saved = toResponse(roles.saveAndFlush(role));
@@ -85,7 +104,8 @@ public class RoleService {
   @Transactional
   public void delete(UUID id) {
     Role role = load(id);
-    RoleGuard.checkGrantable(role.definition());
+    RoleGuard.checkManages(role.getCompanyId(), Action.DELETE);
+    RoleGuard.checkGrantable(role.getCompanyId(), role.definition(), null);
     List<String> holders = assignments.findAccountEmailsByRoleId(id);
     if (!holders.isEmpty()) {
       throw new BusinessException(

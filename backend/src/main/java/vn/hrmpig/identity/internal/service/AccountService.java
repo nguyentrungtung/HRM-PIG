@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.internal.dto.AccountRequest;
 import vn.hrmpig.identity.internal.dto.AccountResponse;
 import vn.hrmpig.identity.internal.dto.AssignmentDto;
@@ -52,7 +53,9 @@ public class AccountService {
   @Transactional(readOnly = true)
   public List<AccountResponse> list() {
     Map<UUID, List<RoleAssignment>> byAccount =
-        assignments.findAll().stream().collect(Collectors.groupingBy(RoleAssignment::getAccountId));
+        assignments.findAll().stream()
+            .filter(a -> RoleGuard.canManage(a.getCompanyId(), Action.VIEW))
+            .collect(Collectors.groupingBy(RoleAssignment::getAccountId));
     List<Account> listed =
         RoleGuard.callerIsSystemAdmin()
             ? accounts.findAll()
@@ -73,7 +76,8 @@ public class AccountService {
       throw new BusinessException(IdentityErrorCode.EMAIL_EXISTS, "E-mail already used");
     }
     Account account = accounts.saveAndFlush(Account.invited(email));
-    List<RoleAssignment> held = assigner.assign(account.getId(), request.assignments());
+    List<RoleAssignment> held =
+        assigner.assign(account.getId(), request.assignments(), Action.CREATE);
     invitations.send(account);
     return toResponse(account, held, assigner.rolesById(held));
   }
@@ -81,12 +85,10 @@ public class AccountService {
   /** Replaces the account's roles in the companies the caller sees. */
   @Transactional
   public AccountResponse replaceAssignments(UUID id, List<AssignmentDto> requested) {
-    final Account account = loadManaged(id);
-    List<RoleAssignment> previous = assignments.findByAccountId(id);
-    assigner.rolesById(previous).values().forEach(r -> RoleGuard.checkGrantable(r.definition()));
-    assignments.deleteAll(previous);
+    final Account account = loadManaged(id, Action.UPDATE);
+    assignments.deleteAll(assignments.findByAccountId(id));
     assignments.flush();
-    List<RoleAssignment> held = assigner.assign(id, requested);
+    List<RoleAssignment> held = assigner.assign(id, requested, Action.UPDATE);
     events.publishEvent(new AccessChanged());
     return toResponse(account, held, assigner.rolesById(held));
   }
@@ -94,28 +96,32 @@ public class AccountService {
   /** Locks the account; its sessions end on their next request (AC5). */
   @Transactional
   public void lock(UUID id) {
-    loadManaged(id).disable();
+    loadManaged(id, Action.UPDATE).disable();
     events.publishEvent(new AccessChanged());
   }
 
   /** Unlocks the account (back to pending if it was never activated). */
   @Transactional
   public void unlock(UUID id) {
-    loadManaged(id).enable();
+    loadManaged(id, Action.UPDATE).enable();
     events.publishEvent(new AccessChanged());
   }
 
   /** Sends a new activation e-mail; earlier links stop working. */
   @Transactional
   public void resendInvitation(UUID id) {
-    Account account = loadManaged(id);
+    Account account = loadManaged(id, Action.UPDATE);
     if (account.getStatus() != AccountStatus.PENDING) {
       throw new BusinessException(CommonErrorCode.CONFLICT, "The account is already activated");
     }
     invitations.send(account);
   }
 
-  private Account loadManaged(UUID id) {
+  /**
+   * The account, when the caller may change it: visible to the caller and, for someone who is not
+   * the system administrator, entirely within their rights (never their own account).
+   */
+  private Account loadManaged(UUID id, Action action) {
     boolean admin = RoleGuard.callerIsSystemAdmin();
     Account account =
         accounts
@@ -128,6 +134,7 @@ public class AccountService {
           IdentityErrorCode.PRIVILEGE_ESCALATION,
           "Only the system administrator manages this account");
     }
+    assigner.checkCovers(id, action);
     return account;
   }
 

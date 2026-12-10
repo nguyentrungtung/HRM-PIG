@@ -8,7 +8,7 @@ import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.OneTimeToken;
 import vn.hrmpig.identity.internal.repository.OneTimeTokenRepository;
 
-/** Issues activation links (ADR-0013); the e-mail itself leaves through the outbox. */
+/** Activation links (ADR-0013): tokens are stored hashed, 72 hours, single use. */
 @Component
 class Invitations {
 
@@ -25,11 +25,18 @@ class Invitations {
     this.clock = clock;
   }
 
-  /** Revokes earlier links of the account, stores a new one and queues its e-mail. */
+  /** Revokes the account's earlier links at once and queues the e-mail with a new one. */
   void send(Account account) {
-    tokens
-        .findByAccountIdAndPurposeAndUsedAtIsNull(account.getId(), OneTimeToken.INVITE)
-        .forEach(t -> t.use(clock.instant()));
+    revoke(account);
+    events.publishEvent(new AccountInvited(account.getId()));
+  }
+
+  /**
+   * Revokes earlier links and stores a new one (hash only); returns the raw token for the e-mail.
+   * Called by the mailer inside its transaction: a failed e-mail rolls the new token back.
+   */
+  String issue(Account account) {
+    revoke(account);
     String token = OneTimeTokens.newToken();
     tokens.save(
         new OneTimeToken(
@@ -37,6 +44,12 @@ class Invitations {
             OneTimeToken.INVITE,
             OneTimeTokens.hash(token),
             clock.instant().plus(TTL)));
-    events.publishEvent(new AccountInvited(account.getId(), account.getEmail(), token));
+    return token;
+  }
+
+  private void revoke(Account account) {
+    tokens
+        .findByAccountIdAndPurposeAndUsedAtIsNull(account.getId(), OneTimeToken.INVITE)
+        .forEach(t -> t.use(clock.instant()));
   }
 }

@@ -32,8 +32,7 @@ class AccountAccessRefresher implements RequestAccess {
     if (auth == null || !(auth.getPrincipal() instanceof AuthenticatedAccount account)) {
       return;
     }
-    AccountAccess current = access.load(account.id());
-    if (!current.active()) {
+    if (!access.isActive(account.id())) {
       HttpSession session = request.getSession(false);
       if (session != null) {
         session.invalidate();
@@ -41,6 +40,7 @@ class AccountAccessRefresher implements RequestAccess {
       SecurityContextHolder.clearContext();
       return;
     }
+    AccountAccess current = access.load(account.id());
     UsernamePasswordAuthenticationToken refreshed =
         UsernamePasswordAuthenticationToken.authenticated(account, null, authorities(current));
     refreshed.setDetails(current);

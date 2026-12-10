@@ -40,6 +40,9 @@ import vn.hrmpig.support.IntegrationTestSupport;
     })
 class AccessIntegrationTest extends IntegrationTestSupport {
 
+  private static final List<String> USERS_ALL =
+      List.of("USERS:VIEW", "USERS:CREATE", "USERS:UPDATE", "USERS:DELETE");
+
   private static final String PASSWORD =
       "access-test-password"; // test-only fixture, kit:allow-secret
 
@@ -265,6 +268,92 @@ class AccessIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void userAdminRightsStayInTheirCompany() {
+    String company = newCompany();
+    String other = newCompany();
+    String userAdmin = newRole(company, "QL người dùng", "COMPANY", USERS_ALL);
+    String employeeOther = roleId(other, "Nhân viên");
+    String hr = newAccount(false);
+    assign(hr, company, userAdmin);
+    assign(hr, other, employeeOther);
+
+    try (ApiClient client = new ApiClient(port).login(hr, PASSWORD)) {
+      assertThat(client.get(rolesPath(company)).statusCode()).isEqualTo(200);
+      assertThat(client.get(rolesPath(other)).statusCode()).isEqualTo(403);
+      assertThat(
+              client
+                  .post(rolesPath(other), roleBody("Chéo", "SELF", false, List.of(), null))
+                  .statusCode())
+          .isEqualTo(403);
+      assertThat(
+              client
+                  .post("/api/v1/accounts", accountBody("c-" + suffix() + "@x.vn", employeeOther))
+                  .statusCode())
+          .isEqualTo(403);
+    }
+  }
+
+  @Test
+  void unitScopedUserAdminCannotWidenScope() {
+    String company = newCompany();
+    String sales = newUnit(company, "Kinh doanh", null);
+    final String salesNorth = newUnit(company, "KD Miền Bắc", sales);
+    final String accounting = newUnit(company, "Kế toán", null);
+    List<String> leadPermissions = new ArrayList<>(USERS_ALL);
+    leadPermissions.add("EMPLOYEES:VIEW");
+    String lead = newRole(company, "QL KD", "UNIT", leadPermissions);
+    String unitRole = newRole(company, "NV KD", "UNIT", List.of("EMPLOYEES:VIEW"));
+    String companyRole = newRole(company, "Toàn công ty", "COMPANY", List.of("EMPLOYEES:VIEW"));
+    String hr = newAccount(false);
+    assign(hr, company, lead, sales);
+    String wide = newAccount(false);
+    assign(wide, company, companyRole);
+
+    try (ApiClient client = new ApiClient(port).login(hr, PASSWORD)) {
+      assertThat(
+              client
+                  .post(rolesPath(company), roleBody("Rộng", "COMPANY", false, List.of(), null))
+                  .statusCode())
+          .isEqualTo(403);
+      assertThat(
+              client
+                  .put(
+                      "/api/v1/roles/" + lead,
+                      roleBody("QL KD", "COMPANY", false, leadPermissions, 0L))
+                  .statusCode())
+          .isEqualTo(403);
+      assertThat(
+              client
+                  .post("/api/v1/accounts", accountBody("w-" + suffix() + "@x.vn", companyRole))
+                  .statusCode())
+          .isEqualTo(403);
+      assertThat(
+              client
+                  .post(
+                      "/api/v1/accounts",
+                      accountBody("a-" + suffix() + "@x.vn", unitRole, accounting))
+                  .statusCode())
+          .isEqualTo(403);
+      assertThat(
+              client
+                  .post(
+                      "/api/v1/accounts",
+                      accountBody("n-" + suffix() + "@x.vn", unitRole, salesNorth))
+                  .statusCode())
+          .isEqualTo(201);
+      assertThat(
+              client
+                  .put(
+                      "/api/v1/accounts/" + accountId(hr) + "/assignments",
+                      "{\"assignments\":[{\"roleId\":\"%s\"}]}".formatted(companyRole))
+                  .statusCode())
+          .isEqualTo(403);
+      assertThat(client.post("/api/v1/accounts/" + accountId(wide) + "/lock", "{}").statusCode())
+          .isEqualTo(403);
+    }
+  }
+
+  @Test
   void rolesOfAnotherCompanyAreInvisible() throws SQLException {
     String first = newCompany();
     String second = newCompany();
@@ -357,6 +446,29 @@ class AccessIntegrationTest extends IntegrationTestSupport {
                 .formatted(code, code, code));
     assertThat(created.statusCode()).isEqualTo(201);
     return json.readTree(created.body()).get("id").asString();
+  }
+
+  private String roleId(String company, String name) {
+    for (JsonNode role : roles(company)) {
+      if (role.get("name").asString().equals(name)) {
+        return role.get("id").asString();
+      }
+    }
+    throw new AssertionError("no role " + name);
+  }
+
+  private static String accountId(String email) {
+    return owner()
+        .queryForObject("select id::text from iam_account where email = ?", String.class, email);
+  }
+
+  private static String accountBody(String email, String roleId) {
+    return "{\"email\":\"%s\",\"assignments\":[{\"roleId\":\"%s\"}]}".formatted(email, roleId);
+  }
+
+  private static String accountBody(String email, String roleId, String unitId) {
+    return "{\"email\":\"%s\",\"assignments\":[{\"roleId\":\"%s\",\"unitId\":\"%s\"}]}"
+        .formatted(email, roleId, unitId);
   }
 
   private JsonNode roles(String company) {

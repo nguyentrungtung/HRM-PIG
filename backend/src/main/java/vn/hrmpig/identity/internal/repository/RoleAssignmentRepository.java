@@ -18,4 +18,10 @@ public interface RoleAssignmentRepository extends JpaRepository<RoleAssignment, 
 
   /** Assignments of an account. */
   List<RoleAssignment> findByAccountId(UUID accountId);
+
+  /** True when the account holds the role (any unit). */
+  boolean existsByAccountIdAndRoleId(UUID accountId, UUID roleId);
+
+  /** True when somebody holds the role. */
+  boolean existsByRoleId(UUID roleId);
 }

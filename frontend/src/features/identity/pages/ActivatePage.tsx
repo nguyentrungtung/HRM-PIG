@@ -1,5 +1,5 @@
 import { Alert, Button, Card, Form, Input, Result } from 'antd';
-import type { ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useActivate } from '../api/useAuth';
@@ -7,6 +7,18 @@ import { useActivate } from '../api/useAuth';
 interface ActivateForm {
   password: string;
   confirm: string;
+}
+
+/** The `token` query parameter, kept in memory and dropped from the address bar (history, Referer). */
+function useTokenFromUrl(): string {
+  const [params, setParams] = useSearchParams();
+  const [token] = useState(() => params.get('token') ?? '');
+  useEffect(() => {
+    if (params.has('token')) {
+      setParams({}, { replace: true });
+    }
+  }, [params, setParams]);
+  return token;
 }
 
 function Activated(): ReactElement {
@@ -25,8 +37,7 @@ function Activated(): ReactElement {
 /** Public page of the activation link (US-09 AC1): the invited person chooses a password. */
 export function ActivatePage(): ReactElement {
   const { t } = useTranslation();
-  const [params] = useSearchParams();
-  const token = params.get('token') ?? '';
+  const token = useTokenFromUrl();
   const activate = useActivate();
 
   if (activate.isSuccess) {

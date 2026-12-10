@@ -18,20 +18,29 @@ class OutboxRetryConfig {
 
   private final FailedEventPublications failed;
   private final Duration minAge;
+  private final int maxAttempts;
 
   OutboxRetryConfig(
-      FailedEventPublications failed, @Value("${app.outbox.retry-min-age:PT1M}") Duration minAge) {
+      FailedEventPublications failed,
+      @Value("${app.outbox.retry-min-age:PT1M}") Duration minAge,
+      @Value("${app.outbox.max-attempts:24}") int maxAttempts) {
     this.failed = failed;
     this.minAge = minAge;
+    this.maxAttempts = maxAttempts;
   }
 
   /**
-   * Resubmits publications whose listener failed, once older than {@code app.outbox.retry-min-age}.
+   * Resubmits publications whose listener failed, once older than {@code app.outbox.retry-min-age},
+   * at most {@code app.outbox.max-attempts} times (24 × 5 minutes ≈ 2 hours); after that only a
+   * restart or a new invitation sends again.
    */
   @Scheduled(
       initialDelayString = "${app.outbox.retry-interval:PT5M}",
       fixedDelayString = "${app.outbox.retry-interval:PT5M}")
   void resubmit() {
-    failed.resubmit(ResubmissionOptions.defaults().withMinAge(minAge));
+    failed.resubmit(
+        ResubmissionOptions.defaults()
+            .withMinAge(minAge)
+            .withFilter(p -> p.getCompletionAttempts() < maxAttempts));
   }
 }

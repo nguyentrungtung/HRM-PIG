@@ -204,11 +204,20 @@ quyền, phạm vi, nhạy cảm, Nhân bản), Tài khoản, `/kich-hoat`; menu
 (vai trò/tài khoản, biến SMTP), `.env.example` (`SMTP_AUTH`, `SMTP_STARTTLS`, `APP_PUBLIC_URL`), `compose.yaml` (SMTP → Mailpit mặc định),
 `docs/ba/RTM.md` (FR-11, FR-12), `docs/qa/TASK-015.md` (TC-01…TC-18). Phần chuyển đi: TASK-017 AC7/AC8 (lọc nhân sự theo phạm vi,
 liên kết tài khoản ↔ nhân viên); quên mật khẩu → TASK-023.
+**Sau review (code-reviewer):** quyền quản lý người dùng và chống leo thang giờ tính **theo từng công ty** (quyền + phạm vi của
+người gọi trong công ty đó; vai trò UNIT chỉ gán tại đơn vị người gọi với tới; không sửa vai trò/tài khoản của chính mình; khoá/mở
+khoá/đổi vai trò/gửi lại lời mời chỉ khi mọi vai trò của tài khoản đích, ở mọi công ty, nằm trong quyền người gọi); sự kiện mời chỉ
+mang `accountId`, token sinh trong listener (outbox không giữ token), thử lại tối đa 24 lần; trạng thái tài khoản đọc không qua cache
+mỗi request; đổi cây đơn vị xoá cache quyền; không đổi phạm vi của vai trò đang gán; token bị bỏ khỏi URL trang kích hoạt.
+**Còn lại (ghi nhận):** đổi quyền của vai trò có thể chậm tới 15 phút nếu một request đọc cache đúng lúc commit (khoá tài khoản thì
+không bị ảnh hưởng); người không phải quản trị chưa thêm được tài khoản đã có (của công ty khác) vào công ty mình → cần quyết định ở
+task sau (TASK-023).
 **Kích thước:** vượt ngân sách M (2000) — người dùng yêu cầu giữ trong một task vì cùng một khái niệm của module identity (2026-12-10).
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 17:06 — checkpoint cp-7: review fixes: per-company rights, no token in outbox
 - 2026-12-10 16:53 — checkpoint cp-6: outbox retry via FailedEventPublications
 - 2026-12-10 16:52 — checkpoint cp-5: docs, outbox retry every 5 min
 - 2026-12-10 16:49 — checkpoint cp-4: slice 4: roles, accounts, activation pages; 401 to login

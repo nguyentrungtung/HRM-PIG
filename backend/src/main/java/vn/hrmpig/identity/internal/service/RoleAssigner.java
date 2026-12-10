@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
+import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.internal.dto.AssignmentDto;
 import vn.hrmpig.identity.internal.entity.Role;
 import vn.hrmpig.identity.internal.entity.RoleAssignment;
@@ -24,16 +25,34 @@ class RoleAssigner {
   private final RoleRepository roles;
   private final RoleAssignmentRepository assignments;
   private final OrganizationFacade organization;
+  private final AccessService access;
 
   RoleAssigner(
-      RoleRepository roles, RoleAssignmentRepository assignments, OrganizationFacade organization) {
+      RoleRepository roles,
+      RoleAssignmentRepository assignments,
+      OrganizationFacade organization,
+      AccessService access) {
     this.roles = roles;
     this.assignments = assignments;
     this.organization = organization;
+    this.access = access;
   }
 
-  /** Gives the account the requested roles; refuses roles the caller could not grant. */
-  List<RoleAssignment> assign(UUID accountId, List<AssignmentDto> requested) {
+  /**
+   * Refuses (403) unless the caller may change this account: everything it holds, in every company
+   * — also those the caller does not see — lies within the caller's rights and scope there.
+   */
+  void checkCovers(UUID accountId, Action action) {
+    if (!RoleGuard.callerIsSystemAdmin()) {
+      RoleGuard.checkCovers(access.load(accountId), action);
+    }
+  }
+
+  /**
+   * Gives the account the requested roles; refuses roles the caller could not grant in their
+   * company ({@code USERS:action} there, within the caller's rights and units).
+   */
+  List<RoleAssignment> assign(UUID accountId, List<AssignmentDto> requested, Action action) {
     UUID groupId = organization.groupId();
     List<RoleAssignment> created = new ArrayList<>();
     for (AssignmentDto wanted : Set.copyOf(requested)) {
@@ -41,11 +60,12 @@ class RoleAssigner {
           roles
               .findById(wanted.roleId())
               .orElseThrow(() -> invalid("Role not found in a visible company"));
-      RoleGuard.checkGrantable(role.definition());
       UUID unitId = role.getScope() == RoleScope.UNIT ? wanted.unitId() : null;
+      RoleGuard.checkManages(role.getCompanyId(), action);
       if (role.getScope() == RoleScope.UNIT && !unitOf(unitId, role.getCompanyId())) {
         throw invalid("A unit-scoped role needs a unit of its company");
       }
+      RoleGuard.checkGrantable(role.getCompanyId(), role.definition(), unitId);
       created.add(
           new RoleAssignment(groupId, role.getCompanyId(), accountId, role.getId(), unitId));
     }

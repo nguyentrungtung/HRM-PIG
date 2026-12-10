@@ -6,10 +6,14 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import vn.hrmpig.identity.internal.entity.Account;
+import vn.hrmpig.identity.internal.entity.AccountStatus;
+import vn.hrmpig.identity.internal.repository.AccountRepository;
 
 /**
- * Sends the activation e-mail after the account is committed. A failure leaves the event incomplete
- * in the outbox; it is sent again on restart (ADR-0005).
+ * Sends the activation e-mail after the account is committed, creating its link in the same
+ * transaction. A failure rolls the link back and leaves the event incomplete in the outbox; it is
+ * sent again later (ADR-0005). Accounts no longer pending get no e-mail.
  */
 @Component
 @EnableConfigurationProperties(InvitationMailer.MailProperties.class)
@@ -17,17 +21,30 @@ class InvitationMailer {
 
   private final JavaMailSender mail;
   private final MailProperties properties;
+  private final AccountRepository accounts;
+  private final Invitations invitations;
 
-  InvitationMailer(JavaMailSender mail, MailProperties properties) {
+  InvitationMailer(
+      JavaMailSender mail,
+      MailProperties properties,
+      AccountRepository accounts,
+      Invitations invitations) {
     this.mail = mail;
     this.properties = properties;
+    this.accounts = accounts;
+    this.invitations = invitations;
   }
 
   @ApplicationModuleListener
   void on(AccountInvited event) {
+    Account account = accounts.findById(event.accountId()).orElse(null);
+    if (account == null || account.getStatus() != AccountStatus.PENDING) {
+      return;
+    }
+    String token = invitations.issue(account);
     SimpleMailMessage message = new SimpleMailMessage();
     message.setFrom(properties.mailFrom());
-    message.setTo(event.email());
+    message.setTo(account.getEmail());
     message.setSubject("Kích hoạt tài khoản HRM");
     message.setText(
         """
@@ -40,7 +57,7 @@ class InvitationMailer {
 
         Nếu bạn không mong đợi email này, hãy bỏ qua nó.
         """
-            .formatted(event.email(), properties.publicUrl(), event.token()));
+            .formatted(account.getEmail(), properties.publicUrl(), token));
     mail.send(message);
   }
 

@@ -1,6 +1,7 @@
 package vn.hrmpig.identity.internal.service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.stream.Collectors;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -25,6 +27,7 @@ import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.identity.internal.repository.RoleAssignmentRepository;
 import vn.hrmpig.identity.internal.repository.RoleRepository;
 import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.organization.UnitTreeChanged;
 import vn.hrmpig.shared.cache.CacheNames;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
@@ -56,7 +59,12 @@ public class AccessService {
     this.roles = roles;
     this.organization = organization;
     this.currentTenant = currentTenant;
-    this.transaction = transaction;
+    // own transaction (and connection): the group-wide tenant context applies at connection
+    // checkout,
+    // so it must not join the caller's transaction, which sees fewer companies
+    this.transaction = new TransactionTemplate(transaction.getTransactionManager());
+    this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.transaction.setReadOnly(true);
   }
 
   /** Current access of an account (cached until the next {@link AccessChanged}). */
@@ -74,25 +82,44 @@ public class AccessService {
     // the annotation does the work
   }
 
+  /** A unit was added, moved or deleted: unit scopes reach other units now. */
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+  @CacheEvict(cacheNames = CacheNames.ROLE_PERMISSIONS, allEntries = true)
+  public void onUnitTreeChanged(UnitTreeChanged event) {
+    // the annotation does the work
+  }
+
+  /**
+   * Whether the account may still use the system, read without the cache on every request: a lock
+   * takes effect at once even when a stale access is cached (AC5).
+   */
+  public boolean isActive(UUID accountId) {
+    return accounts
+        .findById(accountId)
+        .map(a -> a.getStatus() == AccountStatus.ACTIVE)
+        .orElse(false);
+  }
+
   private AccountAccess compute(UUID accountId) {
     Account account = accounts.findById(accountId).orElse(null);
-    if (account == null || account.getStatus() != AccountStatus.ACTIVE) {
+    if (account == null) {
       return AccountAccess.inactive(accountId);
     }
     List<RoleAssignment> held = assignments.findByAccountId(accountId);
     Map<UUID, Role> byId =
         roles.findAllById(held.stream().map(RoleAssignment::getRoleId).toList()).stream()
             .collect(Collectors.toMap(Role::getId, Function.identity()));
-    Set<String> authorities = new HashSet<>();
+    Map<UUID, Set<String>> perCompany = new HashMap<>();
     List<DataScopes.Grant> grants = new ArrayList<>();
     for (RoleAssignment assignment : held) {
       Role role = byId.get(assignment.getRoleId());
       if (role == null) {
         continue;
       }
-      role.getPermissions().stream().map(RolePermission::authority).forEach(authorities::add);
+      Set<String> inCompany = perCompany.computeIfAbsent(role.getCompanyId(), c -> new HashSet<>());
+      role.getPermissions().stream().map(RolePermission::authority).forEach(inCompany::add);
       if (role.isViewSensitive()) {
-        authorities.add(IdentityPermissions.SENSITIVE_VIEW);
+        inCompany.add(IdentityPermissions.SENSITIVE_VIEW);
       }
       Set<UUID> units =
           role.getScope() == RoleScope.UNIT && assignment.getUnitId() != null
@@ -100,7 +127,14 @@ public class AccessService {
               : Set.of();
       grants.add(new DataScopes.Grant(role.getCompanyId(), role.getScope(), units));
     }
+    Set<String> authorities = new HashSet<>();
+    perCompany.values().forEach(authorities::addAll);
     return new AccountAccess(
-        accountId, true, account.isSystemAdmin(), authorities, DataScopes.union(grants));
+        accountId,
+        account.getStatus() == AccountStatus.ACTIVE,
+        account.isSystemAdmin(),
+        authorities,
+        perCompany,
+        DataScopes.union(grants));
   }
 }
