@@ -1,7 +1,7 @@
 ---
 id: TASK-049
 title: Sửa góp ý review PR #14 + chống ghi đè khi sửa bằng form cũ (version)
-status: review
+status: done
 type: bugfix
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-10
 plan_approved: Tùng Nguyễn  2026-12-10 13:29
 started: 2026-12-10
-done:
+done: 2026-12-10
 ---
 # TASK-049 — Sửa góp ý review PR #14 + chống ghi đè khi sửa bằng form cũ (version)
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

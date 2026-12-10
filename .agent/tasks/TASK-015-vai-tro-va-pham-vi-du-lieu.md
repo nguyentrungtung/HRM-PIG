@@ -1,7 +1,7 @@
 ---
 id: TASK-015
 title: Vai trò, quyền và phạm vi dữ liệu + Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job)
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G6
 change: 
 depends_on: [TASK-013]
 assignee:
-branch:
+branch: feature/TASK-015-vai-tro-quyen-va-pham-vi-du-lieu-tai-kho
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-10
 done:
 ---
 # TASK-015 — Vai trò, quyền và phạm vi dữ liệu + Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job)
@@ -108,6 +108,7 @@ TASK-016 — Source: US-09 (Tạo tài khoản và gán vai trò, `docs/ba/stori
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 14:58 — started on feature/TASK-015-vai-tro-quyen-va-pham-vi-du-lieu-tai-kho (base: develop @ aad8bd9)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
