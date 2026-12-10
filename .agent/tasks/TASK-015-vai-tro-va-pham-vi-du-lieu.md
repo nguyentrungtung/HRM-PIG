@@ -217,6 +217,8 @@ task sau (TASK-023).
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 17:13 — checkpoint cp-8: test plan references resolve
+- 2026-12-10 17:06 — Review: BLOCKER 1 fixed · MAJOR 3 fixed · MINOR 4: 3 fixed, 1 → TASK-023 — by code-reviewer [code 686966517e70]
 - 2026-12-10 17:06 — checkpoint cp-7: review fixes: per-company rights, no token in outbox
 - 2026-12-10 16:53 — checkpoint cp-6: outbox retry via FailedEventPublications
 - 2026-12-10 16:52 — checkpoint cp-5: docs, outbox retry every 5 min
