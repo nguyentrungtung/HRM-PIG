@@ -178,6 +178,7 @@ docs/qa/TASK-049.md — TC-01…TC-14.
 - Rollback: `kit-task rollback`; không có migration mới.
 
 ## Progress log
+- 2026-12-10 13:43 — checkpoint cp-5: CodeRabbit: lỗi lưu hiện ngay, tải lại danh sách chạy nền
 - 2026-12-10 13:33 — finished, PR to develop
 - 2026-12-10 13:29 — checkpoint cp-4: AC10 kiểm thủ công: header 360px
 - 2026-12-10 13:29 — Plan approved by Tùng Nguyễn 

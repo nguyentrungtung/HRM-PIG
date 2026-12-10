@@ -54,7 +54,11 @@ export function useSaveCompany(): UseMutationResult<
         : await api.POST('/companies', { body });
       return data ?? fail(response, error);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: organizationKeys.companies() }),
+    // success waits for the fresh list; a failure is shown at once and the list reloads behind it
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: organizationKeys.companies() }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.companies() });
+    },
   });
 }
 
@@ -88,7 +92,11 @@ export function useChangeUnit(companyId: string): UseMutationResult<void, Error,
         fail(result.response, result.error);
       }
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: organizationKeys.units(companyId) }),
+    // success waits for the fresh list; a failure is shown at once and the list reloads behind it
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: organizationKeys.units(companyId) }),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: organizationKeys.units(companyId) });
+    },
   });
 }
 
