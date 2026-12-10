@@ -15,7 +15,7 @@ branch: chore/TASK-050-seed-du-lieu-mau-cho-moi-truong-dev
 worktree:
 issue:
 created: 2026-12-10
-plan_approved:
+plan_approved: Tùng Nguyễn  2026-12-10 21:27
 started: 2026-12-10
 done:
 ---
@@ -86,9 +86,9 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-10, trong phiê
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given `APP_SEED_DEMO=true`, có quản trị hệ thống, DB chưa có công ty và `APP_SEED_PASSWORD` hợp lệ When ứng dụng khởi động
-  Then có 2 công ty, mỗi công ty có cây đơn vị 2–3 cấp và 4 vai trò mẫu, ~40 hồ sơ nhân viên có mã NV đúng tiền tố, và 8 tài khoản
-  ACTIVE (Quản trị, HR, Quản lý gắn đơn vị, Nhân viên — mỗi công ty) đăng nhập được bằng `APP_SEED_PASSWORD`.
+- [ ] AC1 — Given cờ seed bật, có quản trị hệ thống, DB chưa có công ty, mật khẩu seed hợp lệ When ứng dụng khởi động Then có 2 công ty
+  (mỗi công ty có cây đơn vị 2–3 cấp và 4 vai trò mẫu), ~40 hồ sơ nhân viên có mã NV đúng tiền tố, và 8 tài khoản ACTIVE (Quản trị,
+  HR, Quản lý gắn đơn vị, Nhân viên — mỗi công ty) đăng nhập được bằng `APP_SEED_PASSWORD`.
 - [ ] AC2 — Given đã seed như AC1 When đọc DB Then CCCD/STK/MST/BHXH của hồ sơ mẫu được mã hoá (không có bản rõ trong cột), mỗi
   lần tạo hồ sơ có một dòng nhật ký (BR-20), và hồ sơ trùng email với tài khoản mẫu được liên kết với tài khoản đó.
 - [ ] AC3 — Given DB đã có ít nhất một công ty When ứng dụng khởi động với `APP_SEED_DEMO=true` Then không tạo thêm dữ liệu nào
@@ -190,6 +190,9 @@ qua `IntegrationTestSupport`) bật/tắt cờ bằng property của từng lớ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 22:33 — checkpoint cp-1: backend demo seed steps and runner
+- 2026-12-10 22:33 — checkpoint cp-1: seed steps for organization, identity and employee with runner, tests green
+- 2026-12-10 21:27 — Plan approved by Tùng Nguyễn 
 - 2026-12-10 21:25 — started on chore/TASK-050-seed-du-lieu-mau-cho-moi-truong-dev (base: develop @ ddfab07)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-10 — created

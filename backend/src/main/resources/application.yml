@@ -83,6 +83,9 @@ app:
     admin: # AC7: tài khoản quản trị đầu tiên, chỉ tạo khi chưa có tài khoản nào
       email: ${ADMIN_EMAIL:}
       initial-password: ${ADMIN_INITIAL_PASSWORD:}
+  seed: # TASK-050: dữ liệu mẫu cho dev — chỉ seed khi DB chưa có công ty; KHÔNG bật ở staging/prod
+    demo: ${APP_SEED_DEMO:false}
+    password: ${APP_SEED_PASSWORD:} # mật khẩu chung của tài khoản mẫu (10–128 ký tự); trống = không tạo tài khoản
   crypto:
     argon2: { memory-kib: 19456, iterations: 2, parallelism: 1 } # ADR-0013
     field: # AES-256-GCM + HMAC blind index (ADR-0013); no default: missing = startup fails

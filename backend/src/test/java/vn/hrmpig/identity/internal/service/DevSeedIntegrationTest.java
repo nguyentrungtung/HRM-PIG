@@ -1,0 +1,238 @@
+package vn.hrmpig.identity.internal.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.identity.internal.entity.Account;
+import vn.hrmpig.identity.internal.entity.AccountStatus;
+import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.organization.internal.dto.CompanyRequest;
+import vn.hrmpig.organization.internal.service.CompanyService;
+import vn.hrmpig.shared.devseed.DevSeedContext;
+import vn.hrmpig.shared.devseed.DevSeedStep;
+import vn.hrmpig.support.ApiClient;
+import vn.hrmpig.support.IntegrationTestSupport;
+
+/**
+ * Demo data of the dev environment (TASK-050 AC1, AC2, AC3, AC7) on the real stack. The database is
+ * shared by test classes, so the demo data is seeded once (or found from an earlier run) and every
+ * assertion is about the two demo companies only.
+ */
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {
+      "app.seed.demo=true",
+      "app.seed.password=" + DevSeedIntegrationTest.SEED_PASSWORD,
+      "app.crypto.argon2.memory-kib=1024",
+      "app.crypto.argon2.iterations=1",
+      "server.servlet.session.cookie.secure=false",
+      "management.health.mail.enabled=false"
+    })
+class DevSeedIntegrationTest extends IntegrationTestSupport {
+
+  static final String SEED_PASSWORD =
+      "seed-password-for-tests"; // test-only fixture, kit:allow-secret
+
+  private static final List<String> DEMO_COMPANIES = List.of("PIG", "FEED");
+  private static final String IN_DEMO_COMPANIES =
+      " company_id in (select id from org_company where code in ('PIG', 'FEED'))";
+
+  @LocalServerPort private int port;
+  @Autowired private DevSeedRunner runner;
+  @Autowired private AccountRepository accounts;
+  @Autowired private PasswordEncoder passwordEncoder;
+  @Autowired private CompanyService companies;
+  @Autowired private JsonMapper json;
+  @MockitoBean private JavaMailSender mail;
+
+  @BeforeEach
+  void demoDataSeeded() {
+    if (accounts.findFirstBySystemAdminTrueOrderByCreatedAtAsc().isEmpty()) {
+      Account admin =
+          new Account(
+              "seed-admin-" + UUID.randomUUID() + "@example.com",
+              passwordEncoder.encode(SEED_PASSWORD),
+              AccountStatus.ACTIVE);
+      admin.grantSystemAdmin();
+      accounts.save(admin);
+    }
+    if (companyId("PIG") == null) { // other test classes may have filled the database first
+      assertThat(runner.seed()).isTrue();
+    }
+  }
+
+  @Test
+  void seedsDemoDataOnEmptyDatabase() {
+    for (String code : DEMO_COMPANIES) {
+      String company = companyId(code);
+      assertThat(company).as(code).isNotNull();
+      assertThat(count("select count(*) from org_unit where company_id = ?::uuid", company))
+          .isEqualTo(4);
+      assertThat(count("select count(*) from iam_role where company_id = ?::uuid", company))
+          .isEqualTo(4);
+      assertThat(count("select count(*) from emp_employee where company_id = ?::uuid", company))
+          .isEqualTo(20);
+    }
+    assertThat(unitDepth("PIG")).isEqualTo(3);
+    assertThat(unitDepth("FEED")).isEqualTo(2);
+    assertThat(employeeCodes("PIG")).startsWith("PIG00001").endsWith("PIG00020");
+    assertThat(employeeCodes("FEED")).startsWith("FED00001").endsWith("FED00020");
+    assertThat(
+            count(
+                "select count(*) from iam_account where status = 'ACTIVE' and (email like"
+                    + " '%.pig@hrm.local' or email like '%.feed@hrm.local')"))
+        .isEqualTo(8);
+    assertThat(
+            count(
+                "select count(*) from iam_role_assignment ra join iam_account a on a.id ="
+                    + " ra.account_id join iam_role r on r.id = ra.role_id where a.email in"
+                    + " ('quanly.pig@hrm.local', 'quanly.feed@hrm.local') and r.name = 'Quản lý'"
+                    + " and ra.unit_id is not null"))
+        .isEqualTo(2);
+  }
+
+  @Test
+  void seededManagerLogsInAndSeesOwnUnit() {
+    Set<String> expected =
+        new HashSet<>(
+            owner()
+                .queryForList(
+                    "select e.id::text from emp_employee e join org_unit u on u.id = e.unit_id"
+                        + " where u.unit_path like (select unit_path from org_unit where code ="
+                        + " 'HN-KD' and company_id = (select id from org_company where code ="
+                        + " 'PIG')) || '%'",
+                    String.class));
+    assertThat(expected).isNotEmpty();
+
+    try (ApiClient manager = new ApiClient(port).login("quanly.pig@hrm.local", SEED_PASSWORD)) {
+      JsonNode page = json.readTree(manager.get("/api/v1/employees?size=100").body());
+
+      Set<String> seen = new HashSet<>();
+      page.get("content").forEach(e -> seen.add(e.get("id").asString()));
+      assertThat(seen).isEqualTo(expected);
+    }
+  }
+
+  @Test
+  void seededSensitiveFieldsAreEncryptedAuditedAndLinked() {
+    assertThat(
+            count(
+                "select count(*) from emp_employee where"
+                    + IN_DEMO_COMPANIES
+                    + " and (encode(national_id, 'escape') ~ '^[0-9]{12}$'"
+                    + " or octet_length(national_id) <= 12"
+                    + " or encode(bank_account, 'escape') ~ '^[0-9]+$')"))
+        .isZero();
+    assertThat(
+            count(
+                "select count(*) from audit_log where action = 'CREATE' and entity_id in"
+                    + " (select id from emp_employee where"
+                    + IN_DEMO_COMPANIES
+                    + ")"))
+        .isEqualTo(40);
+    assertThat(
+            count(
+                "select count(*) from emp_employee e join iam_account a on a.id = e.account_id"
+                    + " where lower(a.email) = lower(e.email) and e."
+                    + IN_DEMO_COMPANIES.strip()))
+        .isEqualTo(8);
+  }
+
+  @Test
+  void skipsWhenCompaniesExist() {
+    List<Long> before = totals();
+
+    runner.run(null);
+
+    assertThat(totals()).isEqualTo(before);
+  }
+
+  @Test
+  void rollsBackWhenStepFails() {
+    String code = "RB" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+    DevSeedStep creates =
+        step(10, ctx -> companies.create(new CompanyRequest(code, code, code, null, null, null)));
+    DevSeedStep fails =
+        step(
+            20,
+            ctx -> {
+              throw new IllegalStateException("seed step failed on purpose");
+            });
+
+    boolean seeded = runner.seed(List.of(creates, fails));
+
+    assertThat(seeded).isFalse();
+    assertThat(companyId(code)).isNull();
+  }
+
+  private List<Long> totals() {
+    return List.of(
+        count("select count(*) from org_company"),
+        count("select count(*) from org_unit"),
+        count("select count(*) from iam_account"),
+        count("select count(*) from emp_employee"));
+  }
+
+  private static DevSeedStep step(int order, Consumer<DevSeedContext> work) {
+    return new DevSeedStep() {
+      @Override
+      public int order() {
+        return order;
+      }
+
+      @Override
+      public void seed(DevSeedContext context) {
+        work.accept(context);
+      }
+    };
+  }
+
+  private static String companyId(String code) {
+    List<String> ids =
+        owner().queryForList("select id::text from org_company where code = ?", String.class, code);
+    return ids.isEmpty() ? null : ids.getFirst();
+  }
+
+  private static long unitDepth(String companyCode) {
+    return count(
+        "select max(array_length(string_to_array(trim(both '/' from unit_path), '/'), 1)) from"
+            + " org_unit where company_id = (select id from org_company where code = ?)",
+        companyCode);
+  }
+
+  private static List<String> employeeCodes(String companyCode) {
+    return owner()
+        .queryForList(
+            "select code from emp_employee where company_id = (select id from org_company where"
+                + " code = ?) order by code",
+            String.class,
+            companyCode);
+  }
+
+  private static long count(String sql, Object... args) {
+    Long value = owner().queryForObject(sql, Long.class, args);
+    return value == null ? 0 : value;
+  }
+
+  private static JdbcTemplate owner() {
+    return new JdbcTemplate(
+        new DriverManagerDataSource(
+            POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+  }
+}

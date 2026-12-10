@@ -18,6 +18,9 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
   /** Finds an account by e-mail, ignoring case. */
   Optional<Account> findByEmailIgnoreCase(String email);
 
+  /** The oldest system administrator: the demo data is seeded in its name (TASK-050). */
+  Optional<Account> findFirstBySystemAdminTrueOrderByCreatedAtAsc();
+
   /**
    * Same lookup with a row lock ({@code SELECT … FOR UPDATE}): concurrent logins of one account run
    * one after another, so no failure is lost from the lockout counter (SOLUTION §7b).
