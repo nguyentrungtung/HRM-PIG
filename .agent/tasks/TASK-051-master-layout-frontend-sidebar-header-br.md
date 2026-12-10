@@ -102,7 +102,7 @@ breadcrumb), Swagger, toast, tooltip. Liên quan NFR-05 (responsive, dùng đư�
 - [x] AC9 — Cho thao tác lưu thành công ở trang Tài khoản / Hồ sơ nhân viên, Khi lưu xong, Thì toast thành công hiện qua helper dùng
   chung `useNotify` (feature không còn gọi `message.*` trực tiếp).
 - [x] AC10 — Khi xem layout, Thì mọi nút chỉ có icon đều có `aria-label` và tooltip cùng nội dung.
-- [ ] AC11 — Cho môi trường dev chạy bằng `kit-run up`, Khi mở `http://127.0.0.1:8082`, Thì Swagger UI hiển thị `docs/api/openapi.yaml`
+- [x] AC11 — Cho môi trường dev chạy bằng `kit-run up`, Khi mở `http://127.0.0.1:8082`, Thì Swagger UI hiển thị `docs/api/openapi.yaml`
   và không có nút "Try it out"; Khi xem cấu hình staging/prod, Thì không có service swagger-ui.
 - [x] AC12 — Cho layout đã đăng nhập ở 1280 px và 360 px, Khi quét axe (Playwright), Thì không có vi phạm WCAG 2.1 AA.
 
@@ -210,6 +210,9 @@ antd (^6.3.4), nay khai báo trực tiếp nên không thêm mã mới vào bund
 - Kiểm chứng: vitest 54 test (14 file, trong đó `app/__tests__/layout.test.tsx` 19 test, `shared/ui/__tests__/use-notify.test.tsx`),
   Playwright 3 test (axe WCAG 2.1 AA ở 1280 px, 1280 px thu gọn, 360 px + Drawer, không cuộn ngang), `kit-run format_check lint
   typecheck` OK, `deploy/check-ports.sh` OK; ảnh chụp desktop / thu gọn / Drawer mobile đã xem.
+- AC11 kiểm tay (2026-12-10): chạy image `swaggerapi/swagger-ui:v5.18.2` với đúng biến/mount của compose dev → trang "HRM-PIG API"
+  0.1.0 (OAS 3.1) đọc `./openapi.yaml`, 30 thao tác, 0 nút "Try it out" (`supportedSubmitMethods: []`); `kit-compose --env staging|prod
+  config` không có swagger-ui. Lưu ý: `docker pull` treo qua credential helper của Docker Desktop — kéo ẩn danh (`DOCKER_CONFIG` trống) thì được.
 - Docs: `docs/architecture/ui-design-system.md` §6 (AppLayout, AppBreadcrumb, IconButton, useNotify → built),
   `.agent/rules/project/frontend.md` §1 (cách thêm trang: route + `handle.crumb` + `navigation.ts`; toast/nút icon), README (Swagger UI),
   `docs/qa/TASK-051.md`.
@@ -222,6 +225,7 @@ antd (^6.3.4), nay khai báo trực tiếp nên không thêm mã mới vào bund
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 23:05 — checkpoint cp-5: docs(TASK-051): record the Swagger UI check
 - 2026-12-10 22:58 — checkpoint cp-4: test(frontend): menu waits for the session; one test per QA row
 - 2026-12-10 22:57 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 (4 fixed, 1 = AC11 manual check) · NIT 3 (2 fixed) — by code-reviewer [code 4d5feeb22f6c]
 - 2026-12-10 22:56 — checkpoint cp-3: fix(frontend): review fixes for drawer, breadcrumb, tooltips
