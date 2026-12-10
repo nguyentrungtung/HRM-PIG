@@ -52,7 +52,7 @@ source / plugin planning ─▶ kit-task start ─▶ 1 understand ─▶ 2 clar
 - Create documents with `.agent/scripts/kit-new` — never invent the skeleton.
 - Small steps: change → `kit-run check` → `kit-task checkpoint "<what is now working>"`. Same error 3× → rollback, LESSONS.md, re-plan.
 - **Full-stack Developer on Vertical Slices (Size M: 300–700 LOC)**: One agent implements DB + Logic + API + UI + Tests for a feature. Never split tasks horizontally.
-  Budget 2000 changed lines (`size_loc_m`, người dùng nâng lên 2000 ngày 2026-12-09). Claude Code hooks: Edit/Write of code before the plan asks the human; the Stop hook asks
+  Budget 6000 changed lines (`size_loc_m`, người dùng nâng lên 6000 ngày 2026-12-10). Claude Code hooks: Edit/Write of code before the plan asks the human; the Stop hook asks
   for a checkpoint every `checkpoint_max_loc` lines and stops a task past its size budget (`kit-task size`).
 - Done = `kit-task verify` passes + `.agent/checklists/definition-of-done.md`. Then `kit-task finish`. CI re-runs `kit-task verify` on the PR.
 

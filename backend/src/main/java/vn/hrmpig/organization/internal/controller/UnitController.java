@@ -33,6 +33,7 @@ class UnitController {
   }
 
   @GetMapping("/companies/{companyId}/units")
+  @PreAuthorize(OrganizationPermissions.READ)
   List<UnitResponse> list(@PathVariable UUID companyId) {
     return units.list(companyId);
   }

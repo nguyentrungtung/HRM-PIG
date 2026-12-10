@@ -1,0 +1,43 @@
+---
+task: TASK-050
+title: Seed dữ liệu mẫu cho môi trường dev
+change: 
+updated: 2026-12-10
+---
+# Test cases — TASK-050 Seed dữ liệu mẫu cho môi trường dev
+<!-- 
+Written BEFORE writing code (TDD Red-to-Green, kit-testcases).
+Tiêu chuẩn Bộ 6 Ca Kiểm Thử (Core 6 Test Matrix):
+- TC-01: Happy Path (Positive functional execution)
+- TC-02: Boundary & Limits (BVA: min, max, empty, null, unicode)
+- TC-03: Negative & Validation (Missing fields, invalid format, conflict 409)
+- TC-04: Security & Access Control (Auth 401/403, IDOR/BOLA, token expiry)
+- TC-05: State Transition & Business Rules (Invalid state transition, business rule violations)
+- TC-06: Resilience & Concurrency (Idempotency, duplicate requests, timeouts)
+
+Mỗi AC phải có ít nhất 1 dòng; mỗi dòng phải trỏ tới file test thật ("path/to/file::test_name") hoặc ghi "manual" kèm lý do.
+-->
+
+| ID | AC / scenario | Type | Level | Precondition / data | Steps / input | Expected | Automated in | Status |
+|---|---|---|---|---|---|---|---|---|
+| TC-01 | AC1 — seed đủ công ty, đơn vị, vai trò, hồ sơ, tài khoản | positive | integration | DB trống + quản trị hệ thống; `app.seed.demo=true`, `app.seed.password` 12 ký tự | khởi động ứng dụng | 2 công ty; mỗi công ty 4 vai trò mẫu và cây đơn vị sâu 2–3 cấp; ~40 hồ sơ, mã NV `PIG00001…`/`FED00001…`; 8 tài khoản ACTIVE | backend/src/test/java/vn/hrmpig/devseed/DevSeedIntegrationTest.java::seedsDemoDataOnEmptyDatabase | todo |
+| TC-02 | AC1 — tài khoản mẫu đăng nhập được, đúng phạm vi | positive | integration | sau TC-01 | đăng nhập `quanly.pig@hrm.local` bằng mật khẩu seed, gọi danh sách nhân viên | 204 khi đăng nhập; chỉ thấy hồ sơ trong phòng được gán (phạm vi UNIT) | backend/src/test/java/vn/hrmpig/devseed/DevSeedIntegrationTest.java::seededManagerLogsInAndSeesOwnUnit | todo |
+| TC-03 | AC2 — trường nhạy cảm được mã hoá, có nhật ký, có liên kết tài khoản | security | integration | sau TC-01 | đọc thẳng cột CCCD/STK trong `emp_employee`, đếm `audit_log`, xem `account_id` của hồ sơ trùng email tài khoản mẫu | không cột nào chứa CCCD dạng 12 số rõ; số dòng nhật ký CREATE = số hồ sơ; 8 hồ sơ có `account_id` | backend/src/test/java/vn/hrmpig/devseed/DevSeedIntegrationTest.java::seededSensitiveFieldsAreEncryptedAuditedAndLinked | todo |
+| TC-04 | AC3 — đã có công ty thì không seed thêm | regression | integration | DB đã có 1 công ty; cờ bật | chạy `DevSeedRunner.run` lần nữa | số công ty, đơn vị, tài khoản, hồ sơ không đổi | backend/src/test/java/vn/hrmpig/devseed/DevSeedIntegrationTest.java::skipsWhenACompanyExists | todo |
+| TC-05 | AC4 — cờ tắt thì không có bean seed | negative | integration | `app.seed.demo` không đặt | khởi động context | không có bean `DevSeedRunner`; DB không có công ty | backend/src/test/java/vn/hrmpig/devseed/DevSeedDisabledIntegrationTest.java::noSeedWithoutFlag | todo |
+| TC-06 | AC5 — thiếu hoặc sai độ dài mật khẩu seed | boundary | integration | cờ bật; `app.seed.password` rỗng / 9 ký tự / 129 ký tự | khởi động ứng dụng | có công ty, đơn vị, hồ sơ; 0 tài khoản mẫu; log WARN nêu `APP_SEED_PASSWORD` | backend/src/test/java/vn/hrmpig/devseed/DevSeedIntegrationTest.java::seedsWithoutAccountsWhenPasswordInvalid | todo |
+| TC-07 | AC6 — chưa có quản trị hệ thống | negative | integration | không có tài khoản nào; cờ bật | chạy `DevSeedRunner.run` | không seed; log WARN; không ném lỗi | backend/src/test/java/vn/hrmpig/devseed/DevSeedIntegrationTest.java::skipsWithoutSystemAdmin | todo |
+| TC-08 | AC7 — một bước lỗi thì rollback toàn bộ | error | integration | cờ bật; thêm một `DevSeedStep` thử nghiệm ném lỗi sau bước organization | chạy `DevSeedRunner.run` | không còn công ty nào; log ERROR; `run` không ném lỗi | backend/src/test/java/vn/hrmpig/devseed/DevSeedIntegrationTest.java::rollsBackWhenAStepFails | todo |
+| TC-09 | AC1 — bộ sinh dữ liệu đúng định dạng và lặp lại được | boundary | unit | `DemoPeople` với `Random(42)` | sinh 40 người hai lần | mọi CCCD 12 số và không trùng; SĐT 10 số bắt đầu 0; ngày sinh < ngày vào làm; người phụ thuộc ≤ 20, học vấn ≤ 10; hai lần ra giống hệt | backend/src/test/java/vn/hrmpig/employee/internal/devseed/DemoPeopleTest.java::generatesValidRepeatablePeople | todo |
+| TC-10 | Ranh giới module | regression | unit | — | `ApplicationModules.verify()` | không có phụ thuộc mới ngoài DAG trong modules.md | backend/src/test/java/vn/hrmpig/ModularityTest.java (có sẵn) | todo |
+
+## Edge & negative cases checklist
+- [x] **Boundaries (BVA):** độ dài mật khẩu seed 9 / 10 / 128 / 129 ký tự (TC-06); giới hạn người phụ thuộc/học vấn (TC-09).
+- [x] **Validation (Negative):** dữ liệu sinh ra phải qua được validation BR-07 của service (TC-01, TC-09); CCCD không trùng (TC-09).
+- [x] **Security & Authorization:** cờ tắt mặc định (TC-05); trường nhạy cảm mã hoá + nhật ký (TC-03); tài khoản mẫu đúng phạm vi (TC-02).
+- [x] **State & Business Rules:** tài khoản ACTIVE, hồ sơ đang làm việc, mã NV theo tiền tố (TC-01).
+- [x] **Concurrency & Idempotency:** khởi động lại không nhân đôi dữ liệu (TC-04).
+- [x] **External Failures:** lỗi giữa chừng → rollback, ứng dụng vẫn lên (TC-08); không có hệ thống ngoài.
+
+## Run
+`.agent/scripts/kit-run test` (hoặc chỉ các lớp trên: `cd backend && ./mvnw -q test -Dtest='DevSeed*IntegrationTest,DemoPeopleTest,ModularityTest'`).

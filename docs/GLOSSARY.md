@@ -45,3 +45,8 @@
 | Kiểm kê | Đợt đối chiếu tài sản thực tế với danh mục. |
 | Sổ công văn | Sổ đến hoặc sổ đi theo năm, cấp số liên tục cho công văn. |
 | Checklist tiếp nhận / nghỉ việc | Danh sách việc phải làm khi nhân viên vào làm hoặc nghỉ việc, có người phụ trách và hạn. |
+| Mã nhân viên | Mã duy nhất trong công ty = tiền tố của công ty + 5 chữ số tăng dần (vd. PIG00001); cấp khi tạo hồ sơ, không sửa được. |
+| Quyền thao tác | Việc được làm trên một chức năng (xem, tạo, sửa…) trong một công ty, do vai trò mang lại. |
+| Che dữ liệu | Hiện dữ liệu nhạy cảm dạng `****1234` cho người không có quyền xem đầy đủ. |
+| Nhật ký truy cập | Bản ghi không sửa, không xoá được về mỗi lần xem đầy đủ dữ liệu nhạy cảm và mỗi lần tạo/sửa hồ sơ: ai, lúc nào, trường nào (không lưu giá trị). |
+| Liên kết tài khoản – hồ sơ | Gắn tài khoản đăng nhập với hồ sơ nhân viên có cùng email, để nhân viên xem "Hồ sơ của tôi". Đã gắn thì không tự chuyển sang hồ sơ khác. |

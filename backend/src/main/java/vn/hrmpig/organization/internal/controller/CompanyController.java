@@ -31,11 +31,13 @@ class CompanyController {
   }
 
   @GetMapping
+  @PreAuthorize(OrganizationPermissions.READ)
   List<CompanyResponse> list() {
     return companies.list();
   }
 
   @GetMapping("/{id}")
+  @PreAuthorize(OrganizationPermissions.READ)
   CompanyResponse get(@PathVariable UUID id) {
     return companies.get(id);
   }

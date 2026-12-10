@@ -16,7 +16,10 @@ import org.springframework.validation.annotation.Validated;
  * {argon2}}), so parameters or algorithms can change and old hashes still verify.
  */
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(PasswordHashingConfig.Argon2Properties.class)
+@EnableConfigurationProperties({
+  PasswordHashingConfig.Argon2Properties.class,
+  FieldCryptoProperties.class
+})
 public class PasswordHashingConfig {
 
   private static final String ARGON2 = "argon2";

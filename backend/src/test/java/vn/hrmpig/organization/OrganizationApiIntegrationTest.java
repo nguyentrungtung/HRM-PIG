@@ -265,16 +265,20 @@ class OrganizationApiIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
-  void nonAdminGets403() {
+  void nonAdminReadsOnlyTheirCompaniesAndCannotChangeThem() {
+    String company = newCompany();
     String email = "plain-" + UUID.randomUUID() + "@example.com";
     accounts.save(new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE));
     try (ApiClient plain = new ApiClient(port).login(email, PASSWORD)) {
       HttpResponse<String> list = plain.get("/api/v1/companies");
+      HttpResponse<String> units = plain.get("/api/v1/companies/" + company + "/units");
       HttpResponse<String> create = plain.post("/api/v1/companies", company(code(), code()));
 
-      assertThat(list.statusCode()).isEqualTo(403);
-      assertThat(list.body()).contains("\"code\":\"COMMON_FORBIDDEN\"");
+      assertThat(list.statusCode()).isEqualTo(200);
+      assertThat(list.body()).doesNotContain(company); // no role in any company: sees none
+      assertThat(units.statusCode()).isEqualTo(404);
       assertThat(create.statusCode()).isEqualTo(403);
+      assertThat(create.body()).contains("\"code\":\"COMMON_FORBIDDEN\"");
     }
   }
 

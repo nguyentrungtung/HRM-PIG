@@ -4,6 +4,9 @@ services:
     build: ./backend
     environment:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-db-local-only} # local default, dev only (TASK-049)
+      # dev-only field keys (TASK-017), public on purpose: never reuse them in staging/prod
+      APP_FIELD_ENC_KEY: ${APP_FIELD_ENC_KEY:-ZGV2LW9ubHktZmllbGQtZW5jcnlwdGlvbi1rZXktMDE=} # kit:allow-secret
+      APP_FIELD_HMAC_KEY: ${APP_FIELD_HMAC_KEY:-ZGV2LW9ubHktYmxpbmQtaW5kZXgtaG1hYy1rZXktMDE=} # kit:allow-secret
     ports: ["127.0.0.1:${BACKEND_PORT:-8080}:8080"]
   frontend:
     build: ./frontend

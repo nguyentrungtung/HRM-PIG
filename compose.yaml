@@ -37,6 +37,10 @@ services:
       SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       SMTP_FROM: ${SMTP_FROM:-HRM <no-reply@hrm.local>}
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://127.0.0.1:8081}
+      # TASK-017: field encryption keys (ADR-0013). No default: unset = the backend refuses to start.
+      # Lose them and encrypted fields cannot be read — back them up apart from the database.
+      APP_FIELD_ENC_KEY: ${APP_FIELD_ENC_KEY:-}
+      APP_FIELD_HMAC_KEY: ${APP_FIELD_HMAC_KEY:-}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

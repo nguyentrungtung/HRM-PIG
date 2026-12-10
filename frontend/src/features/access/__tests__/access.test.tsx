@@ -148,66 +148,72 @@ async function choose(user: UserEvent, scope: HTMLElement, label: string, option
   await user.click(last);
 }
 
+// a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
+const FLOW_TIMEOUT = 20_000;
 describe('access', () => {
-  it('manages roles and accounts', async () => {
-    const backend = accessBackend();
-    server.use(...backend.handlers);
-    const user = userEvent.setup();
-    renderAt('/phan-quyen/vai-tro');
+  it(
+    'manages roles and accounts',
+    async () => {
+      const backend = accessBackend();
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/phan-quyen/vai-tro');
 
-    const nav = await screen.findByRole('navigation');
-    expect(within(nav).getByRole('link', { name: 'Vai trò' })).toBeInTheDocument();
-    expect(within(nav).queryByRole('link', { name: 'Cơ cấu tổ chức' })).not.toBeInTheDocument();
+      const nav = await screen.findByRole('navigation');
+      expect(within(nav).getByRole('link', { name: 'Vai trò' })).toBeInTheDocument();
+      expect(within(nav).queryByRole('link', { name: 'Cơ cấu tổ chức' })).not.toBeInTheDocument();
 
-    // copy "Nhân viên" and grant approving requests (US-08 AC4)
-    const employee = (await screen.findByText('Nhân viên')).closest('tr');
-    if (!employee) {
-      throw new Error('no row');
-    }
-    await user.click(within(employee).getByRole('button', { name: 'Nhân bản' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByLabelText('Tên vai trò')).toHaveValue('Nhân viên (bản sao)');
-    await user.click(within(dialog).getByRole('checkbox', { name: 'Đơn từ · Duyệt' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+      // copy "Nhân viên" and grant approving requests (US-08 AC4)
+      const employee = (await screen.findByText('Nhân viên')).closest('tr');
+      if (!employee) {
+        throw new Error('no row');
+      }
+      await user.click(within(employee).getByRole('button', { name: 'Nhân bản' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByLabelText('Tên vai trò')).toHaveValue('Nhân viên (bản sao)');
+      await user.click(within(dialog).getByRole('checkbox', { name: 'Đơn từ · Duyệt' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
-    expect(await screen.findByText('Nhân viên (bản sao)')).toBeInTheDocument();
-    expect(backend.sentRole?.permissions).toEqual([{ feature: 'REQUESTS', action: 'APPROVE' }]);
+      expect(await screen.findByText('Nhân viên (bản sao)')).toBeInTheDocument();
+      expect(backend.sentRole?.permissions).toEqual([{ feature: 'REQUESTS', action: 'APPROVE' }]);
 
-    // a role in use cannot be deleted; the holders are listed (US-08 AC3)
-    const manager = screen.getByText('Quản lý').closest('tr');
-    if (!manager) {
-      throw new Error('no row');
-    }
-    await user.click(within(manager).getByRole('button', { name: 'Xoá' }));
-    await user.click(
-      within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Xoá' }),
-    );
-    expect(await screen.findByText(/Vai trò đang được gán cho: a@congty.vn/)).toBeInTheDocument();
+      // a role in use cannot be deleted; the holders are listed (US-08 AC3)
+      const manager = screen.getByText('Quản lý').closest('tr');
+      if (!manager) {
+        throw new Error('no row');
+      }
+      await user.click(within(manager).getByRole('button', { name: 'Xoá' }));
+      await user.click(
+        within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Xoá' }),
+      );
+      expect(await screen.findByText(/Vai trò đang được gán cho: a@congty.vn/)).toBeInTheDocument();
 
-    // invite an account with a role, then lock another one (US-09)
-    await user.click(within(nav).getByRole('link', { name: 'Tài khoản' }));
-    expect(await screen.findByText('a@congty.vn')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
-    const invite = await screen.findByRole('dialog');
-    await user.type(within(invite).getByLabelText('Email'), 'b@congty.vn');
-    await choose(user, invite, 'Công ty', 'Công ty PIG');
-    await choose(user, invite, 'Vai trò', 'Nhân viên');
-    await user.click(within(invite).getByRole('button', { name: 'Tạo và gửi email kích hoạt' }));
+      // invite an account with a role, then lock another one (US-09)
+      await user.click(within(nav).getByRole('link', { name: 'Tài khoản' }));
+      expect(await screen.findByText('a@congty.vn')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
+      const invite = await screen.findByRole('dialog');
+      await user.type(within(invite).getByLabelText('Email'), 'b@congty.vn');
+      await choose(user, invite, 'Công ty', 'Công ty PIG');
+      await choose(user, invite, 'Vai trò', 'Nhân viên');
+      await user.click(within(invite).getByRole('button', { name: 'Tạo và gửi email kích hoạt' }));
 
-    expect(await screen.findByText('b@congty.vn')).toBeInTheDocument();
-    expect(backend.sentAccount).toEqual({
-      email: 'b@congty.vn',
-      assignments: [{ roleId: 'r-emp', unitId: null }],
-    });
-    expect(screen.getByText('Chờ kích hoạt')).toBeInTheDocument();
+      expect(await screen.findByText('b@congty.vn')).toBeInTheDocument();
+      expect(backend.sentAccount).toEqual({
+        email: 'b@congty.vn',
+        assignments: [{ roleId: 'r-emp', unitId: null }],
+      });
+      expect(screen.getByText('Chờ kích hoạt')).toBeInTheDocument();
 
-    const locked = screen.getByText('a@congty.vn').closest('tr');
-    if (!locked) {
-      throw new Error('no row');
-    }
-    await user.click(within(locked).getByRole('button', { name: 'Khoá' }));
-    expect(await within(locked).findByText('Đã khoá')).toBeInTheDocument();
-  });
+      const locked = screen.getByText('a@congty.vn').closest('tr');
+      if (!locked) {
+        throw new Error('no row');
+      }
+      await user.click(within(locked).getByRole('button', { name: 'Khoá' }));
+      expect(await within(locked).findByText('Đã khoá')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
 
   it('activates an invited account once', async () => {
     let used = false;

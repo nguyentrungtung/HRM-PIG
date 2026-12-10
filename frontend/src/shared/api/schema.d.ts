@@ -392,6 +392,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Employee records in the caller's data scope
+         * @description Sorted by code. Per company the caller needs EMPLOYEES:VIEW there, and a record shows only when it lies in their data scope (group, company, unit with sub-units, or their own record) (TASK-017 AC7). Never returns sensitive fields.
+         */
+        get: operations["listEmployees"];
+        put?: never;
+        /**
+         * Create an employee record
+         * @description Needs EMPLOYEES:CREATE in the company and the unit inside the caller's data scope (403 COMMON_FORBIDDEN). The code is the company prefix + 5 digits (PIG00001). The unit must belong to the company (422 EMPLOYEE_INVALID_UNIT); a working employee of the group with the same national id gives 409 EMPLOYEE_NATIONAL_ID_EXISTS; the same e-mail 409 EMPLOYEE_EMAIL_EXISTS. Links the account with the same e-mail (409 EMPLOYEE_ACCOUNT_LINKED when that account already has a record). Logged (CREATE, field names only).
+         */
+        post: operations["createEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The caller's own record ("Hồ sơ của tôi")
+         * @description No permission needed; sensitive fields in full and the view is logged (US-05, BR-20). 404 EMPLOYEE_PROFILE_NOT_LINKED when no record has the caller's e-mail.
+         */
+        get: operations["getMyEmployee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * One employee record
+         * @description Needs EMPLOYEES:VIEW in the record's company and the record inside the caller's data scope (403). Sensitive fields (national id, tax codes, social insurance number, bank account) are masked as ********1234 unless the caller holds SENSITIVE:VIEW there or it is their own record; when shown in full the view is logged (TASK-017 Q3, BR-20).
+         */
+        get: operations["getEmployee"];
+        /**
+         * Change an employee record
+         * @description Needs EMPLOYEES:UPDATE and the record and its new unit inside the caller's data scope (403), and the right to see its sensitive fields (403 COMMON_FORBIDDEN otherwise: masked values cannot be edited). An existing account link is kept; an unlinked record is linked by e-mail (409 EMPLOYEE_ACCOUNT_LINKED). The company cannot change (422 EMPLOYEE_COMPANY_CHANGE; transfers come in TASK-018). Send the version you saw (400 without it, 409 COMMON_CONFLICT when stale). The audit log gets the names of the changed fields, never their values (AC9).
+         */
+        put: operations["updateEmployee"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -578,6 +648,145 @@ export interface components {
                 [key: string]: components["schemas"]["CompanyReach"];
             };
         };
+        /** @enum {string} */
+        Gender: "MALE" | "FEMALE" | "OTHER";
+        /**
+         * @description TERMINATED is set by the leaving process (TASK-023)
+         * @enum {string}
+         */
+        EmployeeStatus: "ACTIVE" | "TERMINATED";
+        EmergencyContact: {
+            name?: string | null;
+            relation?: string | null;
+            phone?: string | null;
+        };
+        Dependent: {
+            fullName: string;
+            relation: string;
+            /** Format: date */
+            dateOfBirth?: string | null;
+            /** @description 10–13 digits; masked in responses like other sensitive fields */
+            taxCode?: string | null;
+        };
+        Education: {
+            level: string;
+            school: string;
+            major?: string | null;
+            graduationYear?: number | null;
+        };
+        /** @description BR-07. Date of birth before the hire date (else 400 with field bornBeforeHire). Empty optional strings count as absent. */
+        EmployeeRequest: {
+            /**
+             * Format: uuid
+             * @description Cannot change on update
+             */
+            companyId: string;
+            /** Format: uuid */
+            unitId: string;
+            fullName: string;
+            /** Format: date */
+            dateOfBirth: string;
+            gender: components["schemas"]["Gender"];
+            /** @description CCCD */
+            nationalId: string;
+            phone: string;
+            /**
+             * Format: email
+             * @description Unique in the group
+             */
+            email: string;
+            /** Format: date */
+            hireDate: string;
+            jobTitle: string;
+            address?: string | null;
+            /** @description Sensitive */
+            taxCode?: string | null;
+            /** @description Sensitive */
+            socialInsuranceNo?: string | null;
+            /** @description Sensitive */
+            bankAccount?: string | null;
+            bankName?: string | null;
+            emergencyContact?: components["schemas"]["EmergencyContact"] | null;
+            dependents?: components["schemas"]["Dependent"][];
+            education?: components["schemas"]["Education"][];
+            /**
+             * Format: int64
+             * @description Required on update
+             */
+            version?: number | null;
+        };
+        Employee: {
+            /** Format: uuid */
+            id: string;
+            /** @description Company prefix + 5 digits, e.g. PIG00001 */
+            code: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            unitId: string;
+            fullName: string;
+            /** Format: date */
+            dateOfBirth: string;
+            gender: components["schemas"]["Gender"];
+            /** @description Masked as ********1234 when sensitiveMasked */
+            nationalId: string;
+            phone: string;
+            /** Format: email */
+            email: string;
+            /** Format: date */
+            hireDate: string;
+            jobTitle: string;
+            address?: string | null;
+            taxCode?: string | null;
+            socialInsuranceNo?: string | null;
+            bankAccount?: string | null;
+            bankName?: string | null;
+            emergencyContact?: components["schemas"]["EmergencyContact"] | null;
+            dependents: components["schemas"]["Dependent"][];
+            education: components["schemas"]["Education"][];
+            status: components["schemas"]["EmployeeStatus"];
+            /**
+             * Format: uuid
+             * @description Linked login account (same e-mail)
+             */
+            accountId?: string | null;
+            sensitiveMasked: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        EmployeeListItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            fullName: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            unitId: string;
+            jobTitle: string;
+            /** Format: email */
+            email: string;
+            phone: string;
+            /** Format: date */
+            hireDate: string;
+            status: components["schemas"]["EmployeeStatus"];
+        };
+        EmployeePage: {
+            content: components["schemas"]["EmployeeListItem"][];
+            /** @description Zero-based */
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        EmployeeSaved: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int64 */
+            version: number;
+        };
         Health: {
             /** @enum {string} */
             status: "ok";
@@ -614,7 +823,12 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /** @description Zero-based page number */
+        Page: number;
+        /** @description Page size (at most 100) */
+        Size: number;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -1283,6 +1497,147 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    listEmployees: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                /** @description The unit and its sub-units */
+                unitId?: string;
+                status?: components["schemas"]["EmployeeStatus"];
+                /** @description Part of the name or code, case ignored */
+                q?: string;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of records */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeePage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    createEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeRequest"];
+            };
+        };
+        responses: {
+            /** @description Record created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeSaved"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getMyEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Employee"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Employee"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeRequest"];
+            };
+        };
+        responses: {
+            /** @description Record changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeSaved"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
 }

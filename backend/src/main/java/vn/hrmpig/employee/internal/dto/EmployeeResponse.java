@@ -1,0 +1,62 @@
+package vn.hrmpig.employee.internal.dto;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import vn.hrmpig.employee.EmployeeStatus;
+import vn.hrmpig.employee.Gender;
+
+/**
+ * One record (US-02, US-05). Sensitive fields are masked ({@code ********1234}) unless the caller
+ * may see them or it is their own record; {@code sensitiveMasked} says which.
+ *
+ * @param id record id
+ * @param code employee code (BR-04)
+ * @param companyId company
+ * @param unitId unit
+ * @param fullName full name
+ * @param dateOfBirth date of birth
+ * @param gender gender
+ * @param nationalId CCCD, maybe masked
+ * @param phone phone
+ * @param email e-mail
+ * @param hireDate hire date
+ * @param jobTitle job title
+ * @param address address
+ * @param taxCode tax code, maybe masked
+ * @param socialInsuranceNo social insurance number, maybe masked
+ * @param bankAccount bank account, maybe masked
+ * @param bankName bank
+ * @param emergencyContact emergency contact, or null
+ * @param dependents dependents (tax codes maybe masked)
+ * @param education education
+ * @param status working state
+ * @param accountId linked login account, or null
+ * @param sensitiveMasked whether sensitive fields are masked
+ * @param version optimistic-lock version
+ */
+public record EmployeeResponse(
+    UUID id,
+    String code,
+    UUID companyId,
+    UUID unitId,
+    String fullName,
+    LocalDate dateOfBirth,
+    Gender gender,
+    String nationalId,
+    String phone,
+    String email,
+    LocalDate hireDate,
+    String jobTitle,
+    String address,
+    String taxCode,
+    String socialInsuranceNo,
+    String bankAccount,
+    String bankName,
+    EmergencyContactDto emergencyContact,
+    List<DependentDto> dependents,
+    List<EducationDto> education,
+    EmployeeStatus status,
+    UUID accountId,
+    boolean sensitiveMasked,
+    long version) {}
