@@ -166,50 +166,56 @@ async function fillRequired(user: UserEvent): Promise<void> {
   await user.type(screen.getByLabelText('Chức danh'), 'Kế toán viên');
 }
 
+// a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
+const FLOW_TIMEOUT = 20_000;
 describe('employee', () => {
-  it('manages employee profiles', async () => {
-    const mine = record('e-me', { nationalId: '001090000009', sensitiveMasked: false });
-    const backend = employeeBackend(
-      ['EMPLOYEES:VIEW', 'EMPLOYEES:CREATE', 'EMPLOYEES:UPDATE'],
-      mine,
-    );
-    server.use(...backend.handlers);
-    const user = userEvent.setup();
-    renderAt('/nhan-su');
+  it(
+    'manages employee profiles',
+    async () => {
+      const mine = record('e-me', { nationalId: '001090000009', sensitiveMasked: false });
+      const backend = employeeBackend(
+        ['EMPLOYEES:VIEW', 'EMPLOYEES:CREATE', 'EMPLOYEES:UPDATE'],
+        mine,
+      );
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/nhan-su');
 
-    // AC1: create a record with the required fields
-    await user.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }));
-    await user.click(await screen.findByRole('button', { name: 'Lưu' }));
-    expect((await screen.findAllByText('Vui lòng nhập thông tin này')).length).toBeGreaterThan(0);
-    await fillRequired(user);
-    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+      // AC1: create a record with the required fields
+      await user.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }));
+      await user.click(await screen.findByRole('button', { name: 'Lưu' }));
+      expect((await screen.findAllByText('Vui lòng nhập thông tin này')).length).toBeGreaterThan(0);
+      await fillRequired(user);
+      await user.click(screen.getByRole('button', { name: 'Lưu' }));
 
-    // AC3: the new record opens masked, without "Edit" (masks must never be sent back)
-    expect(await screen.findByText('********0001')).toBeInTheDocument();
-    expect(screen.getByText('Dữ liệu nhạy cảm đã được che')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sửa' })).not.toBeInTheDocument();
-    expect(backend.sent).toMatchObject({
-      companyId: COMPANY_ID,
-      unitId: UNIT_ID,
-      fullName: 'Trần Thị Bình',
-      dateOfBirth: '1990-05-01',
-      gender: 'FEMALE',
-      nationalId: '001090000001',
-      hireDate: '2024-01-02',
-      taxCode: null,
-      dependents: [],
-    });
+      // AC3: the new record opens masked, without "Edit" (masks must never be sent back)
+      expect(await screen.findByText('********0001')).toBeInTheDocument();
+      expect(screen.getByText('Dữ liệu nhạy cảm đã được che')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sửa' })).not.toBeInTheDocument();
+      expect(backend.sent).toMatchObject({
+        companyId: COMPANY_ID,
+        unitId: UNIT_ID,
+        fullName: 'Trần Thị Bình',
+        dateOfBirth: '1990-05-01',
+        gender: 'FEMALE',
+        nationalId: '001090000001',
+        hireDate: '2024-01-02',
+        taxCode: null,
+        dependents: [],
+      });
 
-    await user.click(screen.getByRole('link', { name: 'Danh sách nhân sự' }));
-    expect(await screen.findByText('PIG00001')).toBeInTheDocument();
+      await user.click(screen.getByRole('link', { name: 'Danh sách nhân sự' }));
+      expect(await screen.findByText('PIG00001')).toBeInTheDocument();
 
-    // AC5: my profile is read-only, sensitive fields in full
-    const nav = screen.getByRole('navigation');
-    await user.click(within(nav).getByRole('link', { name: 'Hồ sơ của tôi' }));
-    expect(await screen.findByText('001090000009')).toBeInTheDocument();
-    expect(screen.getByText(/Vui lòng liên hệ phòng Nhân sự/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Sửa' })).not.toBeInTheDocument();
-  });
+      // AC5: my profile is read-only, sensitive fields in full
+      const nav = screen.getByRole('navigation');
+      await user.click(within(nav).getByRole('link', { name: 'Hồ sơ của tôi' }));
+      expect(await screen.findByText('001090000009')).toBeInTheDocument();
+      expect(screen.getByText(/Vui lòng liên hệ phòng Nhân sự/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sửa' })).not.toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
 
   it('shows the menu by permission', async () => {
     server.use(...employeeBackend([], null).handlers);
