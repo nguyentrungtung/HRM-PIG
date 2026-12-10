@@ -64,8 +64,8 @@ TASK-016 — Source: US-09 (Tạo tài khoản và gán vai trò, `docs/ba/stori
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
 - [x] Actor & permission — quản trị hệ thống luôn được; người có quyền nhóm "Người dùng & phân quyền" (USERS) quản lý vai trò/tài khoản trong công ty mình thấy (Q3). Không leo thang: người không phải quản trị hệ thống không cấp được quyền mình không có và không đặt phạm vi "tập đoàn". Không có quyền → 403
 - [x] Data & validation — vai trò: tên 1–100 ký tự, duy nhất trong công ty (không phân biệt hoa thường), phạm vi bắt buộc, quyền ⊂ danh mục cố định (nhóm chức năng × hành động), cờ nhạy cảm; tài khoản: email ≤ 254, hợp lệ, duy nhất toàn hệ thống (BR-04), ≥ 1 vai trò; gán vai trò phạm vi "đơn vị" bắt buộc chọn đơn vị thuộc công ty của vai trò; mật khẩu kích hoạt 10–128 ký tự (như mật khẩu admin đầu tiên)
-- [x] Edge cases — xoá vai trò đang gán → 409 + danh sách email (AC3); sửa vai trò bằng form cũ → 409 (version như TASK-049); token kích hoạt hết hạn/đã dùng/sai → 400 `IAM_TOKEN_INVALID` (cùng một lỗi, không lộ lý do); gửi lại lời mời huỷ token cũ; email gửi lỗi → outbox thử lại, không gửi trùng; công ty tạo trước task này → bổ sung 4 vai trò mẫu khi khởi động
-- [x] Errors — 409 `IAM_ROLE_NAME_EXISTS`, 409 `IAM_ROLE_IN_USE` (+ `accounts`), 409 `IAM_EMAIL_EXISTS`, 400 `IAM_TOKEN_INVALID`, 403 `IAM_PRIVILEGE_ESCALATION`, 422 `IAM_INVALID_ASSIGNMENT`; tài khoản bị khoá gửi request → phiên bị huỷ, 401 (giao diện về trang đăng nhập)
+- [x] Edge cases — xoá vai trò đang gán → 409 + danh sách email (AC3); sửa vai trò bằng form cũ → 409 (version như TASK-049); token kích hoạt hết hạn/đã dùng/sai → 400 `IDENTITY_TOKEN_INVALID` (cùng một lỗi, không lộ lý do); gửi lại lời mời huỷ token cũ; email gửi lỗi → outbox thử lại, không gửi trùng; công ty tạo trước task này → bổ sung 4 vai trò mẫu khi khởi động
+- [x] Errors — 409 `IDENTITY_ROLE_NAME_EXISTS`, 409 `IDENTITY_ROLE_IN_USE` (+ `accounts`), 409 `IDENTITY_EMAIL_EXISTS`, 400 `IDENTITY_TOKEN_INVALID`, 403 `IDENTITY_PRIVILEGE_ESCALATION`, 422 `IDENTITY_INVALID_ASSIGNMENT`; tài khoản bị khoá gửi request → phiên bị huỷ, 401 (giao diện về trang đăng nhập)
 - [x] Numbers — ~100 người, vài chục vai trò; danh sách không phân trang (dưới 500 dòng, như TASK-013); quyền + phạm vi tính lại mỗi request từ cache (xoá cache khi đổi vai trò/gán/khoá) → khoá có hiệu lực ngay request kế tiếp
 - [x] State — tài khoản: PENDING (đã mời) → ACTIVE (kích hoạt) ⇄ DISABLED (khoá/mở khoá); mở khoá tài khoản chưa kích hoạt trả về PENDING; token: còn hạn → đã dùng / hết hạn / bị thay
 - [x] Integrations — SMTP: Mailpit (dev/staging), Gmail SMTP (prod) qua biến môi trường; gửi bằng listener của Spring Modulith sau commit, sự kiện lưu trong bảng `event_publication` (outbox, ADR-0005), thử lại khi khởi động lại và định kỳ; SMTP chết → tài khoản vẫn tạo, email gửi sau
@@ -82,15 +82,15 @@ TASK-016 — Source: US-09 (Tạo tài khoản và gán vai trò, `docs/ba/stori
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given có vai trò mẫu "Quản lý" When tôi nhân bản thành "Trưởng ca", bỏ quyền duyệt đơn công tác, phạm vi "đơn vị" và lưu Then vai trò "Trưởng ca" xuất hiện với đúng quyền đó
-- [ ] AC2 — Given người dùng U có vai trò phạm vi "đơn vị: Kinh doanh" (Kinh doanh có đơn vị con "KD Miền Bắc") When U gửi một request Then phạm vi dữ liệu của U gồm đúng công ty đó và các đơn vị Kinh doanh + KD Miền Bắc, không gồm đơn vị khác hay công ty khác (lọc danh sách nhân sự theo phạm vi: TASK-017, Q2)
-- [ ] AC3 — Given vai trò "Trưởng ca" đang gán cho 4 người When tôi xoá vai trò Then hệ thống từ chối và liệt kê 4 người (negative)
-- [ ] AC4 — Given email x@congty.vn chưa có tài khoản When tôi tạo tài khoản với email đó và gán vai trò "Nhân viên" Then tài khoản ở trạng thái chờ kích hoạt, một email có link kích hoạt được gửi tới x@congty.vn, và mở link + đặt mật khẩu thì đăng nhập được (link chỉ dùng một lần)
-- [ ] AC5 — Given tôi khoá tài khoản của X When X đang đăng nhập gửi yêu cầu tiếp theo Then X bị đăng xuất (negative)
-- [ ] AC6 — Given email đã dùng cho tài khoản khác When tôi tạo tài khoản với email đó Then hệ thống báo trùng email (negative)
-- [ ] AC7 — Given HR có quyền "Người dùng & phân quyền" nhưng không có quyền "Lương" When HR tạo vai trò có quyền "Lương" hoặc phạm vi "tập đoàn" Then hệ thống từ chối 403 (không leo thang quyền, negative)
-- [ ] AC8 — Given người dùng không phải quản trị và không có quyền "Người dùng & phân quyền" When gọi API vai trò hoặc tài khoản Then 403 (negative)
-- [ ] AC9 — Given công ty tạo trước task này (chưa có vai trò) hoặc công ty vừa tạo When ứng dụng khởi động / công ty được tạo Then công ty có đủ 4 vai trò mẫu với quyền mặc định (Quản trị và HR có quyền xem dữ liệu nhạy cảm)
+- [x] AC1 — Given có vai trò mẫu "Quản lý" When tôi nhân bản thành "Trưởng ca", bỏ quyền duyệt đơn công tác, phạm vi "đơn vị" và lưu Then vai trò "Trưởng ca" xuất hiện với đúng quyền đó — (AccessIntegrationTest::copiedRoleKeepsExactlyTheChosenPermissions, ::duplicateRoleNameIsRejected; access.test.tsx::manages roles and accounts)
+- [x] AC2 — Given người dùng U có vai trò phạm vi "đơn vị: Kinh doanh" (Kinh doanh có đơn vị con "KD Miền Bắc") When U gửi một request Then phạm vi dữ liệu của U gồm đúng công ty đó và các đơn vị Kinh doanh + KD Miền Bắc, không gồm đơn vị khác hay công ty khác (lọc danh sách nhân sự theo phạm vi: TASK-017, Q2) — (AccessIntegrationTest::unitScopeCoversTheUnitAndItsChildrenOnly; DataScopesTest)
+- [x] AC3 — Given vai trò "Trưởng ca" đang gán cho 4 người When tôi xoá vai trò Then hệ thống từ chối và liệt kê 4 người (negative) — (AccessIntegrationTest::roleInUseCannotBeDeleted; access.test.tsx::manages roles and accounts)
+- [x] AC4 — Given email x@congty.vn chưa có tài khoản When tôi tạo tài khoản với email đó và gán vai trò "Nhân viên" Then tài khoản ở trạng thái chờ kích hoạt, một email có link kích hoạt được gửi tới x@congty.vn, và mở link + đặt mật khẩu thì đăng nhập được (link chỉ dùng một lần) — (AccountIntegrationTest::invitedAccountActivatesOnceAndLogsIn, ::expiredOrShortActivationIsRejected, ::failedEmailStaysInTheOutboxAndIsSentAgain; access.test.tsx)
+- [x] AC5 — Given tôi khoá tài khoản của X When X đang đăng nhập gửi yêu cầu tiếp theo Then X bị đăng xuất (negative) — (AccountIntegrationTest::lockedAccountIsLoggedOutOnNextRequest; access.test.tsx::goes back to the login page …)
+- [x] AC6 — Given email đã dùng cho tài khoản khác When tôi tạo tài khoản với email đó Then hệ thống báo trùng email (negative) — (AccountIntegrationTest::duplicateEmailIsRejected)
+- [x] AC7 — Given HR có quyền "Người dùng & phân quyền" nhưng không có quyền "Lương" When HR tạo vai trò có quyền "Lương" hoặc phạm vi "tập đoàn" Then hệ thống từ chối 403 (không leo thang quyền, negative) — (AccessIntegrationTest::nonAdminCannotGrantMoreThanTheyHave)
+- [x] AC8 — Given người dùng không phải quản trị và không có quyền "Người dùng & phân quyền" When gọi API vai trò hoặc tài khoản Then 403 (negative) — (AccessIntegrationTest::usersWithoutUserAdminPermissionAreForbidden)
+- [x] AC9 — Given công ty tạo trước task này (chưa có vai trò) hoặc công ty vừa tạo When ứng dụng khởi động / công ty được tạo Then công ty có đủ 4 vai trò mẫu với quyền mặc định (Quản trị và HR có quyền xem dữ liệu nhạy cảm) — (AccessIntegrationTest::everyCompanyGetsTheFourTemplateRoles)
 
 ## Out of scope
 - Danh sách nhân sự lọc theo phạm vi, liên kết tài khoản ↔ nhân viên, phạm vi "bản thân" áp lên dữ liệu nhân viên → TASK-017 (Q2).
@@ -182,7 +182,7 @@ liên kết tài khoản ↔ nhân viên.
 ## 4. Test plan
 <!-- Link docs/qa/TASK-015.md (create: .agent/scripts/kit-new testplan TASK-015) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-docs/qa/TASK-015.md — TC-01…TC-14.
+docs/qa/TASK-015.md — TC-01…TC-18.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -192,10 +192,24 @@ docs/qa/TASK-015.md — TC-01…TC-14.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Hành vi:** vai trò theo công ty (4 vai trò mẫu tự tạo cho công ty mới và bổ sung khi khởi động), CRUD vai trò có kiểm version,
+chống leo thang quyền, xoá vai trò đang gán → 409 kèm email người giữ. Quyền + phạm vi dữ liệu tính lại mỗi request (cache Redis
+`role-permissions`, xoá khi đổi vai trò/gán/khoá) → khoá tài khoản có hiệu lực ở request kế tiếp; `/auth/me` trả `permissions` + `scope`;
+`SessionTenantResolver` dùng phạm vi (người không phải quản trị thấy đúng các công ty được gán). Tài khoản: tạo (PENDING) + gán vai trò
+(vai trò UNIT bắt buộc đơn vị của công ty đó), đổi vai trò, khoá/mở khoá, gửi lại lời mời; token kích hoạt 32 byte, lưu SHA-256, 72 giờ,
+một lần; email qua outbox Spring Modulith (`event_publication`), gửi lại khi khởi động và mỗi 5 phút. Giao diện: trang Vai trò (ma trận
+quyền, phạm vi, nhạy cảm, Nhân bản), Tài khoản, `/kich-hoat`; menu theo quyền; 401 ở bất kỳ API nào → về trang đăng nhập.
+**Kiểm chứng:** `cd backend && mvn -B -o verify` (41 IT + unit, xanh), `cd frontend && npx vitest run` (30, xanh),
+`kit-run format_check lint typecheck arch` OK, Spectral OK. Docs: `docs/api/openapi.yaml` (access, accounts, activate, me), README
+(vai trò/tài khoản, biến SMTP), `.env.example` (`SMTP_AUTH`, `SMTP_STARTTLS`, `APP_PUBLIC_URL`), `compose.yaml` (SMTP → Mailpit mặc định),
+`docs/ba/RTM.md` (FR-11, FR-12), `docs/qa/TASK-015.md` (TC-01…TC-18). Phần chuyển đi: TASK-017 AC7/AC8 (lọc nhân sự theo phạm vi,
+liên kết tài khoản ↔ nhân viên); quên mật khẩu → TASK-023.
+**Kích thước:** vượt ngân sách M (2000) — người dùng yêu cầu giữ trong một task vì cùng một khái niệm của module identity (2026-12-10).
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 16:52 — checkpoint cp-5: docs, outbox retry every 5 min
 - 2026-12-10 16:49 — checkpoint cp-4: slice 4: roles, accounts, activation pages; 401 to login
 - 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock
 - 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock

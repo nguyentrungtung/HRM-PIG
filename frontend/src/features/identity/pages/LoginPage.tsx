@@ -64,7 +64,7 @@ export function LoginPage(): ReactElement {
           </Button>
         </Form>
         <div className="mt-4 text-center">
-          {/* Password reset arrives with TASK-015 (Q2). */}
+          {/* Password reset arrives with TASK-023. */}
           <Button type="link" disabled>
             {t('identity.login.forgot')}
           </Button>
