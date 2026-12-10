@@ -85,6 +85,10 @@ app:
       initial-password: ${ADMIN_INITIAL_PASSWORD:}
   crypto:
     argon2: { memory-kib: 19456, iterations: 2, parallelism: 1 } # ADR-0013
+    field: # AES-256-GCM + HMAC blind index (ADR-0013); no default: missing = startup fails
+      enc-key: ${APP_FIELD_ENC_KEY:}
+      hmac-key: ${APP_FIELD_HMAC_KEY:}
+      key-version: 1
   cache:
     enabled: ${APP_CACHE_ENABLED:true}
     default-ttl: 10m

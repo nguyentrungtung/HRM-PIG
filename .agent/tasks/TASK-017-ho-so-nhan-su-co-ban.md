@@ -15,7 +15,7 @@ branch: feature/TASK-017-ho-so-nhan-su-co-ban-ma-hoa-truong-nhay
 worktree:
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn  2026-12-10 18:30
 started: 2026-12-10
 done:
 ---
@@ -90,9 +90,9 @@ TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stori
 | Q3 | Hiển thị trường nhạy cảm? | Có quyền "Xem dữ liệu nhạy cảm" thì hiện luôn khi mở hồ sơ; mỗi lần mở ghi nhật ký các trường nhạy cảm đã hiện | Tùng Nguyễn, 2026-12-10 |
 | Q4 | Trường tuỳ chọn nào? | Tất cả BR-07 (trừ file giấy tờ: module document, TASK-038) | Tùng Nguyễn, 2026-12-10 |
 
-ASSUMPTION: chức danh là chữ tự do (chưa có danh mục chức danh).
-ASSUMPTION: email hồ sơ duy nhất trong tập đoàn (không phân biệt hoa thường) — để liên kết tài khoản ↔ nhân viên không mơ hồ.
-ASSUMPTION: nhân viên xem trường nhạy cảm của chính mình (US-05) cũng ghi nhật ký (BR-20 "mọi lần xem").
+CONFIRMED: chức danh là chữ tự do (chưa có danh mục chức danh). (Tùng Nguyễn, 2026-12-10)
+CONFIRMED: email hồ sơ duy nhất trong tập đoàn (không phân biệt hoa thường) — để liên kết tài khoản ↔ nhân viên không mơ hồ. (Tùng Nguyễn, 2026-12-10)
+CONFIRMED: nhân viên xem trường nhạy cảm của chính mình (US-05) cũng ghi nhật ký (BR-20 "mọi lần xem"). (Tùng Nguyễn, 2026-12-10)
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
@@ -181,6 +181,9 @@ docs/qa/TASK-017.md — TC-01…TC-16.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 18:40 — checkpoint cp-3: feat(audit): add field encryption and append-only audit log
+- 2026-12-10 18:39 — checkpoint cp-3: feat(shared,audit): add field cipher, blind index and append-only audit log
+- 2026-12-10 18:30 — Plan approved by Tùng Nguyễn 
 - 2026-12-10 17:37 — checkpoint cp-2: plan TASK-017
 - 2026-12-10 17:31 — checkpoint cp-1: handoff: STATE and daily after TASK-015
 - 2026-12-10 17:31 — started on feature/TASK-017-ho-so-nhan-su-co-ban-ma-hoa-truong-nhay (base: develop @ 722c6b4)
