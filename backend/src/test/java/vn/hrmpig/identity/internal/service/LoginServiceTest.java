@@ -18,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 
 /** Lockout rules of AC3 / Q4 (TC-08): 5 consecutive failures lock the account for 15 minutes. */
@@ -38,7 +39,9 @@ class LoginServiceTest {
     account = new Account(EMAIL, encoder.encode(PASSWORD), AccountStatus.ACTIVE);
     when(repository.findForLogin(anyString())).thenReturn(Optional.empty());
     when(repository.findForLogin(EMAIL)).thenReturn(Optional.of(account));
-    service = new LoginService(repository, encoder, clock, java.util.UUID::randomUUID);
+    OrganizationFacade organization = mock(OrganizationFacade.class);
+    when(organization.groupId()).thenReturn(java.util.UUID.randomUUID());
+    service = new LoginService(repository, encoder, clock, organization);
   }
 
   @Test

@@ -21,6 +21,10 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
   @Query("select c from Company c where c.id = :id")
   Optional<Company> lockById(@Param("id") UUID id);
 
+  /** Ids of the visible companies. */
+  @Query("select c.id from Company c")
+  List<UUID> findAllIds();
+
   /** Visible companies by name. */
   List<Company> findAllByOrderByNameAsc();
 

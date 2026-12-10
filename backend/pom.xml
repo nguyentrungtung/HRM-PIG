@@ -73,6 +73,16 @@
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-core</artifactId>
     </dependency>
+    <!-- TASK-015: outbox event_publication cho việc nền (ADR-0005) -->
+    <dependency>
+      <groupId>org.springframework.modulith</groupId>
+      <artifactId>spring-modulith-starter-jpa</artifactId>
+    </dependency>
+    <!-- TASK-015: gửi email kích hoạt qua SMTP (Mailpit dev, Gmail prod) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
+    </dependency>
     <!-- TASK-012: đăng nhập, CSRF (ADR-0004) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>

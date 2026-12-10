@@ -1,0 +1,331 @@
+package vn.hrmpig.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.http.HttpResponse;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.identity.internal.entity.Account;
+import vn.hrmpig.identity.internal.entity.AccountStatus;
+import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.identity.internal.service.RoleTemplateService;
+import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.support.ApiClient;
+import vn.hrmpig.support.IntegrationTestSupport;
+
+/** US-08 (TASK-015) over real HTTP, PostgreSQL (RLS) and Redis. */
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {
+      "app.crypto.argon2.memory-kib=1024",
+      "app.crypto.argon2.iterations=1",
+      "server.servlet.session.cookie.secure=false"
+    })
+class AccessIntegrationTest extends IntegrationTestSupport {
+
+  private static final String PASSWORD =
+      "access-test-password"; // test-only fixture, kit:allow-secret
+
+  @LocalServerPort private int port;
+  @Autowired private AccountRepository accounts;
+  @Autowired private PasswordEncoder passwordEncoder;
+  @Autowired private JsonMapper json;
+  @Autowired private OrganizationFacade organization;
+  @Autowired private RoleTemplateService templates;
+
+  private ApiClient admin;
+
+  @BeforeEach
+  void loginAsSystemAdmin() {
+    admin = new ApiClient(port).login(newAccount(true), PASSWORD);
+  }
+
+  @AfterEach
+  void logout() {
+    admin.close();
+  }
+
+  @Test
+  void everyCompanyGetsTheFourTemplateRoles() {
+    String created = newCompany();
+    String older = UUID.randomUUID().toString();
+    owner()
+        .update(
+            "insert into org_company (id, group_id, code, name, employee_code_prefix,"
+                + " weekly_days_off, approval_reminder_hours, created_at, updated_at, version)"
+                + " values (?::uuid, ?, ?, 'Công ty cũ', ?, '{6,7}', 24, now(), now(), 0)",
+            older,
+            organization.groupId(),
+            "OLD" + suffix(),
+            "O" + suffix());
+
+    templates.run(null);
+
+    for (String company : List.of(created, older)) {
+      JsonNode roles = roles(company);
+      assertThat(roles.size()).isEqualTo(4);
+      assertThat(names(roles)).containsExactly("HR", "Nhân viên", "Quản lý", "Quản trị");
+      for (JsonNode role : roles) {
+        boolean sensitive = List.of("ADMIN", "HR").contains(role.get("template").asString());
+        assertThat(role.get("viewSensitive").asBoolean()).isEqualTo(sensitive);
+      }
+    }
+  }
+
+  @Test
+  void copiedRoleKeepsExactlyTheChosenPermissions() {
+    String company = newCompany();
+    JsonNode manager = role(roles(company), "Quản lý");
+    List<String> permissions = new ArrayList<>();
+    for (JsonNode p : manager.get("permissions")) {
+      String text = p.get("feature").asString() + ":" + p.get("action").asString();
+      if (!text.equals("REQUESTS:APPROVE")) {
+        permissions.add(text);
+      }
+    }
+
+    HttpResponse<String> created =
+        admin.post(rolesPath(company), roleBody("Trưởng ca", "UNIT", false, permissions, null));
+
+    assertThat(created.statusCode()).isEqualTo(201);
+    JsonNode shift = role(roles(company), "Trưởng ca");
+    assertThat(shift.get("scope").asString()).isEqualTo("UNIT");
+    assertThat(shift.get("template").isNull()).isTrue();
+    assertThat(permissionsOf(shift)).containsExactlyInAnyOrderElementsOf(permissions);
+    assertThat(permissionsOf(shift)).doesNotContain("REQUESTS:APPROVE").contains("REQUESTS:VIEW");
+  }
+
+  @Test
+  void duplicateRoleNameIsRejected() {
+    String company = newCompany();
+    admin.post(rolesPath(company), roleBody("Trưởng ca", "UNIT", false, List.of(), null));
+
+    HttpResponse<String> duplicate =
+        admin.post(rolesPath(company), roleBody("trưởng CA", "COMPANY", false, List.of(), null));
+
+    assertThat(duplicate.statusCode()).isEqualTo(409);
+    assertThat(duplicate.body()).contains("IDENTITY_ROLE_NAME_EXISTS");
+  }
+
+  @Test
+  void staleRoleFormIsRejected() {
+    String company = newCompany();
+    JsonNode created =
+        json.readTree(
+            admin
+                .post(rolesPath(company), roleBody("Ca đêm", "UNIT", false, List.of(), null))
+                .body());
+    String path = "/api/v1/roles/" + created.get("id").asString();
+    admin.put(path, roleBody("Ca đêm 2", "UNIT", false, List.of(), 0L));
+
+    HttpResponse<String> stale =
+        admin.put(path, roleBody("Ca đêm 3", "UNIT", false, List.of(), 0L));
+
+    assertThat(stale.statusCode()).isEqualTo(409);
+    assertThat(stale.body()).contains("COMMON_CONFLICT");
+  }
+
+  @Test
+  void roleInUseCannotBeDeleted() {
+    String company = newCompany();
+    String roleId =
+        json.readTree(
+                admin
+                    .post(
+                        rolesPath(company),
+                        roleBody("Trưởng ca", "COMPANY", false, List.of(), null))
+                    .body())
+            .get("id")
+            .asString();
+    List<String> holders = new ArrayList<>();
+    for (int i = 0; i < 4; i++) {
+      String email = newAccount(false);
+      holders.add(email);
+      assign(email, company, roleId);
+    }
+
+    HttpResponse<String> refused = admin.delete("/api/v1/roles/" + roleId);
+
+    assertThat(refused.statusCode()).isEqualTo(409);
+    JsonNode body = json.readTree(refused.body());
+    assertThat(body.get("code").asString()).isEqualTo("IDENTITY_ROLE_IN_USE");
+    List<String> listed = new ArrayList<>();
+    body.get("accounts").forEach(a -> listed.add(a.asString()));
+    assertThat(listed).containsExactlyInAnyOrderElementsOf(holders);
+    assertThat(names(roles(company))).contains("Trưởng ca");
+  }
+
+  @Test
+  void unusedRoleIsDeleted() {
+    String company = newCompany();
+    String roleId =
+        json.readTree(
+                admin
+                    .post(rolesPath(company), roleBody("Tạm", "SELF", false, List.of(), null))
+                    .body())
+            .get("id")
+            .asString();
+
+    assertThat(admin.delete("/api/v1/roles/" + roleId).statusCode()).isEqualTo(204);
+    assertThat(names(roles(company))).doesNotContain("Tạm");
+  }
+
+  @Test
+  void usersWithoutUserAdminPermissionAreForbidden() {
+    String company = newCompany();
+    try (ApiClient employee = new ApiClient(port).login(newAccount(false), PASSWORD)) {
+      assertThat(employee.get(rolesPath(company)).statusCode()).isEqualTo(403);
+      assertThat(
+              employee
+                  .post(rolesPath(company), roleBody("X", "SELF", false, List.of(), null))
+                  .statusCode())
+          .isEqualTo(403);
+    }
+  }
+
+  @Test
+  void rolesOfAnotherCompanyAreInvisible() throws SQLException {
+    String first = newCompany();
+    String second = newCompany();
+
+    try (Connection app =
+        DriverManager.getConnection(POSTGRES.getJdbcUrl(), "hrm_app", APP_DB_PASSWORD)) {
+      try (PreparedStatement context =
+          app.prepareStatement(
+              "select set_config('app.group_id', ?, false), set_config('app.company_ids', ?,"
+                  + " false), set_config('app.all_companies', 'false', false)")) {
+        context.setString(1, organization.groupId().toString());
+        context.setString(2, first);
+        context.execute();
+      }
+      assertThat(count(app, "select count(*) from iam_role where company_id = '" + first + "'"))
+          .isEqualTo(4);
+      assertThat(count(app, "select count(*) from iam_role where company_id = '" + second + "'"))
+          .isZero();
+      int ownPermissions =
+          owner()
+              .queryForObject(
+                  "select count(*) from iam_role_permission p join iam_role r on r.id = p.role_id"
+                      + " where r.company_id = ?::uuid",
+                  Integer.class,
+                  first);
+      assertThat(count(app, "select count(*) from iam_role_permission")).isEqualTo(ownPermissions);
+    }
+  }
+
+  private static int count(Connection app, String sql) throws SQLException {
+    try (PreparedStatement query = app.prepareStatement(sql);
+        ResultSet rows = query.executeQuery()) {
+      rows.next();
+      return rows.getInt(1);
+    }
+  }
+
+  private void assign(String email, String company, String roleId) {
+    owner()
+        .update(
+            "insert into iam_role_assignment (id, group_id, company_id, account_id, role_id,"
+                + " created_at, updated_at, version) select ?::uuid, ?, ?::uuid, a.id, ?::uuid,"
+                + " now(), now(), 0 from iam_account a where a.email = ?",
+            UUID.randomUUID().toString(),
+            organization.groupId(),
+            company,
+            roleId,
+            email);
+  }
+
+  private String newAccount(boolean systemAdmin) {
+    String email = "access-" + UUID.randomUUID() + "@example.com";
+    Account account = new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE);
+    if (systemAdmin) {
+      account.grantSystemAdmin();
+    }
+    accounts.save(account);
+    return email;
+  }
+
+  private String newCompany() {
+    String code = suffix();
+    HttpResponse<String> created =
+        admin.post(
+            "/api/v1/companies",
+            "{\"code\":\"%s\",\"name\":\"Công ty %s\",\"employeeCodePrefix\":\"%s\"}"
+                .formatted(code, code, code));
+    assertThat(created.statusCode()).isEqualTo(201);
+    return json.readTree(created.body()).get("id").asString();
+  }
+
+  private JsonNode roles(String company) {
+    HttpResponse<String> response = admin.get(rolesPath(company));
+    assertThat(response.statusCode()).isEqualTo(200);
+    return json.readTree(response.body());
+  }
+
+  private static JsonNode role(JsonNode roles, String name) {
+    for (JsonNode role : roles) {
+      if (role.get("name").asString().equals(name)) {
+        return role;
+      }
+    }
+    throw new AssertionError("no role " + name);
+  }
+
+  private static List<String> names(JsonNode roles) {
+    List<String> names = new ArrayList<>();
+    roles.forEach(r -> names.add(r.get("name").asString()));
+    return names;
+  }
+
+  private static List<String> permissionsOf(JsonNode role) {
+    List<String> permissions = new ArrayList<>();
+    role.get("permissions")
+        .forEach(
+            p -> permissions.add(p.get("feature").asString() + ":" + p.get("action").asString()));
+    return permissions;
+  }
+
+  static String roleBody(
+      String name, String scope, boolean sensitive, List<String> permissions, Long version) {
+    StringBuilder items = new StringBuilder();
+    for (String permission : permissions) {
+      String[] parts = permission.split(":");
+      if (!items.isEmpty()) {
+        items.append(',');
+      }
+      items.append("{\"feature\":\"%s\",\"action\":\"%s\"}".formatted(parts[0], parts[1]));
+    }
+    return "{\"name\":\"%s\",\"scope\":\"%s\",\"viewSensitive\":%s,\"permissions\":[%s]%s}"
+        .formatted(name, scope, sensitive, items, version == null ? "" : ",\"version\":" + version);
+  }
+
+  static String rolesPath(String company) {
+    return "/api/v1/companies/" + company + "/roles";
+  }
+
+  static String suffix() {
+    return UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+  }
+
+  private static JdbcTemplate owner() {
+    return new JdbcTemplate(
+        new DriverManagerDataSource(
+            POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+  }
+}

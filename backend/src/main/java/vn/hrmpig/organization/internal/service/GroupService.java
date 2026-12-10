@@ -11,7 +11,6 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.organization.internal.entity.OrgGroup;
 import vn.hrmpig.organization.internal.repository.GroupRepository;
 
@@ -19,7 +18,7 @@ import vn.hrmpig.organization.internal.repository.GroupRepository;
 @Service
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @EnableConfigurationProperties(GroupService.GroupProperties.class)
-public class GroupService implements OrganizationFacade, ApplicationRunner {
+public class GroupService implements ApplicationRunner {
 
   private static final Logger LOG = LoggerFactory.getLogger(GroupService.class);
 
@@ -42,7 +41,7 @@ public class GroupService implements OrganizationFacade, ApplicationRunner {
     }
   }
 
-  @Override
+  /** The installation's group, cached after the first read. */
   @Transactional(readOnly = true)
   public UUID groupId() {
     UUID id = cachedGroupId;

@@ -8,7 +8,19 @@ public enum IdentityErrorCode implements ErrorCode {
   /** Wrong e-mail or password — never says which (AC2). */
   BAD_CREDENTIALS(HttpStatus.UNAUTHORIZED),
   /** Too many failures, locked for 15 minutes (AC3). */
-  ACCOUNT_LOCKED(HttpStatus.UNAUTHORIZED);
+  ACCOUNT_LOCKED(HttpStatus.UNAUTHORIZED),
+  /** Another role of the company has this name (case-insensitive). */
+  ROLE_NAME_EXISTS(HttpStatus.CONFLICT),
+  /** The role is still assigned; {@code accounts} lists who holds it (US-08 AC3). */
+  ROLE_IN_USE(HttpStatus.CONFLICT),
+  /** Another account has this e-mail (BR-04, US-09 AC3). */
+  EMAIL_EXISTS(HttpStatus.CONFLICT),
+  /** Activation link unknown, used or expired — never says which. */
+  TOKEN_INVALID(HttpStatus.BAD_REQUEST),
+  /** The caller may not grant more than they hold, nor the group scope (TASK-015 AC7). */
+  PRIVILEGE_ESCALATION(HttpStatus.FORBIDDEN),
+  /** Role of another company, or a unit missing / outside the role's company. */
+  INVALID_ASSIGNMENT(HttpStatus.UNPROCESSABLE_CONTENT);
 
   private final HttpStatus status;
 

@@ -22,6 +22,14 @@ public interface UnitRepository extends JpaRepository<Unit, UUID> {
   @Query("select u.companyId from Unit u where u.id = :id")
   Optional<UUID> findCompanyIdById(@Param("id") UUID id);
 
+  /** Path of a unit, without loading it. */
+  @Query("select u.unitPath from Unit u where u.id = :id")
+  Optional<String> findPathById(@Param("id") UUID id);
+
+  /** Ids of the units whose path starts with {@code path}: a unit and its whole subtree. */
+  @Query("select u.id from Unit u where u.unitPath like concat(:path, '%')")
+  List<UUID> findIdsUnderPath(@Param("path") String path);
+
   /** The unit still has sub-units. */
   boolean existsByParentId(UUID parentId);
 

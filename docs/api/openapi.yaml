@@ -14,6 +14,8 @@ tags:
     description: Liveness and readiness
   - name: identity
     description: Login, logout and the current account (ADR-0004, US-10)
+  - name: access
+    description: Roles, permissions, data scopes and accounts (US-08, US-09)
   - name: organization
     description: Companies of the group and their unit tree (US-01, ADR-0003); system administrator only until TASK-015
 paths:
@@ -347,6 +349,117 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/roles:
+    get:
+      tags: [access]
+      operationId: listRoles
+      summary: Roles of a company
+      description: Roles of a visible company sorted by name; the four template roles exist for every company (US-08).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Role" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [access]
+      operationId: createRole
+      summary: Create a role
+      description: >-
+        "Nhân bản" = the client fills this request from the source role. Name unique in the company (409
+        IDENTITY_ROLE_NAME_EXISTS). Someone who is not the system administrator cannot grant permissions they do not
+        hold, the sensitive flag without holding it, nor the GROUP scope (403 IDENTITY_PRIVILEGE_ESCALATION).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleRequest" }
+      responses:
+        "201":
+          description: Role created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Role" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /roles/{id}:
+    put:
+      tags: [access]
+      operationId: updateRole
+      summary: Update a role
+      description: >-
+        Same rules as create; the body must carry the version the editor saw (missing → 400, stale → 409
+        COMMON_CONFLICT). Holders get the new permissions on their next request.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleRequest" }
+      responses:
+        "200":
+          description: Role updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Role" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [access]
+      operationId: deleteRole
+      summary: Delete an unused role
+      description: Refused while the role is assigned (409 IDENTITY_ROLE_IN_USE, property accounts lists the holders — US-08 AC3).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Role deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
 components:
   responses:
     Problem:
@@ -433,6 +546,56 @@ components:
         name: { type: string }
         type: { $ref: "#/components/schemas/UnitType" }
         version: { type: integer, format: int64 }
+    Feature:
+      type: string
+      description: Function group (BR-02)
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, USERS]
+    PermissionAction:
+      type: string
+      enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
+    RoleScope:
+      type: string
+      description: "Data scope: SELF own records, UNIT assigned unit + sub-units, COMPANY whole company, GROUP every company"
+      enum: [SELF, UNIT, COMPANY, GROUP]
+    Permission:
+      type: object
+      required: [feature, action]
+      properties:
+        feature: { $ref: "#/components/schemas/Feature" }
+        action: { $ref: "#/components/schemas/PermissionAction" }
+    RoleRequest:
+      type: object
+      required: [name, scope, permissions]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        scope: { $ref: "#/components/schemas/RoleScope" }
+        viewSensitive: { type: boolean, default: false, description: May see sensitive fields unmasked (BR-03) }
+        permissions:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/Permission" }
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Version the editor saw (from Role.version). Required on update; ignored on create.
+    Role:
+      type: object
+      required: [id, companyId, name, scope, viewSensitive, permissions, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        name: { type: string }
+        scope: { $ref: "#/components/schemas/RoleScope" }
+        viewSensitive: { type: boolean }
+        template:
+          type: [string, "null"]
+          enum: [ADMIN, HR, MANAGER, EMPLOYEE, null]
+          description: Template the role came from; null for roles created by users
+        permissions:
+          type: array
+          items: { $ref: "#/components/schemas/Permission" }
+        version: { type: integer, format: int64 }
     Health:
       type: object
       required: [status]
@@ -451,6 +614,10 @@ components:
         code: { type: string, description: Business error code (ErrorCode enum), used as i18n key by the frontend }
         correlationId: { type: string }
         employeeCount: { type: integer, description: Only with ORG_UNIT_HAS_EMPLOYEES }
+        accounts:
+          type: array
+          items: { type: string }
+          description: Only with IDENTITY_ROLE_IN_USE — e-mails of the holders
         errors:
           type: array
           items:

@@ -15,7 +15,7 @@ branch: feature/TASK-015-vai-tro-quyen-va-pham-vi-du-lieu-tai-kho
 worktree:
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn  2026-12-10 15:34
 started: 2026-12-10
 done:
 ---
@@ -196,9 +196,15 @@ docs/qa/TASK-015.md — TC-01…TC-14.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 15:45 — checkpoint cp-1: vai trò: bảng, mẫu, CRUD, chống leo thang, API + IT
+- 2026-12-10 15:34 — Plan approved by Tùng Nguyễn 
 - 2026-12-10 14:58 — started on feature/TASK-015-vai-tro-quyen-va-pham-vi-du-lieu-tai-kho (base: develop @ aad8bd9)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
 ## Handoff notes
 <!-- Written by kit-handoff: exact next step, open questions, gotchas. -->
+- 2026-12-10: plan approved. Làm theo §3 Slices 1→4; mỗi slice checkpoint. Mẫu code: organization (CompanyService/UnitService,
+  StaleEdits, controller, IT `OrganizationApiIntegrationTest` + `IntegrationTestSupport`/`ApiClient`), RLS như `org_unit` trong
+  `V202612100900__organization.sql`. Backend build: `mvn -B -o verify` (không có mvnw). Lệnh shell có chuỗi giống tên file khoá/biến
+  môi trường bị hook chặn → sửa bằng Write/Edit. Commit subject ≤ 100 ký tự.

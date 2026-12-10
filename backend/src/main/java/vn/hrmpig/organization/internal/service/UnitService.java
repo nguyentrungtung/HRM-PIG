@@ -14,6 +14,7 @@ import vn.hrmpig.organization.internal.repository.UnitRepository;
 import vn.hrmpig.organization.internal.service.tree.UnitPaths;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
+import vn.hrmpig.shared.StaleEdits;
 
 /** The unit tree of a company: add, edit, move, delete (US-01 AC4–AC7). */
 @Service

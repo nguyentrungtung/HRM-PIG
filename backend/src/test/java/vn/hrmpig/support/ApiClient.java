@@ -29,7 +29,8 @@ public final class ApiClient implements AutoCloseable {
             "/api/v1/auth/login",
             "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password));
     if (response.statusCode() != 204) {
-      throw new IllegalStateException("login failed: " + response.body());
+      throw new IllegalStateException(
+          "login failed: " + response.statusCode() + " " + response.body());
     }
     return this;
   }
