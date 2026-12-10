@@ -29,7 +29,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.modulith.events.IncompleteEventPublications;
+import org.springframework.modulith.events.FailedEventPublications;
+import org.springframework.modulith.events.ResubmissionOptions;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
@@ -61,7 +62,7 @@ class AccountIntegrationTest extends IntegrationTestSupport {
   @Autowired private AccountRepository accounts;
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private JsonMapper json;
-  @Autowired private IncompleteEventPublications incomplete;
+  @Autowired private FailedEventPublications failed;
   @MockitoBean private JavaMailSender mail;
 
   private ApiClient admin;
@@ -150,7 +151,7 @@ class AccountIntegrationTest extends IntegrationTestSupport {
         .atMost(Duration.ofSeconds(10))
         .untilAsserted(() -> assertThat(openInvitations(email)).isEqualTo(1));
 
-    incomplete.resubmitIncompletePublications(publication -> true);
+    failed.resubmit(ResubmissionOptions.defaults().withMinAge(Duration.ZERO));
 
     assertThat(tokenSentTo(email)).isNotBlank();
     await()

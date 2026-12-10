@@ -209,6 +209,7 @@ liên kết tài khoản ↔ nhân viên); quên mật khẩu → TASK-023.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 16:53 — checkpoint cp-6: outbox retry via FailedEventPublications
 - 2026-12-10 16:52 — checkpoint cp-5: docs, outbox retry every 5 min
 - 2026-12-10 16:49 — checkpoint cp-4: slice 4: roles, accounts, activation pages; 401 to login
 - 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock
