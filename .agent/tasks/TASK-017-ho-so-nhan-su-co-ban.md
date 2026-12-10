@@ -42,6 +42,18 @@ Source: US-02 (Tạo và cập nhật hồ sơ nhân sự, `docs/ba/stories/US-0
 Gộp TASK-020 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Nhân viên xem hồ sơ của mình.
 TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stories/US-05-nhan-vien-xem-ho-so-cua-minh.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
 
+Đã đọc (develop @ 722c6b4):
+- Chưa có module `employee`, `audit`, chưa có mã hoá trường (`shared/crypto` trống). `modules.md`: employee phụ thuộc shared, audit,
+  organization, identity, document; audit chỉ phụ thuộc shared; organization/identity được phép dùng audit.
+- ADR-0013: trường nhạy cảm AES-256-GCM (IV 96 bit, `key_version`), cột kiểm trùng HMAC-SHA256 khoá riêng; tên biến khoá
+  `APP_FIELD_ENC_KEY`, `APP_FIELD_HMAC_KEY` đã có trong `.env.example`. BR-03 trường nhạy cảm: CCCD, STK, MST, số BHXH, lương.
+- BR-04: mã NV = tiền tố công ty (`org_company.employee_code_prefix`) + số tăng dần; CCCD duy nhất toàn tập đoàn với hồ sơ đang
+  làm việc. BR-07 trường bắt buộc/tuỳ chọn. BR-20: mọi lần xem trường nhạy cảm và mọi lần sửa hồ sơ ghi nhật ký, giữ ≥ 2 năm,
+  không sửa/xoá qua giao diện. BR-21: nhân viên chỉ xem hồ sơ mình.
+- TASK-015: `DataScope` (wholeGroup, theo công ty: wholeCompany / unitIds gồm con / self), quyền theo từng công ty
+  (`AccountAccess.authoritiesIn(companyId)`), vai trò mẫu Quản trị/HR có `EMPLOYEES:*` + nhạy cảm, Quản lý phạm vi UNIT, Nhân viên
+  phạm vi SELF. Tài khoản email duy nhất toàn hệ thống.
+
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -50,17 +62,37 @@ TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stori
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — xem danh sách/hồ sơ: `EMPLOYEES:VIEW` trong công ty của hồ sơ **và** hồ sơ nằm trong phạm vi dữ liệu
+  (cả tập đoàn · cả công ty · đơn vị gồm con · bản thân); tạo/sửa: `EMPLOYEES:CREATE`/`UPDATE` + cùng điều kiện phạm vi (Q2).
+  "Hồ sơ của tôi" (`/employees/me`) không cần quyền: tài khoản đã liên kết nhân viên. Ngoài phạm vi → 403 (AC6); quản trị hệ thống luôn được
+- [x] Data & validation — bắt buộc (BR-07): họ tên ≤ 150, ngày sinh < ngày vào làm, giới tính (MALE/FEMALE/OTHER), CCCD 12 số,
+  SĐT 10 số bắt đầu 0, email ≤ 254, ngày vào làm, công ty, đơn vị thuộc công ty đó, chức danh ≤ 100; tuỳ chọn: địa chỉ ≤ 500,
+  MST 10–13 số, số BHXH 10 số, STK ≤ 30 số + tên ngân hàng ≤ 100, liên hệ khẩn cấp (tên, quan hệ, SĐT), người phụ thuộc (≤ 20: họ
+  tên, quan hệ, ngày sinh, MST), học vấn (≤ 10: trình độ, trường, chuyên ngành, năm tốt nghiệp) (Q4). Nhạy cảm = CCCD, MST, số BHXH,
+  STK, MST người phụ thuộc → AES-256-GCM; CCCD thêm HMAC để kiểm trùng. Mã NV = tiền tố + 5 chữ số (PIG00001, Q1), không sửa được
+- [x] Edge cases — hai người tạo cùng lúc trong một công ty → bộ đếm mã khoá theo dòng, không trùng; CCCD trùng với hồ sơ đang làm
+  việc (toàn tập đoàn) → 409; sửa bằng form cũ → 409 (version); đổi công ty của hồ sơ không cho (điều chuyển = TASK-018); email
+  trùng tài khoản → liên kết; tài khoản tạo sau hồ sơ → liên kết khi tạo; một tài khoản chỉ liên kết một hồ sơ
+- [x] Errors — 409 `EMPLOYEE_NATIONAL_ID_EXISTS`, 409 `EMPLOYEE_EMAIL_EXISTS`, 422 `EMPLOYEE_INVALID_UNIT`, 400 kiểm dữ liệu theo trường,
+  403 ngoài quyền/phạm vi, 404 không có; `/employees/me` khi tài khoản chưa liên kết → 404 `EMPLOYEE_PROFILE_NOT_LINKED` (giao diện:
+  "Tài khoản chưa gắn hồ sơ, liên hệ HR")
+- [x] Numbers — ~100 người (tối đa vài nghìn); danh sách phân trang server `page`/`pageSize` ≤ 100, sắp theo mã; lọc đơn vị (gồm
+  con), trạng thái, tìm tên/mã; nhật ký giữ ≥ 2 năm (không có việc xoá)
+- [x] State — hồ sơ: ACTIVE (đang làm việc); nghỉ việc (TERMINATED) có trong enum để kiểm trùng CCCD nhưng chưa có thao tác (TASK-023)
+- [x] Integrations — identity: tra tài khoản theo email (`IdentityFacade`), sự kiện `AccountCreated` → employee liên kết; quyền/phạm
+  vi lấy từ `CurrentAccess` (identity, công khai). audit: `AuditFacade.record(...)` ghi trong cùng transaction
+- [x] Scope — xem Out of scope
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| Q1 | Mã NV có đệm số không? | Đệm 5 chữ số: PIG00001 | Tùng Nguyễn, 2026-12-10 |
+| Q2 | Ai tạo/sửa hồ sơ? | Quyền Nhân sự Tạo/Sửa trong công ty + chỉ hồ sơ trong phạm vi dữ liệu của mình | Tùng Nguyễn, 2026-12-10 |
+| Q3 | Hiển thị trường nhạy cảm? | Có quyền "Xem dữ liệu nhạy cảm" thì hiện luôn khi mở hồ sơ; mỗi lần mở ghi nhật ký các trường nhạy cảm đã hiện | Tùng Nguyễn, 2026-12-10 |
+| Q4 | Trường tuỳ chọn nào? | Tất cả BR-07 (trừ file giấy tờ: module document, TASK-038) | Tùng Nguyễn, 2026-12-10 |
+
+ASSUMPTION: chức danh là chữ tự do (chưa có danh mục chức danh).
+ASSUMPTION: email hồ sơ duy nhất trong tập đoàn (không phân biệt hoa thường) — để liên kết tài khoản ↔ nhân viên không mơ hồ.
+ASSUMPTION: nhân viên xem trường nhạy cảm của chính mình (US-05) cũng ghi nhật ký (BR-20 "mọi lần xem").
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
@@ -68,39 +100,78 @@ TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stori
 - [ ] AC1 — Given tôi là HR công ty A When tôi lưu hồ sơ mới đủ trường bắt buộc Then hệ thống sinh mã nhân viên theo tiền tố công ty A và hiển thị hồ sơ
 - [ ] AC2 — Given đã có nhân viên đang làm việc với CCCD 001090000001 When tôi tạo hồ sơ khác cùng CCCD Then hệ thống báo trùng CCCD và không lưu (negative)
 - [ ] AC3 — Given tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở hồ sơ nhân viên đơn vị mình Then CCCD và số tài khoản hiển thị dạng che (negative)
-- [ ] AC4 — Given tôi là HR có quyền xem dữ liệu nhạy cảm When tôi bấm hiện CCCD Then nhật ký ghi tôi, thời điểm, hồ sơ và trường CCCD
+- [ ] AC4 — Given tôi là HR có quyền xem dữ liệu nhạy cảm When tôi mở hồ sơ một nhân viên Then CCCD hiện đầy đủ và nhật ký ghi tôi, thời điểm, hồ sơ và trường CCCD (Q3: hiện luôn thay vì bấm hiện)
 - [ ] AC5 — Given tôi là nhân viên đã đăng nhập When tôi mở "Hồ sơ của tôi" Then tôi thấy hồ sơ của mình ở chế độ chỉ xem
 - [ ] AC6 — Given tôi là nhân viên When tôi mở đường dẫn hồ sơ của người khác Then hệ thống trả "Không có quyền" (negative)
 - [ ] AC7 — Given người dùng U có vai trò phạm vi "đơn vị: Kinh doanh" When U mở danh sách nhân sự Then chỉ thấy nhân viên của Kinh doanh và đơn vị con (chuyển từ TASK-015 AC2, quyết định Q2 ngày 2026-12-10)
 - [ ] AC8 — Given hồ sơ nhân viên X có email trùng email một tài khoản When lưu hồ sơ hoặc tạo tài khoản Then tài khoản được liên kết với nhân viên X (chuyển từ TASK-015, Q2)
+- [ ] AC9 — Given một hồ sơ đã có When HR sửa SĐT và STK Then nhật ký ghi người sửa, thời điểm, hồ sơ và tên hai trường đã đổi (không ghi giá trị) (BR-20)
+- [ ] AC10 — Given CCCD, STK… đã lưu When đọc thẳng bảng trong cơ sở dữ liệu Then chỉ thấy bản mã hoá, không thấy giá trị gốc (ADR-0013)
 
 ## Out of scope
+- Trường tuỳ chỉnh, điều chuyển/kiêm nhiệm, đổi công ty của hồ sơ → TASK-018. Nhập Excel, hợp đồng → TASK-021. File giấy tờ → TASK-038.
+- Nghỉ việc + tự khoá tài khoản → TASK-023. Màn hình tra cứu nhật ký → TASK-025. Bảng tái định danh (ADR-0015), lương → sau.
+- Xoay khoá mã hoá (chỉ lưu `key_version` = 1 sẵn sàng cho việc này).
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+1. **shared/crypto** (ADR-0013): `FieldCipher` — AES-256-GCM, IV 12 byte ngẫu nhiên mỗi lần, khối lưu = `key_version(1 byte) ‖ IV ‖
+   ciphertext+tag` trong cột `bytea`; `BlindIndex` — HMAC-SHA256 (hex) khoá riêng. Khoá đọc từ `APP_FIELD_ENC_KEY` /
+   `APP_FIELD_HMAC_KEY` (base64, 32 byte); thiếu hoặc sai độ dài → ứng dụng dừng khi khởi động. Dev compose có khoá mặc định chỉ dev
+   (như `APP_DB_PASSWORD`); test sinh khoá ngẫu nhiên lúc chạy. `@Convert` JPA `EncryptedStringConverter` để entity đọc/ghi chuỗi rõ.
+2. **audit** (module mới): bảng `audit_log` (group, company, actor id + email, action `VIEW_SENSITIVE`/`CREATE`/`UPDATE`, entity
+   type + id, `fields text[]`, thời điểm), RLS theo công ty, `hrm_app` chỉ có `INSERT, SELECT` (revoke update/delete → append-only).
+   `AuditFacade.record(AuditEntry)` ghi trong transaction của người gọi.
+3. **identity** (bổ sung công khai): `CurrentAccess` (id tài khoản, quản trị?, `authoritiesIn(companyId)`, `DataScope`) đọc từ
+   Authentication của request — employee kiểm quyền theo công ty như `RoleGuard`; `IdentityFacade.accountIdByEmail(email)`; sự kiện
+   công khai `AccountCreated(accountId, email)` phát trong `AccountService.create`.
+4. **employee** (module mới): bảng `emp_employee` (+ `emp_dependent`, `emp_education` con, `emp_code_counter(company_id, last_value)`),
+   RLS; unique `(company_id, code)`, unique `national_id_hash` where `status = 'ACTIVE'`, unique `(group_id, lower(email))`, unique
+   `account_id`. `EmployeeService`: tạo (mã = tiền tố + `last_value+1` đệm 5, `update … returning` khoá dòng), sửa (version, ghi
+   tên trường đổi vào nhật ký), xem (che `********1234` trừ khi có `SENSITIVE:VIEW` trong công ty hồ sơ hoặc là chính mình → ghi
+   `VIEW_SENSITIVE` các trường có giá trị), danh sách (lọc theo phạm vi: SQL `company_id in (…)` + `unit_id in (…)`/self, phân trang,
+   không trả trường nhạy cảm), `me`. `EmployeeAccess` gom luật quyền + phạm vi. Liên kết tài khoản khi lưu (theo email) và khi nhận
+   `AccountCreated` (`@ApplicationModuleListener`).
+5. **API** (contract-first, `docs/api/openapi.yaml`, tag `employee`): `GET /employees` (`companyId`, `unitId`, `status`, `q`, `page`,
+   `pageSize`), `POST /employees`, `GET /employees/{id}`, `PUT /employees/{id}`, `GET /employees/me`; `kit-run apigen`.
+6. **Frontend** `features/employee`: trang Nhân sự (bảng phân trang server, lọc đơn vị/trạng thái/tìm, nút Thêm), trang hồ sơ
+   `/nhan-su/:id` (tab Thông tin chung · Người phụ thuộc · Học vấn; xem → Sửa), form tạo/sửa, trang "Hồ sơ của tôi" chỉ xem
+   ("Thông tin sai? Liên hệ HR"); menu "Nhân sự" theo `EMPLOYEES:VIEW`, "Hồ sơ của tôi" cho mọi người; i18n vi/en.
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- Mã hoá ở PostgreSQL (`pgcrypto`): khoá phải gửi vào câu SQL/kết nối → lộ trong log/`pg_stat_statements`; ADR-0013 chọn tầng ứng dụng.
+- Người phụ thuộc/học vấn lưu `jsonb`: gọn nhưng MST người phụ thuộc cần mã hoá từng giá trị và kiểm dữ liệu khó hơn; bảng con chuẩn 3NF.
+- Mã NV bằng `max(code)+1`: hai người tạo cùng lúc sinh trùng; sequence PostgreSQL theo công ty phải tạo động → chọn bảng đếm khoá dòng.
+- Ghi nhật ký qua outbox/sự kiện bất đồng bộ: có thể mất bản ghi nếu lỗi; BR-20 yêu cầu 100% → ghi cùng transaction.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- Mới: `backend/.../shared/crypto/*`, module `audit`, module `employee`, migration `V2026121018xx__audit_log.sql`,
+  `V2026121019xx__employee.sql`, `docs/api/openapi.yaml` (employee), `frontend/src/features/employee/*`, routes, menu, i18n.
+- Sửa: identity (`CurrentAccess`, `IdentityFacade`, `AccountCreated` trong `AccountService.create`), `package-info` allowedDependencies,
+  `.env.example`/`compose.yaml`/`compose/compose.dev.yaml` (khoá mã hoá), README, `docs/architecture/data-model.md` (ERD employee, audit).
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- Mất khoá mã hoá = mất dữ liệu nhạy cảm: khoá chỉ trong env, runbook sao lưu khoá (ghi README); test kiểm khởi động thất bại khi thiếu khoá.
+- Lọc phạm vi sai → lộ hồ sơ: IT cho từng loại phạm vi (công ty, đơn vị gồm con, bản thân, công ty khác) + RLS là lớp thứ hai.
+- Nhật ký bị sửa: quyền DB chỉ INSERT/SELECT; IT kiểm `update audit_log` bị từ chối với `hrm_app`.
+- Kích thước lớn (vượt 2000 dòng): người dùng cho giữ một task theo khái niệm module (2026-12-10).
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. `shared/crypto` + `audit` (bảng, facade, append-only) + unit test mã hoá. Checkpoint.
+2. employee backend: migration, entity, tạo/sửa/xem/danh sách theo phạm vi, che + nhật ký, liên kết tài khoản, OpenAPI + IT (AC1–AC10). Checkpoint.
+3. Frontend: danh sách, hồ sơ, form, Hồ sơ của tôi, menu + test. Checkpoint.
+4. Docs (data-model, README, RTM, QA), review, verify, finish.
 
 ## 4. Test plan
 <!-- Link docs/qa/TASK-017.md (create: .agent/scripts/kit-new testplan TASK-017) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+docs/qa/TASK-017.md — TC-01…TC-16.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Bước 1–4 = Slice 1–4.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
@@ -110,6 +181,7 @@ TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stori
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 17:37 — checkpoint cp-2: plan TASK-017
 - 2026-12-10 17:31 — checkpoint cp-1: handoff: STATE and daily after TASK-015
 - 2026-12-10 17:31 — started on feature/TASK-017-ho-so-nhan-su-co-ban-ma-hoa-truong-nhay (base: develop @ 722c6b4)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
