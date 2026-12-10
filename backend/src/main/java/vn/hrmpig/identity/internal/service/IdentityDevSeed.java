@@ -7,7 +7,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -21,15 +20,18 @@ import vn.hrmpig.identity.internal.entity.RoleTemplate;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.identity.internal.repository.RoleRepository;
 import vn.hrmpig.shared.devseed.DevSeedContext;
+import vn.hrmpig.shared.devseed.DevSeedOnly;
 import vn.hrmpig.shared.devseed.DevSeedStep;
 
 /**
  * Demo accounts (TASK-050): in every demo company one active account per template role, all with
- * {@code APP_SEED_PASSWORD}, no activation e-mail. Without a usable password no account is made
- * (AC5); the rest of the demo data is still seeded.
+ * {@code APP_SEED_PASSWORD}; the manager leads the company's managed demo unit. Accounts are stored
+ * directly, not through {@code AccountService}: no invitation e-mail and no {@code AccountCreated}
+ * (the employee step links the records itself). Roles still go through {@link RoleAssigner}.
+ * Without a usable password no account is made (AC5); the rest of the demo data is still seeded.
  */
 @Component
-@ConditionalOnProperty(name = "app.seed.demo", havingValue = "true")
+@DevSeedOnly
 @EnableConfigurationProperties(DevSeedProperties.class)
 class IdentityDevSeed implements DevSeedStep {
 
@@ -40,9 +42,6 @@ class IdentityDevSeed implements DevSeedStep {
   /** Role of each {@link DevSeedContext#ACCOUNT_PREFIXES} entry, same order. */
   private static final List<RoleTemplate> TEMPLATES =
       List.of(RoleTemplate.ADMIN, RoleTemplate.HR, RoleTemplate.MANAGER, RoleTemplate.EMPLOYEE);
-
-  /** Unit the demo manager leads, per demo company (units of OrganizationDevSeed). */
-  private static final Map<String, String> MANAGED_UNIT = Map.of("PIG", "HN-KD", "FEED", "BN-SX");
 
   private final AccountRepository accounts;
   private final RoleRepository roles;
@@ -85,10 +84,7 @@ class IdentityDevSeed implements DevSeedStep {
       for (int i = 0; i < TEMPLATES.size(); i++) {
         RoleTemplate template = TEMPLATES.get(i);
         String email = DevSeedContext.accountEmail(DevSeedContext.ACCOUNT_PREFIXES.get(i), company);
-        UUID unit =
-            template.scope() == RoleScope.UNIT
-                ? context.unit(company, MANAGED_UNIT.get(company))
-                : null;
+        UUID unit = template.scope() == RoleScope.UNIT ? context.managedUnit(company) : null;
         create(email, password, roleOf(roleIds, template, company), unit);
       }
     }

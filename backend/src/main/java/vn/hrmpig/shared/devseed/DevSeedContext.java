@@ -20,8 +20,12 @@ public final class DevSeedContext {
    */
   public static final List<String> ACCOUNT_PREFIXES = List.of("admin", "hr", "quanly", "nhanvien");
 
+  /** E-mail prefix of the demo manager, who leads {@link #managedUnit(String)}. */
+  public static final String MANAGER_PREFIX = "quanly";
+
   private final Map<String, UUID> companies = new LinkedHashMap<>();
   private final Map<String, Map<String, UUID>> units = new LinkedHashMap<>();
+  private final Map<String, String> managedUnits = new LinkedHashMap<>();
 
   /**
    * E-mail of a demo account, e.g. {@code quanly.pig@hrm.local}.
@@ -102,6 +106,31 @@ public final class DevSeedContext {
       throw new IllegalStateException("No demo unit " + companyCode + "/" + unitCode);
     }
     return id;
+  }
+
+  /**
+   * Marks the recorded unit the company's demo manager leads (and works in).
+   *
+   * @param companyCode company code
+   * @param unitCode code of a recorded unit
+   */
+  public void putManagedUnit(String companyCode, String unitCode) {
+    unit(companyCode, unitCode);
+    managedUnits.put(companyCode, unitCode);
+  }
+
+  /**
+   * Id of the unit the company's demo manager leads.
+   *
+   * @param companyCode company code
+   * @return the unit id
+   */
+  public UUID managedUnit(String companyCode) {
+    String unitCode = managedUnits.get(companyCode);
+    if (unitCode == null) {
+      throw new IllegalStateException("No managed demo unit in " + companyCode);
+    }
+    return unit(companyCode, unitCode);
   }
 
   private Map<String, UUID> unitsOf(String companyCode) {

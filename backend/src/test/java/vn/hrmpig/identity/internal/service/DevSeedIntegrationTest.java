@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -63,7 +64,9 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
 
   @BeforeEach
   void demoDataSeeded() {
-    if (accounts.findFirstBySystemAdminTrueOrderByCreatedAtAsc().isEmpty()) {
+    if (accounts
+        .findFirstBySystemAdminTrueAndStatusOrderByCreatedAtAsc(AccountStatus.ACTIVE)
+        .isEmpty()) {
       Account admin =
           new Account(
               "seed-admin-" + UUID.randomUUID() + "@example.com",
@@ -109,23 +112,32 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void seededManagerLogsInAndSeesOwnUnit() {
+    managerSeesExactlyTheUnit("PIG", "HN-KD");
+    managerSeesExactlyTheUnit("FEED", "BN-SX");
+  }
+
+  private void managerSeesExactlyTheUnit(String company, String unitCode) {
     Set<String> expected =
         new HashSet<>(
             owner()
                 .queryForList(
                     "select e.id::text from emp_employee e join org_unit u on u.id = e.unit_id"
                         + " where u.unit_path like (select unit_path from org_unit where code ="
-                        + " 'HN-KD' and company_id = (select id from org_company where code ="
-                        + " 'PIG')) || '%'",
-                    String.class));
-    assertThat(expected).isNotEmpty();
+                        + " ? and company_id = (select id from org_company where code = ?)) || '%'",
+                    String.class, unitCode, company));
+    String managerEmail = "quanly." + company.toLowerCase(Locale.ROOT) + "@hrm.local";
+    String ownRecord =
+        owner()
+            .queryForObject(
+                "select id::text from emp_employee where email = ?", String.class, managerEmail);
+    assertThat(expected).as("the manager works in the unit he leads").contains(ownRecord);
 
-    try (ApiClient manager = new ApiClient(port).login("quanly.pig@hrm.local", SEED_PASSWORD)) {
+    try (ApiClient manager = new ApiClient(port).login(managerEmail, SEED_PASSWORD)) {
       JsonNode page = json.readTree(manager.get("/api/v1/employees?size=100").body());
 
       Set<String> seen = new HashSet<>();
       page.get("content").forEach(e -> seen.add(e.get("id").asString()));
-      assertThat(seen).isEqualTo(expected);
+      assertThat(seen).as(company).isEqualTo(expected);
     }
   }
 

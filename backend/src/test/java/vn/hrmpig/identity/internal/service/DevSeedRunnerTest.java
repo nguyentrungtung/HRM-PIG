@@ -42,7 +42,8 @@ class DevSeedRunnerTest {
     when(organization.groupId()).thenReturn(groupId);
     Account admin = new Account("admin@hrm.local", "hash", AccountStatus.ACTIVE);
     admin.grantSystemAdmin();
-    when(accounts.findFirstBySystemAdminTrueOrderByCreatedAtAsc()).thenReturn(Optional.of(admin));
+    when(accounts.findFirstBySystemAdminTrueAndStatusOrderByCreatedAtAsc(AccountStatus.ACTIVE))
+        .thenReturn(Optional.of(admin));
     when(access.load(any()))
         .thenReturn(new AccountAccess(null, true, true, Set.of(), Map.of(), DataScope.none()));
   }
@@ -69,7 +70,8 @@ class DevSeedRunnerTest {
   @Test
   void skipsWithoutSystemAdmin() {
     when(organization.companyIds()).thenReturn(List.of());
-    when(accounts.findFirstBySystemAdminTrueOrderByCreatedAtAsc()).thenReturn(Optional.empty());
+    when(accounts.findFirstBySystemAdminTrueAndStatusOrderByCreatedAtAsc(AccountStatus.ACTIVE))
+        .thenReturn(Optional.empty());
 
     runner(step(10, "organization")).run(null);
 
@@ -98,6 +100,26 @@ class DevSeedRunnerTest {
     assertThat(seeded).isFalse();
     assertThat(calls).containsExactly("organization");
     verify(transactions).rollback(any());
+    assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+  }
+
+  @Test
+  void unreadableCompaniesAreLoggedAndDoNotStopStartup() {
+    when(organization.companyIds()).thenThrow(new IllegalStateException("database down"));
+
+    runner(step(10, "organization")).run(null);
+
+    assertThat(calls).isEmpty();
+  }
+
+  @Test
+  void unreadableAccessIsLoggedAndDoesNotStopStartup() {
+    when(access.load(any())).thenThrow(new IllegalStateException("redis down"));
+
+    boolean seeded = runner(step(10, "organization")).seed();
+
+    assertThat(seeded).isFalse();
+    assertThat(calls).isEmpty();
     assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
   }
 

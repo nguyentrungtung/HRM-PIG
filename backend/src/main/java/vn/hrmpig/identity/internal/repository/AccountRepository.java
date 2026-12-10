@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import vn.hrmpig.identity.internal.entity.Account;
+import vn.hrmpig.identity.internal.entity.AccountStatus;
 
 /** Accounts by id and by e-mail (case-insensitive, matches the {@code lower(email)} index). */
 public interface AccountRepository extends JpaRepository<Account, UUID> {
@@ -18,8 +19,10 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
   /** Finds an account by e-mail, ignoring case. */
   Optional<Account> findByEmailIgnoreCase(String email);
 
-  /** The oldest system administrator: the demo data is seeded in its name (TASK-050). */
-  Optional<Account> findFirstBySystemAdminTrueOrderByCreatedAtAsc();
+  /**
+   * The oldest system administrator in {@code status}: demo data is seeded in its name (TASK-050).
+   */
+  Optional<Account> findFirstBySystemAdminTrueAndStatusOrderByCreatedAtAsc(AccountStatus status);
 
   /**
    * Same lookup with a row lock ({@code SELECT … FOR UPDATE}): concurrent logins of one account run

@@ -9,7 +9,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -19,23 +18,27 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.identity.internal.entity.Account;
+import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.devseed.DevSeedContext;
+import vn.hrmpig.shared.devseed.DevSeedOnly;
 import vn.hrmpig.shared.devseed.DevSeedStep;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
 
 /**
- * Fills an empty dev database with demo data (TASK-050) when {@code APP_SEED_DEMO=true}: runs every
- * module's {@link DevSeedStep} as the system administrator, so the services check, encrypt and
- * audit as usual. One transaction: a failing step leaves nothing behind, and the application still
- * starts. Lives in identity because only identity can act as an account.
+ * Fills an empty dev database with demo data (TASK-050) when {@code APP_SEED_DEMO=true} in a dev
+ * runtime ({@link DevSeedOnly}): runs every module's {@link DevSeedStep} as the oldest active
+ * system administrator, so the services check permissions, encrypt and audit as usual. One new
+ * transaction: a failing step leaves nothing behind, and any failure is logged without stopping
+ * startup. Lives in identity because only identity can act as an account.
  */
 @Component
-@ConditionalOnProperty(name = "app.seed.demo", havingValue = "true")
+@DevSeedOnly
 @Order(Ordered.LOWEST_PRECEDENCE) // after the first administrator (AdminSeeder) and template roles
 public class DevSeedRunner implements ApplicationRunner {
 
@@ -61,17 +64,26 @@ public class DevSeedRunner implements ApplicationRunner {
     this.access = access;
     this.organization = organization;
     this.currentTenant = currentTenant;
+    // own transaction: the group-wide tenant context applies when the connection is taken, and a
+    // failure must not mark a caller's transaction rollback-only
     this.transaction = new TransactionTemplate(transactionManager);
+    this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     this.steps = List.copyOf(steps);
   }
 
   /** Seeds only a database without companies (AC3): restarts never add a second copy. */
   @Override
   public void run(ApplicationArguments args) {
-    boolean empty =
-        currentTenant.callAs(
-            TenantContext.wholeGroup(organization.groupId()),
-            () -> organization.companyIds().isEmpty());
+    boolean empty;
+    try {
+      empty =
+          currentTenant.callAs(
+              TenantContext.wholeGroup(organization.groupId()),
+              () -> organization.companyIds().isEmpty());
+    } catch (RuntimeException e) { // dev convenience only: the application still starts
+      LOG.error("Demo data skipped: could not read the companies", e);
+      return;
+    }
     if (!empty) {
       LOG.info("Demo data skipped: the database already has companies");
       return;
@@ -84,22 +96,23 @@ public class DevSeedRunner implements ApplicationRunner {
    *
    * @return true when the demo data was stored; false when skipped or rolled back
    */
-  public boolean seed() {
+  boolean seed() {
     return seed(steps);
   }
 
   boolean seed(List<DevSeedStep> chosen) {
-    Optional<Account> admin = accounts.findFirstBySystemAdminTrueOrderByCreatedAtAsc();
+    Optional<Account> admin =
+        accounts.findFirstBySystemAdminTrueAndStatusOrderByCreatedAtAsc(AccountStatus.ACTIVE);
     if (admin.isEmpty()) {
       LOG.warn(
-          "Demo data skipped: no system administrator yet (set ADMIN_EMAIL and"
+          "Demo data skipped: no active system administrator (set ADMIN_EMAIL and"
               + " ADMIN_INITIAL_PASSWORD)");
       return false;
     }
-    UUID groupId = organization.groupId();
     SecurityContext previous = SecurityContextHolder.getContext();
-    SecurityContextHolder.setContext(actingAs(admin.get(), groupId));
     try {
+      UUID groupId = organization.groupId();
+      SecurityContextHolder.setContext(actingAs(admin.get(), groupId));
       currentTenant.runAs(
           TenantContext.wholeGroup(groupId),
           () -> transaction.executeWithoutResult(status -> runSteps(chosen)));
@@ -120,7 +133,7 @@ public class DevSeedRunner implements ApplicationRunner {
         .forEach(step -> step.seed(context));
   }
 
-  /** The same authentication a request of the administrator gets (AccountAccessRefresher). */
+  /** The authentication a request of this (active) administrator gets (AccountAccessRefresher). */
   private SecurityContext actingAs(Account admin, UUID groupId) {
     AccountAccess current = access.load(admin.getId());
     List<GrantedAuthority> granted = new ArrayList<>();

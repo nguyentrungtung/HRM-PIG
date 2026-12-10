@@ -203,14 +203,19 @@ Việt (mã `PIG00001…`, `FED00001…`, có người phụ thuộc/học vấn
 dài 10–128 ký tự — 8 tài khoản ACTIVE (`admin|hr|quanly|nhanvien.<pig|feed>@hrm.local`) đã gán vai trò và liên kết hồ sơ. Một
 transaction; lỗi → rollback, log ERROR, ứng dụng vẫn lên. Seed mất ~1,5 giây.
 
-**Files:** mới — `shared/devseed/{DevSeedStep,DevSeedContext,package-info}.java`,
+**Files:** mới — `shared/devseed/{DevSeedStep,DevSeedContext,DevSeedOnly,DevSeedEnabled,DevSeedValidation,package-info}.java`,
 `identity/internal/service/{DevSeedRunner,DevSeedProperties,IdentityDevSeed}.java`,
 `organization/internal/service/devseed/OrganizationDevSeed.java`, `employee/internal/service/devseed/{EmployeeDevSeed,DemoPeople}.java`;
 sửa — `AccountRepository`, `AdminSeeder` (`@Order`), `application.yml`, `compose.yaml`, `compose/compose.dev.yaml`,
 `compose/.env.{dev,staging,prod}.example`, `.env.example`. Không migration, không đổi API, không thêm dependency.
 
-**Verified:** `mvn -B verify` xanh — 44 test unit + 68 test tích hợp, coverage đạt; `kit-run format_check lint typecheck arch` OK;
-`ModularityTest` + `ArchitectureTest` xanh. Test mới: `DemoPeopleTest` (2), `DevSeedRunnerTest` (4), `IdentityDevSeedTest` (5),
+**Sau review (code-reviewer, 0 BLOCKER/MAJOR, 6 MINOR đã sửa):** chặn thứ hai `@DevSeedOnly`/`DevSeedEnabled` (cờ + cookie
+không Secure; staging/prod từ chối, log ERROR); chỉ dùng quản trị hệ thống ACTIVE; lỗi đọc công ty/quyền lúc khởi động không làm
+sập ứng dụng; transaction seed `REQUIRES_NEW`, `seed()` package-private; quản lý mẫu làm việc trong đơn vị mình quản lý
+(`DevSeedContext.putManagedUnit`, đặt bởi bước organization); request seed được kiểm `@Valid` qua `DevSeedValidation`.
+
+**Verified:** `mvn -B verify` xanh — 49 test unit + 68 test tích hợp, coverage đạt; `kit-run format_check lint typecheck arch` OK;
+`ModularityTest` + `ArchitectureTest` xanh. Test mới: `DemoPeopleTest` (2), `DevSeedRunnerTest` (6), `IdentityDevSeedTest` (5), `DevSeedEnabledTest` (3),
 `DevSeedIntegrationTest` (5), `DevSeedDisabledIntegrationTest` (1) — xem `docs/qa/TASK-050.md`.
 
 **Docs:** README mục "Dữ liệu mẫu dev (TASK-050)"; `.agent/context/ARCHITECTURE.md` (Cross-cutting); `.env.example`.
@@ -218,6 +223,7 @@ sửa — `AccountRepository`, `AdminSeeder` (`@Order`), `application.yml`, `com
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 22:49 — checkpoint cp-3: fix review findings for demo seed
 - 2026-12-10 22:37 — checkpoint cp-2: seed config, env examples and docs
 - 2026-12-10 22:33 — checkpoint cp-1: backend demo seed steps and runner
 - 2026-12-10 22:33 — checkpoint cp-1: seed steps for organization, identity and employee with runner, tests green
