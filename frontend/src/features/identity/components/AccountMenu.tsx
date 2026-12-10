@@ -32,15 +32,12 @@ export function AccountMenu(): ReactElement | null {
   ];
   return (
     <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
-      <Button
-        type="text"
-        className="flex min-w-0 items-center gap-2"
-        aria-label={t('identity.accountMenu', { email })}
-      >
+      <Button type="text" className="flex min-w-0 items-center gap-2">
         <Avatar size="small" className="bg-primary" aria-hidden>
           {email.charAt(0).toUpperCase()}
         </Avatar>
-        <span className="hidden truncate text-sm text-text-muted sm:inline">{email}</span>
+        {/* name of the button; read aloud but not shown on small screens */}
+        <span className="sr-only truncate text-sm text-text-muted sm:not-sr-only">{email}</span>
       </Button>
     </Dropdown>
   );

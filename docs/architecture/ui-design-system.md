@@ -3,7 +3,7 @@ title: UI design system
 category: reference
 status: draft
 owner:
-updated:
+updated: 2026-12-10
 ---
 # UI design system — HRM-PIG
 <!-- Owned by kit-sa (§5) when the product has a UI. BA defines WHAT each screen shows (wireframes + 4 states in the stories);
@@ -54,7 +54,10 @@ truyền bằng màu (thêm chữ/biểu tượng cho trạng thái đơn, bản
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |
 |---|---|---|---|
-| AppLayout (menu theo quyền, chuông thông báo) | desktop / mobile | planned | shared/ui |
+| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn), Header (nút menu, tên app, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
+| AppBreadcrumb (từ `handle.crumb` của route, cấp cuối `aria-current="page"`) | — | built (TASK-051) | shared/ui |
+| IconButton (nút chỉ có icon: `label` bắt buộc → tooltip + `aria-label`) | — | built (TASK-051) | shared/ui |
+| useNotify (toast theo khoá i18n: success / error / info) | — | built (TASK-051) | shared/ui |
 | DataTable (lọc, phân trang máy chủ, xuất Excel) | — | planned | shared/ui |
 | OrgTreeSelect (chọn đơn vị theo phạm vi) | single / multi | planned | features/organization |
 | FileUpload + FilePreview (PDF/ảnh, ≤ 20 MB) | — | planned | features/document |

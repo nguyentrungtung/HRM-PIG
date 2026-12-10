@@ -194,6 +194,7 @@ toast, tooltip), Playwright + axe (1280 px, 360 px), kiểm tay Swagger UI.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 22:51 — checkpoint cp-2: test(frontend): axe scan of layout, fix contrast; docs
 - 2026-12-10 22:47 — checkpoint cp-1: feat(frontend): master layout and Swagger UI for dev
 - 2026-12-10 22:47 — checkpoint cp-1: master layout: sidebar, header, breadcrumb, footer, toast, tooltip; Swagger UI dev
 - 2026-12-10 22:47 — checkpoint cp-1: Swagger UI in dev compose; master layout with sidebar, header, breadcrumb, footer, account menu, useNotify, IconButton

@@ -46,7 +46,6 @@ export const vi = {
       failed: 'Không đăng nhập được. Vui lòng thử lại sau.',
     },
     logout: 'Đăng xuất',
-    accountMenu: 'Tài khoản {{email}}',
     activate: {
       title: 'Kích hoạt tài khoản',
       password: 'Mật khẩu mới',

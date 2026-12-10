@@ -4,6 +4,10 @@
 ## 1. Structure
 - `features/<module>/{api,components,pages,__tests__}` + `index.ts` as the only import point; shared code in `shared/{api,ui,lib}`.
 - Routes lazy-loaded per feature; `<RequirePermission>` hides UI only — the backend always enforces.
+- Page frame = `shared/ui/AppLayout` (TASK-051). A new page: route in `app/router.tsx` with `handle: { crumb: '<i18n key>' }`
+  and, if it belongs in the menu, a link in `app/navigation.ts` (with its `authority`). Pages render only their own content.
+- Toasts only through `useNotify()` (no direct `message.*` in features); an icon-only button is always `IconButton` (label = tooltip
+  + `aria-label`). API docs for humans: Swagger UI at http://127.0.0.1:8082 in dev (reads `docs/api/openapi.yaml`).
 
 ## 2. Styling (ADR-0012)
 - Ant Design for complex interactive components (Table, Form controls, Select/TreeSelect, DatePicker, Tree, Upload, Modal/Drawer, Menu).

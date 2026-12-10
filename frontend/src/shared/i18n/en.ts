@@ -49,7 +49,6 @@ export const en: Messages = {
       failed: 'Could not log in. Please try again later.',
     },
     logout: 'Log out',
-    accountMenu: 'Account {{email}}',
     activate: {
       title: 'Activate your account',
       password: 'New password',
