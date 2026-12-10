@@ -74,15 +74,15 @@ Sửa các lỗi review chỉ ra mà TASK-013 để lại. Đã đọc code (dev
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given hai quản trị cùng mở đơn vị "Kế toán" (version 0), A đã lưu tên mới When B lưu form cũ (version 0) Then API trả 409 `COMMON_CONFLICT` và dữ liệu của A giữ nguyên (negative)
-- [ ] AC2 — Given công ty đã được người khác sửa When gửi `PUT /companies/{id}` với version cũ Then 409 và không ghi; với version đúng Then 200 và version tăng
-- [ ] AC3 — Given gọi `PUT /units/{id}` hoặc `PUT /companies/{id}` When thiếu `version` Then 400 `COMMON_VALIDATION_FAILED` (negative)
-- [ ] AC4 — Given profile staging/prod không đặt `APP_DB_PASSWORD` When dựng cấu hình compose Then backend nhận mật khẩu rỗng (không phải `app-db-local-only`); dev không đặt thì vẫn có mặc định local; `APP_DB_USER` không còn cấu hình được (luôn `hrm_app`)
-- [ ] AC5 — Given lưu công ty/đơn vị When mạng lỗi (fetch ném `TypeError`) Then trang hiện thông báo lỗi chung, không vỡ (negative)
-- [ ] AC6 — Given `GET /companies` hoặc `GET …/units` lỗi When mở trang Công ty / Cơ cấu tổ chức Then hiện thông báo lỗi + nút "Thử lại" thay vì "chưa có …"; bấm Thử lại thì gọi lại
-- [ ] AC7 — Given hộp "Thêm đơn vị dưới Hà Nội" đang mở When Hà Nội bị xoá rồi danh sách tải lại và tôi bấm Lưu Then request vẫn gửi `parentId` = Hà Nội (backend trả 422), không tạo đơn vị cấp cao nhất
-- [ ] AC8 — Given DB trống When hai instance cùng tạo tập đoàn khi khởi động Then cả hai chạy xong không lỗi và chỉ có một tập đoàn
-- [ ] AC9 — Given chưa có tài khoản nào When `AdminSeeder` chạy hai lần Then tạo đúng một tài khoản quản trị hệ thống, mật khẩu băm Argon2id (test không phụ thuộc fixture của test đăng nhập)
+- [x] AC1 — Given hai quản trị cùng mở đơn vị "Kế toán" (version 0), A đã lưu tên mới When B lưu form cũ (version 0) Then API trả 409 `COMMON_CONFLICT` và dữ liệu của A giữ nguyên (negative) — test: TC-01 staleUnitFormIsRejected, TC-08 sends the version and reports a conflict
+- [x] AC2 — Given công ty đã được người khác sửa When gửi `PUT /companies/{id}` với version cũ Then 409 và không ghi; với version đúng Then 200 và version tăng — test: TC-02 staleCompanyFormIsRejected
+- [x] AC3 — Given gọi `PUT /units/{id}` hoặc `PUT /companies/{id}` When thiếu `version` Then 400 `COMMON_VALIDATION_FAILED` (negative) — test: TC-03 updateWithoutVersionIsRejected
+- [x] AC4 — Given profile staging/prod không đặt `APP_DB_PASSWORD` When dựng cấu hình compose Then backend nhận mật khẩu rỗng (không phải `app-db-local-only`); dev không đặt thì vẫn có mặc định local; `APP_DB_USER` không còn cấu hình được (luôn `hrm_app`) — test: TC-04 thủ công, xem §7
+- [x] AC5 — Given lưu công ty/đơn vị When mạng lỗi (fetch ném `TypeError`) Then trang hiện thông báo lỗi chung, không vỡ (negative) — test: TC-05 shows a generic message on network failure
+- [x] AC6 — Given `GET /companies` hoặc `GET …/units` lỗi When mở trang Công ty / Cơ cấu tổ chức Then hiện thông báo lỗi + nút "Thử lại" thay vì "chưa có …"; bấm Thử lại thì gọi lại — test: TC-06 shows load error with retry
+- [x] AC7 — Given hộp "Thêm đơn vị dưới Hà Nội" đang mở When Hà Nội bị xoá rồi danh sách tải lại và tôi bấm Lưu Then request vẫn gửi `parentId` = Hà Nội (backend trả 422), không tạo đơn vị cấp cao nhất — test: TC-07 keeps the parent chosen when the dialog opened
+- [x] AC8 — Given DB trống When hai instance cùng tạo tập đoàn khi khởi động Then cả hai chạy xong không lỗi và chỉ có một tập đoàn — test: TC-09 groupCreationIsIdempotentUnderConcurrency
+- [x] AC9 — Given chưa có tài khoản nào When `AdminSeeder` chạy hai lần Then tạo đúng một tài khoản quản trị hệ thống, mật khẩu băm Argon2id (test không phụ thuộc fixture của test đăng nhập) — test: TC-10 AdminSeederTest::seedsOneSystemAdminOnce
 - [ ] AC10 — Given quản trị hệ thống trên màn hình rộng 360px When xem header Then header xuống dòng, không cuộn ngang, nút Đăng xuất nhìn thấy được
 
 ## Out of scope
@@ -150,12 +150,37 @@ docs/qa/TASK-049.md — TC-01…TC-12.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Thay đổi**
+- Chống ghi đè: `PUT /companies/{id}`, `PUT /units/{id}` bắt buộc `version`; thiếu → 400, khác bản hiện tại → 409 `COMMON_CONFLICT`
+  (`StaleEdits.check`, gọi đầu `CompanyService.update` / `UnitService.update`). Form sửa gửi `version` (Form.Item ẩn); 409 → thông báo
+  "Dữ liệu đã được người khác thay đổi…" và danh sách được tải lại (`onSettled`).
+- `GroupService.run` → `GroupRepository.insertIfAbsent` (`insert … on conflict do nothing`): hai instance khởi động cùng lúc không lỗi.
+- User DB ứng dụng cố định `hrm_app`; `compose.yaml` không còn mật khẩu mặc định, chỉ overlay dev có `app-db-local-only`.
+- Frontend: lỗi mạng → thông báo chung; danh sách lỗi → `QueryError` + "Thử lại"; hộp thêm giữ cha đã chọn lúc mở (cha bị xoá → 422
+  với thông báo "Đơn vị cha không hợp lệ…", câu chữ sửa cho đúng cả trường hợp tạo); header `AppLayout` xuống dòng ở màn hẹp.
+- Test: `AdminSeederTest` (unit) thay test seeder trong `AuthIntegrationTest`; IT path nhánh con, form cũ, thiếu version, tạo tập đoàn đồng thời.
+
+**Kiểm chứng**
+- `cd backend && mvn -B verify`: 26 unit + 25 IT xanh. `cd frontend && npx vitest run`: 25 test xanh.
+  `kit-run format_check lint typecheck arch`: OK.
+- TC-04 (thủ công): `docker compose --env-file /dev/null -f compose.yaml -f compose/compose.<env>.yaml config` → prod/staging
+  `APP_DB_PASSWORD: ""`, không có `APP_DB_USER`; dev `app-db-local-only`.
+- TC-12 / AC10 (header 360px): **chưa kiểm** — jsdom không tính bố cục, stack local đang chạy bản develop. Người dùng kiểm bằng
+  DevTools 360px sau khi `kit-run up` bản này.
+
+**Docs**: `docs/api/openapi.yaml` (+ client sinh lại), README (APP_DB_PASSWORD), `docs/qa/TASK-013.md` (lệnh chạy, TC-09, TC-10),
+`docs/ba/RTM.md` FR-02, `.env*.example`.
+
+**Follow-up (đề xuất, người dùng quyết)**: mật khẩu mặc định `POSTGRES_PASSWORD` trong `compose.yaml`; skill `kit-plan` còn nhắc OpenSpec (ADR-0019).
 
 ## Risks / rollback notes
+- Staging/prod chưa đặt `APP_DB_PASSWORD` sẽ không kết nối DB (fail-closed, cố ý). Dev: đặt `APP_DB_PASSWORD` trong `compose/.env.dev`
+  hoặc dùng mặc định; sau khi đổi mật khẩu cần đăng nhập lại.
+- Rollback: `kit-task rollback`; không có migration mới.
 
 ## Progress log
+- 2026-12-10 13:21 — checkpoint cp-2: docs: QA, RTM, README, kết quả TASK-049
 - 2026-12-10 13:20 — checkpoint cp-1: frontend: lỗi mạng, Thử lại, version, giữ cha + test
-- 2026-12-10 13:20 — checkpoint cp-1: frontend: lỗi mạng, Thử lại, version, giữ cha khi thêm + test TC-05..08
 - 2026-12-10 11:31 — started on bugfix/TASK-049-sua-gop-y-review-pr-14-chong-ghi-de-khi (base: develop @ 440331c)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-10 — created
