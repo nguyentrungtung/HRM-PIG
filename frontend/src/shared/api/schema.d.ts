@@ -255,7 +255,7 @@ export interface paths {
         put?: never;
         /**
          * Create a role
-         * @description "Nhân bản" = the client fills this request from the source role. Name unique in the company (409 IDENTITY_ROLE_NAME_EXISTS). Someone who is not the system administrator cannot grant permissions they do not hold, the sensitive flag without holding it, nor the GROUP scope (403 IDENTITY_PRIVILEGE_ESCALATION).
+         * @description "Nhân bản" = the client fills this request from the source role. Name unique in the company (409 IDENTITY_ROLE_NAME_EXISTS). Someone who is not the system administrator needs USERS:CREATE in this company (403 COMMON_FORBIDDEN) and cannot grant permissions they do not hold in this company, the sensitive flag without holding it, a scope wider than their own there, nor the GROUP scope (403 IDENTITY_PRIVILEGE_ESCALATION).
          */
         post: operations["createRole"];
         delete?: never;
@@ -274,7 +274,7 @@ export interface paths {
         get?: never;
         /**
          * Update a role
-         * @description Same rules as create; the body must carry the version the editor saw (missing → 400, stale → 409 COMMON_CONFLICT). Holders get the new permissions on their next request.
+         * @description Same rules as create (USERS:UPDATE); nobody but the system administrator edits a role they hold. The body must carry the version the editor saw (missing → 400, stale → 409 COMMON_CONFLICT). The scope of an assigned role cannot change (409 IDENTITY_ROLE_IN_USE). Holders get the new permissions on their next request.
          */
         put: operations["updateRole"];
         post?: never;
@@ -303,7 +303,7 @@ export interface paths {
         put?: never;
         /**
          * Create an account and e-mail its activation link
-         * @description E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). At least one role; a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); roles the caller could not grant give 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
+         * @description E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). At least one role; a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); Someone who is not the system administrator needs USERS:CREATE in the company of each role (403 COMMON_FORBIDDEN) and may only grant roles within their own rights and scope there (UNIT roles at one of their units), else 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
          */
         post: operations["createAccount"];
         delete?: never;
@@ -343,7 +343,7 @@ export interface paths {
         put?: never;
         /**
          * Lock an account
-         * @description Status DISABLED; sessions of the holder get 401 on their next request and login is refused (US-09 AC5).
+         * @description Status DISABLED; sessions of the holder get 401 on their next request and login is refused (US-09 AC5). Someone who is not the system administrator may only lock, unlock, re-role or re-invite an account whose roles, in every company, lie within their own rights and scope there — never their own (403 IDENTITY_PRIVILEGE_ESCALATION).
          */
         post: operations["lockAccount"];
         delete?: never;
