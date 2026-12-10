@@ -37,8 +37,8 @@ public class GroupService implements OrganizationFacade, ApplicationRunner {
   @Transactional
   public void run(ApplicationArguments args) {
     if (groups.findFirstByOrderByCreatedAtAsc().isEmpty()) {
-      groups.save(new OrgGroup("GROUP", properties.groupName()));
-      LOG.info("Group created");
+      groups.insertIfAbsent("GROUP", properties.groupName());
+      LOG.info("Group ensured");
     }
   }
 

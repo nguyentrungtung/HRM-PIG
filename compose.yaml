@@ -17,9 +17,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-app}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app-local-only}
       # TASK-013: the app connects as hrm_app (not the owner) so row-level security applies;
-      # Flyway still migrates as POSTGRES_USER and sets hrm_app's password from APP_DB_PASSWORD
-      APP_DB_USER: ${APP_DB_USER:-hrm_app}
-      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-app-db-local-only}
+      # Flyway still migrates as POSTGRES_USER and sets hrm_app's password from APP_DB_PASSWORD.
+      # No default here (TASK-049): unset in staging/prod = empty password = the backend cannot connect
+      # and stops at once. Only compose/compose.dev.yaml supplies a local default.
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
       APP_GROUP_NAME: ${APP_GROUP_NAME:-Tập đoàn}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       APP_CACHE_ENABLED: ${APP_CACHE_ENABLED:-true}

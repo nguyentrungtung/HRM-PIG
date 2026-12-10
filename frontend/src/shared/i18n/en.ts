@@ -39,6 +39,7 @@ export const en: Messages = {
     edit: 'Edit',
     delete: 'Delete',
     actions: 'Actions',
+    retry: 'Retry',
     required: 'Please fill in this field',
     codeFormat: 'Up to 20 characters: letters, digits, "-" or "_"',
     days: {
@@ -84,9 +85,12 @@ export const en: Messages = {
       unitCodeExists: 'Unit code already exists',
       unitHasEmployees: 'Cannot delete: the unit still has {{count}} employees',
       unitHasChildren: 'Cannot delete: the unit still has sub-units',
-      invalidParent: 'A unit cannot be moved under itself or its sub-units',
+      invalidParent:
+        'Invalid parent unit: it was deleted, or it is this unit or one of its sub-units',
       forbidden: 'You may not manage the organization',
       failed: 'Could not save. Please try again.',
+      conflict: 'Someone else changed this data. Please reload and edit again.',
+      loadFailed: 'Could not load the data.',
     },
   },
   system: {

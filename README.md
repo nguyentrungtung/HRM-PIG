@@ -27,7 +27,8 @@ Lần đầu ClamAV tải chữ ký vài phút.
 Đăng nhập lần đầu: đặt `ADMIN_EMAIL` + `ADMIN_INITIAL_PASSWORD` (10–128 ký tự) trong `compose/.env.dev` trước `kit-run up`; backend
 tạo tài khoản quản trị khi chưa có tài khoản nào (dev chạy http nên `APP_COOKIE_SECURE=false`). Sai 5 lần liên tiếp → khoá 15 phút. Kiểu TypeScript của API sinh bằng `.agent/scripts/kit-run apigen` từ `docs/api/openapi.yaml`.
 Hai user DB (TASK-013): Flyway chạy migration bằng `POSTGRES_USER` (chủ bảng), ứng dụng kết nối bằng `hrm_app` với mật khẩu
-`APP_DB_PASSWORD` (không chứa dấu `'`; mỗi lần migrate Flyway đặt lại mật khẩu này) — vì không phải chủ bảng nên RLS luôn áp dụng.
+`APP_DB_PASSWORD` (không chứa dấu `'`; mỗi lần migrate Flyway đặt lại mật khẩu này) — vì không phải chủ bảng nên RLS luôn áp dụng. Dev có sẵn mật khẩu mặc định
+(`compose/compose.dev.yaml`); staging/prod **bắt buộc** đặt `APP_DB_PASSWORD` trong file env (để trống thì backend không kết nối được).
 Tài khoản quản trị đầu tiên là quản trị hệ thống: menu **Cơ cấu tổ chức** (`/to-chuc`) và **Công ty** (`/to-chuc/cong-ty`).
 
 ## Frontend (`frontend/`)

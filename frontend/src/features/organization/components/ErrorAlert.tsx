@@ -1,11 +1,10 @@
 import { Alert } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ApiError } from '../../../shared/api/client';
 import { errorMessage } from '../api/errors';
 
 /** Shows a failed organization call in the user's language. */
-export function ErrorAlert({ error }: { error: ApiError | null }): ReactElement | null {
+export function ErrorAlert({ error }: { error: Error | null }): ReactElement | null {
   const { t } = useTranslation();
   if (!error) {
     return null;

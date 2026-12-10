@@ -68,6 +68,7 @@ public class UnitService {
   @Transactional
   public UnitResponse update(UUID id, UnitRequest request) {
     Unit unit = load(id);
+    StaleEdits.check(request.version(), unit.getVersion());
     String code = request.code().strip();
     checkCode(unit.getCompanyId(), code, id);
     unit.rename(code, request.name().strip(), request.type());

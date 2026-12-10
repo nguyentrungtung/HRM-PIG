@@ -36,6 +36,7 @@ export const vi = {
     edit: 'Sửa',
     delete: 'Xoá',
     actions: 'Thao tác',
+    retry: 'Thử lại',
     required: 'Vui lòng nhập thông tin này',
     codeFormat: 'Tối đa 20 ký tự: chữ không dấu, số, "-" hoặc "_"',
     days: {
@@ -81,9 +82,12 @@ export const vi = {
       unitCodeExists: 'Mã đơn vị đã tồn tại',
       unitHasEmployees: 'Không xoá được: đơn vị còn {{count}} nhân viên',
       unitHasChildren: 'Không xoá được: đơn vị còn đơn vị con',
-      invalidParent: 'Không thể chuyển đơn vị vào chính nó hoặc đơn vị con của nó',
+      invalidParent:
+        'Đơn vị cha không hợp lệ: đã bị xoá, hoặc là chính đơn vị này hay đơn vị con của nó',
       forbidden: 'Bạn không có quyền quản lý tổ chức',
       failed: 'Không lưu được. Vui lòng thử lại.',
+      conflict: 'Dữ liệu đã được người khác thay đổi. Vui lòng tải lại và sửa lại.',
+      loadFailed: 'Không tải được dữ liệu.',
     },
   },
   system: {

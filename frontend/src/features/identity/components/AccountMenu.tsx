@@ -15,7 +15,7 @@ export function AccountMenu(): ReactElement | null {
   }
   return (
     <div className="flex items-center gap-3">
-      <span className="text-sm text-text-muted">{me.data.email}</span>
+      <span className="text-sm break-all text-text-muted">{me.data.email}</span>
       <Button
         size="small"
         loading={logout.isPending}

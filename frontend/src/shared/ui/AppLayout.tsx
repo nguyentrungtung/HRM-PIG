@@ -14,8 +14,8 @@ export function AppLayout({ headerExtra, nav }: AppLayoutProps): ReactElement {
   const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-bg font-sans text-text">
-      <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-4">
-        <div className="flex items-center gap-6">
+      <header className="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-surface px-4 py-2">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <span className="text-base font-semibold text-primary">{t('app.name')}</span>
           {nav}
         </div>

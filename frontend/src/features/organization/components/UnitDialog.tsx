@@ -1,7 +1,6 @@
 import { Form, Input, Modal, Select } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ApiError } from '../../../shared/api/client';
 import type { Unit, UnitRequest, UnitType } from '../api/useOrganization';
 import { ErrorAlert } from './ErrorAlert';
 
@@ -12,7 +11,7 @@ interface UnitDialogProps {
   title: string;
   initial?: Unit;
   pending: boolean;
-  error: ApiError | null;
+  error: Error | null;
   onCancel: () => void;
   onSubmit: (body: UnitRequest) => void;
 }
@@ -49,6 +48,9 @@ export function UnitDialog(props: UnitDialogProps): ReactElement {
           name="code"
           rules={[required, { max: 20, pattern: CODE, message: t('organization.codeFormat') }]}
         >
+          <Input />
+        </Form.Item>
+        <Form.Item name="version" hidden>
           <Input />
         </Form.Item>
         <Form.Item label={t('organization.tree.type')} name="type" rules={[required]}>
