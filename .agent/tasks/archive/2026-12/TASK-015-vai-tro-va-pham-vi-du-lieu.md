@@ -1,7 +1,7 @@
 ---
 id: TASK-015
 title: Vai trò, quyền và phạm vi dữ liệu + Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job)
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn  2026-12-10 15:34
 started: 2026-12-10
-done:
+done: 2026-12-10
 ---
 # TASK-015 — Vai trò, quyền và phạm vi dữ liệu + Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job)
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

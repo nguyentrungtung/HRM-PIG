@@ -1,7 +1,7 @@
 ---
 id: TASK-017
 title: Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập) + Nhân viên xem hồ sơ của mình
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-015]
 assignee:
-branch:
+branch: feature/TASK-017-ho-so-nhan-su-co-ban-ma-hoa-truong-nhay
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-10
 done:
 ---
 # TASK-017 — Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập) + Nhân viên xem hồ sơ của mình
@@ -110,6 +110,7 @@ TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stori
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 17:31 — started on feature/TASK-017-ho-so-nhan-su-co-ban-ma-hoa-truong-nhay (base: develop @ 722c6b4)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
