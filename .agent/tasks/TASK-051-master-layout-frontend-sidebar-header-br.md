@@ -75,8 +75,8 @@ breadcrumb), Swagger, toast, tooltip. Liên quan NFR-05 (responsive, dùng đư�
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
-| Q1 | Thêm thư viện icon `@ant-design/icons`? | Cần cho sidebar thu gọn (chỉ còn icon) và nút icon; cùng nhà Ant Design, import từng icon (tree-shake), deps hiện có không có gì tương đương. ASSUMPTION: thêm `@ant-design/icons` bản khớp antd 6. | agent, 2026-12-10 |
-| Q2 | Swagger UI: springdoc trong backend hay container đọc contract? | ASSUMPTION: container `swaggerapi/swagger-ui` chỉ trong `compose/compose.dev.yaml`, cổng `127.0.0.1:${SWAGGER_UI_PORT:-8082}`; không thêm dependency backend, luôn khớp contract mà CI kiểm. | agent, 2026-12-10 |
+| Q1 | Thêm thư viện icon `@ant-design/icons`? | Cần cho sidebar thu gọn (chỉ còn icon) và nút icon; cùng nhà Ant Design, import từng icon (tree-shake), deps hiện có không có gì tương đương. CONFIRMED: thêm `@ant-design/icons` bản khớp antd 6 (Tùng Nguyễn, 2026-12-10, trả lời trong chat). | Tùng Nguyễn, 2026-12-10 |
+| Q2 | Swagger UI: springdoc trong backend hay container đọc contract? | CONFIRMED: container `swaggerapi/swagger-ui` chỉ trong `compose/compose.dev.yaml`, cổng `127.0.0.1:${SWAGGER_UI_PORT:-8082}`; không thêm dependency backend (Tùng Nguyễn, 2026-12-10, trả lời trong chat). | Tùng Nguyễn, 2026-12-10 |
 | Q3 | Swagger "Try it out" gọi thẳng backend? | Không: khác origin (8082 → 8080) cần CORS + cookie + CSRF; tắt bằng `SUPPORTED_SUBMIT_METHODS=[]`, chỉ đọc tài liệu. | agent, 2026-12-10 |
 | Q4 | Menu tài khoản | Avatar chữ cái đầu + email, `Dropdown` gồm "Hồ sơ của tôi", "Đăng xuất". | agent, 2026-12-10 |
 | Q5 | Breadcrumb trang chi tiết nhân sự | Nhãn tĩnh "Hồ sơ nhân viên" (không gọi API lấy tên chỉ để làm breadcrumb). | agent, 2026-12-10 |
