@@ -127,6 +127,8 @@ function renderTree(): QueryClient {
 
 // a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
 const FLOW_TIMEOUT = 20_000;
+// the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
+const FIRST_LOAD = { timeout: 10_000 };
 
 describe('OrgTreePage', () => {
   it(
@@ -137,7 +139,7 @@ describe('OrgTreePage', () => {
       const user = userEvent.setup();
       renderTree();
 
-      await user.click(await screen.findByText('Hà Nội (HN)'));
+      await user.click(await screen.findByText('Hà Nội (HN)', {}, FIRST_LOAD));
       await user.click(screen.getByRole('button', { name: 'Thêm đơn vị dưới "Hà Nội"' }));
       let dialog = await screen.findByRole('dialog');
       await user.type(within(dialog).getByLabelText('Tên đơn vị'), 'Kế toán');
