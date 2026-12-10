@@ -1,7 +1,7 @@
 ---
 id: TASK-051
 title: Master layout frontend (sidebar, header, breadcrumb, footer) + Swagger UI
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: [frontend, layout, a11y, devx]
@@ -225,6 +225,7 @@ antd (^6.3.4), nay khai báo trực tiếp nên không thêm mã mới vào bund
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 23:07 — finished, PR to develop
 - 2026-12-10 23:05 — Review: re-review after cp-3: one test + QA/task docs only, no new findings; earlier: BLOCKER 0 · MAJOR 0 · MINOR 5 (4 fixed, AC11 checked by hand) · NIT 3 (2 fixed) — by code-reviewer + agent [code bd5c7dc05634]
 - 2026-12-10 23:05 — checkpoint cp-5: docs(TASK-051): record the Swagger UI check
 - 2026-12-10 22:58 — checkpoint cp-4: test(frontend): menu waits for the session; one test per QA row
