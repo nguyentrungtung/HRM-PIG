@@ -1,7 +1,7 @@
 ---
 id: TASK-050
 title: Seed dữ liệu mẫu cho môi trường dev
-status: todo
+status: in-progress
 type: chore
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-017]
 assignee:
-branch:
+branch: chore/TASK-050-seed-du-lieu-mau-cho-moi-truong-dev
 worktree:
 issue:
 created: 2026-12-10
 plan_approved:
-started:
+started: 2026-12-10
 done:
 ---
 # TASK-050 — Seed dữ liệu mẫu cho môi trường dev
@@ -190,6 +190,7 @@ qua `IntegrationTestSupport`) bật/tắt cờ bằng property của từng lớ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 21:25 — started on chore/TASK-050-seed-du-lieu-mau-cho-moi-truong-dev (base: develop @ ddfab07)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-10 — created
 
