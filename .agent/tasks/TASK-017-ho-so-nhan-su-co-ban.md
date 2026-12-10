@@ -212,6 +212,8 @@ docs/qa/TASK-017.md — TC-01…TC-16.
   thuộc vai trò); hồ sơ lưu mà chưa liên kết → kiểm lại sau commit (`LinkPending`, chống lỡ liên kết khi tạo tài khoản cùng lúc);
   chuỗi rỗng ở trường tuỳ chọn = bỏ trống; test hash không còn ngẫu nhiên lỗi; FR-06 `partial` (hợp đồng → TASK-021, quá trình công
   tác → TASK-018). Bỏ qua: tiêm qua constructor trong test, khoá test cố định (khoá ngẫu nhiên mỗi JVM là chủ ý: không để khoá trong repo).
+- Sửa thêm (người dùng báo khi chạy local): sau khi dựng lại frontend, tab đang mở bản cũ gặp "Đã có lỗi xảy ra" ở mọi trang (chunk
+  lazy cũ không còn) → `RouteError` tự tải lại trang một lần khi lỗi là tải chunk (chặn lặp 10 giây); test `route-error.test.tsx`.
 - Còn mở: màn hình tra cứu nhật ký → TASK-025; xoay khoá mã hoá (`FieldCipher` hiện chỉ đọc `key_version` hiện tại) → task sau.
 
 ### Docs impact (`.agent/rules/project/documentation.md`)
