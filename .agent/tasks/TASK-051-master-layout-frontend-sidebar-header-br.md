@@ -4,12 +4,12 @@ title: Master layout frontend (sidebar, header, breadcrumb, footer) + Swagger UI
 status: in-progress
 type: feature
 priority: P1
-tags: []
+tags: [frontend, layout, a11y, devx]
 size: M
 template: 3
-goal_ref: G?
+goal_ref: G1
 change: 
-depends_on: []
+depends_on: [TASK-010]
 assignee:
 branch: feature/TASK-051-master-layout-frontend-sidebar-header-br
 worktree: ../HRM-TASK-051
@@ -35,6 +35,23 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Frontend chưa có khung trang chuẩn: chỉ có header (tên app, menu **ngang** 6 link lọc theo quyền, menu tài khoản) và nội dung qua
+`<Outlet/>`. Chưa có sidebar, footer, breadcrumb, menu cho điện thoại, toast dùng chung, tooltip. Menu ngang không đủ chỗ cho 6–8 module
+M1 sắp làm. API chỉ có file contract `docs/api/openapi.yaml`, chưa có trang Swagger để đọc.
+Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-10, trong phiên chat): master layout chuẩn (header, footer, sidebar, content động,
+breadcrumb), Swagger, toast, tooltip. Liên quan NFR-05 (responsive, dùng được ở ≥ 360 px) và `docs/architecture/ui-design-system.md` §3.
+Đã đọc (develop @ ddfab07):
+- `frontend/src/shared/ui/AppLayout.tsx`: header + `<main>` Tailwind, nhận `headerExtra`, `nav` từ tầng app (shared/ không import feature).
+- `frontend/src/app/MainNav.tsx`: 6 mục, lọc bằng `can(me, authority)` (`ROLE_SYSTEM_ADMIN`, `EMPLOYEES:VIEW`, `USERS:VIEW`).
+  `/he-thong` (trạng thái hệ thống) có route nhưng không có trong menu.
+- `frontend/src/app/router.tsx`: route lazy theo feature, `RequireAuth` bọc layout, `errorElement: <RouteError/>`, 404 trong layout.
+- `features/identity/components/AccountMenu.tsx`: email + nút "Đăng xuất" (`LoginPage.test.tsx` bấm nút theo role/tên).
+- Toast: `App.useApp().message.success` gọi rời ở `AccountsPage.tsx`, `EmployeePage.tsx` (3 chỗ). Tooltip: không dùng chỗ nào.
+- Không có `@ant-design/icons` trong `frontend/package.json`. `vitest.setup.ts` giả `matchMedia` luôn `matches: false`.
+- `ui-design-system.md` §3: mobile < 640 px menu dạng Drawer · tablet < 1024 px menu thu gọn · desktop ≥ 1024 px menu trái + nội dung.
+  §6: AppLayout (menu theo quyền, chuông thông báo) `planned`.
+- Swagger: backend không có springdoc; có mẫu `.agent/docker/catalog/swagger-ui.yml` (swaggerapi/swagger-ui v5.18.2 đọc `./docs/api`,
+  cổng 8081 — trùng cổng frontend dev `FRONTEND_PORT:-8081` trong `compose/compose.dev.yaml`).
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -43,46 +60,127 @@ done:
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — mọi người đã đăng nhập thấy layout; mục menu lọc theo quyền như `MainNav` hiện tại (chỉ ẩn, backend vẫn
+  kiểm); nhóm menu không còn mục nào thì ẩn cả nhóm; quản trị hệ thống thấy hết. Swagger UI chỉ chạy ở dev, bind 127.0.0.1 (SEC-16).
+- [x] Data & validation — n/a: không có dữ liệu nhập; trạng thái thu gọn sidebar lưu `localStorage` khoá `layout:sider-collapsed`
+  (giá trị lạ → coi như mở rộng).
+- [x] Edge cases — `/me` đang tải: sidebar hiện khung chờ, không nháy menu sai; route không có nhãn breadcrumb thì bỏ qua cấp đó;
+  404 vẫn trong layout (breadcrumb "Trang chủ / Không tìm thấy trang"); màn hình 360 px không cuộn ngang.
+- [x] Errors — giữ `RouteError` (kể cả tải lại khi thiếu chunk) và hành vi 401 → `/dang-nhap`; toast lỗi dùng thông điệp i18n chung.
+- [x] Numbers — breakpoints theo ui-design-system §3: < 640 px Drawer, 640–1023 px thu gọn mặc định, ≥ 1024 px mở rộng; sidebar
+  240 px / thu gọn 64 px; toast tự tắt sau 3 s (mặc định Ant Design).
+- [x] State — sidebar: mở rộng ↔ thu gọn (desktop/tablet); Drawer: đóng ↔ mở (mobile, tự đóng khi chọn mục hoặc đổi route).
+- [x] Integrations — Swagger UI đọc file `docs/api/openapi.yaml` gắn read-only, không gọi backend (Q3).
+- [x] Scope — xem Out of scope.
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| Q1 | Thêm thư viện icon `@ant-design/icons`? | Cần cho sidebar thu gọn (chỉ còn icon) và nút icon; cùng nhà Ant Design, import từng icon (tree-shake), deps hiện có không có gì tương đương. ASSUMPTION: thêm `@ant-design/icons` bản khớp antd 6. | agent, 2026-12-10 |
+| Q2 | Swagger UI: springdoc trong backend hay container đọc contract? | ASSUMPTION: container `swaggerapi/swagger-ui` chỉ trong `compose/compose.dev.yaml`, cổng `127.0.0.1:${SWAGGER_UI_PORT:-8082}`; không thêm dependency backend, luôn khớp contract mà CI kiểm. | agent, 2026-12-10 |
+| Q3 | Swagger "Try it out" gọi thẳng backend? | Không: khác origin (8082 → 8080) cần CORS + cookie + CSRF; tắt bằng `SUPPORTED_SUBMIT_METHODS=[]`, chỉ đọc tài liệu. | agent, 2026-12-10 |
+| Q4 | Menu tài khoản | Avatar chữ cái đầu + email, `Dropdown` gồm "Hồ sơ của tôi", "Đăng xuất". | agent, 2026-12-10 |
+| Q5 | Breadcrumb trang chi tiết nhân sự | Nhãn tĩnh "Hồ sơ nhân viên" (không gọi API lấy tên chỉ để làm breadcrumb). | agent, 2026-12-10 |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [ ] AC1 — Cho người dùng đã đăng nhập, màn hình ≥ 1024 px, Khi mở bất kỳ trang nào trong ứng dụng, Thì thấy sidebar trái (menu nhóm
+  theo module, mục đang mở được tô sáng, nhóm chứa nó mở sẵn), header, breadcrumb, nội dung trang và footer.
+- [ ] AC2 — Cho sidebar đang mở rộng, Khi bấm nút thu gọn (tooltip "Thu gọn menu"), Thì sidebar chỉ còn icon và rê chuột vào icon hiện
+  tên mục; Khi tải lại trang, Thì vẫn ở trạng thái thu gọn.
+- [ ] AC3 — Cho màn hình 640–1023 px, Khi mở ứng dụng lần đầu, Thì sidebar ở trạng thái thu gọn.
+- [ ] AC4 — Cho màn hình < 640 px, Khi bấm nút menu ở header (tooltip "Mở menu"), Thì menu mở dạng Drawer; Khi chọn một mục, Thì chuyển
+  trang và Drawer đóng; trang không cuộn ngang ở 360 px.
+- [ ] AC5 — Cho đang ở `/nhan-su/:id`, Khi trang hiển thị, Thì breadcrumb là "Trang chủ / Nhân sự / Hồ sơ nhân viên", các cấp trên là
+  link, cấp cuối là trang hiện tại (`aria-current="page"`); Khi ở đường dẫn không tồn tại, Thì breadcrumb là "Trang chủ / Không tìm thấy
+  trang".
+- [ ] AC6 — Cho người dùng không có `EMPLOYEES:VIEW` và không phải quản trị hệ thống, Khi xem sidebar, Thì không thấy mục "Danh sách
+  nhân sự" và nhóm không còn mục nào bị ẩn; Khi là quản trị hệ thống, Thì thấy mọi mục kể cả "Trạng thái hệ thống".
+- [ ] AC7 — Cho người dùng đã đăng nhập, Khi mở menu tài khoản ở header, Thì thấy email, "Hồ sơ của tôi" và "Đăng xuất"; Khi bấm
+  "Đăng xuất", Thì về `/dang-nhap`.
+- [ ] AC8 — Khi xem footer, Thì thấy "© <năm hiện tại> HRM-PIG" và phiên bản ứng dụng lấy từ `frontend/package.json`.
+- [ ] AC9 — Cho thao tác lưu thành công ở trang Tài khoản / Hồ sơ nhân viên, Khi lưu xong, Thì toast thành công hiện qua helper dùng
+  chung `useNotify` (feature không còn gọi `message.*` trực tiếp).
+- [ ] AC10 — Khi xem layout, Thì mọi nút chỉ có icon đều có `aria-label` và tooltip cùng nội dung.
+- [ ] AC11 — Cho môi trường dev chạy bằng `kit-run up`, Khi mở `http://127.0.0.1:8082`, Thì Swagger UI hiển thị `docs/api/openapi.yaml`
+  và không có nút "Try it out"; Khi xem cấu hình staging/prod, Thì không có service swagger-ui.
+- [ ] AC12 — Cho layout đã đăng nhập ở 1280 px và 360 px, Khi quét axe (Playwright), Thì không có vi phạm WCAG 2.1 AA.
 
 ## Out of scope
+Chuông thông báo (TASK-030) · chuyển giao diện sáng/tối · chọn công ty đang làm việc · breadcrumb có tên nhân viên · Swagger
+"Try it out" và springdoc · trang tổng quan (dashboard) thay HomePage.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+1. **Điều hướng khai báo một chỗ** — `app/navigation.ts`: mảng nhóm `{ key, label, icon, items: [{ to, label, icon, authority? }] }`
+   (Trang chủ · Cá nhân: Hồ sơ của tôi · Nhân sự: Danh sách nhân sự · Tổ chức: Cơ cấu tổ chức, Công ty · Phân quyền: Vai trò, Tài khoản
+   · Hệ thống: Trạng thái hệ thống). Hàm thuần `visibleMenu(me)` lọc theo `can()` và bỏ nhóm rỗng (dễ test đơn vị). `SideMenu.tsx`
+   (Ant `Menu` inline, `selectedKeys` theo route khớp dài nhất, `openKeys` mặc định là nhóm chứa route) thay `MainNav.tsx`.
+2. **`shared/ui/AppLayout.tsx`** dựng lại bằng Ant `Layout` (`Sider` collapsible, `Header`, `Content`, `Footer`); menu và menu tài khoản
+   vẫn truyền qua props từ tầng app (shared/ không import feature). Responsive bằng `Grid.useBreakpoint()`: `md` = false → mobile (ẩn
+   Sider, nút ☰ ở header mở `Drawer` chứa cùng menu, đóng khi đổi route); `lg` = false → thu gọn mặc định; còn lại mở rộng. Lựa chọn
+   thu gọn của người dùng lưu `localStorage` (`shared/ui/useSiderCollapsed.ts`).
+3. **Breadcrumb**: route khai báo `handle: { crumb: '<i18n key>' }` trong `router.tsx`; `shared/ui/AppBreadcrumb.tsx` đọc `useMatches()`
+   và dựng Ant `Breadcrumb` (cấp trên là `Link`, cấp cuối `aria-current="page"`). Cây route đổi sang lồng nhau (`nhan-su` → index, `moi`,
+   `:id`; `to-chuc` → index, `cong-ty`; `phan-quyen` → `vai-tro`, `tai-khoan`) để có cấp cha; URL giữ nguyên.
+4. **Header**: nút thu gọn / ☰ (icon + Tooltip + `aria-label`), breadcrumb, bên phải `AccountMenu` mới (Avatar + email, `Dropdown` với
+   "Hồ sơ của tôi", "Đăng xuất"). **Footer**: "© {năm} HRM-PIG · v{version}"; version qua `define: { __APP_VERSION__ }` trong
+   `vite.config.ts` đọc `package.json` (khai báo kiểu trong `src/vite-env.d.ts`).
+5. **Toast**: `shared/ui/useNotify.ts` bọc `App.useApp()` → `success(key)`, `error(key)`, `info(key)` nhận khoá i18n; thay 3 chỗ
+   `message.success` ở AccountsPage, EmployeePage. **Tooltip**: `shared/ui/IconButton.tsx` (Button icon + Tooltip, `label` bắt buộc
+   theo kiểu, dùng làm `aria-label`) cho mọi nút chỉ có icon.
+6. **Swagger UI**: thêm service `swagger-ui` vào `compose/compose.dev.yaml` (image `swaggerapi/swagger-ui:v5.18.2` như catalog,
+   `SWAGGER_JSON=/api/openapi.yaml`, `SUPPORTED_SUBMIT_METHODS=[]`, mount `../docs/api:/api:ro`, cổng
+   `127.0.0.1:${SWAGGER_UI_PORT:-8082}:8080`); thêm tên biến `SWAGGER_UI_PORT` vào file env mẫu; README ghi đường dẫn.
+7. i18n vi/en cho nhãn nhóm menu, breadcrumb, tooltip, footer. Không đổi API, OpenAPI, DB.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- **ProLayout (`@ant-design/pro-components`)**: có sẵn sidebar/breadcrumb nhưng nặng, phong cách riêng chồng với Tailwind (ADR-0012),
+  chưa chắc theo kịp antd 6 → loại.
+- **Giữ menu ngang, thêm dropdown**: không theo ui-design-system §3, không mở rộng được cho 6–8 module → loại.
+- **springdoc-openapi trong backend**: thêm dependency, sinh tài liệu từ code (code-first) có thể lệch contract `openapi.yaml` mà
+  frontend và CI dùng; phải mở `/swagger-ui` qua Spring Security → loại, dùng container đọc contract.
+- **Breadcrumb từ bảng ánh xạ path → nhãn**: trùng thông tin với router, dễ lệch khi thêm route → loại, dùng `handle.crumb`.
 
 ### Touches
 <!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- Mới: `frontend/src/app/navigation.ts`, `app/SideMenu.tsx`, `shared/ui/{AppBreadcrumb,IconButton}.tsx`,
+  `shared/ui/{useNotify,useSiderCollapsed}.ts`, test `app/__tests__/layout.test.tsx`, `e2e/layout.spec.ts`.
+- Sửa: `shared/ui/AppLayout.tsx`, `app/router.tsx` (lồng route + `handle`), xoá `app/MainNav.tsx`,
+  `features/identity/components/AccountMenu.tsx`, `features/access/pages/AccountsPage.tsx`, `features/employee/pages/EmployeePage.tsx`,
+  `shared/i18n/{vi,en}.ts`, `vite.config.ts`, `src/vite-env.d.ts`, `package.json` + lockfile (`@ant-design/icons`), `vitest.setup.ts`
+  (mặc định desktop), test bị ảnh hưởng (`router.test.tsx`, `LoginPage.test.tsx`).
+- Hạ tầng local: `compose/compose.dev.yaml` (+ swagger-ui), file env mẫu (`SWAGGER_UI_PORT`), `README.md`.
+- Docs: `docs/architecture/ui-design-system.md` §6 (AppLayout, AppBreadcrumb, IconButton, useNotify → built), `docs/qa/TASK-051.md`.
+- Không đụng backend, OpenAPI, DB. Các feature sau chỉ thêm mục vào `navigation.ts` + `handle.crumb`.
 
 ### Risks
 <!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- jsdom `matchMedia` luôn `false` → `useBreakpoint` coi là mobile, test cũ có thể không thấy menu: `vitest.setup.ts` mặc định giả màn
+  hình 1280 px, thêm helper `setViewport(px)` phân tích `min-width`/`max-width`. Phát hiện bằng toàn bộ vitest.
+- Lồng route có thể đổi thứ tự khớp (`nhan-su/moi` và `nhan-su/:id`): React Router xếp route tĩnh trước — test AC5 + test employee cũ kiểm.
+- Chuyển "Đăng xuất" vào Dropdown làm hỏng test cũ: sửa test theo hành vi mới (mở menu rồi bấm), không xoá test.
+- Bundle tăng do icon: import từng icon; xem kích thước build trong CI.
+- Cổng 8082 trùng dịch vụ khác trên máy dev: đổi bằng `SWAGGER_UI_PORT`. Rollback: `kit-task rollback`, không có migration.
 
 ### Slices
 <!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. Swagger UI dev (compose dev + file env mẫu + README) → `kit-run up` thử cổng 8082 → checkpoint.
+2. `@ant-design/icons`, `navigation.ts` + `visibleMenu` + `SideMenu`, `AppLayout` (Sider/Header/Content/Footer, thu gọn, responsive,
+   Drawer), helper viewport cho test → test AC1–AC4, AC6, AC8 → checkpoint.
+3. Lồng route + `handle.crumb` + `AppBreadcrumb` → test AC5 + test cũ xanh → checkpoint.
+4. `AccountMenu` Dropdown, `useNotify`, `IconButton`, thay `message.success` → test AC7, AC9, AC10 → checkpoint.
+5. `e2e/layout.spec.ts` quét axe 1280/360 px (AC12), docs ui-design-system §6 → checkpoint.
 
 ## 4. Test plan
 <!-- Link docs/qa/TASK-051.md (create: .agent/scripts/kit-new testplan TASK-051) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+`docs/qa/TASK-051.md` — vitest + Testing Library (layout, menu theo quyền, thu gọn và lưu trạng thái, Drawer, breadcrumb, menu tài khoản,
+toast, tooltip), Playwright + axe (1280 px, 360 px), kiểm tay Swagger UI.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
