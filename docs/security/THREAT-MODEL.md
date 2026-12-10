@@ -78,13 +78,13 @@ flowchart LR
 | T-01 | đăng nhập | S: dò mật khẩu, credential stuffing | H | H | High | SEC-01, SEC-02, SEC-03 (khoá 15 phút, rate limit, chặn mật khẩu lộ); MFA chưa có → R-01 | partial — khoá 15 phút + lỗi chung + băm giả chống dò email (TASK-012); rate limit IP, chặn mật khẩu lộ: sau |
 | T-02 | phiên | S: chiếm phiên (XSS, mạng hở, session fixation) | M | H | High | SEC-04, SEC-05, SEC-06 | implemented (TASK-012): cookie HttpOnly/SameSite/Secure, đổi id khi đăng nhập, 30 phút; header nosniff + frame-ancestors |
 | T-03 | API thay đổi dữ liệu | T: CSRF | M | M | Medium | SEC-05 | implemented (TASK-012): cookie-to-header, POST thiếu token → 403 |
-| T-04 | API theo id | I/E: IDOR — xem hồ sơ/phiếu lương người khác, công ty khác | H | H | High | SEC-07, SEC-08 (kiểm quyền từng đối tượng + phạm vi + RLS) | partial — tách công ty xong (TASK-013: Hibernate filter + RLS, 404 cho công ty ngoài ngữ cảnh); kiểm từng đối tượng theo vai trò ở TASK-015 |
-| T-05 | vai trò | E: người dùng tự nâng quyền / HR công ty A sửa công ty B | M | H | High | SEC-08, SEC-09 | planned |
-| T-06 | trường nhạy cảm | I: lộ CCCD/lương qua API, log, export, cache | M | H | High | SEC-10, SEC-11, SEC-12 | planned |
+| T-04 | API theo id | I/E: IDOR — xem hồ sơ/phiếu lương người khác, công ty khác | H | H | High | SEC-07, SEC-08 (kiểm quyền từng đối tượng + phạm vi + RLS) | partial — tách công ty xong (TASK-013: Hibernate filter + RLS, 404 cho công ty ngoài ngữ cảnh); quyền + phạm vi dữ liệu theo từng công ty (TASK-015); hồ sơ nhân sự kiểm từng đối tượng, ngoài phạm vi → 403, danh sách lọc theo phạm vi (TASK-017) |
+| T-05 | vai trò | E: người dùng tự nâng quyền / HR công ty A sửa công ty B | M | H | High | SEC-08, SEC-09 | partial — chống leo thang theo từng công ty (`RoleGuard`, TASK-015); vai trò phạm vi GROUP không mang quyền sang công ty khác (TASK-017) |
+| T-06 | trường nhạy cảm | I: lộ CCCD/lương qua API, log, export, cache | M | H | High | SEC-10, SEC-11, SEC-12 | partial — hồ sơ: AES-256-GCM + HMAC kiểm trùng, che `****1234`, sửa cần quyền xem nhạy cảm (TASK-017); export/cache: chưa có |
 | T-07 | tải file lên | T: mã độc, file giả đuôi, file quá lớn | M | H | High | SEC-13 | planned |
 | T-08 | link tải file | I: chia sẻ/đoán link | L | H | Medium | đường dẫn ký hạn 5 phút sau kiểm quyền (ADR-0006), tên object là UUID | planned |
 | T-09 | nhập Excel | T: công thức Excel độc (CSV/formula injection) khi xuất lại; XXE | M | M | Medium | SEC-14 | planned |
-| T-10 | nhật ký | R: chối bỏ thao tác xem/sửa dữ liệu nhạy cảm | M | M | Medium | SEC-15 (`audit_log` chỉ thêm, ≥ 2 năm) | planned |
+| T-10 | nhật ký | R: chối bỏ thao tác xem/sửa dữ liệu nhạy cảm | M | M | Medium | SEC-15 (`audit_log` chỉ thêm, ≥ 2 năm) | partial — ghi xem/tạo/sửa hồ sơ, DB thu hồi UPDATE/DELETE (TASK-017); **chưa ghi IP** như SEC-15 yêu cầu → TASK-025 |
 | T-11 | công thức lương | T: sửa công thức để thay đổi lương | L | H | Medium | công thức có phiên bản + phê duyệt + nhật ký (ADR-0007, BR-26…BR-28) | planned |
 | T-12 | API công khai | D: dồn yêu cầu, file lớn, nhập file lớn | M | M | Medium | SEC-02, giới hạn kích thước, job nền (ADR-0005) | planned |
 | T-13 | DB/Redis/Garage | I/T: truy cập trực tiếp từ Internet | L | H | Medium | SEC-16 (không publish cổng, mật khẩu dịch vụ, mạng nội bộ) | planned — kit-devops |
@@ -123,6 +123,8 @@ Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task 
 ## Abuse cases
 - Nhân viên đổi `employeeId` trong URL phiếu lương để xem lương đồng nghiệp → 403/404, ghi nhật ký (SEC-07).
 - HR công ty A gọi API với id hồ sơ công ty B → không thấy (RLS + lọc), test chống lọt (SEC-08).
+- HR sửa email hồ sơ thành email tài khoản người khác để chiếm liên kết → liên kết chỉ gắn khi hồ sơ chưa liên kết, không bao giờ chuyển (TASK-017).
+- Người chỉ thấy dạng che sửa hồ sơ để ghi đè số tài khoản nhận lương → sửa cần quyền xem nhạy cảm, 403 (TASK-017).
 - Kẻ tấn công thử hàng loạt email/mật khẩu bị lộ ở nơi khác → rate limit + khoá + chặn mật khẩu lộ (SEC-01…SEC-03).
 - Tải file `.pdf` thực chất là file thực thi/macro → magic bytes + ClamAV từ chối (SEC-13).
 - Người có quyền sửa công thức lương tăng lương cho mình → công thức cần phê duyệt, có phiên bản và nhật ký (T-11).

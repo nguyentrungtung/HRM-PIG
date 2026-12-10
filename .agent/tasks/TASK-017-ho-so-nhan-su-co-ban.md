@@ -210,11 +210,25 @@ docs/qa/TASK-017.md — TC-01…TC-16.
   trang hồ sơ không tải lại khi focus để không ghi "xem" thừa).
 - Còn mở: màn hình tra cứu nhật ký → TASK-025; xoay khoá mã hoá (`FieldCipher` hiện chỉ đọc `key_version` hiện tại) → task sau.
 
+### Docs impact (`.agent/rules/project/documentation.md`)
+| Area | Cập nhật |
+|---|---|
+| Module doc | `docs/modules/employee.md`, `docs/modules/audit.md` (mới), index `docs/modules/README.md` |
+| Data model | `docs/architecture/data-model.md` (ERD employee + audit, từ điển dữ liệu) |
+| API | `docs/api/openapi.yaml` (tag employee) + `kit-run apigen` |
+| Security | `THREAT-MODEL.md` (T-04, T-05, T-06, T-10 + 2 abuse case; thiếu IP trong `audit_log` → TASK-025), `PII-REGISTER.md` (STK ở `emp_employee`; người phụ thuộc, liên hệ khẩn cấp, học vấn) |
+| Glossary | `docs/GLOSSARY.md`: mã nhân viên, quyền thao tác, che dữ liệu, nhật ký truy cập, liên kết tài khoản – hồ sơ |
+| Architecture | n/a — module employee/audit đã có trong `modules.md` và SOLUTION từ TASK-004 |
+| BA | `docs/ba/RTM.md` (FR-03, FR-06 done) |
+| Lessons | `.agent/memory/LESSONS.md`: 2 BLOCKER + 1 MAJOR của review (và bài học các task trước, viết bù) |
+| ADR | n/a — không có lựa chọn mới ngoài ADR-0013 |
+
 ## Risks / rollback notes
 - Rollback: migration chỉ thêm bảng mới (`audit_log`, `emp_*`); revert PR là đủ khi chưa có dữ liệu thật. Đã có dữ liệu → giữ bảng.
 - Khoá mã hoá: thiếu → backend dừng khi khởi động (có chủ đích); mất khoá → mất dữ liệu nhạy cảm (README hướng dẫn sao lưu).
 
 ## Progress log
+- 2026-12-10 19:55 — checkpoint cp-6: docs impact: security docs, docs map, §7 table
 - 2026-12-10 19:29 — finished, PR to develop
 - 2026-12-10 19:16 — Review: BLOCKER 2 fixed · MAJOR 1 fixed · MINOR 3 fixed, 1 deferred (key rotation) — by code-reviewer [code a50e5ebad8a4]
 - 2026-12-10 19:04 — checkpoint cp-5: feat(employee): add employee list, record, form and my profile pages
