@@ -93,11 +93,11 @@ TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stori
 CONFIRMED: chức danh là chữ tự do (chưa có danh mục chức danh). (Tùng Nguyễn, 2026-12-10)
 CONFIRMED: email hồ sơ duy nhất trong tập đoàn (không phân biệt hoa thường) — để liên kết tài khoản ↔ nhân viên không mơ hồ. (Tùng Nguyễn, 2026-12-10)
 CONFIRMED: nhân viên xem trường nhạy cảm của chính mình (US-05) cũng ghi nhật ký (BR-20 "mọi lần xem"). (Tùng Nguyễn, 2026-12-10)
-ASSUMPTION: đọc danh sách công ty và cây đơn vị (`GET /companies`, `/companies/{id}`, `/companies/{id}/units`) cho mọi người đã đăng nhập,
-  chỉ trong các công ty của họ (tenant + RLS) — form hồ sơ cần chọn công ty/đơn vị; sửa vẫn chỉ quản trị hệ thống. Trước đây (TASK-013) chỉ quản trị được đọc.
-ASSUMPTION: quyền luôn tính theo từng công ty, kể cả vai trò phạm vi GROUP — phạm vi GROUP chỉ mở rộng phạm vi dữ liệu (cả công ty) ở
+CONFIRMED: đọc danh sách công ty và cây đơn vị (`GET /companies`, `/companies/{id}`, `/companies/{id}/units`) cho mọi người đã đăng nhập,
+  chỉ trong các công ty của họ (tenant + RLS) — form hồ sơ cần chọn công ty/đơn vị; sửa vẫn chỉ quản trị hệ thống. Trước đây (TASK-013) chỉ quản trị được đọc. (Tùng Nguyễn, 2026-12-10)
+CONFIRMED: quyền luôn tính theo từng công ty, kể cả vai trò phạm vi GROUP — phạm vi GROUP chỉ mở rộng phạm vi dữ liệu (cả công ty) ở
   những công ty mà người đó có quyền; không mang quyền sang công ty khác (`CallerAccess.can`, `EmployeeGuard.visible`). Đúng với
-  quy tắc TASK-015 "không dùng tập quyền gộp của mọi công ty".
+  quy tắc TASK-015 "không dùng tập quyền gộp của mọi công ty". (Tùng Nguyễn, 2026-12-10)
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
