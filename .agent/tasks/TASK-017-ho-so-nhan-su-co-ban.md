@@ -228,6 +228,7 @@ docs/qa/TASK-017.md — TC-01…TC-16.
 - Khoá mã hoá: thiếu → backend dừng khi khởi động (có chủ đích); mất khoá → mất dữ liệu nhạy cảm (README hướng dẫn sao lưu).
 
 ## Progress log
+- 2026-12-10 20:01 — checkpoint cp-7: daily: backfill 12-08 and 12-09, update 12-10
 - 2026-12-10 19:55 — checkpoint cp-6: docs impact: security docs, docs map, §7 table
 - 2026-12-10 19:29 — finished, PR to develop
 - 2026-12-10 19:16 — Review: BLOCKER 2 fixed · MAJOR 1 fixed · MINOR 3 fixed, 1 deferred (key rotation) — by code-reviewer [code a50e5ebad8a4]
