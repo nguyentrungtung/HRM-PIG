@@ -168,6 +168,8 @@ async function fillRequired(user: UserEvent): Promise<void> {
 
 // a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
 const FLOW_TIMEOUT = 20_000;
+// the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
+const FIRST_LOAD = { timeout: 10_000 };
 describe('employee', () => {
   it(
     'manages employee profiles',
@@ -182,7 +184,7 @@ describe('employee', () => {
       renderAt('/nhan-su');
 
       // AC1: create a record with the required fields
-      await user.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }));
+      await user.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }, FIRST_LOAD));
       await user.click(await screen.findByRole('button', { name: 'Lưu' }));
       expect((await screen.findAllByText('Vui lòng nhập thông tin này')).length).toBeGreaterThan(0);
       await fillRequired(user);

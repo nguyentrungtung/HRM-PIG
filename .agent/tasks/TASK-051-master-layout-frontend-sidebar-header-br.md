@@ -221,7 +221,8 @@ antd (^6.3.4), nay khai báo trực tiếp nên không thêm mã mới vào bund
   NIT 3 → 2 sửa (tooltip email cho nút tài khoản; `aria-expanded` cho nút menu/Drawer), 1 bỏ qua (khoá `handle.crumb` chưa kiểm kiểu theo
   `Messages` — test breadcrumb bắt lỗi gõ sai ở các route hiện có).
 - CI trên PR #18 (sửa sau finish): (1) env parity — thêm `SWAGGER_UI_PORT` vào file env mẫu staging/prod như `MAILPIT_UI_PORT`;
-  (2) test cây tổ chức: lần render đầu (tải chunk lazy + khung layout) quá 1 s trên CI có coverage → chờ 10 s riêng lần đầu;
+  (2) test trang lazy (cây tổ chức, trạng thái hệ thống, vai trò, nhân sự): lần render đầu (tải chunk + khung layout) quá 1 s trên CI có
+  coverage → `FIRST_LOAD` chờ 10 s riêng truy vấn đầu tiên của trang;
   (3) `AccountIntegrationTest.tokenSentTo` chập chờn có sẵn từ TASK-015: `await().until(...)` không thử lại khi `verify` ném lỗi nên hỏng
   ngay nếu email bất đồng bộ chưa gửi → thêm `.ignoreExceptions()` (chạy lại 6/6 test của lớp OK).
 - Follow-up: chuông thông báo ở header khi làm TASK-030.

@@ -150,6 +150,8 @@ async function choose(user: UserEvent, scope: HTMLElement, label: string, option
 
 // a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
 const FLOW_TIMEOUT = 20_000;
+// the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
+const FIRST_LOAD = { timeout: 10_000 };
 describe('access', () => {
   it(
     'manages roles and accounts',
@@ -164,7 +166,7 @@ describe('access', () => {
       expect(within(nav).queryByRole('link', { name: 'Cơ cấu tổ chức' })).not.toBeInTheDocument();
 
       // copy "Nhân viên" and grant approving requests (US-08 AC4)
-      const employee = (await screen.findByText('Nhân viên')).closest('tr');
+      const employee = (await screen.findByText('Nhân viên', {}, FIRST_LOAD)).closest('tr');
       if (!employee) {
         throw new Error('no row');
       }
