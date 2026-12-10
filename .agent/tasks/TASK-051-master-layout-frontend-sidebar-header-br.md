@@ -225,6 +225,7 @@ antd (^6.3.4), nay khai báo trực tiếp nên không thêm mã mới vào bund
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 23:05 — Review: re-review after cp-3: one test + QA/task docs only, no new findings; earlier: BLOCKER 0 · MAJOR 0 · MINOR 5 (4 fixed, AC11 checked by hand) · NIT 3 (2 fixed) — by code-reviewer + agent [code bd5c7dc05634]
 - 2026-12-10 23:05 — checkpoint cp-5: docs(TASK-051): record the Swagger UI check
 - 2026-12-10 22:58 — checkpoint cp-4: test(frontend): menu waits for the session; one test per QA row
 - 2026-12-10 22:57 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 (4 fixed, 1 = AC11 manual check) · NIT 3 (2 fixed) — by code-reviewer [code 4d5feeb22f6c]
