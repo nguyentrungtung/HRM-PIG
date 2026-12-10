@@ -1,7 +1,7 @@
 ---
 id: TASK-049
 title: Sửa góp ý review PR #14 + chống ghi đè khi sửa bằng form cũ (version)
-status: in-progress
+status: review
 type: bugfix
 priority: P1
 tags: []
@@ -178,6 +178,7 @@ docs/qa/TASK-049.md — TC-01…TC-14.
 - Rollback: `kit-task rollback`; không có migration mới.
 
 ## Progress log
+- 2026-12-10 13:33 — finished, PR to develop
 - 2026-12-10 13:29 — checkpoint cp-4: AC10 kiểm thủ công: header 360px
 - 2026-12-10 13:29 — Plan approved by Tùng Nguyễn 
 - 2026-12-10 13:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 3: 2 fixed (stale form closes on 409; AC8 test real concurrency + GroupServiceTest), 1 follow-up (UUIDv7 helper) · NIT 1 (AC10 manual) — by code-reviewer [code 575473400f5b]
