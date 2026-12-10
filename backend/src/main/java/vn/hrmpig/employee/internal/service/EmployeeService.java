@@ -56,6 +56,7 @@ public class EmployeeService {
       linker.link(employee);
     }
     Employee saved = save(employee);
+    linker.recheckAfterCommit(saved);
     auditor.record(AuditAction.CREATE, saved, fields);
     return EmployeeMapper.toSaved(saved);
   }
@@ -88,6 +89,7 @@ public class EmployeeService {
       linker.link(employee);
     }
     Employee saved = save(employee);
+    linker.recheckAfterCommit(saved);
     auditor.record(AuditAction.UPDATE, saved, fields);
     return EmployeeMapper.toSaved(saved);
   }

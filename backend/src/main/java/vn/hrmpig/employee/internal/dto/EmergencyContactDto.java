@@ -13,4 +13,4 @@ import jakarta.validation.constraints.Size;
 public record EmergencyContactDto(
     @Size(max = 150) String name,
     @Size(max = 50) String relation,
-    @Pattern(regexp = "0\\d{9}") String phone) {}
+    @Pattern(regexp = "(0\\d{9})?") String phone) {}

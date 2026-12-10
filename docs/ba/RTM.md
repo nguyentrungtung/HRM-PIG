@@ -7,7 +7,7 @@
 | G1 | FR-03 | US-02 | AC1–AC4 | TASK-017 | docs/qa/TASK-017.md TC-01…TC-05, TC-08…TC-15 | done |
 | G1 | FR-04 | US-03 | AC1–AC3 | TASK-018 | — | planned |
 | G1 | FR-05 | US-04 | AC1–AC2 | TASK-018 | — | planned |
-| G6 | FR-06 | US-05 | AC1–AC2 | TASK-017 | docs/qa/TASK-017.md TC-06, TC-07, TC-15, TC-16 | done |
+| G6 | FR-06 | US-05 | AC1–AC2 | TASK-017, TASK-018, TASK-021 | docs/qa/TASK-017.md TC-06, TC-07, TC-15, TC-16, TC-20 | partial (hồ sơ xong; quá trình công tác → TASK-018, hợp đồng → TASK-021) |
 | G1 | FR-07 | US-06 | AC1–AC3 | TASK-021 | — | planned |
 | G1 | FR-08 | US-06 | AC1–AC3 | TASK-021 | — | planned |
 | G1 | FR-09 | US-07 | AC1–AC3 | TASK-021 | — | planned |

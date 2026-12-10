@@ -287,7 +287,8 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void sensitiveColumnsAreEncryptedAtRest() {
-    String id = created(admin, profile(sales, nationalIdEnding0001(), email()));
+    String nationalId = nationalIdEnding0001();
+    String id = created(admin, profile(sales, nationalId, email()));
 
     Map<String, Object> row =
         owner()
@@ -299,9 +300,54 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
     for (String column : List.of("national_id", "bank_account", "tax_code")) {
       assertThat(row.get(column)).isInstanceOf(byte[].class);
       String raw = new String((byte[]) row.get(column), StandardCharsets.ISO_8859_1);
-      assertThat(raw).doesNotContain("0001", BANK_ACCOUNT, "0101234567");
+      assertThat(raw).doesNotContain(nationalId, BANK_ACCOUNT, "0101234567");
     }
-    assertThat(row.get("national_id_hash").toString()).hasSize(64).doesNotContain("0001");
+    // a hex digest may contain any 4 digits by chance: check the format and the whole value
+    assertThat(row.get("national_id_hash").toString())
+        .hasSize(64)
+        .matches("[0-9a-f]{64}")
+        .doesNotContain(nationalId);
+  }
+
+  @Test
+  void ownProfileNeedsNoRoleInItsCompany() {
+    String other = newCompany("S" + suffix().substring(0, 5));
+    String email = newAccount(false);
+    assign(email, other, roleId(other, "Nhân viên"), null);
+    String id = created(admin, profile(sales, nationalId(), email));
+
+    HttpResponse<String> mine = login(email).get(EMPLOYEES + "/me");
+
+    assertThat(mine.statusCode()).as(mine.body()).isEqualTo(200);
+    assertThat(read(mine).get("id").asString()).isEqualTo(id);
+    assertThat(auditCount(id, "VIEW_SENSITIVE")).isEqualTo(1);
+  }
+
+  @Test
+  void emptyOptionalValuesCountAsAbsent() {
+    Map<String, Object> p = profile(sales, nationalId(), email());
+    p.put("taxCode", "");
+    p.put("socialInsuranceNo", "");
+    p.put("bankAccount", "");
+    p.put("emergencyContact", Map.of("name", "", "relation", "", "phone", ""));
+    p.put(
+        "dependents",
+        List.of(
+            Map.of(
+                "fullName",
+                "Nguyễn Bé",
+                "relation",
+                "Con",
+                "dateOfBirth",
+                "2020-01-01",
+                "taxCode",
+                "")));
+
+    JsonNode shown = read(admin.get(EMPLOYEES + "/" + created(admin, p)));
+
+    assertThat(shown.hasNonNull("taxCode")).isFalse();
+    assertThat(shown.hasNonNull("bankAccount")).isFalse();
+    assertFieldError(admin, with("taxCode", "12"), "taxCode");
   }
 
   @Test

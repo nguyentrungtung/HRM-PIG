@@ -7,7 +7,10 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.employee.internal.dto.EmployeeFilter;
 import vn.hrmpig.employee.internal.dto.EmployeeListItem;
 import vn.hrmpig.employee.internal.dto.EmployeeResponse;
@@ -18,6 +21,8 @@ import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.PageResponse;
+import vn.hrmpig.shared.tenant.CurrentTenant;
+import vn.hrmpig.shared.tenant.TenantContext;
 
 /**
  * Reads employee records (US-02 AC3, AC4; US-05). Opening a record that shows sensitive fields in
@@ -30,16 +35,24 @@ public class EmployeeQueries {
   private final EmployeeGuard guard;
   private final EmployeeAuditor auditor;
   private final OrganizationFacade organization;
+  private final CurrentTenant currentTenant;
+  private final TransactionTemplate ownTransaction;
 
   EmployeeQueries(
       EmployeeRepository employees,
       EmployeeGuard guard,
       EmployeeAuditor auditor,
-      OrganizationFacade organization) {
+      OrganizationFacade organization,
+      CurrentTenant currentTenant,
+      PlatformTransactionManager transactionManager) {
     this.employees = employees;
     this.guard = guard;
     this.auditor = auditor;
     this.organization = organization;
+    this.currentTenant = currentTenant;
+    // the group-wide tenant context applies when the connection is taken
+    this.ownTransaction = new TransactionTemplate(transactionManager);
+    this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
   }
 
   /**
@@ -60,19 +73,24 @@ public class EmployeeQueries {
   }
 
   /**
-   * The caller's own record, sensitive fields in full (US-05; logged too).
+   * The caller's own record, sensitive fields in full (US-05; logged too). Needs only the link, no
+   * role: read group-wide in its own transaction (the request's tenant follows the roles, and an
+   * account without assignments would see nothing), filtered by the signed-in account.
    *
    * @return the record
    */
-  @Transactional
   public EmployeeResponse me() {
-    Employee employee =
-        employees
-            .findByAccountId(guard.caller().accountId())
-            .orElseThrow(() ->
-                new BusinessException(
-                    EmployeeErrorCode.PROFILE_NOT_LINKED, "No employee record for you"));
-    return view(employee);
+    UUID accountId = guard.caller().accountId();
+    return currentTenant.callAs(
+        TenantContext.wholeGroup(organization.groupId()),
+        () ->
+            ownTransaction.execute(status ->
+                employees
+                    .findByAccountId(accountId)
+                    .map(this::view)
+                    .orElseThrow(() ->
+                        new BusinessException(
+                            EmployeeErrorCode.PROFILE_NOT_LINKED, "No employee record for you"))));
   }
 
   /**

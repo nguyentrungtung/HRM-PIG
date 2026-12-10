@@ -18,4 +18,4 @@ public record DependentDto(
     @NotBlank @Size(max = 150) String fullName,
     @NotBlank @Size(max = 50) String relation,
     @Past LocalDate dateOfBirth,
-    @Pattern(regexp = "\\d{10,13}") String taxCode) {}
+    @Pattern(regexp = "(\\d{10,13})?") String taxCode) {}

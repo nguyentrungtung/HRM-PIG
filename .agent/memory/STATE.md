@@ -6,12 +6,13 @@
 ## Now
 - Đã merge: TASK-012 (đăng nhập), TASK-013 (tổ chức + RLS), TASK-049, TASK-015 (#16: vai trò, quyền + phạm vi dữ liệu theo
   công ty, tài khoản, email kích hoạt qua outbox Spring Modulith, trang Vai trò/Tài khoản/`/kich-hoat`).
-- Đang mở: TASK-017 trên `feature/TASK-017-ho-so-nhan-su-co-ban-ma-hoa-truong-nhay` — mới `kit-task start`, chưa có plan (§1–§3).
+- Đang review: TASK-017 (PR #17) — hồ sơ nhân sự, mã hoá trường nhạy cảm, nhật ký, Hồ sơ của tôi, liên kết tài khoản. Code xong,
+  review (code-reviewer + CodeRabbit) đã xử lý; chờ CI xanh và người merge.
 - Ngân sách size M = 2000 dòng; người dùng muốn giữ một task cho cùng một khái niệm của module (không đề xuất tách).
 
 ## Next up (ordered)
-1. TASK-017 Hồ sơ nhân sự + nhân viên xem hồ sơ mình — gồm AC7 (lọc danh sách theo `DataScope`) và AC8 (liên kết tài khoản ↔
-   nhân viên theo email) chuyển từ TASK-015. Dùng `RoleGuard`/`AccountAccess.authoritiesIn(companyId)` làm mẫu kiểm quyền theo công ty.
+1. Merge PR #17 (TASK-017), rồi TASK-018 (trường tuỳ chỉnh, điều chuyển — có quá trình công tác cho FR-06) hoặc TASK-021
+   (nhập Excel, hợp đồng). Quyền: dùng `CallerAccess` (`can`/`reaches`) — quyền theo từng công ty, kể cả vai trò GROUP.
 2. TASK-044 Hạ tầng prod (compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook).
 3. TASK-023 Đổi/quên mật khẩu, quản lý phiên — kèm quyết định: người không phải quản trị có được thêm tài khoản đã có
    (công ty khác) vào công ty mình không (ghi ở TASK-015 §7).

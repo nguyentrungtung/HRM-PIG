@@ -1,5 +1,6 @@
 package vn.hrmpig.employee.internal.service;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -30,13 +31,16 @@ class AccountLinker {
   private final OrganizationFacade organization;
   private final CurrentTenant currentTenant;
   private final TransactionTemplate transaction;
+  private final ApplicationEventPublisher events;
 
   AccountLinker(
       EmployeeRepository employees,
       IdentityFacade identity,
       OrganizationFacade organization,
       CurrentTenant currentTenant,
-      PlatformTransactionManager transactionManager) {
+      PlatformTransactionManager transactionManager,
+      ApplicationEventPublisher events) {
+    this.events = events;
     this.employees = employees;
     this.identity = identity;
     this.organization = organization;
@@ -44,6 +48,16 @@ class AccountLinker {
     // own transaction: the group-wide tenant context applies when the connection is taken
     this.transaction = new TransactionTemplate(transactionManager);
     this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+  }
+
+  /**
+   * After {@code saved} is stored: still unlinked → check again once committed, because an account
+   * created concurrently could not see the uncommitted record ({@link #on(LinkPending)}).
+   */
+  void recheckAfterCommit(Employee saved) {
+    if (saved.getAccountId() == null) {
+      events.publishEvent(new LinkPending(saved.getId()));
+    }
   }
 
   /** Links an unlinked {@code employee} to the account with its e-mail, if there is one. */
@@ -59,9 +73,31 @@ class AccountLinker {
   @Async
   @TransactionalEventListener
   public void on(AccountCreated event) {
+    retried(() ->
+        employees
+            .findByEmailIgnoreCase(event.email())
+            .filter(e -> e.getAccountId() == null)
+            .ifPresent(e -> e.linkAccount(event.accountId())));
+  }
+
+  /**
+   * A record saved without a link is committed: link it now if its account exists (idempotent; an
+   * existing link is kept).
+   */
+  @Async
+  @TransactionalEventListener
+  public void on(LinkPending event) {
+    retried(() ->
+        employees
+            .findById(event.employeeId())
+            .filter(e -> e.getAccountId() == null)
+            .ifPresent(this::link));
+  }
+
+  private void retried(Runnable work) {
     for (int attempt = 1; ; attempt++) {
       try {
-        linkOnce(event);
+        groupWide(work);
         return;
       } catch (ObjectOptimisticLockingFailureException e) {
         if (attempt >= ATTEMPTS) {
@@ -71,14 +107,9 @@ class AccountLinker {
     }
   }
 
-  private void linkOnce(AccountCreated event) {
+  private void groupWide(Runnable work) {
     currentTenant.runAs(
         TenantContext.wholeGroup(organization.groupId()),
-        () ->
-            transaction.executeWithoutResult(status ->
-                employees
-                    .findByEmailIgnoreCase(event.email())
-                    .filter(e -> e.getAccountId() == null)
-                    .ifPresent(e -> e.linkAccount(event.accountId()))));
+        () -> transaction.executeWithoutResult(status -> work.run()));
   }
 }

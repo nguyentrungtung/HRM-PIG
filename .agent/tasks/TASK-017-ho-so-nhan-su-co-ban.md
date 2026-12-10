@@ -201,13 +201,17 @@ docs/qa/TASK-017.md — TC-01…TC-16.
 - File: `shared/crypto/*`, module `audit`, module `employee`, identity (`CallerAccess`, `CurrentAccess`, `IdentityFacade`,
   `AccountCreated`), organization (`employeeCodePrefix`, quyền đọc), migration `V202612101900__audit_log.sql`,
   `V202612102000__employee.sql`, `frontend/src/features/employee/*`, router, menu, i18n.
-- Kiểm chứng: `mvn -B -o verify` (33 unit + 60 IT), `FieldCipherTest`, `AuditLogIntegrationTest`, `EmployeeIntegrationTest` (15),
+- Kiểm chứng: `mvn -B -o verify` (33 unit + 60 IT), `FieldCipherTest`, `AuditLogIntegrationTest`, `EmployeeIntegrationTest` (17),
   `OrganizationApiIntegrationTest`; vitest 32 test (gồm `employee.test.tsx`); `kit-run format_check lint typecheck arch`; Spectral.
 - Tài liệu sống: `docs/api/openapi.yaml` (tag employee, tham số Page/Size), `docs/architecture/data-model.md` (ERD employee + audit,
   từ điển dữ liệu), README (khoá mã hoá + sao lưu khoá, menu), `docs/ba/RTM.md` (FR-03, FR-06 done), `docs/qa/TASK-017.md`.
 - Review (code-reviewer): đã sửa 2 BLOCKER (quyền vai trò GROUP sang công ty khác; chiếm liên kết tài khoản qua email khi sửa), 1 MAJOR
   (người thấy dạng che vẫn sửa được trường nhạy cảm), MINOR (che ≥ một nửa ký tự với giá trị ngắn; linker thử lại khi xung đột version;
   trang hồ sơ không tải lại khi focus để không ghi "xem" thừa).
+- Review CodeRabbit (PR #17): "Hồ sơ của tôi" đọc toàn tập đoàn trong transaction riêng, lọc theo tài khoản đăng nhập (không phụ
+  thuộc vai trò); hồ sơ lưu mà chưa liên kết → kiểm lại sau commit (`LinkPending`, chống lỡ liên kết khi tạo tài khoản cùng lúc);
+  chuỗi rỗng ở trường tuỳ chọn = bỏ trống; test hash không còn ngẫu nhiên lỗi; FR-06 `partial` (hợp đồng → TASK-021, quá trình công
+  tác → TASK-018). Bỏ qua: tiêm qua constructor trong test, khoá test cố định (khoá ngẫu nhiên mỗi JVM là chủ ý: không để khoá trong repo).
 - Còn mở: màn hình tra cứu nhật ký → TASK-025; xoay khoá mã hoá (`FieldCipher` hiện chỉ đọc `key_version` hiện tại) → task sau.
 
 ### Docs impact (`.agent/rules/project/documentation.md`)
