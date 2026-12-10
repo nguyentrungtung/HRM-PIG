@@ -7,7 +7,7 @@ modules: ba sa api devops perf security openspec eng-skills codegraph
 arch_style: modular         # layered | modular — decided by an ADR (kit-sa); used by kit-new module
 base_package:               # Java/Kotlin base package, e.g. com.example.shop (kit-new module)
 docs_language: vi            # language the agent writes docs/reports in (vi | en)
-kit_version: 0.25.0
+kit_version: 0.26.0
 
 # --- Branching (gitflow) ---
 main_branch: master            # production
@@ -97,3 +97,5 @@ coverage_min: 70             # target used by the QA playbook / CI (enforce in y
 secrets_forbidden_extra:
 secrets_ignore_paths: (^|/)(docs/|.*test.*fixtures?/|.*\.lock$|package-lock\.json$)
 ask_commands_extra:          # e.g. \bmake\s+deploy\b|\bansible-playbook\b
+size_test_pct: 50               # test files count at this percent of their changed lines (100 = like code, 0 = not counted)
+size_test_regex: (^|/)(tests?|__tests__|specs?|e2e|testdata)/|(^|/)test_[^/]*\.py$|[._-](test|spec)\.[A-Za-z0-9]+$|_test\.go$|(Test|Tests|IT|Spec)\.[A-Za-z]+$   # what a test file is (ERE); files marked linguist-generated in .gitattributes are never counted

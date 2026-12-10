@@ -45,15 +45,16 @@ source / plugin planning ─▶ kit-task start ─▶ 1 understand ─▶ 2 clar
 ```
 - **No code without a task. No task without acceptance criteria. Unclear → ask, never guess.** Low-risk unknown → `ASSUMPTION:`; only a human marks it `CONFIRMED:`.
   Only a human accepts or rejects an ADR (`kit-adr accept|reject`). Everything waiting for the human: `.agent/scripts/kit-questions`.
-- **Plan before code (size M):** write §1–§3 + ACs + test plan, then STOP and show the plan; the human runs `kit-task plan-ok`.
-  Never run it or write `plan_approved:` yourself. A broad request is size L → `kit-plan` splits it first.
+- **Plan before code (size M):** write §1–§3 + ACs + test plan, then STOP, show the plan and ask "Approve this plan?".
+  Only after the human says yes do you run `kit-task plan-ok TASK-NNN --by "<name>"` — their Allow on that prompt approves it.
+  Never approve on your own or write `plan_approved:`. A broad request is size L → `kit-plan` splits it first.
 - Never cite an id, file, function or library API you have not seen — `kit-trace` and CI catch invented ids.
 - Work **only on a task branch** (`<type>/TASK-NNN-slug`, gitflow: `.agent/rules/core/git-workflow.md`). `main` (go-live only), `develop` (integration), `staging`, `release/*`, `hotfix/*` are protected.
 - Create documents with `.agent/scripts/kit-new` — never invent the skeleton.
 - Small steps: change → `kit-run check` → `kit-task checkpoint "<what is now working>"`. Same error 3× → rollback, LESSONS.md, re-plan.
-- **Full-stack Developer on Vertical Slices (Size M: 300–700 LOC)**: One agent implements DB + Logic + API + UI + Tests for a feature. Never split tasks horizontally.
-  Budget 2000 changed lines (`size_loc_m`, người dùng nâng lên 2000 ngày 2026-12-09). Claude Code hooks: Edit/Write of code before the plan asks the human; the Stop hook asks
-  for a checkpoint every `checkpoint_max_loc` lines and stops a task past its size budget (`kit-task size`).
+- **Full-stack Developer on Vertical Slices (size M)**: One agent implements DB + Logic + API + UI + Tests for a feature. Never split tasks horizontally.
+  Budgets live in `.agent/project.yaml` (`size_loc_s`, `size_loc_m`, `checkpoint_max_loc`; `kit-context` prints them). Claude Code hooks: Edit/Write of code before the plan asks the human; the Stop hook asks
+  for a checkpoint every `checkpoint_max_loc` lines and stops a task past its size budget (`kit-task size`): then ask the human, never split it yourself.
 - Done = `kit-task verify` passes + `.agent/checklists/definition-of-done.md`. Then `kit-task finish`. CI re-runs `kit-task verify` on the PR.
 
 ## 3. Hard rules (also enforced by hooks / git hooks / CI)
@@ -117,6 +118,12 @@ source / plugin planning ─▶ kit-task start ─▶ 1 understand ─▶ 2 clar
 - `mp-to-questionnaire` — Turn a decision you can't fully answer into a questionnaire for someone else to fill in.
 - `mp-wizard` — Generate an interactive bash wizard that walks a human through steps only they can perform
 - `mp-writing-for-agents` — Writing documents for agents
+- `openspec-apply-change` — Implement tasks from an OpenSpec change
+- `openspec-archive-change` — Archive a completed OpenSpec change in the experimental workflow
+- `openspec-explore` — Enter OpenSpec explore mode - a thinking partner for exploring ideas, investigating problems, and clarifying requirement
+- `openspec-propose` — Propose a new OpenSpec change with all artifacts generated in one step
+- `openspec-sync-specs` — Sync delta specs from an OpenSpec change to main specs
+- `openspec-update-change` — Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another
 <!-- kit:playbooks:end -->
 Agents without native skills: open `.agent/skills/<name>/SKILL.md` and follow it literally.
 

@@ -96,6 +96,7 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 10:48 — checkpoint cp-1: upgrade agent-kit to 0.26.0, merge AGENTS.md, keep pinned trivy in CI, sync roadmap and state
 - 2026-12-10 10:46 — started on chore/TASK-048-nang-agent-kit-len-0-26-0-ngan-sach-task (base: develop @ 440331c)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-10 — created

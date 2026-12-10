@@ -1,4 +1,4 @@
-kit_version: 0.25.0
+kit_version: 0.26.0
 installed: 2026-12-08
 components: backend=java-maven+spring frontend=node+react
 modules: ba sa api devops perf security openspec eng-skills codegraph

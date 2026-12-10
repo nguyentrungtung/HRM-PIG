@@ -11,17 +11,17 @@
 Ngày bắt đầu tính: 09/12/2026 (người dùng không đặt ngày khác). Khoảng 37 task M1 trong ~11 tuần → ~3–4 task/tuần; chạy song song bằng worktree khi phụ thuộc cho phép.
 
 ## Task breakdown (M1)
-> 2026-12-09: người dùng yêu cầu task lớn gấp đôi để giảm số PR → ngân sách size M = 1000 dòng (`.agent/project.yaml`), các cặp task
+> 2026-12-09: người dùng yêu cầu task lớn gấp đôi để giảm số PR → ngân sách size M = 1000 dòng, sau đó nâng lên 2000 (`size_loc_m` trong `.agent/project.yaml`; từ agent-kit 0.26 test tính 50%), các cặp task
 > liền mạch được gộp (task bị gộp có `status: abandoned` và ghi "Đã gộp vào …"): 047→011, 014→013, 016→015, 020→017, 019→018,
 > 022→021, 024→023, 037→025, 027→026, 029→028, 031→030, 033→032, 035→034, 043→036, 039→038, 041→040.
 | Task | Phase | Story | Depends on | Size | Parallel? | Status | Nội dung |
 |---|---|---|---|---|---|---|---|
-| TASK-009 | P0 | — | - | M | Yes | todo | Khung backend Spring Modulith (shared, lỗi RFC 9457, health, test kiến trúc) |
-| TASK-046 | P0 | — | TASK-009 | M | khi phụ thuộc xong | todo | Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt, test tích hợp (tách từ TASK-009) |
-| TASK-010 | P0 | — | - | M | Yes | todo | Khung frontend React + Ant Design + Tailwind (token, layout, i18n, client API sinh tự động) |
-| TASK-011 | P0 | — | TASK-009, TASK-010, TASK-046 | M | khi phụ thuộc xong | todo | Runtime local (Docker Compose) và CI GitHub Actions + Client API sinh từ OpenAPI và trang trạng thái hệ thống (tách từ TASK-010) |
-| TASK-012 | P0 | US-10 | TASK-009, TASK-010, TASK-011, TASK-046 | M | khi phụ thuộc xong | todo | Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh) |
-| TASK-013 | M1 | US-01 | TASK-012 | M | khi phụ thuộc xong | todo | Tập đoàn, công ty và tách dữ liệu theo công ty (RLS) + Cây đơn vị tổ chức |
+| TASK-009 | P0 | — | - | M | Yes | done | Khung backend Spring Modulith (shared, lỗi RFC 9457, health, test kiến trúc) |
+| TASK-046 | P0 | — | TASK-009 | M | khi phụ thuộc xong | done | Mô hình lỗi RFC 9457, BaseEntity, cache bật/tắt, test tích hợp (tách từ TASK-009) |
+| TASK-010 | P0 | — | - | M | Yes | done | Khung frontend React + Ant Design + Tailwind (token, layout, i18n, client API sinh tự động) |
+| TASK-011 | P0 | — | TASK-009, TASK-010, TASK-046 | M | khi phụ thuộc xong | done | Runtime local (Docker Compose) và CI GitHub Actions + Client API sinh từ OpenAPI và trang trạng thái hệ thống (tách từ TASK-010) |
+| TASK-012 | P0 | US-10 | TASK-009, TASK-010, TASK-011, TASK-046 | M | khi phụ thuộc xong | done | Đăng nhập xuyên suốt (walking skeleton hoàn chỉnh) |
+| TASK-013 | M1 | US-01 | TASK-012 | M | khi phụ thuộc xong | done | Tập đoàn, công ty và tách dữ liệu theo công ty (RLS) + Cây đơn vị tổ chức |
 | TASK-015 | M1 | US-08, US-09 | TASK-013 | M | khi phụ thuộc xong | todo | Vai trò, quyền và phạm vi dữ liệu + Tài khoản, gán vai trò, email kích hoạt (Gmail SMTP qua job) |
 | TASK-017 | M1 | US-02, US-05 | TASK-015 | M | khi phụ thuộc xong | todo | Hồ sơ nhân sự cơ bản (mã hoá trường nhạy cảm, nhật ký truy cập) + Nhân viên xem hồ sơ của mình |
 | TASK-018 | M1 | US-03, US-04 | TASK-017 | M | khi phụ thuộc xong | todo | Trường tuỳ chỉnh cho hồ sơ + Điều chuyển và kiêm nhiệm |
@@ -34,7 +34,7 @@ Ngày bắt đầu tính: 09/12/2026 (người dùng không đặt ngày khác).
 | TASK-032 | M1 | US-19, US-18 | TASK-017, TASK-028 | M | khi phụ thuộc xong | todo | Ca làm, ngày nghỉ tuần, ngày lễ, gán ca + Chính sách phép năm và quỹ phép |
 | TASK-034 | M1 | US-20, US-21 | TASK-032 | M | khi phụ thuộc xong | todo | Chấm công trên web (IP/GPS) + Nhập file máy chấm công |
 | TASK-036 | M1 | US-22, US-53 | TASK-021, TASK-032, TASK-034 | M | khi phụ thuộc xong | todo | Lập, chốt và mở khoá bảng công tháng + Nhập dữ liệu đầu kỳ: hợp đồng và quỹ phép |
-| TASK-038 | M1 | US-24, US-25 | TASK-011, TASK-017 | M | khi phụ thuộc xong | todo | Tải và quản lý giấy tờ nhân viên (MinIO + ClamAV) + Nhắc giấy tờ sắp hết hạn |
+| TASK-038 | M1 | US-24, US-25 | TASK-011, TASK-017 | M | khi phụ thuộc xong | todo | Tải và quản lý giấy tờ nhân viên (Garage S3 + ClamAV, ADR-0018) + Nhắc giấy tờ sắp hết hạn |
 | TASK-040 | M1 | US-26, US-27 | TASK-038 | M | khi phụ thuộc xong | todo | Thư mục và phân quyền kho tài liệu công ty + Phiên bản và thùng rác tài liệu |
 | TASK-042 | M1 | US-28, US-29 | TASK-013, TASK-017 | M | khi phụ thuộc xong | todo | Danh bạ nội bộ và sơ đồ tổ chức trực quan |
 | TASK-044 | M1 | — | TASK-011 | M | khi phụ thuộc xong | todo | Hạ tầng prod: compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook |
@@ -122,6 +122,6 @@ flowchart LR
 | Chưa có file mẫu máy chấm công (TASK-035) | Bộ đọc file không khớp máy thật | M | Làm mẫu CSV chung trước; thêm bộ đọc riêng khi có file thật |
 | Chưa có danh sách cột dữ liệu hiện có (TASK-021, TASK-043) | HR phải chuyển đổi dữ liệu nhiều | M | File mẫu hệ thống + hướng dẫn; điều chỉnh khi có dữ liệu thật |
 | Chưa có bộ số liệu lương (M2) | Không chứng minh được NFR-08 | H | Yêu cầu trước khi lập kế hoạch M2 |
-| Task vượt ngân sách 500 dòng (size M) | Hook dừng task | M | Tách tiếp thành luồng đọc / luồng ghi khi plan task |
+| Task vượt ngân sách `size_loc_m` (2000 dòng, size M) | Hook dừng task, agent hỏi người | M | Người quyết định: nâng ngân sách hoặc chuyển phần còn lại sang task mới — agent không tự tách |
 | Một người duyệt PR cho ~37 task | Chậm merge | M | Gom review theo ngày; chạy song song các nhánh độc lập |
 | R-05, R-06 (không giám sát, chỉ snapshot) | Sự cố phát hiện muộn / mất ≤ 24 giờ dữ liệu | L | Snapshot VPS hằng ngày; xem lại khi quy mô tăng |
