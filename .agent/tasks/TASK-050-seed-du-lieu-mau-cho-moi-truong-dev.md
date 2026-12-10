@@ -86,19 +86,19 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-10, trong phiê
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given cờ seed bật, có quản trị hệ thống, DB chưa có công ty, mật khẩu seed hợp lệ When ứng dụng khởi động Then có 2 công ty
+- [x] AC1 — Given cờ seed bật, có quản trị hệ thống, DB chưa có công ty, mật khẩu seed hợp lệ When ứng dụng khởi động Then có 2 công ty
   (mỗi công ty có cây đơn vị 2–3 cấp và 4 vai trò mẫu), ~40 hồ sơ nhân viên có mã NV đúng tiền tố, và 8 tài khoản ACTIVE (Quản trị,
   HR, Quản lý gắn đơn vị, Nhân viên — mỗi công ty) đăng nhập được bằng `APP_SEED_PASSWORD`.
-- [ ] AC2 — Given đã seed như AC1 When đọc DB Then CCCD/STK/MST/BHXH của hồ sơ mẫu được mã hoá (không có bản rõ trong cột), mỗi
+- [x] AC2 — Given đã seed như AC1 When đọc DB Then CCCD/STK/MST/BHXH của hồ sơ mẫu được mã hoá (không có bản rõ trong cột), mỗi
   lần tạo hồ sơ có một dòng nhật ký (BR-20), và hồ sơ trùng email với tài khoản mẫu được liên kết với tài khoản đó.
-- [ ] AC3 — Given DB đã có ít nhất một công ty When ứng dụng khởi động với `APP_SEED_DEMO=true` Then không tạo thêm dữ liệu nào
+- [x] AC3 — Given DB đã có ít nhất một công ty When ứng dụng khởi động với `APP_SEED_DEMO=true` Then không tạo thêm dữ liệu nào
   (số công ty, đơn vị, tài khoản, hồ sơ giữ nguyên).
-- [ ] AC4 — Given `APP_SEED_DEMO` không đặt hoặc khác `true` When ứng dụng khởi động Then không bean seed nào chạy và DB giữ nguyên.
-- [ ] AC5 — Given `APP_SEED_DEMO=true` nhưng thiếu `APP_SEED_PASSWORD` (hoặc dài ngoài 10–128 ký tự) When ứng dụng khởi động Then
+- [x] AC4 — Given `APP_SEED_DEMO` không đặt hoặc khác `true` When ứng dụng khởi động Then không bean seed nào chạy và DB giữ nguyên.
+- [x] AC5 — Given `APP_SEED_DEMO=true` nhưng thiếu `APP_SEED_PASSWORD` (hoặc dài ngoài 10–128 ký tự) When ứng dụng khởi động Then
   công ty, đơn vị và hồ sơ vẫn được seed, không tạo tài khoản mẫu nào, log có cảnh báo nêu tên biến.
-- [ ] AC6 — Given `APP_SEED_DEMO=true` nhưng chưa có tài khoản quản trị hệ thống When ứng dụng khởi động Then không seed gì, log có
+- [x] AC6 — Given `APP_SEED_DEMO=true` nhưng chưa có tài khoản quản trị hệ thống When ứng dụng khởi động Then không seed gì, log có
   cảnh báo, ứng dụng vẫn khởi động bình thường.
-- [ ] AC7 — Given một bước seed ném lỗi giữa chừng When ứng dụng khởi động Then mọi dữ liệu của lần seed đó bị rollback (DB không còn
+- [x] AC7 — Given một bước seed ném lỗi giữa chừng When ứng dụng khởi động Then mọi dữ liệu của lần seed đó bị rollback (DB không còn
   công ty nào), log ERROR, ứng dụng vẫn khởi động.
 
 ## Out of scope
@@ -180,16 +180,45 @@ qua `IntegrationTestSupport`) bật/tắt cờ bằng property của từng lớ
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Test trước (đỏ: chưa biên dịch được): `DemoPeopleTest`, `DevSeedRunnerTest`, `IdentityDevSeedTest`, `DevSeedIntegrationTest`,
+   `DevSeedDisabledIntegrationTest`.
+2. `shared/devseed` (`DevSeedStep`, `DevSeedContext`), `DevSeedRunner` + `DevSeedProperties`, `IdentityDevSeed`,
+   `OrganizationDevSeed`, `EmployeeDevSeed` + `DemoPeople`; `AccountRepository.findFirstBySystemAdminTrueOrderByCreatedAtAsc`;
+   `AdminSeeder` có `@Order` để chạy trước runner. Xanh → checkpoint cp-1.
+3. Cấu hình: `application.yml` (`app.seed`), `compose.yaml`, `compose/compose.dev.yaml` (dev mặc định bật cờ), env example, README,
+   ARCHITECTURE.
+
+Lệch so với plan (đã ghi trong §7): lớp seed nằm ở `internal/service/devseed/` (organization, employee) và `internal/service/`
+(identity) thay vì `internal/devseed/`, vì `ArchitectureTest` chỉ cho controller/service dùng lớp service, và `RoleAssigner` chỉ
+nhìn thấy được trong package của nó. Test identity nằm cùng package với runner (gọi `seed(List)` package-private). AC5/AC6 kiểm ở mức
+unit vì DB test dùng chung luôn có quản trị hệ thống và dữ liệu của lớp test khác.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Hành vi:** khi `app.seed.demo=true` (dev mặc định bật qua `compose/compose.dev.yaml`), có quản trị hệ thống và DB chưa có công ty,
+backend tạo một lần: 2 công ty (PIG, FEED), mỗi công ty 4 đơn vị (PIG 3 cấp, FEED 2 cấp) + 4 vai trò mẫu, 20 hồ sơ nhân viên tiếng
+Việt (mã `PIG00001…`, `FED00001…`, có người phụ thuộc/học vấn, trường nhạy cảm mã hoá, nhật ký CREATE), và — khi `APP_SEED_PASSWORD`
+dài 10–128 ký tự — 8 tài khoản ACTIVE (`admin|hr|quanly|nhanvien.<pig|feed>@hrm.local`) đã gán vai trò và liên kết hồ sơ. Một
+transaction; lỗi → rollback, log ERROR, ứng dụng vẫn lên. Seed mất ~1,5 giây.
+
+**Files:** mới — `shared/devseed/{DevSeedStep,DevSeedContext,package-info}.java`,
+`identity/internal/service/{DevSeedRunner,DevSeedProperties,IdentityDevSeed}.java`,
+`organization/internal/service/devseed/OrganizationDevSeed.java`, `employee/internal/service/devseed/{EmployeeDevSeed,DemoPeople}.java`;
+sửa — `AccountRepository`, `AdminSeeder` (`@Order`), `application.yml`, `compose.yaml`, `compose/compose.dev.yaml`,
+`compose/.env.{dev,staging,prod}.example`, `.env.example`. Không migration, không đổi API, không thêm dependency.
+
+**Verified:** `mvn -B verify` xanh — 44 test unit + 68 test tích hợp, coverage đạt; `kit-run format_check lint typecheck arch` OK;
+`ModularityTest` + `ArchitectureTest` xanh. Test mới: `DemoPeopleTest` (2), `DevSeedRunnerTest` (4), `IdentityDevSeedTest` (5),
+`DevSeedIntegrationTest` (5), `DevSeedDisabledIntegrationTest` (1) — xem `docs/qa/TASK-050.md`.
+
+**Docs:** README mục "Dữ liệu mẫu dev (TASK-050)"; `.agent/context/ARCHITECTURE.md` (Cross-cutting); `.env.example`.
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 22:37 — checkpoint cp-2: seed config, env examples and docs
 - 2026-12-10 22:33 — checkpoint cp-1: backend demo seed steps and runner
 - 2026-12-10 22:33 — checkpoint cp-1: seed steps for organization, identity and employee with runner, tests green
 - 2026-12-10 21:27 — Plan approved by Tùng Nguyễn 

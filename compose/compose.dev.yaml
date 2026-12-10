@@ -7,6 +7,8 @@ services:
       # dev-only field keys (TASK-017), public on purpose: never reuse them in staging/prod
       APP_FIELD_ENC_KEY: ${APP_FIELD_ENC_KEY:-ZGV2LW9ubHktZmllbGQtZW5jcnlwdGlvbi1rZXktMDE=} # kit:allow-secret
       APP_FIELD_HMAC_KEY: ${APP_FIELD_HMAC_KEY:-ZGV2LW9ubHktYmxpbmQtaW5kZXgtaG1hYy1rZXktMDE=} # kit:allow-secret
+      # demo data (TASK-050): on by default in dev only; seeds once, while the database has no company
+      APP_SEED_DEMO: ${APP_SEED_DEMO:-true}
     ports: ["127.0.0.1:${BACKEND_PORT:-8080}:8080"]
   frontend:
     build: ./frontend
