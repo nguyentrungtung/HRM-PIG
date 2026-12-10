@@ -10,8 +10,8 @@ import vn.hrmpig.shared.tenant.TenantResolver;
 
 /**
  * Tenant context of the logged-in account, read from the session only (no database access). The
- * system administrator sees the whole group; other accounts see no company until roles and data
- * scopes exist (TASK-015).
+ * system administrator sees the whole group; other accounts see the companies their roles reach
+ * (TASK-015).
  */
 @Component
 class SessionTenantResolver implements TenantResolver {
@@ -25,9 +25,16 @@ class SessionTenantResolver implements TenantResolver {
     if (account.groupId() == null) {
       return Optional.of(TenantContext.none());
     }
-    return Optional.of(
-        account.systemAdmin()
-            ? TenantContext.wholeGroup(account.groupId())
-            : TenantContext.companies(account.groupId(), Set.of()));
+    if (account.systemAdmin()) {
+      return Optional.of(TenantContext.wholeGroup(account.groupId()));
+    }
+    // set by AccountAccessFilter for this request; without it the caller sees nothing
+    if (auth.getDetails() instanceof AccountAccess access) {
+      return Optional.of(
+          access.scope().wholeGroup()
+              ? TenantContext.wholeGroup(account.groupId())
+              : TenantContext.companies(account.groupId(), access.scope().companyIds()));
+    }
+    return Optional.of(TenantContext.companies(account.groupId(), Set.of()));
   }
 }

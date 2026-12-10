@@ -7,8 +7,8 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.hrmpig.identity.internal.dto.LoginRequest;
 import vn.hrmpig.identity.internal.dto.MeResponse;
+import vn.hrmpig.identity.internal.service.AccountAccess;
 import vn.hrmpig.identity.internal.service.AuthenticatedAccount;
 import vn.hrmpig.identity.internal.service.LoginService;
 
@@ -72,8 +73,18 @@ class AuthController {
   }
 
   @GetMapping("/me")
-  MeResponse me(@AuthenticationPrincipal AuthenticatedAccount account) {
-    return new MeResponse(account.id(), account.email(), account.systemAdmin());
+  MeResponse me(Authentication authentication) {
+    AuthenticatedAccount account = (AuthenticatedAccount) authentication.getPrincipal();
+    AccountAccess access =
+        authentication.getDetails() instanceof AccountAccess current
+            ? current
+            : AccountAccess.inactive(account.id());
+    return new MeResponse(
+        account.id(),
+        account.email(),
+        account.systemAdmin(),
+        access.authorities().stream().sorted().toList(),
+        access.scope());
   }
 
   private static List<GrantedAuthority> authorities(AuthenticatedAccount account) {

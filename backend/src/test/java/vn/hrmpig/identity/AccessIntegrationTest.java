@@ -201,6 +201,70 @@ class AccessIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void unitScopeCoversTheUnitAndItsChildrenOnly() {
+    String company = newCompany();
+    String other = newCompany();
+    String sales = newUnit(company, "Kinh doanh", null);
+    String salesNorth = newUnit(company, "KD Miền Bắc", sales);
+    newUnit(company, "Kế toán", null);
+    String lead = newRole(company, "Trưởng KD", "UNIT", List.of("EMPLOYEES:VIEW"));
+    String user = newAccount(false);
+    assign(user, company, lead, sales);
+
+    try (ApiClient u = new ApiClient(port).login(user, PASSWORD)) {
+      JsonNode me = json.readTree(u.get("/api/v1/auth/me").body());
+
+      assertThat(me.get("permissions").toString()).isEqualTo("[\"EMPLOYEES:VIEW\"]");
+      JsonNode scope = me.get("scope");
+      assertThat(scope.get("wholeGroup").asBoolean()).isFalse();
+      assertThat(scope.get("companies").has(company)).isTrue();
+      assertThat(scope.get("companies").has(other)).isFalse();
+      JsonNode reach = scope.get("companies").get(company);
+      assertThat(reach.get("wholeCompany").asBoolean()).isFalse();
+      List<String> units = new ArrayList<>();
+      reach.get("unitIds").forEach(id -> units.add(id.asString()));
+      assertThat(units).containsExactlyInAnyOrder(sales, salesNorth);
+    }
+  }
+
+  @Test
+  void nonAdminCannotGrantMoreThanTheyHave() {
+    String company = newCompany();
+    String other = newCompany();
+    String userAdmin =
+        newRole(
+            company,
+            "Quản lý người dùng",
+            "COMPANY",
+            List.of(
+                "USERS:VIEW", "USERS:CREATE", "USERS:UPDATE", "USERS:DELETE", "EMPLOYEES:VIEW"));
+    String hr = newAccount(false);
+    assign(hr, company, userAdmin);
+
+    try (ApiClient client = new ApiClient(port).login(hr, PASSWORD)) {
+      HttpResponse<String> payroll =
+          client.post(
+              rolesPath(company),
+              roleBody("Lương", "COMPANY", false, List.of("PAYROLL:VIEW"), null));
+      HttpResponse<String> group =
+          client.post(rolesPath(company), roleBody("Tập đoàn", "GROUP", false, List.of(), null));
+      HttpResponse<String> sensitive =
+          client.post(rolesPath(company), roleBody("Nhạy cảm", "COMPANY", true, List.of(), null));
+      HttpResponse<String> allowed =
+          client.post(
+              rolesPath(company),
+              roleBody("Xem nhân sự", "UNIT", false, List.of("EMPLOYEES:VIEW"), null));
+
+      assertThat(payroll.statusCode()).isEqualTo(403);
+      assertThat(payroll.body()).contains("IDENTITY_PRIVILEGE_ESCALATION");
+      assertThat(group.statusCode()).isEqualTo(403);
+      assertThat(sensitive.statusCode()).isEqualTo(403);
+      assertThat(allowed.statusCode()).isEqualTo(201);
+      assertThat(client.get(rolesPath(other)).statusCode()).isEqualTo(404);
+    }
+  }
+
+  @Test
   void rolesOfAnotherCompanyAreInvisible() throws SQLException {
     String first = newCompany();
     String second = newCompany();
@@ -239,16 +303,39 @@ class AccessIntegrationTest extends IntegrationTestSupport {
   }
 
   private void assign(String email, String company, String roleId) {
+    assign(email, company, roleId, null);
+  }
+
+  private void assign(String email, String company, String roleId, String unitId) {
     owner()
         .update(
             "insert into iam_role_assignment (id, group_id, company_id, account_id, role_id,"
-                + " created_at, updated_at, version) select ?::uuid, ?, ?::uuid, a.id, ?::uuid,"
-                + " now(), now(), 0 from iam_account a where a.email = ?",
+                + " unit_id, created_at, updated_at, version) select ?::uuid, ?, ?::uuid, a.id,"
+                + " ?::uuid, ?::uuid, now(), now(), 0 from iam_account a where a.email = ?",
             UUID.randomUUID().toString(),
             organization.groupId(),
             company,
             roleId,
+            unitId,
             email);
+  }
+
+  private String newUnit(String company, String name, String parentId) {
+    String parent = parentId == null ? "null" : "\"" + parentId + "\"";
+    HttpResponse<String> created =
+        admin.post(
+            "/api/v1/companies/" + company + "/units",
+            "{\"code\":\"%s\",\"name\":\"%s\",\"type\":\"DEPARTMENT\",\"parentId\":%s}"
+                .formatted(suffix(), name, parent));
+    assertThat(created.statusCode()).isEqualTo(201);
+    return json.readTree(created.body()).get("id").asString();
+  }
+
+  private String newRole(String company, String name, String scope, List<String> permissions) {
+    HttpResponse<String> created =
+        admin.post(rolesPath(company), roleBody(name, scope, false, permissions, null));
+    assertThat(created.statusCode()).isEqualTo(201);
+    return json.readTree(created.body()).get("id").asString();
   }
 
   private String newAccount(boolean systemAdmin) {

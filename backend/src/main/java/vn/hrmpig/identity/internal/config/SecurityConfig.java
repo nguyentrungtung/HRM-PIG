@@ -15,6 +15,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import tools.jackson.databind.json.JsonMapper;
@@ -37,8 +38,12 @@ class SecurityConfig {
 
   @Bean
   SecurityFilterChain apiSecurity(
-      HttpSecurity http, SecurityContextRepository contextRepository, JsonMapper json) {
-    http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()).spa())
+      HttpSecurity http,
+      SecurityContextRepository contextRepository,
+      JsonMapper json,
+      RequestAccess access) {
+    http.addFilterAfter(new AccountAccessFilter(access), SecurityContextHolderFilter.class)
+        .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()).spa())
         .securityContext(context -> context.securityContextRepository(contextRepository))
         .authorizeHttpRequests(auth ->
             auth.requestMatchers(
