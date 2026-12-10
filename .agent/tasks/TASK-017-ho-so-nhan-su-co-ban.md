@@ -95,21 +95,23 @@ CONFIRMED: email hồ sơ duy nhất trong tập đoàn (không phân biệt hoa
 CONFIRMED: nhân viên xem trường nhạy cảm của chính mình (US-05) cũng ghi nhật ký (BR-20 "mọi lần xem"). (Tùng Nguyễn, 2026-12-10)
 ASSUMPTION: đọc danh sách công ty và cây đơn vị (`GET /companies`, `/companies/{id}`, `/companies/{id}/units`) cho mọi người đã đăng nhập,
   chỉ trong các công ty của họ (tenant + RLS) — form hồ sơ cần chọn công ty/đơn vị; sửa vẫn chỉ quản trị hệ thống. Trước đây (TASK-013) chỉ quản trị được đọc.
-ASSUMPTION: vai trò phạm vi GROUP mang quyền của nó sang mọi công ty trong tập đoàn (`CallerAccess.can`); các phạm vi khác chỉ trong công ty của vai trò.
+ASSUMPTION: quyền luôn tính theo từng công ty, kể cả vai trò phạm vi GROUP — phạm vi GROUP chỉ mở rộng phạm vi dữ liệu (cả công ty) ở
+  những công ty mà người đó có quyền; không mang quyền sang công ty khác (`CallerAccess.can`, `EmployeeGuard.visible`). Đúng với
+  quy tắc TASK-015 "không dùng tập quyền gộp của mọi công ty".
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi là HR công ty A When tôi lưu hồ sơ mới đủ trường bắt buộc Then hệ thống sinh mã nhân viên theo tiền tố công ty A và hiển thị hồ sơ
-- [ ] AC2 — Given đã có nhân viên đang làm việc với CCCD 001090000001 When tôi tạo hồ sơ khác cùng CCCD Then hệ thống báo trùng CCCD và không lưu (negative)
-- [ ] AC3 — Given tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở hồ sơ nhân viên đơn vị mình Then CCCD và số tài khoản hiển thị dạng che (negative)
-- [ ] AC4 — Given tôi là HR có quyền xem dữ liệu nhạy cảm When tôi mở hồ sơ một nhân viên Then CCCD hiện đầy đủ và nhật ký ghi tôi, thời điểm, hồ sơ và trường CCCD (Q3: hiện luôn thay vì bấm hiện)
-- [ ] AC5 — Given tôi là nhân viên đã đăng nhập When tôi mở "Hồ sơ của tôi" Then tôi thấy hồ sơ của mình ở chế độ chỉ xem
-- [ ] AC6 — Given tôi là nhân viên When tôi mở đường dẫn hồ sơ của người khác Then hệ thống trả "Không có quyền" (negative)
-- [ ] AC7 — Given người dùng U có vai trò phạm vi "đơn vị: Kinh doanh" When U mở danh sách nhân sự Then chỉ thấy nhân viên của Kinh doanh và đơn vị con (chuyển từ TASK-015 AC2, quyết định Q2 ngày 2026-12-10)
-- [ ] AC8 — Given hồ sơ nhân viên X có email trùng email một tài khoản When lưu hồ sơ hoặc tạo tài khoản Then tài khoản được liên kết với nhân viên X (chuyển từ TASK-015, Q2)
-- [ ] AC9 — Given một hồ sơ đã có When HR sửa SĐT và STK Then nhật ký ghi người sửa, thời điểm, hồ sơ và tên hai trường đã đổi (không ghi giá trị) (BR-20)
-- [ ] AC10 — Given CCCD, STK… đã lưu When đọc thẳng bảng trong cơ sở dữ liệu Then chỉ thấy bản mã hoá, không thấy giá trị gốc (ADR-0013)
+- [x] AC1 — Given tôi là HR công ty A When tôi lưu hồ sơ mới đủ trường bắt buộc Then hệ thống sinh mã nhân viên theo tiền tố công ty A và hiển thị hồ sơ
+- [x] AC2 — Given đã có nhân viên đang làm việc với CCCD 001090000001 When tôi tạo hồ sơ khác cùng CCCD Then hệ thống báo trùng CCCD và không lưu (negative)
+- [x] AC3 — Given tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở hồ sơ nhân viên đơn vị mình Then CCCD và số tài khoản hiển thị dạng che (negative)
+- [x] AC4 — Given tôi là HR có quyền xem dữ liệu nhạy cảm When tôi mở hồ sơ một nhân viên Then CCCD hiện đầy đủ và nhật ký ghi tôi, thời điểm, hồ sơ và trường CCCD (Q3: hiện luôn thay vì bấm hiện)
+- [x] AC5 — Given tôi là nhân viên đã đăng nhập When tôi mở "Hồ sơ của tôi" Then tôi thấy hồ sơ của mình ở chế độ chỉ xem
+- [x] AC6 — Given tôi là nhân viên When tôi mở đường dẫn hồ sơ của người khác Then hệ thống trả "Không có quyền" (negative)
+- [x] AC7 — Given người dùng U có vai trò phạm vi "đơn vị: Kinh doanh" When U mở danh sách nhân sự Then chỉ thấy nhân viên của Kinh doanh và đơn vị con (chuyển từ TASK-015 AC2, quyết định Q2 ngày 2026-12-10)
+- [x] AC8 — Given hồ sơ nhân viên X có email trùng email một tài khoản When lưu hồ sơ hoặc tạo tài khoản Then tài khoản được liên kết với nhân viên X (chuyển từ TASK-015, Q2)
+- [x] AC9 — Given một hồ sơ đã có When HR sửa SĐT và STK Then nhật ký ghi người sửa, thời điểm, hồ sơ và tên hai trường đã đổi (không ghi giá trị) (BR-20)
+- [x] AC10 — Given CCCD, STK… đã lưu When đọc thẳng bảng trong cơ sở dữ liệu Then chỉ thấy bản mã hoá, không thấy giá trị gốc (ADR-0013)
 
 ## Out of scope
 - Trường tuỳ chỉnh, điều chuyển/kiêm nhiệm, đổi công ty của hồ sơ → TASK-018. Nhập Excel, hợp đồng → TASK-021. File giấy tờ → TASK-038.
@@ -175,13 +177,42 @@ docs/qa/TASK-017.md — TC-01…TC-16.
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
 1. Bước 1–4 = Slice 1–4.
+2. Slice 1 → cp-3 (mã hoá trường + audit). Slice 2 → cp-4 (employee backend, OpenAPI, apigen). Slice 3 → cp-5 (frontend).
+3. Lệch so với plan (ghi lại để người duyệt thấy):
+   - Danh sách dùng `page`/`size` (khớp `PageResponse` có sẵn) thay vì `pageSize`.
+   - `POST`/`PUT /employees` trả `{id, code, version}` (không trả hồ sơ): mở hồ sơ là một lần "xem" có ghi nhật ký, tránh ghi
+     nhật ký xem nhạy cảm mỗi lần lưu.
+   - Thêm lỗi 422 `EMPLOYEE_COMPANY_CHANGE` (đổi công ty khi sửa = điều chuyển, TASK-018).
+   - Mở quyền đọc công ty/đơn vị cho mọi người đã đăng nhập (xem ASSUMPTION §2) — form hồ sơ cần.
+   - Giao diện không cho "Sửa" hồ sơ đang bị che (form sẽ gửi lại giá trị che).
+   - Sửa hồ sơ cần thêm quyền xem trường nhạy cảm (403 nếu đang thấy dạng che): người chỉ thấy `****1234` không thể ghi đè
+     STK/CCCD mù hay gửi lại giá trị che (review). Liên kết tài khoản đã có không đổi khi sửa email; tài khoản đã gắn hồ sơ khác → 409
+     `EMPLOYEE_ACCOUNT_LINKED`.
+   - Form dùng AntD Form như các form có sẵn (dự án chưa có react-hook-form/zod; không thêm phụ thuộc).
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+- Hành vi: HR tạo/sửa hồ sơ (mã = tiền tố + 5 số, khoá dòng bộ đếm), CCCD duy nhất toàn tập đoàn với hồ sơ đang làm việc (chỉ mục
+  HMAC), trường nhạy cảm mã hoá AES-256-GCM và che `****1234` khi không có quyền; mở hồ sơ hiện đầy đủ → ghi `VIEW_SENSITIVE`; sửa →
+  ghi `UPDATE` với tên trường đổi; danh sách lọc theo quyền từng công ty + phạm vi dữ liệu; "Hồ sơ của tôi"; liên kết tài khoản ↔ hồ
+  sơ theo email (khi lưu hồ sơ và khi tạo tài khoản, sự kiện `AccountCreated` qua outbox).
+- File: `shared/crypto/*`, module `audit`, module `employee`, identity (`CallerAccess`, `CurrentAccess`, `IdentityFacade`,
+  `AccountCreated`), organization (`employeeCodePrefix`, quyền đọc), migration `V202612101900__audit_log.sql`,
+  `V202612102000__employee.sql`, `frontend/src/features/employee/*`, router, menu, i18n.
+- Kiểm chứng: `mvn -B -o verify` (33 unit + 60 IT), `FieldCipherTest`, `AuditLogIntegrationTest`, `EmployeeIntegrationTest` (15),
+  `OrganizationApiIntegrationTest`; vitest 32 test (gồm `employee.test.tsx`); `kit-run format_check lint typecheck arch`; Spectral.
+- Tài liệu sống: `docs/api/openapi.yaml` (tag employee, tham số Page/Size), `docs/architecture/data-model.md` (ERD employee + audit,
+  từ điển dữ liệu), README (khoá mã hoá + sao lưu khoá, menu), `docs/ba/RTM.md` (FR-03, FR-06 done), `docs/qa/TASK-017.md`.
+- Review (code-reviewer): đã sửa 2 BLOCKER (quyền vai trò GROUP sang công ty khác; chiếm liên kết tài khoản qua email khi sửa), 1 MAJOR
+  (người thấy dạng che vẫn sửa được trường nhạy cảm), MINOR (che ≥ một nửa ký tự với giá trị ngắn; linker thử lại khi xung đột version;
+  trang hồ sơ không tải lại khi focus để không ghi "xem" thừa).
+- Còn mở: màn hình tra cứu nhật ký → TASK-025; xoay khoá mã hoá (`FieldCipher` hiện chỉ đọc `key_version` hiện tại) → task sau.
 
 ## Risks / rollback notes
+- Rollback: migration chỉ thêm bảng mới (`audit_log`, `emp_*`); revert PR là đủ khi chưa có dữ liệu thật. Đã có dữ liệu → giữ bảng.
+- Khoá mã hoá: thiếu → backend dừng khi khởi động (có chủ đích); mất khoá → mất dữ liệu nhạy cảm (README hướng dẫn sao lưu).
 
 ## Progress log
 - 2026-12-10 19:04 — checkpoint cp-5: feat(employee): add employee list, record, form and my profile pages

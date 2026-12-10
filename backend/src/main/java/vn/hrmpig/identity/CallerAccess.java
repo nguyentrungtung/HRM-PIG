@@ -1,7 +1,6 @@
 package vn.hrmpig.identity;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -32,8 +31,8 @@ public record CallerAccess(
   }
 
   /**
-   * Whether the caller holds {@code feature:action} in {@code companyId}. A group-scoped role
-   * carries its rights to every company of the group.
+   * Whether the caller holds {@code feature:action} in {@code companyId}. Rights never cross
+   * companies, not even through a GROUP-scoped role: that scope widens the data reach only.
    */
   public boolean can(UUID companyId, Feature feature, Action action) {
     return holds(companyId, IdentityPermissions.authority(feature, action));
@@ -64,11 +63,6 @@ public record CallerAccess(
   private boolean holds(UUID companyId, String authority) {
     if (systemAdmin) {
       return true;
-    }
-    if (scope.wholeGroup()) {
-      Set<String> all = new HashSet<>();
-      companyAuthorities.values().forEach(all::addAll);
-      return all.contains(authority);
     }
     return companyAuthorities.getOrDefault(companyId, Set.of()).contains(authority);
   }

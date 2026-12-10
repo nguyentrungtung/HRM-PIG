@@ -16,12 +16,15 @@ final class EmployeeMapper {
 
   private EmployeeMapper() {}
 
-  /** {@code ********1234}: every character but the last four hidden; null stays null. */
+  /**
+   * {@code ********1234}: every character but the last four hidden, and always at least half of
+   * them (short bank accounts); null stays null.
+   */
   static String mask(String value) {
     if (value == null) {
       return null;
     }
-    int hidden = Math.max(0, value.length() - VISIBLE_DIGITS);
+    int hidden = Math.max(value.length() - VISIBLE_DIGITS, (value.length() + 1) / 2);
     return "*".repeat(hidden) + value.substring(hidden);
   }
 

@@ -52,7 +52,9 @@ public class EmployeeService {
     Employee employee =
         new Employee(keys.groupId(), request.companyId(), keys.nextCode(request.companyId()));
     Set<EmployeeField> fields = employee.apply(request, keys.nationalIdIndex(request.nationalId()));
-    linker.link(employee);
+    if (employee.getAccountId() == null) {
+      linker.link(employee);
+    }
     Employee saved = save(employee);
     auditor.record(AuditAction.CREATE, saved, fields);
     return EmployeeMapper.toSaved(saved);
@@ -79,9 +81,12 @@ public class EmployeeService {
     }
     guard.check(Action.UPDATE, employee.getCompanyId(), request.unitId(), employee.getAccountId());
     guard.checkUnit(employee.getCompanyId(), request.unitId());
+    guard.checkSeesSensitive(employee);
     StaleEdits.check(request.version(), employee.getVersion());
     Set<EmployeeField> fields = employee.apply(request, keys.nationalIdIndex(request.nationalId()));
-    linker.link(employee);
+    if (employee.getAccountId() == null) {
+      linker.link(employee);
+    }
     Employee saved = save(employee);
     auditor.record(AuditAction.UPDATE, saved, fields);
     return EmployeeMapper.toSaved(saved);
@@ -95,6 +100,10 @@ public class EmployeeService {
       if (cause.contains("uq_emp_employee_national_id")) {
         throw new BusinessException(
             EmployeeErrorCode.NATIONAL_ID_EXISTS, "A working employee has this national id");
+      }
+      if (cause.contains("uq_emp_employee_account")) {
+        throw new BusinessException(
+            EmployeeErrorCode.ACCOUNT_LINKED, "The account with this e-mail has another record");
       }
       if (cause.contains("uq_emp_employee_email")) {
         throw new BusinessException(

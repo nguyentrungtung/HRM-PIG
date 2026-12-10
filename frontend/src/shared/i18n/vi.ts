@@ -192,6 +192,7 @@ export const vi = {
     errors: {
       nationalIdExists: 'Số CCCD đã thuộc một nhân viên đang làm việc trong tập đoàn',
       emailExists: 'Email đã được dùng cho một hồ sơ khác',
+      accountLinked: 'Tài khoản có email này đã gắn với một hồ sơ khác',
       invalidUnit: 'Đơn vị không thuộc công ty đã chọn',
       companyChange: 'Không đổi được công ty của hồ sơ (dùng chức năng điều chuyển)',
       notLinked: 'Tài khoản chưa gắn với hồ sơ nhân viên. Vui lòng liên hệ phòng Nhân sự.',

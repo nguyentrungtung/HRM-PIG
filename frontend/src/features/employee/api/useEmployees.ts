@@ -58,11 +58,15 @@ export function useEmployees(query: EmployeeQuery): UseQueryResult<EmployeePage>
   });
 }
 
+/** Each fetch of a record is a logged view: no background refetch, reuse for a few minutes. */
+const LOGGED_VIEW = { refetchOnWindowFocus: false, staleTime: 5 * 60_000 } as const;
+
 /** One record; opening it with sensitive rights is logged on the server (BR-20). */
 export function useEmployee(id: string | undefined): UseQueryResult<Employee> {
   return useQuery({
     queryKey: employeeKeys.detail(id ?? ''),
     enabled: id !== undefined,
+    ...LOGGED_VIEW,
     queryFn: async () => {
       const { data, error, response } = await api.GET('/employees/{id}', {
         params: { path: { id: id ?? '' } },
@@ -77,6 +81,7 @@ export function useMyEmployee(): UseQueryResult<Employee> {
   return useQuery({
     queryKey: employeeKeys.me(),
     retry: false,
+    ...LOGGED_VIEW,
     queryFn: async () => {
       const { data, error, response } = await api.GET('/employees/me');
       return data ?? fail(response, error);

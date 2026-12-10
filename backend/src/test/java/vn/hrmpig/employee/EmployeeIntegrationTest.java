@@ -304,7 +304,77 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
     assertThat(row.get("national_id_hash").toString()).hasSize(64).doesNotContain("0001");
   }
 
+  @Test
+  void groupRoleCarriesNoRightsToOtherCompanies() {
+    String other = newCompany("G" + suffix().substring(0, 5));
+    Map<String, Object> elsewhere = profile(newUnit(other, "Phòng", null), nationalId(), email());
+    elsewhere.put("companyId", other);
+    final String foreign = created(admin, elsewhere);
+    final String own = created(admin, profile(sales, nationalId(), email()));
+    String email = newAccount(false);
+    assign(email, company, roleId(company, "HR"), null);
+    assign(email, company, newRole(company, "GROUP", List.of("ORGANIZATION:VIEW")), null);
+    ApiClient user = login(email);
+
+    JsonNode page = read(user.get(EMPLOYEES + "?size=100"));
+
+    Set<String> ids = new HashSet<>();
+    page.get("content").forEach(e -> ids.add(e.get("id").asString()));
+    assertThat(ids).contains(own).doesNotContain(foreign);
+    assertThat(user.get(EMPLOYEES + "/" + foreign).statusCode()).isEqualTo(403);
+  }
+
+  @Test
+  void maskedEditorCannotChangeTheRecord() {
+    String id = created(admin, profile(sales, nationalId(), email()));
+    String email = newAccount(false);
+    assign(
+        email,
+        company,
+        newRole(company, "COMPANY", List.of("EMPLOYEES:VIEW", "EMPLOYEES:UPDATE")),
+        null);
+    ApiClient editor = login(email);
+    JsonNode shown = read(editor.get(EMPLOYEES + "/" + id));
+    assertThat(shown.get("sensitiveMasked").asBoolean()).isTrue();
+    Map<String, Object> hijack = profile(sales, nationalId(), email);
+    hijack.put("version", shown.get("version").asLong());
+
+    HttpResponse<String> response = editor.put(EMPLOYEES + "/" + id, body(hijack));
+
+    assertThat(response.statusCode()).isEqualTo(403);
+    assertThat(read(admin.get(EMPLOYEES + "/" + id)).get("accountId").isNull()).isTrue();
+  }
+
+  @Test
+  void editKeepsTheExistingAccountLink() {
+    String linked = newAccount(false);
+    String id = created(admin, profile(sales, nationalId(), linked));
+    Map<String, Object> changed = profile(sales, nationalId(), email());
+    changed.put("version", read(admin.get(EMPLOYEES + "/" + id)).get("version").asLong());
+
+    assertThat(admin.put(EMPLOYEES + "/" + id, body(changed)).statusCode()).isEqualTo(200);
+
+    assertThat(read(admin.get(EMPLOYEES + "/" + id)).get("accountId").asString())
+        .isEqualTo(accountId(linked));
+  }
+
   // ---------------------------------------------------------------- fixtures
+
+  private String newRole(String companyId, String scope, List<String> permissions) {
+    StringBuilder items = new StringBuilder();
+    for (String permission : permissions) {
+      String[] parts = permission.split(":");
+      items.append(items.isEmpty() ? "" : ",");
+      items.append("{\"feature\":\"%s\",\"action\":\"%s\"}".formatted(parts[0], parts[1]));
+    }
+    HttpResponse<String> created =
+        admin.post(
+            "/api/v1/companies/" + companyId + "/roles",
+            "{\"name\":\"R %s\",\"scope\":\"%s\",\"viewSensitive\":false,\"permissions\":[%s]}"
+                .formatted(suffix(), scope, items));
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    return read(created).get("id").asString();
+  }
 
   /** A unique national id ending in 0001 (TC-04: the mask shows the last four digits). */
   private static String nationalIdEnding0001() {

@@ -9,6 +9,8 @@ public enum EmployeeErrorCode implements ErrorCode {
   NATIONAL_ID_EXISTS(HttpStatus.CONFLICT),
   /** Another record of the group has this e-mail. */
   EMAIL_EXISTS(HttpStatus.CONFLICT),
+  /** The login account with this e-mail is already linked to another record. */
+  ACCOUNT_LINKED(HttpStatus.CONFLICT),
   /** The unit does not belong to the record's company. */
   INVALID_UNIT(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The company of a record cannot change here (transfers: TASK-018). */

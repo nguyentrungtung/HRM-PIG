@@ -28,6 +28,8 @@ import vn.hrmpig.shared.CommonErrorCode;
 @Component
 class EmployeeGuard {
 
+  private static final CompanyReach WHOLE_COMPANY = new CompanyReach(true, Set.of(), false);
+
   private final CurrentAccess currentAccess;
   private final OrganizationFacade organization;
 
@@ -60,6 +62,17 @@ class EmployeeGuard {
     }
   }
 
+  /**
+   * 403 unless the caller sees {@code employee} unmasked: an editor who sees masks could only send
+   * them back, or overwrite sensitive values blind (e.g. the bank account salaries go to).
+   */
+  void checkSeesSensitive(Employee employee) {
+    if (!showsSensitive(employee)) {
+      throw new BusinessException(
+          CommonErrorCode.FORBIDDEN, "Changing a record needs the right to see sensitive data");
+    }
+  }
+
   /** Whether the caller sees the sensitive fields of {@code employee} unmasked. */
   boolean showsSensitive(Employee employee) {
     CallerAccess caller = caller();
@@ -70,7 +83,7 @@ class EmployeeGuard {
   /** Rows the caller may list: per company, the EMPLOYEES:VIEW right and the data scope. */
   Specification<Employee> visible() {
     CallerAccess caller = caller();
-    if (caller.systemAdmin() || caller.scope().wholeGroup()) {
+    if (caller.systemAdmin()) {
       return (root, query, cb) -> cb.conjunction();
     }
     Set<UUID> companies = new HashSet<>(caller.companyAuthorities().keySet());
@@ -78,7 +91,8 @@ class EmployeeGuard {
     return (root, query, cb) -> {
       List<Predicate> reachable = new ArrayList<>();
       for (UUID company : companies) {
-        CompanyReach reach = caller.scope().companies().get(company);
+        CompanyReach reach =
+            caller.scope().wholeGroup() ? WHOLE_COMPANY : caller.scope().companies().get(company);
         if (reach != null && caller.can(company, Feature.EMPLOYEES, Action.VIEW)) {
           reachable.add(
               cb.and(

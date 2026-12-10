@@ -407,7 +407,7 @@ export interface paths {
         put?: never;
         /**
          * Create an employee record
-         * @description Needs EMPLOYEES:CREATE in the company and the unit inside the caller's data scope (403 COMMON_FORBIDDEN). The code is the company prefix + 5 digits (PIG00001). The unit must belong to the company (422 EMPLOYEE_INVALID_UNIT); a working employee of the group with the same national id gives 409 EMPLOYEE_NATIONAL_ID_EXISTS; the same e-mail 409 EMPLOYEE_EMAIL_EXISTS. Links the account with the same e-mail. Logged (CREATE, field names only).
+         * @description Needs EMPLOYEES:CREATE in the company and the unit inside the caller's data scope (403 COMMON_FORBIDDEN). The code is the company prefix + 5 digits (PIG00001). The unit must belong to the company (422 EMPLOYEE_INVALID_UNIT); a working employee of the group with the same national id gives 409 EMPLOYEE_NATIONAL_ID_EXISTS; the same e-mail 409 EMPLOYEE_EMAIL_EXISTS. Links the account with the same e-mail (409 EMPLOYEE_ACCOUNT_LINKED when that account already has a record). Logged (CREATE, field names only).
          */
         post: operations["createEmployee"];
         delete?: never;
@@ -452,7 +452,7 @@ export interface paths {
         get: operations["getEmployee"];
         /**
          * Change an employee record
-         * @description Needs EMPLOYEES:UPDATE and the record and its new unit inside the caller's data scope (403). The company cannot change (422 EMPLOYEE_COMPANY_CHANGE; transfers come in TASK-018). Send the version you saw (400 without it, 409 COMMON_CONFLICT when stale). The audit log gets the names of the changed fields, never their values (AC9).
+         * @description Needs EMPLOYEES:UPDATE and the record and its new unit inside the caller's data scope (403), and the right to see its sensitive fields (403 COMMON_FORBIDDEN otherwise: masked values cannot be edited). An existing account link is kept; an unlinked record is linked by e-mail (409 EMPLOYEE_ACCOUNT_LINKED). The company cannot change (422 EMPLOYEE_COMPANY_CHANGE; transfers come in TASK-018). Send the version you saw (400 without it, 409 COMMON_CONFLICT when stale). The audit log gets the names of the changed fields, never their values (AC9).
          */
         put: operations["updateEmployee"];
         post?: never;

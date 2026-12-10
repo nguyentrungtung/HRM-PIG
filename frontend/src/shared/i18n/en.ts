@@ -194,6 +194,7 @@ export const en: Messages = {
     errors: {
       nationalIdExists: 'A working employee of the group already has this national ID',
       emailExists: 'Another record uses this email',
+      accountLinked: 'The account with this email belongs to another record',
       invalidUnit: 'The unit does not belong to the chosen company',
       companyChange: 'The company of a record cannot change (use a transfer)',
       notLinked: 'Your account has no employee record. Please contact HR.',

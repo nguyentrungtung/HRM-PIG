@@ -77,6 +77,66 @@ Tách dữ liệu (ADR-0003): ứng dụng kết nối bằng `hrm_app` (không 
 và `org_unit`; không có ngữ cảnh → không thấy dòng nào. `org_group`, `iam_account` không bật RLS (cấp trên tenant).
 Lớp 1: Hibernate filter `tenantGroup` / `tenantCompany` tự bật cho mọi phiên, áp dụng cả khi tải theo id.
 
+### employee + audit (TASK-017, `V202612101900__audit_log.sql`, `V202612102000__employee.sql`)
+```mermaid
+erDiagram
+    org_company ||--o{ emp_employee : "có"
+    org_unit ||--o{ emp_employee : "thuộc"
+    iam_account |o--o| emp_employee : "liên kết (cùng email)"
+    emp_employee ||--o{ emp_dependent : "có"
+    emp_employee ||--o{ emp_education : "có"
+    org_company ||--|| emp_code_counter : "đếm mã"
+    org_company ||--o{ audit_log : "ghi"
+    emp_employee {
+        uuid id PK
+        uuid group_id FK
+        uuid company_id FK
+        uuid unit_id FK
+        varchar code
+        varchar full_name
+        date date_of_birth
+        bytea national_id "AES-256-GCM"
+        varchar national_id_hash "HMAC"
+        varchar email
+        bytea tax_code "AES-256-GCM"
+        bytea social_insurance_no "AES-256-GCM"
+        bytea bank_account "AES-256-GCM"
+        varchar status
+        uuid account_id FK
+    }
+    emp_dependent {
+        uuid employee_id FK
+        int position
+        varchar full_name
+        bytea tax_code "AES-256-GCM"
+    }
+    emp_education {
+        uuid employee_id FK
+        int position
+        varchar level
+        varchar school
+    }
+    emp_code_counter {
+        uuid company_id PK
+        bigint last_value
+    }
+    audit_log {
+        uuid id PK
+        uuid company_id FK
+        uuid actor_id
+        varchar actor_email
+        varchar action
+        varchar entity_type
+        uuid entity_id
+        text_array fields
+        timestamptz occurred_at
+    }
+```
+Trường nhạy cảm (BR-03) mã hoá ở tầng ứng dụng (ADR-0013): `bytea` = `key_version (1 byte) ‖ IV (12) ‖ bản mã + tag`, khoá
+`APP_FIELD_ENC_KEY`; `national_id_hash` = HMAC-SHA256 (khoá `APP_FIELD_HMAC_KEY`) để kiểm trùng CCCD toàn tập đoàn mà không giải mã.
+RLS: `emp_employee`, `emp_code_counter`, `audit_log` theo `app_company_visible`; `emp_dependent`/`emp_education` theo hồ sơ cha.
+`audit_log` chỉ thêm: `hrm_app` có `INSERT, SELECT`, không có `UPDATE/DELETE/TRUNCATE` (BR-20); chỉ ghi tên trường, không ghi giá trị.
+
 ## Data dictionary
 Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp vụ:
 | Table.column | Type | Null | Constraint / index | Meaning | PII |
@@ -95,5 +155,15 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 | org_unit.parent_id | uuid | yes | FK org_unit; index | Đơn vị cha (null = cấp cao nhất) | no |
 | org_unit.unit_path | text | no | trigger tính khi insert; index `(company_id, unit_path text_pattern_ops)` | Materialized path `/<gốc>/…/<id>/` — phạm vi đơn vị (ADR-0003) | no |
 | iam_account.system_admin | boolean | no | mặc định false | Quản trị hệ thống: thấy cả tập đoàn đến khi có vai trò (TASK-015) | no |
+| emp_employee.(company_id, code) | uuid, varchar(20) | no | unique `uq_emp_employee_code` | Mã NV = tiền tố công ty + 5 chữ số (BR-04, TASK-017 Q1) | no |
+| emp_employee.national_id | bytea | no | AES-256-GCM | Số CCCD (BR-03) | yes (nhạy cảm) |
+| emp_employee.national_id_hash | varchar(64) | no | unique `uq_emp_employee_national_id` where `status = 'ACTIVE'` | Kiểm trùng CCCD toàn tập đoàn (BR-04) | yes (băm) |
+| emp_employee.(group_id, lower(email)) | uuid, varchar(254) | no | unique `uq_emp_employee_email` | Email hồ sơ; liên kết tài khoản cùng email | yes |
+| emp_employee.tax_code / social_insurance_no / bank_account | bytea | yes | AES-256-GCM | MST, số BHXH, STK (BR-03) | yes (nhạy cảm) |
+| emp_employee.account_id | uuid | yes | FK iam_account; unique | Tài khoản đăng nhập của nhân viên (US-05) | no |
+| emp_employee.(date_of_birth, hire_date) | date | no | check ngày sinh < ngày vào làm | BR-07 | yes |
+| emp_dependent.tax_code | bytea | yes | AES-256-GCM | MST người phụ thuộc | yes (nhạy cảm) |
+| emp_code_counter.last_value | bigint | no | upsert khoá dòng | Số cuối đã cấp của công ty | no |
+| audit_log.fields | text[] | no | — | Tên trường đã xem/sửa, không có giá trị (BR-20) | no |
 | cal_booking.(room_id, during) | uuid, tstzrange | no | `EXCLUDE USING gist (room_id WITH =, during WITH &&) WHERE status <> 'cancelled'` | Chống đặt trùng (BR-33) | no |
 | cor_letter.(register_id, year, number) | uuid, int, int | yes (dự thảo) | unique | Số công văn (BR-35) | no |

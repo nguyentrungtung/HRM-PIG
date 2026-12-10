@@ -35,6 +35,12 @@ và người có quyền "Người dùng & phân quyền". Mỗi công ty có s�
 dùng một lần) gửi qua outbox sau commit: dev/staging vào Mailpit, prod qua Gmail SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`,
 `SMTP_PASSWORD`, `SMTP_AUTH=true`, `SMTP_STARTTLS=true`, `SMTP_FROM`; xem `.env.example`). `APP_PUBLIC_URL` là địa chỉ web dùng trong link.
 SMTP lỗi thì tài khoản vẫn được tạo; email được gửi lại mỗi 5 phút (`app.outbox.retry-interval`) và khi khởi động lại.
+Hồ sơ nhân sự (TASK-017): menu **Nhân sự** (`/nhan-su`, quyền "Nhân sự · Xem") và **Hồ sơ của tôi** (`/ho-so-cua-toi`, mọi người).
+CCCD, MST, số BHXH, STK được mã hoá AES-256-GCM bằng `APP_FIELD_ENC_KEY`; CCCD còn có chỉ mục HMAC bằng `APP_FIELD_HMAC_KEY` (mỗi khoá
+= base64 của 32 byte ngẫu nhiên, ví dụ `openssl rand -base64 32`; hai khoá khác nhau). Thiếu khoá → backend không khởi động. Dev có
+khoá mặc định chỉ dùng cho dev (`compose/compose.dev.yaml`); staging/prod **bắt buộc** đặt trong file env. **Mất khoá = không đọc lại
+được dữ liệu nhạy cảm**: sao lưu hai khoá ở nơi tách khỏi bản sao lưu cơ sở dữ liệu (két mật khẩu của tổ chức), không đổi khoá khi đã có
+dữ liệu (xoay khoá làm sau, cột đã có `key_version`). Mọi lần xem trường nhạy cảm và mọi lần sửa hồ sơ ghi vào `audit_log` (chỉ thêm).
 
 ## Frontend (`frontend/`)
 Yêu cầu: Node 22+. React 19 + Vite + Ant Design 6 + Tailwind 4 (ADR-0009, ADR-0012, ADR-0017).
