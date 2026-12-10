@@ -51,6 +51,32 @@ public class Account extends BaseEntity {
     this.status = status;
   }
 
+  /** Placeholder hash of an invited account: matches no password (TASK-015). */
+  public static final String NO_PASSWORD = "!invited"; // not a secret, kit:allow-secret
+
+  /** A new account waiting for its owner to set a password from the invitation (US-09 AC1). */
+  public static Account invited(String email) {
+    return new Account(email, NO_PASSWORD, AccountStatus.PENDING);
+  }
+
+  /** The owner set a password from the invitation link. */
+  public void activate(String newPasswordHash) {
+    this.passwordHash = newPasswordHash;
+    this.status = AccountStatus.ACTIVE;
+    recordSuccess();
+  }
+
+  /** Locks the account: its sessions end on their next request (US-09 AC2). */
+  public void disable() {
+    this.status = AccountStatus.DISABLED;
+  }
+
+  /** Unlocks: back to active, or to pending when the invitation was never accepted. */
+  public void enable() {
+    this.status = NO_PASSWORD.equals(passwordHash) ? AccountStatus.PENDING : AccountStatus.ACTIVE;
+    recordSuccess();
+  }
+
   /** Makes this account the system administrator (sees the whole group, TASK-013 Q3). */
   public void grantSystemAdmin() {
     this.systemAdmin = true;

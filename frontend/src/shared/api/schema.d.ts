@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an invitation by choosing a password
+         * @description The token comes from the activation e-mail (72 hours, single use, ADR-0013). Expired, used, replaced or unknown tokens all give 400 IDENTITY_TOKEN_INVALID. Does not log in; the client goes to the login page.
+         */
+        post: operations["activateAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -268,6 +288,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts the caller manages
+         * @description Sorted by e-mail. The system administrator sees every account; others see accounts holding a role in a company they see, with only those roles (USERS:VIEW).
+         */
+        get: operations["listAccounts"];
+        put?: never;
+        /**
+         * Create an account and e-mail its activation link
+         * @description E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). At least one role; a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); roles the caller could not grant give 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
+         */
+        post: operations["createAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the roles of an account
+         * @description Replaces the roles in the companies the caller sees; the holder gets them on the next request. Same rules as create.
+         */
+        put: operations["replaceAccountAssignments"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock an account
+         * @description Status DISABLED; sessions of the holder get 401 on their next request and login is refused (US-09 AC5).
+         */
+        post: operations["lockAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock an account
+         * @description Back to ACTIVE, or PENDING when the account was never activated.
+         */
+        post: operations["unlockAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/accounts/{id}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the activation e-mail again
+         * @description Only for PENDING accounts (else 409 COMMON_CONFLICT); earlier links stop working.
+         */
+        post: operations["resendInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -285,6 +409,9 @@ export interface components {
             email: string;
             /** @description May manage the organization (TASK-013) */
             systemAdmin: boolean;
+            /** @description FEATURE:ACTION authorities of the caller's roles, sorted (menus) */
+            permissions: string[];
+            scope: components["schemas"]["DataScope"];
         };
         CompanyRequest: {
             code: string;
@@ -392,6 +519,64 @@ export interface components {
             permissions: components["schemas"]["Permission"][];
             /** Format: int64 */
             version: number;
+        };
+        AssignmentRequest: {
+            /** Format: uuid */
+            roleId: string;
+            /**
+             * Format: uuid
+             * @description Required for UNIT-scoped roles (a unit of the role's company); ignored otherwise
+             */
+            unitId?: string | null;
+        };
+        AccountRequest: {
+            /** Format: email */
+            email: string;
+            assignments: components["schemas"]["AssignmentRequest"][];
+        };
+        AssignmentsRequest: {
+            assignments: components["schemas"]["AssignmentRequest"][];
+        };
+        Assignment: {
+            /** Format: uuid */
+            roleId: string;
+            roleName: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            unitId?: string | null;
+        };
+        Account: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            /**
+             * @description PENDING invited, DISABLED locked
+             * @enum {string}
+             */
+            status: "PENDING" | "ACTIVE" | "DISABLED";
+            systemAdmin: boolean;
+            assignments: components["schemas"]["Assignment"][];
+        };
+        ActivateRequest: {
+            token: string;
+            /** Format: password */
+            password: string;
+        };
+        CompanyReach: {
+            wholeCompany: boolean;
+            /** @description Units reached, sub-units included */
+            unitIds: string[];
+            /** @description Own records */
+            self: boolean;
+        };
+        DataScope: {
+            wholeGroup: boolean;
+            /** @description Reach per company id */
+            companies: {
+                [key: string]: components["schemas"]["CompanyReach"];
+            };
         };
         Health: {
             /** @enum {string} */
@@ -533,6 +718,30 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    activateAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateRequest"];
+            };
+        };
+        responses: {
+            /** @description Account active; the password works from now on */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
         };
     };
@@ -911,6 +1120,165 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Account created (PENDING) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    replaceAccountAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentsRequest"];
+            };
+        };
+        responses: {
+            /** @description The account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    lockAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Locked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    unlockAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unlocked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    resendInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description E-mail queued */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];

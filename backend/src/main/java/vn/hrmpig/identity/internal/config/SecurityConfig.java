@@ -49,7 +49,7 @@ class SecurityConfig {
             auth.requestMatchers(
                     HttpMethod.GET, "/api/v1/health", "/api/v1/auth/csrf", "/actuator/health/**")
                 .permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login")
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/activate")
                 .permitAll()
                 .requestMatchers("/error")
                 .permitAll()

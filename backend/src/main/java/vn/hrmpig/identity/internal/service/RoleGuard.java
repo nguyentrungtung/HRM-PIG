@@ -37,6 +37,11 @@ final class RoleGuard {
     }
   }
 
+  /** True when the caller is the system administrator. */
+  static boolean callerIsSystemAdmin() {
+    return callerAuthorities().contains(SYSTEM_ADMIN);
+  }
+
   private static Set<String> callerAuthorities() {
     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
     if (auth == null) {

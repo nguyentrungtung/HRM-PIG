@@ -196,6 +196,9 @@ docs/qa/TASK-015.md — TC-01…TC-14.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock
+- 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock
+- 2026-12-10 16:40 — checkpoint cp-3: slice 3: accounts, activation e-mail via outbox, lock
 - 2026-12-10 16:28 — checkpoint cp-2: quyền và phạm vi mỗi request, /auth/me, chống leo thang + test
 - 2026-12-10 16:28 — checkpoint cp-2: quyền + phạm vi dữ liệu mỗi request, /auth/me, chống leo thang + test
 - 2026-12-10 15:45 — checkpoint cp-1: vai trò: bảng, mẫu, CRUD, chống leo thang, API + IT
