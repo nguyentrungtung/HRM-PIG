@@ -30,6 +30,11 @@ Hai user DB (TASK-013): Flyway chạy migration bằng `POSTGRES_USER` (chủ b�
 `APP_DB_PASSWORD` (không chứa dấu `'`; mỗi lần migrate Flyway đặt lại mật khẩu này) — vì không phải chủ bảng nên RLS luôn áp dụng. Dev có sẵn mật khẩu mặc định
 (`compose/compose.dev.yaml`); staging/prod **bắt buộc** đặt `APP_DB_PASSWORD` trong file env (để trống thì backend không kết nối được).
 Tài khoản quản trị đầu tiên là quản trị hệ thống: menu **Cơ cấu tổ chức** (`/to-chuc`) và **Công ty** (`/to-chuc/cong-ty`).
+Vai trò và tài khoản (TASK-015): menu **Vai trò** (`/phan-quyen/vai-tro`) và **Tài khoản** (`/phan-quyen/tai-khoan`) cho quản trị hệ thống
+và người có quyền "Người dùng & phân quyền". Mỗi công ty có sẵn 4 vai trò mẫu. Tạo tài khoản → email kích hoạt (link `/kich-hoat`, 72 giờ,
+dùng một lần) gửi qua outbox sau commit: dev/staging vào Mailpit, prod qua Gmail SMTP (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`,
+`SMTP_PASSWORD`, `SMTP_AUTH=true`, `SMTP_STARTTLS=true`, `SMTP_FROM`; xem `.env.example`). `APP_PUBLIC_URL` là địa chỉ web dùng trong link.
+SMTP lỗi thì tài khoản vẫn được tạo; email được gửi lại mỗi 5 phút (`app.outbox.retry-interval`) và khi khởi động lại.
 
 ## Frontend (`frontend/`)
 Yêu cầu: Node 22+. React 19 + Vite + Ant Design 6 + Tailwind 4 (ADR-0009, ADR-0012, ADR-0017).

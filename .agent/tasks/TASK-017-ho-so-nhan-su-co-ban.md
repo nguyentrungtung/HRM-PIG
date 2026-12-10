@@ -71,6 +71,8 @@ TASK-020 — Source: US-05 (Nhân viên xem hồ sơ của mình, `docs/ba/stori
 - [ ] AC4 — Given tôi là HR có quyền xem dữ liệu nhạy cảm When tôi bấm hiện CCCD Then nhật ký ghi tôi, thời điểm, hồ sơ và trường CCCD
 - [ ] AC5 — Given tôi là nhân viên đã đăng nhập When tôi mở "Hồ sơ của tôi" Then tôi thấy hồ sơ của mình ở chế độ chỉ xem
 - [ ] AC6 — Given tôi là nhân viên When tôi mở đường dẫn hồ sơ của người khác Then hệ thống trả "Không có quyền" (negative)
+- [ ] AC7 — Given người dùng U có vai trò phạm vi "đơn vị: Kinh doanh" When U mở danh sách nhân sự Then chỉ thấy nhân viên của Kinh doanh và đơn vị con (chuyển từ TASK-015 AC2, quyết định Q2 ngày 2026-12-10)
+- [ ] AC8 — Given hồ sơ nhân viên X có email trùng email một tài khoản When lưu hồ sơ hoặc tạo tài khoản Then tài khoản được liên kết với nhân viên X (chuyển từ TASK-015, Q2)
 
 ## Out of scope
 

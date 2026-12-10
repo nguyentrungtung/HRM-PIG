@@ -7,8 +7,8 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,8 +19,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vn.hrmpig.identity.internal.dto.ActivateRequest;
 import vn.hrmpig.identity.internal.dto.LoginRequest;
 import vn.hrmpig.identity.internal.dto.MeResponse;
+import vn.hrmpig.identity.internal.service.AccountAccess;
+import vn.hrmpig.identity.internal.service.ActivationService;
 import vn.hrmpig.identity.internal.service.AuthenticatedAccount;
 import vn.hrmpig.identity.internal.service.LoginService;
 
@@ -31,10 +34,15 @@ class AuthController {
 
   private final LoginService loginService;
   private final SecurityContextRepository contextRepository;
+  private final ActivationService activation;
 
-  AuthController(LoginService loginService, SecurityContextRepository contextRepository) {
+  AuthController(
+      LoginService loginService,
+      SecurityContextRepository contextRepository,
+      ActivationService activation) {
     this.loginService = loginService;
     this.contextRepository = contextRepository;
+    this.activation = activation;
   }
 
   /** Issues the {@code XSRF-TOKEN} cookie the SPA echoes in {@code X-XSRF-TOKEN}. */
@@ -61,6 +69,13 @@ class AuthController {
     return ResponseEntity.noContent().build();
   }
 
+  /** Accepts an invitation (US-09 AC1); public, the token is the credential. */
+  @PostMapping("/activate")
+  ResponseEntity<Void> activate(@Valid @RequestBody ActivateRequest body) {
+    activation.activate(body.token(), body.password());
+    return ResponseEntity.noContent().build();
+  }
+
   @PostMapping("/logout")
   ResponseEntity<Void> logout(HttpServletRequest request) {
     HttpSession session = request.getSession(false);
@@ -72,8 +87,18 @@ class AuthController {
   }
 
   @GetMapping("/me")
-  MeResponse me(@AuthenticationPrincipal AuthenticatedAccount account) {
-    return new MeResponse(account.id(), account.email(), account.systemAdmin());
+  MeResponse me(Authentication authentication) {
+    AuthenticatedAccount account = (AuthenticatedAccount) authentication.getPrincipal();
+    AccountAccess access =
+        authentication.getDetails() instanceof AccountAccess current
+            ? current
+            : AccountAccess.inactive(account.id());
+    return new MeResponse(
+        account.id(),
+        account.email(),
+        account.systemAdmin(),
+        access.authorities().stream().sorted().toList(),
+        access.scope());
   }
 
   private static List<GrantedAuthority> authorities(AuthenticatedAccount account) {

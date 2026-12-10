@@ -3,9 +3,11 @@ package vn.hrmpig.organization.internal.service;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.organization.UnitMembershipCounter;
+import vn.hrmpig.organization.UnitTreeChanged;
 import vn.hrmpig.organization.internal.dto.UnitRequest;
 import vn.hrmpig.organization.internal.dto.UnitResponse;
 import vn.hrmpig.organization.internal.entity.Company;
@@ -14,6 +16,7 @@ import vn.hrmpig.organization.internal.repository.UnitRepository;
 import vn.hrmpig.organization.internal.service.tree.UnitPaths;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
+import vn.hrmpig.shared.StaleEdits;
 
 /** The unit tree of a company: add, edit, move, delete (US-01 AC4–AC7). */
 @Service
@@ -24,15 +27,21 @@ public class UnitService {
   private final UnitRepository units;
   private final CompanyService companies;
   private final List<UnitMembershipCounter> membershipCounters;
+  private final ApplicationEventPublisher events;
 
-  /** Wires the repository, the company lookup and every employee counter (none before TASK-017). */
+  /**
+   * Wires the repository, the company lookup, every employee counter (none before TASK-017) and the
+   * event publisher.
+   */
   public UnitService(
       UnitRepository units,
       CompanyService companies,
-      List<UnitMembershipCounter> membershipCounters) {
+      List<UnitMembershipCounter> membershipCounters,
+      ApplicationEventPublisher events) {
     this.units = units;
     this.companies = companies;
     this.membershipCounters = List.copyOf(membershipCounters);
+    this.events = events;
   }
 
   /** Every unit of a visible company. */
@@ -61,7 +70,9 @@ public class UnitService {
             code,
             request.name().strip(),
             request.type());
-    return toResponse(units.saveAndFlush(unit));
+    UnitResponse created = toResponse(units.saveAndFlush(unit));
+    events.publishEvent(new UnitTreeChanged(companyId));
+    return created;
   }
 
   /** Changes code, name and type of a unit. */
@@ -100,6 +111,7 @@ public class UnitService {
     }
     unit.moveTo(newParentId);
     units.rebaseSubtree(unit.getCompanyId(), oldPath, UnitPaths.child(newParentPath, id));
+    events.publishEvent(new UnitTreeChanged(companyId));
     return toResponse(load(id));
   }
 
@@ -119,6 +131,7 @@ public class UnitService {
           Map.of("employeeCount", employees));
     }
     units.delete(unit);
+    events.publishEvent(new UnitTreeChanged(unit.getCompanyId()));
   }
 
   private Unit load(UUID id) {

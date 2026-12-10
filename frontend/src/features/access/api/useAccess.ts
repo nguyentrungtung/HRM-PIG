@@ -1,0 +1,156 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseMutationResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
+import { api, ApiError, ensureCsrf } from '../../../shared/api/client';
+import type { components } from '../../../shared/api/schema';
+
+export type Role = components['schemas']['Role'];
+export type RoleRequest = components['schemas']['RoleRequest'];
+export type RoleScope = components['schemas']['RoleScope'];
+export type Feature = components['schemas']['Feature'];
+export type PermissionAction = components['schemas']['PermissionAction'];
+export type Account = components['schemas']['Account'];
+export type AccountRequest = components['schemas']['AccountRequest'];
+export type AssignmentRequest = components['schemas']['AssignmentRequest'];
+type Problem = components['schemas']['Problem'];
+
+export const FEATURES: readonly Feature[] = [
+  'ORGANIZATION',
+  'EMPLOYEES',
+  'REQUESTS',
+  'ATTENDANCE',
+  'TIMESHEETS',
+  'PAYROLL',
+  'DOCUMENTS',
+  'ANNOUNCEMENTS',
+  'REPORTS',
+  'USERS',
+];
+export const ACTIONS: readonly PermissionAction[] = [
+  'VIEW',
+  'CREATE',
+  'UPDATE',
+  'DELETE',
+  'APPROVE',
+];
+export const SCOPES: readonly RoleScope[] = ['SELF', 'UNIT', 'COMPANY', 'GROUP'];
+
+export const accessKeys = {
+  all: ['access'] as const,
+  roles: (companyId: string) => [...accessKeys.all, 'roles', companyId] as const,
+  accounts: () => [...accessKeys.all, 'accounts'] as const,
+};
+
+function fail(response: Response, error: Problem | undefined): never {
+  const { code, ...properties } = error ?? {};
+  throw new ApiError(response.status, code, properties);
+}
+
+async function check(result: Promise<{ response: Response; error?: Problem }>): Promise<void> {
+  const { response, error } = await result;
+  if (!response.ok) {
+    fail(response, error);
+  }
+}
+
+export function useRoles(companyId: string | undefined): UseQueryResult<Role[]> {
+  return useQuery({
+    queryKey: accessKeys.roles(companyId ?? ''),
+    enabled: companyId !== undefined,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/companies/{companyId}/roles', {
+        params: { path: { companyId: companyId ?? '' } },
+      });
+      return data ?? fail(response, error);
+    },
+  });
+}
+
+export type RoleChange =
+  | { kind: 'create'; body: RoleRequest }
+  | { kind: 'update'; id: string; body: RoleRequest }
+  | { kind: 'delete'; id: string };
+
+/** Create, update or delete a role of one company; the list reloads afterwards, also after errors. */
+export function useChangeRole(companyId: string): UseMutationResult<void, Error, RoleChange> {
+  const queryClient = useQueryClient();
+  const refresh = (): Promise<void> => queryClient.invalidateQueries({ queryKey: accessKeys.all });
+  return useMutation({
+    mutationFn: async (change) => {
+      await ensureCsrf();
+      switch (change.kind) {
+        case 'create':
+          return check(
+            api.POST('/companies/{companyId}/roles', {
+              params: { path: { companyId } },
+              body: change.body,
+            }),
+          );
+        case 'update':
+          return check(
+            api.PUT('/roles/{id}', { params: { path: { id: change.id } }, body: change.body }),
+          );
+        case 'delete':
+          return check(api.DELETE('/roles/{id}', { params: { path: { id: change.id } } }));
+      }
+    },
+    onSuccess: refresh,
+    onError: () => {
+      void refresh();
+    },
+  });
+}
+
+export function useAccounts(): UseQueryResult<Account[]> {
+  return useQuery({
+    queryKey: accessKeys.accounts(),
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/accounts');
+      return data ?? fail(response, error);
+    },
+  });
+}
+
+export type AccountChange =
+  | { kind: 'create'; body: AccountRequest }
+  | { kind: 'assign'; id: string; assignments: AssignmentRequest[] }
+  | { kind: 'lock' | 'unlock' | 'invite'; id: string };
+
+/** Every change of an account (US-09); the list reloads afterwards, also after errors. */
+export function useChangeAccount(): UseMutationResult<void, Error, AccountChange> {
+  const queryClient = useQueryClient();
+  const refresh = (): Promise<void> =>
+    queryClient.invalidateQueries({ queryKey: accessKeys.accounts() });
+  return useMutation({
+    mutationFn: async (change) => {
+      await ensureCsrf();
+      return check(sendAccount(change));
+    },
+    onSuccess: refresh,
+    onError: () => {
+      void refresh();
+    },
+  });
+}
+
+function sendAccount(change: AccountChange): Promise<{ response: Response; error?: Problem }> {
+  switch (change.kind) {
+    case 'create':
+      return api.POST('/accounts', { body: change.body });
+    case 'assign':
+      return api.PUT('/accounts/{id}/assignments', {
+        params: { path: { id: change.id } },
+        body: { assignments: change.assignments },
+      });
+    case 'lock':
+      return api.POST('/accounts/{id}/lock', { params: { path: { id: change.id } } });
+    case 'unlock':
+      return api.POST('/accounts/{id}/unlock', { params: { path: { id: change.id } } });
+    case 'invite':
+      return api.POST('/accounts/{id}/invitation', { params: { path: { id: change.id } } });
+  }
+}

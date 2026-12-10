@@ -2,8 +2,10 @@ package vn.hrmpig.organization.internal.service;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.organization.CompanyCreated;
 import vn.hrmpig.organization.internal.dto.CompanyRequest;
 import vn.hrmpig.organization.internal.dto.CompanyResponse;
 import vn.hrmpig.organization.internal.entity.Company;
@@ -11,6 +13,7 @@ import vn.hrmpig.organization.internal.entity.CompanySettings;
 import vn.hrmpig.organization.internal.repository.CompanyRepository;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
+import vn.hrmpig.shared.StaleEdits;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 
 /** Companies of the group (AC3). Only companies of the caller's context are ever visible. */
@@ -27,11 +30,14 @@ public class CompanyService {
 
   private final CompanyRepository companies;
   private final CurrentTenant currentTenant;
+  private final ApplicationEventPublisher events;
 
-  /** Wires the repository and the tenant context. */
-  public CompanyService(CompanyRepository companies, CurrentTenant currentTenant) {
+  /** Wires the repository, the tenant context and the event publisher. */
+  public CompanyService(
+      CompanyRepository companies, CurrentTenant currentTenant, ApplicationEventPublisher events) {
     this.companies = companies;
     this.currentTenant = currentTenant;
+    this.events = events;
   }
 
   /** Visible companies by name. */
@@ -46,7 +52,7 @@ public class CompanyService {
     return toResponse(load(id));
   }
 
-  /** Creates a company of the caller's group with the defaults of Q5. */
+  /** Creates a company of the caller's group with the defaults of Q5; announces it (TASK-015). */
   @Transactional
   public CompanyResponse create(CompanyRequest request) {
     UUID groupId = currentTenant.get().groupId();
@@ -55,7 +61,9 @@ public class CompanyService {
     }
     CompanySettings settings = settings(request, DEFAULT_DAYS_OFF, DEFAULT_REMINDER_HOURS);
     checkUnique(settings, NO_ID);
-    return toResponse(companies.save(new Company(groupId, settings)));
+    Company company = companies.saveAndFlush(new Company(groupId, settings));
+    events.publishEvent(new CompanyCreated(company.getId(), groupId));
+    return toResponse(company);
   }
 
   /** Updates a company; omitted days off / reminder hours keep their value. */

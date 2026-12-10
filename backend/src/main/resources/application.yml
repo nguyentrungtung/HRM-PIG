@@ -24,6 +24,22 @@ spring:
     locations: classpath:db/migration,classpath:db/callback
     placeholders:
       app_db_password: ${APP_DB_PASSWORD:}
+  # TASK-015: activation e-mails — Mailpit in dev/staging, Gmail SMTP in prod (ADR-0016)
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+  # TASK-015: event_publication is the outbox (ADR-0005); its table comes from Flyway
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: true
+      completion-mode: delete # a completed invitation event (it holds the raw token) leaves no trace
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379/0}
@@ -62,6 +78,8 @@ app:
   organization:
     group-name: ${APP_GROUP_NAME:Tập đoàn} # tạo tập đoàn khi chưa có (TASK-013 Q1)
   identity:
+    public-url: ${APP_PUBLIC_URL:http://127.0.0.1:8081} # links in e-mails (activation)
+    mail-from: ${SMTP_FROM:HRM <no-reply@hrm.local>}
     admin: # AC7: tài khoản quản trị đầu tiên, chỉ tạo khi chưa có tài khoản nào
       email: ${ADMIN_EMAIL:}
       initial-password: ${ADMIN_INITIAL_PASSWORD:}

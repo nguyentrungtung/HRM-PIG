@@ -56,7 +56,12 @@ function orgBackend(options: { employeesInUnit?: number } = {}): OrgBackend {
   const handlers = [
     http.get(`${api}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
     http.get(`${api}/auth/me`, () =>
-      HttpResponse.json({ id: 'me', email: 'admin@example.com', systemAdmin: true }),
+      HttpResponse.json({
+        id: 'me',
+        email: 'admin@example.com',
+        systemAdmin: true,
+        permissions: [],
+      }),
     ),
     http.get(`${api}/companies`, () => HttpResponse.json(companies)),
     http.post(`${api}/companies`, async ({ request }) => {

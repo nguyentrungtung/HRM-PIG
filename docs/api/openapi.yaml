@@ -14,6 +14,8 @@ tags:
     description: Liveness and readiness
   - name: identity
     description: Login, logout and the current account (ADR-0004, US-10)
+  - name: access
+    description: Roles, permissions, data scopes and accounts (US-08, US-09)
   - name: organization
     description: Companies of the group and their unit tree (US-01, ADR-0003); system administrator only until TASK-015
 paths:
@@ -85,6 +87,28 @@ paths:
         "204":
           description: Session ended
         "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /auth/activate:
+    post:
+      tags: [identity]
+      operationId: activateAccount
+      summary: Accept an invitation by choosing a password
+      description: >-
+        The token comes from the activation e-mail (72 hours, single use, ADR-0013). Expired, used, replaced or
+        unknown tokens all give 400 IDENTITY_TOKEN_INVALID. Does not log in; the client goes to the login page.
+      security:
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActivateRequest" }
+      responses:
+        "204":
+          description: Account active; the password works from now on
+        "400":
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
@@ -347,6 +371,282 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/roles:
+    get:
+      tags: [access]
+      operationId: listRoles
+      summary: Roles of a company
+      description: Roles of a visible company sorted by name; the four template roles exist for every company (US-08).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Role" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [access]
+      operationId: createRole
+      summary: Create a role
+      description: >-
+        "Nhân bản" = the client fills this request from the source role. Name unique in the company (409
+        IDENTITY_ROLE_NAME_EXISTS). Someone who is not the system administrator needs USERS:CREATE in this company
+        (403 COMMON_FORBIDDEN) and cannot grant permissions they do not hold in this company, the sensitive flag
+        without holding it, a scope wider than their own there, nor the GROUP scope (403
+        IDENTITY_PRIVILEGE_ESCALATION).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleRequest" }
+      responses:
+        "201":
+          description: Role created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Role" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /roles/{id}:
+    put:
+      tags: [access]
+      operationId: updateRole
+      summary: Update a role
+      description: >-
+        Same rules as create (USERS:UPDATE); nobody but the system administrator edits a role they hold. The body
+        must carry the version the editor saw (missing → 400, stale → 409 COMMON_CONFLICT). The scope of an assigned
+        role cannot change (409 IDENTITY_ROLE_IN_USE). Holders get the new permissions on their next request.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoleRequest" }
+      responses:
+        "200":
+          description: Role updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Role" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [access]
+      operationId: deleteRole
+      summary: Delete an unused role
+      description: Refused while the role is assigned (409 IDENTITY_ROLE_IN_USE, property accounts lists the holders — US-08 AC3).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Role deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /accounts:
+    get:
+      tags: [access]
+      operationId: listAccounts
+      summary: Accounts the caller manages
+      description: >-
+        Sorted by e-mail. The system administrator sees every account; others see accounts holding a role in a
+        company they see, with only those roles (USERS:VIEW).
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Account" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [access]
+      operationId: createAccount
+      summary: Create an account and e-mail its activation link
+      description: >-
+        E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). At least one role; a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); Someone who is not the system administrator needs USERS:CREATE in the company of each role (403 COMMON_FORBIDDEN) and may only grant roles within their own rights and scope there (UNIT roles at one of their units), else 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountRequest" }
+      responses:
+        "201":
+          description: Account created (PENDING)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /accounts/{id}/assignments:
+    put:
+      tags: [access]
+      operationId: replaceAccountAssignments
+      summary: Replace the roles of an account
+      description: >-
+        Replaces the roles in the companies the caller sees; the holder gets them on the next request. Same rules as create.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignmentsRequest" }
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /accounts/{id}/lock:
+    post:
+      tags: [access]
+      operationId: lockAccount
+      summary: Lock an account
+      description: >-
+        Status DISABLED; sessions of the holder get 401 on their next request and login is refused (US-09 AC5). Someone who is not the system administrator may only lock, unlock, re-role or re-invite an account whose roles, in every company, lie within their own rights and scope there — never their own (403 IDENTITY_PRIVILEGE_ESCALATION).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Locked
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /accounts/{id}/unlock:
+    post:
+      tags: [access]
+      operationId: unlockAccount
+      summary: Unlock an account
+      description: >-
+        Back to ACTIVE, or PENDING when the account was never activated.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Unlocked
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /accounts/{id}/invitation:
+    post:
+      tags: [access]
+      operationId: resendInvitation
+      summary: Send the activation e-mail again
+      description: >-
+        Only for PENDING accounts (else 409 COMMON_CONFLICT); earlier links stop working.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: E-mail queued
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
 components:
   responses:
     Problem:
@@ -367,11 +667,16 @@ components:
         password: { type: string, maxLength: 128, format: password }
     CurrentAccount:
       type: object
-      required: [id, email, systemAdmin]
+      required: [id, email, systemAdmin, permissions, scope]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         systemAdmin: { type: boolean, description: May manage the organization (TASK-013) }
+        permissions:
+          type: array
+          items: { type: string }
+          description: FEATURE:ACTION authorities of the caller's roles, sorted (menus)
+        scope: { $ref: "#/components/schemas/DataScope" }
     CompanyRequest:
       type: object
       required: [code, name, employeeCodePrefix]
@@ -433,6 +738,127 @@ components:
         name: { type: string }
         type: { $ref: "#/components/schemas/UnitType" }
         version: { type: integer, format: int64 }
+    Feature:
+      type: string
+      description: Function group (BR-02)
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, USERS]
+    PermissionAction:
+      type: string
+      enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
+    RoleScope:
+      type: string
+      description: "Data scope: SELF own records, UNIT assigned unit + sub-units, COMPANY whole company, GROUP every company"
+      enum: [SELF, UNIT, COMPANY, GROUP]
+    Permission:
+      type: object
+      required: [feature, action]
+      properties:
+        feature: { $ref: "#/components/schemas/Feature" }
+        action: { $ref: "#/components/schemas/PermissionAction" }
+    RoleRequest:
+      type: object
+      required: [name, scope, permissions]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        scope: { $ref: "#/components/schemas/RoleScope" }
+        viewSensitive: { type: boolean, default: false, description: May see sensitive fields unmasked (BR-03) }
+        permissions:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/Permission" }
+        version:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Version the editor saw (from Role.version). Required on update; ignored on create.
+    Role:
+      type: object
+      required: [id, companyId, name, scope, viewSensitive, permissions, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        name: { type: string }
+        scope: { $ref: "#/components/schemas/RoleScope" }
+        viewSensitive: { type: boolean }
+        template:
+          type: [string, "null"]
+          enum: [ADMIN, HR, MANAGER, EMPLOYEE, null]
+          description: Template the role came from; null for roles created by users
+        permissions:
+          type: array
+          items: { $ref: "#/components/schemas/Permission" }
+        version: { type: integer, format: int64 }
+    AssignmentRequest:
+      type: object
+      required: [roleId]
+      properties:
+        roleId: { type: string, format: uuid }
+        unitId:
+          type: [string, "null"]
+          format: uuid
+          description: Required for UNIT-scoped roles (a unit of the role's company); ignored otherwise
+    AccountRequest:
+      type: object
+      required: [email, assignments]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        assignments:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AssignmentRequest" }
+    AssignmentsRequest:
+      type: object
+      required: [assignments]
+      properties:
+        assignments:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AssignmentRequest" }
+    Assignment:
+      type: object
+      required: [roleId, roleName, companyId]
+      properties:
+        roleId: { type: string, format: uuid }
+        roleName: { type: string }
+        companyId: { type: string, format: uuid }
+        unitId: { type: [string, "null"], format: uuid }
+    Account:
+      type: object
+      required: [id, email, status, systemAdmin, assignments]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        status: { type: string, enum: [PENDING, ACTIVE, DISABLED], description: "PENDING invited, DISABLED locked" }
+        systemAdmin: { type: boolean }
+        assignments:
+          type: array
+          items: { $ref: "#/components/schemas/Assignment" }
+    ActivateRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token: { type: string, maxLength: 100 }
+        password: { type: string, minLength: 10, maxLength: 128, format: password }
+    CompanyReach:
+      type: object
+      required: [wholeCompany, unitIds, self]
+      properties:
+        wholeCompany: { type: boolean }
+        unitIds:
+          type: array
+          items: { type: string, format: uuid }
+          description: Units reached, sub-units included
+        self: { type: boolean, description: Own records }
+    DataScope:
+      type: object
+      required: [wholeGroup, companies]
+      properties:
+        wholeGroup: { type: boolean }
+        companies:
+          type: object
+          description: Reach per company id
+          additionalProperties: { $ref: "#/components/schemas/CompanyReach" }
     Health:
       type: object
       required: [status]
@@ -451,6 +877,10 @@ components:
         code: { type: string, description: Business error code (ErrorCode enum), used as i18n key by the frontend }
         correlationId: { type: string }
         employeeCount: { type: integer, description: Only with ORG_UNIT_HAS_EMPLOYEES }
+        accounts:
+          type: array
+          items: { type: string }
+          description: Only with IDENTITY_ROLE_IN_USE — e-mails of the holders
         errors:
           type: array
           items:
