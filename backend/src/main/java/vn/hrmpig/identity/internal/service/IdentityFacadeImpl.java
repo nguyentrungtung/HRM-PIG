@@ -1,25 +1,46 @@
 package vn.hrmpig.identity.internal.service;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.identity.CurrentAccess;
+import vn.hrmpig.identity.Feature;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.identity.internal.entity.Account;
+import vn.hrmpig.identity.internal.entity.AccountStatus;
+import vn.hrmpig.identity.internal.entity.RoleScope;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.identity.internal.repository.RoleAssignmentRepository;
 
 /** Public questions of the identity module, answered from the session and the account table. */
 @Service
 class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
 
   private final AccountRepository accounts;
+  private final RoleAssignmentRepository assignments;
 
-  IdentityFacadeImpl(AccountRepository accounts) {
+  IdentityFacadeImpl(AccountRepository accounts, RoleAssignmentRepository assignments) {
     this.accounts = accounts;
+    this.assignments = assignments;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Set<UUID> companyApprovers(UUID companyId) {
+    return Set.copyOf(
+        assignments.findAccountIdsGranting(
+            companyId,
+            Feature.REQUESTS,
+            Action.APPROVE,
+            List.of(RoleScope.COMPANY, RoleScope.GROUP),
+            AccountStatus.ACTIVE));
   }
 
   @Override

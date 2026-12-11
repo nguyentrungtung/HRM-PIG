@@ -77,6 +77,7 @@ export const vi = {
       ORGANIZATION: 'Tổ chức',
       EMPLOYEES: 'Nhân sự',
       REQUESTS: 'Đơn từ',
+      REQUEST_TYPES: 'Cấu hình loại đơn',
       ATTENDANCE: 'Chấm công',
       TIMESHEETS: 'Bảng công',
       PAYROLL: 'Lương',

@@ -1,0 +1,48 @@
+package vn.hrmpig.workflow.internal.service;
+
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.identity.CurrentAccess;
+import vn.hrmpig.identity.Feature;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
+
+/**
+ * Who may do what with request types (TASK-026): configuring needs {@code REQUEST_TYPES} rights in
+ * the type's company; sending requests ({@code REQUESTS:CREATE}) lets one read the active types.
+ */
+@Component
+class WorkflowGuard {
+
+  private final CurrentAccess currentAccess;
+
+  WorkflowGuard(CurrentAccess currentAccess) {
+    this.currentAccess = currentAccess;
+  }
+
+  /** The caller; 401 outside an authenticated request. */
+  CallerAccess caller() {
+    return currentAccess
+        .get()
+        .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHENTICATED));
+  }
+
+  /** Whether the caller may configure ({@code action}) request types of the company. */
+  boolean canConfigure(UUID companyId, Action action) {
+    return caller().can(companyId, Feature.REQUEST_TYPES, action);
+  }
+
+  /** Whether the caller may send requests in the company, so read its active types. */
+  boolean canSubmit(UUID companyId) {
+    return caller().can(companyId, Feature.REQUESTS, Action.CREATE);
+  }
+
+  /** 403 unless the caller may configure ({@code action}) request types of the company. */
+  void checkConfigure(UUID companyId, Action action) {
+    if (!canConfigure(companyId, action)) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to configure request types");
+    }
+  }
+}

@@ -218,6 +218,7 @@ hiển thị người duyệt từng bước). Toast qua `useNotify`, xác nhậ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 21:43 — checkpoint cp-2: Workflow module: request types, templates per company, REQUEST_TYPES permission, API (AC1-AC3, AC11-AC13)
 - 2026-12-11 21:28 — checkpoint cp-1: Unit head and direct manager with validation, EmployeeFacade, UI pickers (AC9, AC10)
 - 2026-12-11 21:16 — Plan approved by Tùng Nguyễn
 - 2026-12-11 20:57 — started on feature/TASK-026-cau-hinh-loai-don-luong-phe-duyet-co-die (base: develop @ c6b2cc2)

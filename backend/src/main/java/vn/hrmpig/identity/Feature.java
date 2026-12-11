@@ -8,6 +8,8 @@ public enum Feature {
   EMPLOYEES,
   /** Requests (leave, overtime, business trips …) and their approval. */
   REQUESTS,
+  /** Request types and their approval routes (US-11, US-12; TASK-026). */
+  REQUEST_TYPES,
   /** Attendance records. */
   ATTENDANCE,
   /** Monthly timesheets. */

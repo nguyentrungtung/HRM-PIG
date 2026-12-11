@@ -18,6 +18,8 @@ tags:
     description: Roles, permissions, data scopes and accounts (US-08, US-09)
   - name: employee
     description: Employee records with encrypted sensitive fields, and "my profile" (US-02, US-05, ADR-0013)
+  - name: workflow
+    description: Request types, their fields and conditional approval routes (US-11, US-12, BR-09, BR-10)
   - name: organization
     description: "Companies of the group and their unit tree (US-01, ADR-0003). Read by any signed-in user within their companies (TASK-017); changed by the system administrator"
 paths:
@@ -916,6 +918,233 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/request-types:
+    get:
+      tags: [workflow]
+      operationId: listRequestTypes
+      summary: Request types of a company
+      description: >-
+        Templates first (BR-09 order), then the types HR defined, by name. With REQUEST_TYPES:VIEW in the company every
+        type (optionally of one status); with only REQUESTS:CREATE the active ones (status is then ignored, AC2); else 403.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/RequestTypeStatus" } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Request types
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/RequestType" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [workflow]
+      operationId: createRequestType
+      summary: Define a request type
+      description: >-
+        Needs REQUEST_TYPES:CREATE in the company. The type starts INACTIVE (activate it so employees can send it).
+        422 WORKFLOW_INVALID_FIELD / WORKFLOW_INVALID_STEP / WORKFLOW_INVALID_CONDITION with property field or step
+        (position from 1); 409 WORKFLOW_DUPLICATE_NAME.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RequestTypeRequest" }
+      responses:
+        "201":
+          description: Request type created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestType" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /request-types/{id}:
+    get:
+      tags: [workflow]
+      operationId: getRequestType
+      summary: One request type
+      description: REQUEST_TYPES:VIEW in its company, or REQUESTS:CREATE for an active type.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The request type
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestType" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [workflow]
+      operationId: updateRequestType
+      summary: Change name, fields and route
+      description: >-
+        Needs REQUEST_TYPES:UPDATE. Fields sent with their id are kept (requests store values by field id); new fields
+        have id null. System fields of a template cannot be removed or changed (422 WORKFLOW_SYSTEM_FIELD_LOCKED). An
+        active type needs at least one step (422 WORKFLOW_ROUTE_REQUIRED). Stale version → 409 COMMON_CONFLICT. Changes
+        apply to requests sent afterwards.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RequestTypeRequest" }
+      responses:
+        "200":
+          description: Request type updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestType" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [workflow]
+      operationId: deleteRequestType
+      summary: Delete a request type HR defined
+      description: Needs REQUEST_TYPES:DELETE. Templates can only be deactivated (409 WORKFLOW_TEMPLATE_NOT_DELETABLE, AC3).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /request-types/{id}/activate:
+    post:
+      tags: [workflow]
+      operationId: activateRequestType
+      summary: Let employees send requests of this type
+      description: Needs REQUEST_TYPES:UPDATE and at least one step (422 WORKFLOW_ROUTE_REQUIRED).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: Activated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestType" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /request-types/{id}/deactivate:
+    post:
+      tags: [workflow]
+      operationId: deactivateRequestType
+      summary: Stop new requests of this type
+      description: Needs REQUEST_TYPES:UPDATE.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: Deactivated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestType" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /request-types/{id}/route-preview:
+    post:
+      tags: [workflow]
+      operationId: previewRoute
+      summary: Who would approve a request of this employee
+      description: >-
+        Needs REQUEST_TYPES:VIEW. Resolves the route as sending would (BR-10, TASK-026 Q1–Q4) without storing anything:
+        steps whose condition fails are skipped; the direct manager falls back to the unit head; an approver who is the
+        employee goes one level up the unit tree; nobody found → company HR. 422 WORKFLOW_INVALID_EMPLOYEE when the
+        employee is not a working employee of the type's company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoutePreviewRequest" }
+      responses:
+        "200":
+          description: The resolved route
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoutePreview" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
 components:
   responses:
     Problem:
@@ -1046,7 +1275,7 @@ components:
     Feature:
       type: string
       description: Function group (BR-02)
-      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, USERS]
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, USERS]
     PermissionAction:
       type: string
       enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
@@ -1219,6 +1448,136 @@ components:
         school: { type: string, maxLength: 200 }
         major: { type: [string, "null"], maxLength: 150 }
         graduationYear: { type: [integer, "null"], minimum: 1950, maximum: 2100 }
+    RequestTypeStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+    RequestTypeTemplate:
+      type: string
+      description: BR-09 template
+      enum: [ANNUAL_LEAVE, UNPAID_LEAVE, STATUTORY_LEAVE, LATE_EARLY, ATTENDANCE_EXPLANATION, OVERTIME, BUSINESS_TRIP]
+    FieldType:
+      type: string
+      enum: [TEXT, NUMBER, DATE, DATE_RANGE, SELECT, FILE]
+    ApproverKind:
+      type: string
+      description: >-
+        DIRECT_MANAGER (empty → head of the unit), UNIT_HEAD, PARENT_UNIT_HEAD, COMPANY_HR (accounts with REQUESTS:APPROVE
+        and company or group scope), EMPLOYEE (approverEmployeeId)
+      enum: [DIRECT_MANAGER, UNIT_HEAD, PARENT_UNIT_HEAD, COMPANY_HR, EMPLOYEE]
+    ConditionOperator:
+      type: string
+      description: All six on number fields; EQ and NE on select fields
+      enum: [EQ, NE, GT, GE, LT, LE]
+    RequestTypeFieldRequest:
+      type: object
+      required: [label, type, required]
+      properties:
+        id: { type: [string, "null"], format: uuid, description: Existing field id; null for a new field }
+        label: { type: string, minLength: 1, maxLength: 100, description: Unique in the type, case ignored }
+        type: { $ref: "#/components/schemas/FieldType" }
+        required: { type: boolean }
+        options:
+          type: array
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 100 }
+          description: 1 to 50 choices of a SELECT; ignored for other types
+    RequestTypeField:
+      type: object
+      required: [id, label, type, required, options, system]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        type: { $ref: "#/components/schemas/FieldType" }
+        required: { type: boolean }
+        options: { type: array, items: { type: string } }
+        system: { type: boolean, description: Template field other modules read; cannot be removed or changed }
+    StepCondition:
+      type: object
+      required: [fieldId, operator, value]
+      properties:
+        fieldId: { type: string, format: uuid }
+        operator: { $ref: "#/components/schemas/ConditionOperator" }
+        value: { type: string, minLength: 1, maxLength: 100, description: A number, or one of the select's options }
+    RouteStep:
+      type: object
+      required: [approverKind]
+      properties:
+        approverKind: { $ref: "#/components/schemas/ApproverKind" }
+        approverEmployeeId: { type: [string, "null"], format: uuid, description: Working employee of an EMPLOYEE step }
+        condition:
+          oneOf:
+            - $ref: "#/components/schemas/StepCondition"
+            - type: "null"
+    RequestTypeRequest:
+      type: object
+      required: [name, fields, steps]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100, description: Unique in the company, case ignored }
+        description: { type: [string, "null"], maxLength: 500 }
+        fields:
+          type: array
+          maxItems: 30
+          items: { $ref: "#/components/schemas/RequestTypeFieldRequest" }
+        steps:
+          type: array
+          maxItems: 10
+          items: { $ref: "#/components/schemas/RouteStep" }
+        version: { type: [integer, "null"], format: int64, minimum: 0, description: Required on update }
+    RequestType:
+      type: object
+      required: [id, companyId, name, status, fields, steps, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        templateCode:
+          oneOf:
+            - $ref: "#/components/schemas/RequestTypeTemplate"
+            - type: "null"
+        name: { type: string }
+        description: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/RequestTypeStatus" }
+        fields: { type: array, items: { $ref: "#/components/schemas/RequestTypeField" } }
+        steps: { type: array, items: { $ref: "#/components/schemas/RouteStep" } }
+        version: { type: integer, format: int64 }
+    RoutePreviewRequest:
+      type: object
+      required: [employeeId]
+      properties:
+        employeeId: { type: string, format: uuid, description: The would-be submitter }
+        values:
+          type: object
+          additionalProperties: { type: string }
+          description: Field values by field id (numbers as text, e.g. "5" or "0.5")
+    RouteApprover:
+      type: object
+      required: [accountId]
+      properties:
+        accountId: { type: string, format: uuid }
+        employeeId: { type: [string, "null"], format: uuid }
+        name: { type: [string, "null"], description: Full name from the employee record }
+    PreviewStep:
+      type: object
+      required: [position, approverKind, outcome, note, companyHr, approvers]
+      properties:
+        position: { type: integer, description: Position of the configured step, from 1 }
+        approverKind: { $ref: "#/components/schemas/ApproverKind" }
+        outcome:
+          type: string
+          enum: [ASSIGNED, SKIPPED, UNASSIGNED]
+          description: UNASSIGNED = no company HR approver exists
+        note:
+          type: string
+          enum: [NONE, CONDITION_NOT_MET, FROM_UNIT_HEAD, ESCALATED, NO_APPROVER]
+          description: >-
+            Why: FROM_UNIT_HEAD = no direct manager set (Q1); ESCALATED = the approver was the employee, one level up
+            (Q2); NO_APPROVER = nobody found, company HR instead (BR-10)
+        companyHr: { type: boolean, description: Assigned to the company HR group (any one approves) }
+        approvers: { type: array, items: { $ref: "#/components/schemas/RouteApprover" } }
+    RoutePreview:
+      type: object
+      required: [steps]
+      properties:
+        steps: { type: array, items: { $ref: "#/components/schemas/PreviewStep" } }
     EmployeeRequest:
       type: object
       description: >-

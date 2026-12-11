@@ -81,6 +81,7 @@ export const en: Messages = {
       ORGANIZATION: 'Organization',
       EMPLOYEES: 'Employees',
       REQUESTS: 'Requests',
+      REQUEST_TYPES: 'Request types',
       ATTENDANCE: 'Attendance',
       TIMESHEETS: 'Timesheets',
       PAYROLL: 'Payroll',

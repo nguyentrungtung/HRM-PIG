@@ -2,6 +2,8 @@ package vn.hrmpig.identity.internal.entity;
 
 import static vn.hrmpig.identity.Action.APPROVE;
 import static vn.hrmpig.identity.Action.CREATE;
+import static vn.hrmpig.identity.Action.DELETE;
+import static vn.hrmpig.identity.Action.UPDATE;
 import static vn.hrmpig.identity.Action.VIEW;
 
 import java.util.Arrays;
@@ -78,6 +80,9 @@ public enum RoleTemplate {
     }
     granted.add(new RolePermission(Feature.REQUESTS, VIEW));
     granted.add(new RolePermission(Feature.REQUESTS, APPROVE));
+    for (Action action : new Action[] {VIEW, CREATE, UPDATE, DELETE}) {
+      granted.add(new RolePermission(Feature.REQUEST_TYPES, action));
+    }
     granted.add(new RolePermission(Feature.REPORTS, VIEW));
     granted.add(new RolePermission(Feature.ORGANIZATION, VIEW));
     return granted;
