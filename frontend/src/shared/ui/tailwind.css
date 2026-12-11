@@ -6,6 +6,8 @@
 /* Colours come from the CSS variables Ant Design emits from tokens.ts — never hard-code a value here. */
 @theme inline {
   --color-primary: var(--ant-color-primary);
+  /* text in the brand colour (backgrounds use primary) */
+  --color-link: var(--ant-color-link);
   --color-danger: var(--ant-color-error);
   --color-success: var(--ant-color-success);
   --color-warning: var(--ant-color-warning);
@@ -30,5 +32,12 @@
     to {
       transform: translateX(300%);
     }
+  }
+}
+
+/* The selected menu item (TASK-053 AC14): white on the primary background (theme.ts) plus a 3 px bar on its left. */
+@layer components {
+  .ant-menu .ant-menu-item-selected {
+    box-shadow: inset 3px 0 0 var(--ant-color-text);
   }
 }

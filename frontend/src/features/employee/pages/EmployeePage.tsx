@@ -1,7 +1,7 @@
 import { Alert, Button, Skeleton } from 'antd';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
 import { errorKey } from '../api/errors';
@@ -51,19 +51,17 @@ export function EmployeePage(): ReactElement {
         <h1 className="text-xl font-semibold">
           {record.fullName} · {record.code}
         </h1>
-        <div className="flex gap-2">
-          <Link to="/nhan-su">{t('employee.view.back')}</Link>
-          {editable && !editing && (
-            <Button
-              type="primary"
-              onClick={() => {
-                setEditing(true);
-              }}
-            >
-              {t('employee.view.edit')}
-            </Button>
-          )}
-        </div>
+        {/* back to the list: the breadcrumb "Nhân sự" (TASK-053 AC11) */}
+        {editable && !editing && (
+          <Button
+            type="primary"
+            onClick={() => {
+              setEditing(true);
+            }}
+          >
+            {t('employee.view.edit')}
+          </Button>
+        )}
       </div>
       {editing ? (
         <EmployeeForm

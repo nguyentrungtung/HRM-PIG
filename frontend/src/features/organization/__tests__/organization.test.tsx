@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { setupServer } from 'msw/node';
@@ -7,8 +7,12 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppProviders } from '../../../app/providers';
 import { routes } from '../../../app/router';
-import { buildTree, subtreeIds } from '../api/unitTree';
+import { buildTree, dropParent, subtreeIds } from '../api/unitTree';
 import type { Company, Unit, UnitRequest } from '../api/useOrganization';
+
+interface MoveUnitRequest {
+  parentId: string | null;
+}
 
 const api = `${window.location.origin}/api/v1`;
 const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
@@ -134,6 +138,40 @@ async function dialogWith(title: string): Promise<HTMLElement> {
   });
 }
 
+/** "Hà Nội" with two departments: "Kinh doanh" (KD) and "Kế toán" (KT). */
+function withDepartments(backend: OrgBackend): void {
+  for (const [code, name] of [
+    ['KD', 'Kinh doanh'],
+    ['KT', 'Kế toán'],
+  ] as const) {
+    backend.units.push({
+      id: `unit-${code}`,
+      companyId: COMPANY_ID,
+      parentId: HANOI_ID,
+      code,
+      name,
+      type: 'DEPARTMENT',
+      version: 0,
+    });
+  }
+}
+
+/** Drags the tree row showing `from` and drops it onto the row showing `onto` (HTML5 drag events, as the browser sends). */
+function dragOnto(from: string, onto: string): void {
+  const row = (text: string): HTMLElement => {
+    const found = screen.getByText(text).closest<HTMLElement>('.ant-tree-treenode');
+    if (!found) throw new Error(`no tree row for ${text}`);
+    return found;
+  };
+  const source = row(from);
+  const target = row(onto);
+  fireEvent.dragStart(source);
+  fireEvent.dragEnter(target);
+  fireEvent.dragOver(target);
+  fireEvent.drop(target);
+  fireEvent.dragEnd(source);
+}
+
 // a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
 const FLOW_TIMEOUT = 20_000;
 // the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
@@ -244,6 +282,133 @@ describe('OrgTreePage', () => {
     },
     FLOW_TIMEOUT,
   );
+
+  it('moves a unit by drag and drop after confirming', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    const moves: { id: string; body: MoveUnitRequest }[] = [];
+    server.use(
+      http.post(`${api}/units/:id/move`, async ({ params, request }) => {
+        const body = (await request.json()) as MoveUnitRequest;
+        moves.push({ id: String(params.id), body });
+        const unit = backend.units.find((u) => u.id === params.id);
+        if (unit) unit.parentId = body.parentId ?? null;
+        return HttpResponse.json(unit);
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderTree();
+
+    await screen.findByText('Kế toán (KT)', {}, FIRST_LOAD);
+    dragOnto('Kế toán (KT)', 'Kinh doanh (KD)');
+    const confirm = await dialogWith('Chuyển "Kế toán" vào "Kinh doanh"?');
+    expect(moves).toHaveLength(0);
+    await user.click(within(confirm).getByRole('button', { name: /Chuyển/ }));
+
+    expect(await screen.findByText('Đã chuyển đơn vị "Kế toán"')).toBeInTheDocument();
+    expect(moves).toEqual([{ id: 'unit-KT', body: { parentId: 'unit-KD' } }]);
+  });
+
+  it('does not move a unit when the drop is cancelled', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    let moves = 0;
+    server.use(
+      http.post(`${api}/units/:id/move`, () => {
+        moves += 1;
+        return HttpResponse.json(backend.units[0]);
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderTree();
+
+    await screen.findByText('Kế toán (KT)', {}, FIRST_LOAD);
+    dragOnto('Kế toán (KT)', 'Kinh doanh (KD)');
+    const confirm = await dialogWith('Chuyển "Kế toán" vào "Kinh doanh"?');
+    await user.click(within(confirm).getByRole('button', { name: 'Huỷ' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(moves).toBe(0);
+  });
+
+  it('shows the error and no toast when a drop is refused', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    server.use(
+      http.post(`${api}/units/:id/move`, () => problem(422, 'ORG_UNIT_INVALID_PARENT')),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderTree();
+
+    await screen.findByText('Kế toán (KT)', {}, FIRST_LOAD);
+    dragOnto('Kế toán (KT)', 'Kinh doanh (KD)');
+    const confirm = await dialogWith('Chuyển "Kế toán" vào "Kinh doanh"?');
+    await user.click(within(confirm).getByRole('button', { name: /Chuyển/ }));
+
+    expect(await screen.findByText(/Đơn vị cha không hợp lệ/)).toBeInTheDocument();
+    expect(screen.queryByText('Đã chuyển đơn vị "Kế toán"')).not.toBeInTheDocument();
+  });
+
+  it('adds a sub-unit from the plus button on a row', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    server.use(...backend.handlers);
+    const user = userEvent.setup();
+    renderTree();
+
+    await screen.findByText('Kinh doanh (KD)', {}, FIRST_LOAD);
+    await user.click(screen.getByRole('button', { name: 'Thêm đơn vị con của "Kinh doanh"' }));
+    const dialog = await dialogWith('Thêm đơn vị dưới "Kinh doanh"');
+    await user.type(within(dialog).getByLabelText('Tên đơn vị'), 'Tổ Miền Bắc');
+    await user.type(within(dialog).getByLabelText('Mã đơn vị'), 'KD-MB');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    expect(await screen.findByText('Đã thêm đơn vị "Tổ Miền Bắc"')).toBeInTheDocument();
+    expect(backend.units.find((u) => u.code === 'KD-MB')?.parentId).toBe('unit-KD');
+  });
+
+  it('opens the add dialog from the plus button with the keyboard', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    server.use(...backend.handlers);
+    const user = userEvent.setup();
+    renderTree();
+
+    await screen.findByText('Kinh doanh (KD)', {}, FIRST_LOAD);
+    screen.getByRole('button', { name: 'Thêm đơn vị con của "Kinh doanh"' }).focus();
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard(' ');
+
+    expect(await dialogWith('Thêm đơn vị dưới "Kinh doanh"')).toBeInTheDocument();
+  });
+
+  it('asks nothing and sends nothing for a drop into a sub-unit', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    let moves = 0;
+    server.use(
+      http.post(`${api}/units/:id/move`, () => {
+        moves += 1;
+        return HttpResponse.json(backend.units[0]);
+      }),
+      ...backend.handlers,
+    );
+    renderTree();
+
+    await screen.findByText('Kinh doanh (KD)', {}, FIRST_LOAD);
+    dragOnto('Hà Nội (HN)', 'Kinh doanh (KD)');
+    // a valid drop right after: its question is the only one, so the refused drop asked nothing
+    dragOnto('Kế toán (KT)', 'Kinh doanh (KD)');
+
+    expect(await dialogWith('Chuyển "Kế toán" vào "Kinh doanh"?')).toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(moves).toBe(0);
+  });
 
   it('keeps the parent chosen when the dialog opened', async () => {
     const backend = orgBackend();
@@ -429,6 +594,25 @@ describe('unit tree helpers', () => {
     version: 0,
   });
   const units = [unit('a', null), unit('b', 'a'), unit('c', 'b'), unit('d', null)];
+
+  it('a drop between two units makes a sibling', () => {
+    const c = units[2];
+    if (!c) throw new Error('fixture');
+    // next to "c" = under c's parent "b"; onto "c" = under "c"
+    expect(dropParent(units, 'd', c, false)).toBe('b');
+    expect(dropParent(units, 'd', c, true)).toBe('c');
+  });
+
+  it('refuses a drop into the unit itself or its sub-units', () => {
+    const [a, b, c, d] = units;
+    if (!a || !b || !c || !d) throw new Error('fixture');
+    expect(dropParent(units, 'a', c, true)).toBeUndefined();
+    expect(dropParent(units, 'b', b, true)).toBeUndefined();
+    // already there: nothing to move
+    expect(dropParent(units, 'b', a, true)).toBeUndefined();
+    // next to a top-level unit = top level
+    expect(dropParent(units, 'b', d, false)).toBeNull();
+  });
 
   it('builds the tree and finds a subtree', () => {
     const tree = buildTree(units);

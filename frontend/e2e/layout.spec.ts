@@ -53,3 +53,37 @@ test('layout has no WCAG 2.1 AA violations on a 360 px screen', async ({ page })
   await expect(page.getByRole('navigation', { name: 'Menu chính' })).toBeVisible();
   await expectNoViolations(page);
 });
+
+test('the frame passes axe in dark mode', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/khong-ton-tai');
+
+  await expect(page.getByRole('button', { name: 'Chế độ tối' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy trang' })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('the selected menu item stands out', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route('**/api/v1/health', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"UP"}' }),
+  );
+  await page.goto('/he-thong');
+
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const item = page
+      .getByRole('navigation', { name: 'Menu chính' })
+      .locator('.ant-menu-item-selected');
+    await expect(item).toHaveText('Trạng thái hệ thống');
+    await expect(item).toHaveCSS('background-color', 'rgb(31, 111, 235)');
+    await expect(item).toHaveCSS('color', 'rgb(255, 255, 255)');
+    expect(await item.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('inset');
+    await expectNoViolations(page);
+  }
+});

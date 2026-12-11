@@ -206,8 +206,11 @@ describe('employee', () => {
         dependents: [],
       });
 
+      // back to the list through the breadcrumb (TASK-053 AC11)
       await user.click(
-        within(screen.getByRole('main')).getByRole('link', { name: 'Danh sách nhân sự' }),
+        within(screen.getByRole('navigation', { name: 'Đường dẫn' })).getByRole('link', {
+          name: 'Nhân sự',
+        }),
       );
       expect(await screen.findByText('PIG00001')).toBeInTheDocument();
 
@@ -220,6 +223,25 @@ describe('employee', () => {
     },
     FLOW_TIMEOUT,
   );
+
+  it('the profile header has no back link beside the breadcrumb', async () => {
+    const backend = employeeBackend(['EMPLOYEES:VIEW'], null);
+    server.use(...backend.handlers);
+    renderAt('/nhan-su/e-1');
+
+    expect(
+      await screen.findByRole('heading', { name: /PIG00001/ }, FIRST_LOAD),
+    ).toBeInTheDocument();
+    // the sidebar keeps its "Danh sách nhân sự" item; the page itself has no such link
+    expect(
+      within(screen.getByRole('main')).queryByRole('link', { name: 'Danh sách nhân sự' }),
+    ).not.toBeInTheDocument();
+    const crumbs = screen.getByRole('navigation', { name: 'Đường dẫn' });
+    expect(within(crumbs).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute(
+      'href',
+      '/nhan-su',
+    );
+  });
 
   it('shows the menu by permission', async () => {
     server.use(...employeeBackend([], null).handlers);

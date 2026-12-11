@@ -1,10 +1,10 @@
 import { Button, Space, Table, Tag, Tooltip, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
-import { useAccounts, useChangeAccount, type Account, type AccountChange } from '../api/useAccess';
+import { useAccounts, useChangeAccount, type Account } from '../api/useAccess';
 import { AccountDialog } from '../components/AccountDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
 
@@ -17,7 +17,9 @@ const STATUS_COLORS: Record<Account['status'], string> = {
 interface AccountActions {
   edit: (account: Account) => void;
   /** Unlock and resend run at once; they are not destructive (TASK-052 AC4). */
-  run: (change: AccountChange) => void;
+  run: (request: RowRequest) => void;
+  /** True while that row's unlock / resend is being sent: its button stays busy (TASK-053 AC6). */
+  sending: (kind: 'unlock' | 'invite', id: string) => boolean;
   /** Asks first: the user loses access (TASK-052 AC1). */
   lock: (account: Account) => void;
 }
@@ -37,6 +39,7 @@ function rowActions(t: TFunction, account: Account, actions: AccountActions): Re
       {account.status === 'DISABLED' ? (
         <Button
           size="small"
+          loading={actions.sending('unlock', id)}
           onClick={() => {
             actions.run({ kind: 'unlock', id });
           }}
@@ -57,6 +60,7 @@ function rowActions(t: TFunction, account: Account, actions: AccountActions): Re
       {account.status === 'PENDING' && (
         <Button
           size="small"
+          loading={actions.sending('invite', id)}
           onClick={() => {
             actions.run({ kind: 'invite', id });
           }}
@@ -101,6 +105,51 @@ function columns(t: TFunction, actions: AccountActions): TableColumnsType<Accoun
   ];
 }
 
+interface RowRequest {
+  kind: 'unlock' | 'invite';
+  id: string;
+}
+
+/**
+ * Unlock / resend from a row (TASK-052 AC4: no confirm). Each row request is tracked on its own, so its button stays busy
+ * and a second click is ignored until the server answers, while other rows stay usable (TASK-053 AC6).
+ */
+function useRowRequests(change: ReturnType<typeof useChangeAccount>): {
+  run: (request: RowRequest) => void;
+  sending: (kind: RowRequest['kind'], id: string) => boolean;
+} {
+  const notify = useNotify();
+  // the ref blocks a second click before React re-renders; the state drives the busy buttons
+  const open = useRef(new Set<string>());
+  const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
+  const keyOf = (kind: RowRequest['kind'], id: string): string => `${kind}:${id}`;
+  const settle = (key: string): void => {
+    open.current.delete(key);
+    setBusy(new Set(open.current));
+  };
+  return {
+    run: (request) => {
+      const key = keyOf(request.kind, request.id);
+      if (open.current.has(key)) {
+        return;
+      }
+      open.current.add(key);
+      setBusy(new Set(open.current));
+      // the toast follows the request, not this component: it still shows if the user leaves before the server answers
+      void change.mutateAsync(request).then(
+        () => {
+          settle(key);
+          notify.success(`access.accounts.done.${request.kind}`);
+        },
+        () => {
+          settle(key);
+        },
+      );
+    },
+    sending: (kind, id) => busy.has(keyOf(kind, id)),
+  };
+}
+
 /** Locks an account after the user confirms: they can no longer sign in (TASK-052 AC1). */
 function useLockAccount(change: ReturnType<typeof useChangeAccount>): (account: Account) => void {
   const { t } = useTranslation();
@@ -122,24 +171,17 @@ function useLockAccount(change: ReturnType<typeof useChangeAccount>): (account: 
 /** Accounts (US-09): invite with roles, change roles, lock / unlock, resend the activation e-mail. */
 export function AccountsPage(): ReactElement {
   const { t } = useTranslation();
-  const notify = useNotify();
   const accounts = useAccounts();
   const change = useChangeAccount();
   const [editing, setEditing] = useState<{ account?: Account } | null>(null);
   const lock = useLockAccount(change);
+  const { run, sending } = useRowRequests(change);
   const actions: AccountActions = {
     edit: (account) => {
       setEditing({ account });
     },
-    run: (next) => {
-      // the toast follows the request, not this component: it still shows if the user leaves before the server answers
-      void change.mutateAsync(next).then(
-        () => {
-          notify.success(`access.accounts.done.${next.kind}`);
-        },
-        () => undefined,
-      );
-    },
+    run,
+    sending,
     lock,
   };
   return (

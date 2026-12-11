@@ -6,13 +6,14 @@
 ## Now
 - Đã merge: TASK-012, 013, 049, 015, 017, TASK-050 (#19: seed dữ liệu mẫu dev), TASK-051 (#18: master layout — sidebar, header,
   breadcrumb, footer, `IconButton`, `useNotify`, Swagger UI ở cổng 8082). Container dev đã build lại từ `develop` (0c0f873).
-- Đang review: TASK-052 (PR #20, worktree `../HRM-TASK-052`) — UX dùng chung: `useConfirm` (hộp thoại xác nhận cho
-  thao tác nguy hiểm), toast sau mỗi lưu/xoá, `NavigationProgress` (thanh mỏng khi chuyển trang), tooltip. Đã sửa 11 góp ý
-  CodeRabbit + lỗi tương phản menu (axe). Chờ CI xanh và người merge → `kit-task merged TASK-052`.
+- Đã merge TASK-052 (#20, #21): `useConfirm`, toast sau lưu/xoá, `NavigationProgress`, tooltip; container build lại @ 479fb23.
+- Đang review: TASK-053 (PR #22, worktree `../HRM-TASK-053`) — thanh tải luôn chạy khi đổi trang (tính cả dữ liệu đầu,
+  tối thiểu 300 ms), khoá đúng nút đang gửi, luật chống bấm lặp, kéo-thả cây tổ chức (Ant Tree) + nút "+", bỏ link trùng
+  breadcrumb, chế độ sáng/tối (theo OS + nút đổi), mục menu chọn nền xanh chữ trắng. Đã sửa 8 góp ý CodeRabbit. Chờ người merge.
 - Người dùng muốn giữ một task cho cùng một khái niệm của module (không đề xuất tách); `size_loc_m` = 6000.
 
 ## Next up (ordered)
-1. Merge PR #20 → `kit-task merged TASK-052`, `kit-task cleanup TASK-052`, build lại container từ `develop`.
+1. Merge PR #22 → `kit-task merged TASK-053`, `kit-task cleanup TASK-053`, build lại container từ `develop`, xem bằng mắt.
 2. TASK-018 (trường tuỳ chỉnh, điều chuyển — có quá trình công tác cho FR-06) hoặc TASK-021 (nhập Excel, hợp đồng).
    Quyền: dùng `CallerAccess` (`can`/`reaches`) — quyền theo từng công ty, kể cả vai trò GROUP. Module mới có dữ liệu mẫu →
    thêm một `DevSeedStep` (`@DevSeedOnly`, kiểm request bằng `DevSeedValidation`).

@@ -36,3 +36,25 @@ export function subtreeIds(units: readonly Unit[], rootId: string): Set<string> 
   }
   return ids;
 }
+
+/**
+ * New parent when `draggedId` is dropped on `target`: inside it (`inside`), or next to it = under the same parent
+ * (siblings are sorted by name, so the place among them does not matter). Null = top level. Undefined = not allowed:
+ * into the unit itself or one of its sub-units, or where it already is (TASK-053 AC8, AC9).
+ */
+export function dropParent(
+  units: readonly Unit[],
+  draggedId: string,
+  target: Unit,
+  inside: boolean,
+): string | null | undefined {
+  const dragged = units.find((unit) => unit.id === draggedId);
+  const parentId = inside ? target.id : (target.parentId ?? null);
+  if (!dragged || (dragged.parentId ?? null) === parentId) {
+    return undefined;
+  }
+  if (parentId !== null && subtreeIds(units, draggedId).has(parentId)) {
+    return undefined;
+  }
+  return parentId;
+}
