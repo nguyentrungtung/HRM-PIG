@@ -250,6 +250,8 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 14:37 — checkpoint cp-4: Record code review and verify
+- 2026-12-11 14:36 — Review: BLOCKER 0 · MAJOR 1 fixed (Ant onDrop ignored upper half of the row below the dragged unit → native drop) · MINOR 7 fixed/noted (stale highlight, open-parent bottom edge, login without session, edit word, QA wording, sibling e2e, PR #24 URLs → §7) · NIT 2 (1 fixed) — by code-reviewer [code dbb3dc81b56c]
 - 2026-12-11 14:35 — checkpoint cp-3: Native drop on the tree, login fails loudly without a session, review fixes
 - 2026-12-11 14:24 — checkpoint cp-2: English REST URLs, one-step login, menu opens current group, pointer-based tree drop
 - 2026-12-11 14:00 — Plan approved by Tùng Nguyễn
