@@ -28,12 +28,14 @@ function formatPeriod(row: RequestSummary): string {
 
 function ApprovalActions({
   row,
+  busy,
   t,
   onApprove,
   onReject,
   onView,
 }: {
   row: RequestSummary;
+  busy: boolean;
   t: TFunction;
   onApprove: (row: RequestSummary) => void;
   onReject: (row: RequestSummary) => void;
@@ -44,6 +46,7 @@ function ApprovalActions({
       <Button
         size="small"
         type="primary"
+        loading={busy}
         onClick={() => {
           onApprove(row);
         }}
@@ -53,6 +56,7 @@ function ApprovalActions({
       <Button
         size="small"
         danger
+        disabled={busy}
         onClick={() => {
           onReject(row);
         }}
@@ -73,6 +77,7 @@ function ApprovalActions({
 
 function buildColumns(
   t: TFunction,
+  busyId: string | null,
   onApprove: (row: RequestSummary) => void,
   onReject: (row: RequestSummary) => void,
   onView: (id: string) => void,
@@ -104,6 +109,7 @@ function buildColumns(
       render: (_, row) => (
         <ApprovalActions
           row={row}
+          busy={busyId === row.id}
           t={t}
           onApprove={onApprove}
           onReject={onReject}
@@ -134,14 +140,20 @@ function notifyMutation(
 function useApprovalMutations(t: TFunction, notify: ReturnType<typeof useNotify>) {
   const approve = useApproveRequest();
   const reject = useRejectRequest();
+  const [busyId, setBusyId] = useState<string | null>(null);
   return {
+    busyId,
     approve: (row: RequestSummary) => {
+      if (busyId === row.id) return;
+      setBusyId(row.id);
       void notifyMutation(
         approve.mutateAsync({ id: row.id, version: row.version }),
         'workflow.requests.done.approve',
         t,
         notify,
-      );
+      ).finally(() => {
+        setBusyId((cur) => (cur === row.id ? null : cur));
+      });
     },
     rejectPending: reject.isPending,
     reject: (row: RequestSummary, reason: string, onDone: () => void) =>
@@ -164,7 +176,7 @@ export function PendingApprovalsPage(): ReactElement {
   const [rejectTarget, setRejectTarget] = useState<RequestSummary | null>(null);
   const list = usePendingApprovals(companyId, page, PAGE_SIZE);
   const actions = useApprovalMutations(t, notify);
-  const columns = buildColumns(t, actions.approve, setRejectTarget, (id) => {
+  const columns = buildColumns(t, actions.busyId, actions.approve, setRejectTarget, (id) => {
     void navigate(paths.request(id));
   });
 

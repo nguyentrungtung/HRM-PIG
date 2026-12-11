@@ -24,8 +24,6 @@ import vn.hrmpig.workflow.internal.repository.RequestTypeRepository;
 @DevSeedOnly
 class RequestDevSeed implements DevSeedStep {
 
-  private static final String STAFF_PREFIX = "nhanvien";
-
   private final RequestTypeRepository types;
   private final EmployeeFacade employees;
   private final RequestService requests;
@@ -48,7 +46,7 @@ class RequestDevSeed implements DevSeedStep {
     String period = start + "/" + start.plusDays(1);
     for (String company : context.companyCodes()) {
       UUID companyId = context.company(company);
-      UUID staffId = context.accountHolder(company, STAFF_PREFIX);
+      UUID staffId = context.accountHolder(company, DevSeedContext.STAFF_PREFIX);
       EmployeeProfile staff = employees.profile(staffId).orElseThrow();
       RequestType annual =
           types.findByCompanyId(companyId).stream()

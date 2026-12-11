@@ -11,17 +11,14 @@ updated: 2026-12-11
 > Mô tả hệ thống **như hiện tại**. Sửa trong cùng PR với code đổi hành vi (`.agent/rules/project/documentation.md`).
 
 ## Mục đích và phạm vi hiện có
-Danh mục loại đơn của từng công ty (BR-09) và luồng phê duyệt tuần tự có điều kiện của mỗi loại (BR-10). Đã làm: US-11,
-US-12 (TASK-026) — bộ loại đơn mẫu, loại đơn tự tạo, luồng duyệt, hàm xác định người duyệt và màn xem trước luồng.
-Chưa làm: gửi / duyệt đơn thật, lượt duyệt, uỷ quyền, nhắc duyệt (TASK-028 trở đi) — TASK-028 dùng lại nguyên
-`ApproverResolver`.
+Danh mục loại đơn của từng công ty (BR-09), luồng phê duyệt tuần tự có điều kiện (BR-10), gửi đơn và phê duyệt theo luồng đã chụp (BR-11, BR-13). Đã làm: US-11, US-12 (TASK-026) và US-13, US-14 (TASK-028). Chưa làm: uỷ quyền duyệt, nhắc đơn quá hạn, thông báo nội bộ (TASK-030), chính sách phép năm đầy đủ (TASK-032), khoá kỳ công thật (TASK-036).
 
 | Thành phần | Vị trí |
 |---|---|
-| Backend | `backend/src/main/java/vn/hrmpig/workflow/` (`internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/workflow/` — `/request-types` (danh sách), `/request-types/:id` (trường, luồng, xem trước) |
-| Migration | `V202612112120__iam_add_request_types_permission.sql`, `V202612112130__workflow_create_request_types.sql` |
-| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `workflow.test.tsx`; ca kiểm thử `docs/qa/TASK-026.md` |
+| Backend | `backend/src/main/java/vn/hrmpig/workflow/` (`internal/{controller,service,repository,entity,dto}`) + cổng `LeaveBalancePort`, `PeriodLockPort`, sự kiện `RequestSubmitted`, `RequestDecided` |
+| Frontend | `frontend/src/features/workflow/` — `/request-types`, `/request-types/:id`, `/requests`, `/requests/new`, `/requests/:id`, `/requests/pending-approval` |
+| Migration | `V202612112120__iam_add_request_types_permission.sql`, `V202612112130__workflow_create_request_types.sql`, `V202612112230__workflow_defer_field_id_unique.sql`, `V202612112300__workflow_create_requests.sql` |
+| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `RequestSubmitIntegrationTest`, `RequestDecisionIntegrationTest`, `RequestQueryIntegrationTest`, `RequestSubmitServiceTest`, `LeaveBalanceDefaultTest`, `workflow.test.tsx`, `requests.test.tsx`; ca kiểm thử `docs/qa/TASK-026.md`, `docs/qa/TASK-028.md` |
 
 ## Dữ liệu
 Bảng `wf_request_type` (loại đơn), `wf_request_field` (trường, theo `position`), `wf_route_step` (bước, theo `position`) —

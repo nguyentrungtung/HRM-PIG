@@ -13,7 +13,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 function fieldControl(field: RequestTypeField, t: TFunction): ReactElement {
   switch (field.type) {
     case 'NUMBER':
-      return <InputNumber className="!w-full" step={0.5} stringMode />;
+      return <InputNumber className="w-full" step={0.5} stringMode />;
     case 'SELECT':
       return (
         <Select

@@ -119,7 +119,7 @@ function PageHeader({
 }): ReactElement {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <Typography.Title level={3} className="!mb-0">
+      <Typography.Title level={3} className="mb-0">
         {t('workflow.requests.mineTitle')}
       </Typography.Title>
       <Space>

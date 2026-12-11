@@ -258,7 +258,7 @@ export function RequestDetailPage(): ReactElement {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Space>
-          <Typography.Title level={3} className="!mb-0">
+          <Typography.Title level={3} className="mb-0">
             {req?.typeName ?? t('workflow.requests.detailTitle')}
           </Typography.Title>
           {req && <RequestStatusTag status={req.status} />}

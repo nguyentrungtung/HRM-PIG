@@ -118,6 +118,7 @@ function requestBackend(permissions: string[], initial?: RequestDetail[]) {
   const store = new Map<string, RequestDetail>((initial ?? []).map((r) => [r.id, r]));
   let submitted: SubmitRequestBody | null = null;
   let approvedId: string | null = null;
+  let approveCount = 0;
   let rejectedBody: { id: string; reason: string } | null = null;
   let cancelledId: string | null = null;
   let submitOverBalance = false;
@@ -195,6 +196,7 @@ function requestBackend(permissions: string[], initial?: RequestDetail[]) {
     http.post(`${api}/requests/:id/approve`, ({ params }) => {
       const id = String(params.id);
       approvedId = id;
+      approveCount += 1;
       const cur = store.get(id);
       if (!cur) {
         return new HttpResponse(null, { status: 404 });
@@ -227,6 +229,9 @@ function requestBackend(permissions: string[], initial?: RequestDetail[]) {
     },
     get approvedId() {
       return approvedId;
+    },
+    get approveCount() {
+      return approveCount;
     },
     get rejectedBody() {
       return rejectedBody;
@@ -404,10 +409,11 @@ describe('workflow requests', () => {
       if (!row1) {
         throw new Error('missing row 1');
       }
-      await user.click(within(row1).getByRole('button', { name: 'Duyệt' }));
+      await user.dblClick(within(row1).getByRole('button', { name: 'Duyệt' }));
       await waitFor(() => {
         expect(backend.approvedId).toBe('r-1');
       });
+      expect(backend.approveCount).toBe(1);
 
       const row2 = screen.getByText('Phạm Nhân Viên').closest('tr');
       if (!row2) {
