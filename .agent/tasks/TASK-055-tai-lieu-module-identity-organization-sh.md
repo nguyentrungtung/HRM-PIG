@@ -1,7 +1,7 @@
 ---
 id: TASK-055
 title: Tài liệu module identity, organization, shared
-status: in-progress
+status: review
 type: docs
 priority: P1
 tags: [docs, modules]
@@ -124,6 +124,7 @@ docs/qa/TASK-055.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 14:13 — finished, PR to develop
 - 2026-12-11 13:58 — checkpoint cp-2: review recorded
 - 2026-12-11 13:58 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent (self-review: every endpoint, error code, table and cache claim re-checked against code) [code df32c0a0fc6a]
 - 2026-12-11 13:57 — checkpoint cp-1: module docs identity, organization, shared
