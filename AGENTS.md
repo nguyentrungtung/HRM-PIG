@@ -30,6 +30,7 @@
 - **Code intelligence (`codegraph`):** Indexed in `.codegraph/`; prefer `codegraph_explore` (MCP) or `codegraph explore` over reading whole files.
 - **Platform / DevOps (`devops`):** Environments, runbooks, postmortems in `docs/platform/` (`kit-devops`, `kit-docker`, `kit-incident`, `kit-ops-lint`).
 - **Engineering add-ons (`eng-skills`):** Augments core workflows — `mp-grilling` (clarify §2), `mp-tdd` / `mp-diagnosing-bugs` (tests first & bug diagnosis), `mp-code-review` (two-axis review before `kit-task review`), `mp-pr` (PR summary), `mp-retro` (friction retro in `kit-handoff`), `mp-domain-modeling` (`docs/GLOSSARY.md`).
+- **Knowledge vault (`obsidian`):** cross-project lessons & patterns in the developer's Obsidian vault, outside the repo. Recall with `.agent/scripts/kit-kb search <tags>` (also listed by `kit-task start` and `kit-context --topic`) — a note is a hint from another project: check it still applies and say which note you used. Project docs stay in the project. Write to the vault only with the human's OK, through playbook `kit-kb` (distill / promote).
 - **Specs (`openspec`):** Living behaviour in `openspec/specs/`; active changes in `openspec/changes/<name>/` (`kit-new change`). Archived by `kit-task finish`.
 - **Perf smoke (`perf`):** k6 latency/error smoke test in `perf/smoke.js` (`kit-run perf`).
 - **Architecture (`sa`):** Solution architecture, C4, project structure, UI design system in `docs/architecture/` (`kit-sa`, `kit-datamodel`).
@@ -45,15 +46,16 @@ source / plugin planning ─▶ kit-task start ─▶ 1 understand ─▶ 2 clar
 ```
 - **No code without a task. No task without acceptance criteria. Unclear → ask, never guess.** Low-risk unknown → `ASSUMPTION:`; only a human marks it `CONFIRMED:`.
   Only a human accepts or rejects an ADR (`kit-adr accept|reject`). Everything waiting for the human: `.agent/scripts/kit-questions`.
-- **Plan before code (size M):** write §1–§3 + ACs + test plan, then STOP and show the plan; the human runs `kit-task plan-ok`.
-  Never run it or write `plan_approved:` yourself. A broad request is size L → `kit-plan` splits it first.
+- **Plan before code (size M):** write §1–§3 + ACs + test plan, then STOP, show the plan and ask "Approve this plan?".
+  Only after the human says yes do you run `kit-task plan-ok TASK-NNN --by "<name>"` — their Allow on that prompt approves it.
+  Never approve on your own or write `plan_approved:`. A broad request is size L → `kit-plan` splits it first.
 - Never cite an id, file, function or library API you have not seen — `kit-trace` and CI catch invented ids.
 - Work **only on a task branch** (`<type>/TASK-NNN-slug`, gitflow: `.agent/rules/core/git-workflow.md`). `main` (go-live only), `develop` (integration), `staging`, `release/*`, `hotfix/*` are protected.
 - Create documents with `.agent/scripts/kit-new` — never invent the skeleton.
 - Small steps: change → `kit-run check` → `kit-task checkpoint "<what is now working>"`. Same error 3× → rollback, LESSONS.md, re-plan.
-- **Full-stack Developer on Vertical Slices (Size M: 300–700 LOC)**: One agent implements DB + Logic + API + UI + Tests for a feature. Never split tasks horizontally.
-  Budget 6000 changed lines (`size_loc_m`, người dùng nâng lên 6000 ngày 2026-12-10). Claude Code hooks: Edit/Write of code before the plan asks the human; the Stop hook asks
-  for a checkpoint every `checkpoint_max_loc` lines and stops a task past its size budget (`kit-task size`).
+- **Full-stack Developer on Vertical Slices (size M)**: One agent implements DB + Logic + API + UI + Tests for a feature. Never split tasks horizontally.
+  Budgets live in `.agent/project.yaml` (`size_loc_s`, `size_loc_m`, `checkpoint_max_loc`; `kit-context` prints them). Claude Code hooks: Edit/Write of code before the plan asks the human; the Stop hook asks
+  for a checkpoint every `checkpoint_max_loc` lines and stops a task past its size budget (`kit-task size`): then ask the human, never split it yourself.
 - Done = `kit-task verify` passes + `.agent/checklists/definition-of-done.md`. Then `kit-task finish`. CI re-runs `kit-task verify` on the PR.
 
 ## 3. Hard rules (also enforced by hooks / git hooks / CI)
@@ -93,6 +95,7 @@ source / plugin planning ─▶ kit-task start ─▶ 1 understand ─▶ 2 clar
 - `kit-handoff` — End a session cleanly so the next session (fresh, small context) can continue — checkpoint work, write handoff notes, up
 - `kit-inception` — Start a NEW project from an idea — analyse the problem with the human (closed questions, as many rounds as it takes), th
 - `kit-incident` — Handle a production incident — classify severity, stabilise first (rollback / feature flag / scale), communicate on a fi
+- `kit-kb` — Cross-project knowledge base in the developer's Obsidian vault (outside the repo) — recall what other projects learned b
 - `kit-migrate` — Move an EXISTING repo's own agent rules and docs into the agent-kit layout without losing anything — old AGENTS.md / age
 - `kit-onboard` — Onboard an EXISTING codebase into agent-kit — analyze the repo, fill PROJECT/ARCHITECTURE/CONVENTIONS/GLOSSARY, verify p
 - `kit-parallel` — Orchestrate multiple agents in parallel (read-only sharded explore/review and write-isolated worktree swarms) without fi
@@ -117,6 +120,12 @@ source / plugin planning ─▶ kit-task start ─▶ 1 understand ─▶ 2 clar
 - `mp-to-questionnaire` — Turn a decision you can't fully answer into a questionnaire for someone else to fill in.
 - `mp-wizard` — Generate an interactive bash wizard that walks a human through steps only they can perform
 - `mp-writing-for-agents` — Writing documents for agents
+- `openspec-apply-change` — Implement tasks from an OpenSpec change
+- `openspec-archive-change` — Archive a completed OpenSpec change in the experimental workflow
+- `openspec-explore` — Enter OpenSpec explore mode - a thinking partner for exploring ideas, investigating problems, and clarifying requirement
+- `openspec-propose` — Propose a new OpenSpec change with all artifacts generated in one step
+- `openspec-sync-specs` — Sync delta specs from an OpenSpec change to main specs
+- `openspec-update-change` — Update an OpenSpec change by revising its existing planning artifacts and keeping them coherent with one another
 <!-- kit:playbooks:end -->
 Agents without native skills: open `.agent/skills/<name>/SKILL.md` and follow it literally.
 
