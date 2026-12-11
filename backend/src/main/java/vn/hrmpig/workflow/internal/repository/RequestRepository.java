@@ -1,0 +1,39 @@
+package vn.hrmpig.workflow.internal.repository;
+
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import vn.hrmpig.workflow.internal.entity.Request;
+import vn.hrmpig.workflow.internal.entity.RequestStatus;
+
+/** Requests visible to the caller (tenant filters + RLS). */
+public interface RequestRepository extends JpaRepository<Request, UUID> {
+
+  /** A request to decide or cancel, locked until commit so two decisions cannot both win. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  Optional<Request> findForUpdateById(UUID id);
+
+  /** Requests sent by an account in a company, newest first. */
+  Page<Request> findByCompanyIdAndSubmitterAccountIdOrderBySubmittedAtDesc(
+      UUID companyId, UUID submitterAccountId, Pageable pageable);
+
+  /** The same, with one status. */
+  Page<Request> findByCompanyIdAndSubmitterAccountIdAndStatusOrderBySubmittedAtDesc(
+      UUID companyId, UUID submitterAccountId, RequestStatus status, Pageable pageable);
+
+  /** Open requests whose waiting step names the account, oldest first. */
+  @Query(
+      "select r from Request r join r.approvers a where r.companyId = :companyId"
+          + " and a.accountId = :accountId and a.position = r.currentStep"
+          + " and r.status in (vn.hrmpig.workflow.internal.entity.RequestStatus.PENDING,"
+          + " vn.hrmpig.workflow.internal.entity.RequestStatus.IN_REVIEW)"
+          + " order by r.submittedAt")
+  Page<Request> findWaitingFor(
+      @Param("companyId") UUID companyId, @Param("accountId") UUID accountId, Pageable pageable);
+}

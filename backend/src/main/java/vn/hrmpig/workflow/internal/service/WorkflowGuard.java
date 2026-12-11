@@ -39,6 +39,23 @@ class WorkflowGuard {
     return caller().can(companyId, Feature.REQUESTS, Action.CREATE);
   }
 
+  /** 403 unless the caller may send requests in the company. */
+  void checkSubmit(UUID companyId) {
+    if (!canSubmit(companyId)) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to submit requests");
+    }
+  }
+
+  /** Whether the caller may read all requests of the company. */
+  boolean canViewRequests(UUID companyId) {
+    return caller().can(companyId, Feature.REQUESTS, Action.VIEW);
+  }
+
+  /** Whether the caller may approve/reject requests in the company. */
+  boolean canApprove(UUID companyId) {
+    return caller().can(companyId, Feature.REQUESTS, Action.APPROVE);
+  }
+
   /** 403 unless the caller may configure ({@code action}) request types of the company. */
   void checkConfigure(UUID companyId, Action action) {
     if (!canConfigure(companyId, action)) {
