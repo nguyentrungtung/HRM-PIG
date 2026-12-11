@@ -170,6 +170,7 @@ Xem `docs/qa/TASK-057.md`.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 15:38 — checkpoint cp-2: Frontend: working company in the header, rights per company, one-role account dialog, no role copy; nginx cache headers
 - 2026-12-11 15:25 — checkpoint cp-1: Backend: one role per company, account role per company API, per-company rights in /auth/me
 - 2026-12-11 15:19 — Plan approved by Tùng Nguyễn
 - 2026-12-11 15:17 — started in worktree ../HRM-TASK-057 on feature/TASK-057-cong-ty-dang-lam-viec-tren-header-mot-va (base: origin/develop)

@@ -43,6 +43,7 @@ export const accessKeys = {
   all: ['access'] as const,
   roles: (companyId: string) => [...accessKeys.all, 'roles', companyId] as const,
   accounts: () => [...accessKeys.all, 'accounts'] as const,
+  companyAccounts: (companyId: string) => [...accessKeys.accounts(), companyId] as const,
 };
 
 function fail(response: Response, error: Problem | undefined): never {
@@ -105,11 +106,15 @@ export function useChangeRole(companyId: string): UseMutationResult<void, Error,
   });
 }
 
-export function useAccounts(): UseQueryResult<Account[]> {
+/** Accounts of the company, each with its one role there (TASK-057). */
+export function useAccounts(companyId: string | undefined): UseQueryResult<Account[]> {
   return useQuery({
-    queryKey: accessKeys.accounts(),
+    queryKey: accessKeys.companyAccounts(companyId ?? ''),
+    enabled: companyId !== undefined,
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/accounts');
+      const { data, error, response } = await api.GET('/accounts', {
+        params: { query: { companyId: companyId ?? '' } },
+      });
       return data ?? fail(response, error);
     },
   });
@@ -117,7 +122,8 @@ export function useAccounts(): UseQueryResult<Account[]> {
 
 export type AccountChange =
   | { kind: 'create'; body: AccountRequest }
-  | { kind: 'assign'; id: string; assignments: AssignmentRequest[] }
+  | { kind: 'assign'; id: string; companyId: string; body: AssignmentRequest }
+  | { kind: 'remove'; id: string; companyId: string }
   | { kind: 'lock' | 'unlock' | 'invite'; id: string };
 
 /** Every change of an account (US-09); the list reloads afterwards, also after errors. */
@@ -142,9 +148,13 @@ function sendAccount(change: AccountChange): Promise<{ response: Response; error
     case 'create':
       return api.POST('/accounts', { body: change.body });
     case 'assign':
-      return api.PUT('/accounts/{id}/assignments', {
-        params: { path: { id: change.id } },
-        body: { assignments: change.assignments },
+      return api.PUT('/accounts/{id}/companies/{companyId}/role', {
+        params: { path: { id: change.id, companyId: change.companyId } },
+        body: change.body,
+      });
+    case 'remove':
+      return api.DELETE('/accounts/{id}/companies/{companyId}/role', {
+        params: { path: { id: change.id, companyId: change.companyId } },
       });
     case 'lock':
       return api.POST('/accounts/{id}/lock', { params: { path: { id: change.id } } });

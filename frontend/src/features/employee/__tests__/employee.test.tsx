@@ -60,7 +60,7 @@ function employeeBackend(permissions: string[], mine: Employee | null): Backend 
         id: 'me',
         email: 'hr@congty.vn',
         systemAdmin: false,
-        permissions,
+        companies: [{ companyId: COMPANY_ID, permissions }],
         scope: { wholeGroup: false, companies: {} },
       }),
     ),
@@ -154,7 +154,8 @@ async function choose(user: UserEvent, label: string, option: string): Promise<v
 }
 
 async function fillRequired(user: UserEvent): Promise<void> {
-  await choose(user, 'Công ty', 'Công ty PIG');
+  // the company is the working company and cannot be changed here (TASK-057 AC6)
+  expect(screen.getByRole('combobox', { name: 'Công ty' })).toBeDisabled();
   await choose(user, 'Đơn vị', 'Kế toán (KT)');
   await user.type(screen.getByLabelText('Họ tên'), 'Trần Thị Bình');
   await user.type(screen.getByLabelText('Ngày sinh'), '01/05/1990{Enter}');

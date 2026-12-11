@@ -20,7 +20,7 @@ const server = setupServer(
       id: '0190f0d6-0000-7000-8000-000000000001',
       email: 'admin@example.com',
       systemAdmin: false,
-      permissions: [],
+      companies: [],
       scope: { wholeGroup: false, companies: {} },
     }),
   ),

@@ -22,8 +22,7 @@ interface RoleForm {
   version?: number;
 }
 
-export type RoleEditing =
-  { mode: 'create' } | { mode: 'edit'; role: Role } | { mode: 'copy'; role: Role };
+export type RoleEditing = { mode: 'create' } | { mode: 'edit'; role: Role };
 
 interface RoleDialogProps {
   companyId: string;
@@ -33,17 +32,17 @@ interface RoleDialogProps {
   onConflict: (error: Error) => void;
 }
 
-function initialValues(editing: RoleEditing, copyName: (name: string) => string): RoleForm {
+function initialValues(editing: RoleEditing): RoleForm {
   if (editing.mode === 'create') {
     return { name: '', scope: 'SELF', viewSensitive: false, permissions: [] };
   }
   const { role } = editing;
   return {
-    name: editing.mode === 'copy' ? copyName(role.name) : role.name,
+    name: role.name,
     scope: role.scope,
     viewSensitive: role.viewSensitive,
     permissions: role.permissions.map((p) => `${p.feature}:${p.action}`),
-    version: editing.mode === 'edit' ? role.version : undefined,
+    version: role.version,
   };
 }
 
@@ -78,9 +77,9 @@ function RoleFields(): ReactElement {
 }
 
 /** Success toast of each dialog mode (key under access.roles.done). */
-const DONE = { create: 'create', edit: 'update', copy: 'copy' } as const;
+const DONE = { create: 'create', edit: 'update' } as const;
 
-/** Create, edit or copy ("Nhân bản", US-08 AC4) a role: name, scope, sensitive flag, matrix. */
+/** Create or edit a role: name, scope, sensitive flag, matrix (no copy — TASK-057). */
 export function RoleDialog({
   companyId,
   editing,
@@ -108,7 +107,7 @@ export function RoleDialog({
       <Form<RoleForm>
         form={form}
         layout="vertical"
-        initialValues={initialValues(editing, (name) => t('access.roles.copyName', { name }))}
+        initialValues={initialValues(editing)}
         onFinish={({ permissions, ...rest }) => {
           const body = { ...rest, permissions: permissions.map(toPermission) };
           // the toast follows the request, not this component: it still shows if the user leaves before the server answers

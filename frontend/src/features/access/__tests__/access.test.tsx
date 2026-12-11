@@ -7,7 +7,13 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppProviders } from '../../../app/providers';
 import { routes } from '../../../app/router';
-import type { Account, AccountRequest, Role, RoleRequest } from '../api/useAccess';
+import type {
+  Account,
+  AccountRequest,
+  AssignmentRequest,
+  Role,
+  RoleRequest,
+} from '../api/useAccess';
 
 const api = `${window.location.origin}/api/v1`;
 const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
@@ -37,12 +43,19 @@ interface Backend {
   accounts: Account[];
   sentRole?: RoleRequest;
   sentAccount?: AccountRequest;
+  /** Company asked for by each account list load. */
+  listedFor: (string | null)[];
+  /** Role changes and removals: `PUT|DELETE <account>@<company>`. */
+  roleCalls: string[];
+  sentAssignment?: AssignmentRequest;
 }
 
 /** In-memory backend for an HR user holding USERS:* (not the system administrator). */
 function accessBackend(): Backend {
   const backend: Backend = {
     handlers: [],
+    listedFor: [],
+    roleCalls: [],
     roles: [role('r-emp', 'Nhân viên', 'SELF'), role('r-man', 'Quản lý', 'UNIT')],
     accounts: [
       {
@@ -50,9 +63,7 @@ function accessBackend(): Backend {
         email: 'a@congty.vn',
         status: 'ACTIVE',
         systemAdmin: false,
-        assignments: [
-          { roleId: 'r-man', roleName: 'Quản lý', companyId: COMPANY_ID, unitId: 'u-1' },
-        ],
+        role: { roleId: 'r-man', roleName: 'Quản lý', companyId: COMPANY_ID, unitId: 'u-1' },
       },
     ],
   };
@@ -63,7 +74,12 @@ function accessBackend(): Backend {
         id: 'me',
         email: 'hr@congty.vn',
         systemAdmin: false,
-        permissions: ['USERS:CREATE', 'USERS:DELETE', 'USERS:UPDATE', 'USERS:VIEW'],
+        companies: [
+          {
+            companyId: COMPANY_ID,
+            permissions: ['USERS:CREATE', 'USERS:DELETE', 'USERS:UPDATE', 'USERS:VIEW'],
+          },
+        ],
         scope: { wholeGroup: false, companies: {} },
       }),
     ),
@@ -92,7 +108,25 @@ function accessBackend(): Backend {
     http.delete(`${api}/roles/:id`, () =>
       problem(409, 'IDENTITY_ROLE_IN_USE', { accounts: ['a@congty.vn'] }),
     ),
-    http.get(`${api}/accounts`, () => HttpResponse.json(backend.accounts)),
+    http.get(`${api}/accounts`, ({ request }) => {
+      backend.listedFor.push(new URL(request.url).searchParams.get('companyId'));
+      return HttpResponse.json(backend.accounts);
+    }),
+    http.put(`${api}/accounts/:id/companies/:companyId/role`, async ({ params, request }) => {
+      backend.roleCalls.push(`PUT ${String(params.id)}@${String(params.companyId)}`);
+      backend.sentAssignment = (await request.json()) as AssignmentRequest;
+      const account = backend.accounts.find((a) => a.id === params.id);
+      const held = backend.roles.find((r) => r.id === backend.sentAssignment?.roleId);
+      if (account && held) {
+        account.role = { roleId: held.id, roleName: held.name, companyId: COMPANY_ID };
+      }
+      return HttpResponse.json(account);
+    }),
+    http.delete(`${api}/accounts/:id/companies/:companyId/role`, ({ params }) => {
+      backend.roleCalls.push(`DELETE ${String(params.id)}@${String(params.companyId)}`);
+      backend.accounts = backend.accounts.filter((a) => a.id !== params.id);
+      return new HttpResponse(null, { status: 204 });
+    }),
     http.post(`${api}/accounts`, async ({ request }) => {
       const body = (await request.json()) as AccountRequest;
       backend.sentAccount = body;
@@ -101,7 +135,7 @@ function accessBackend(): Backend {
         email: body.email,
         status: 'PENDING',
         systemAdmin: false,
-        assignments: [{ roleId: 'r-emp', roleName: 'Nhân viên', companyId: COMPANY_ID }],
+        role: { roleId: 'r-emp', roleName: 'Nhân viên', companyId: COMPANY_ID },
       });
       return HttpResponse.json(backend.accounts.at(-1), { status: 201 });
     }),
@@ -205,21 +239,14 @@ describe('access', () => {
       expect(within(nav).getByRole('link', { name: 'Vai trò' })).toBeInTheDocument();
       expect(within(nav).queryByRole('link', { name: 'Cơ cấu tổ chức' })).not.toBeInTheDocument();
 
-      // copy "Nhân viên" and grant approving requests (US-08 AC4)
-      const employee = (await screen.findByText('Nhân viên', {}, FIRST_LOAD)).closest('tr');
-      if (!employee) {
-        throw new Error('no row');
-      }
-      await user.click(within(employee).getByRole('button', { name: 'Nhân bản' }));
+      // a new role that may approve requests (US-08 AC1)
+      await user.click(await addRoleButton());
       const dialog = await screen.findByRole('dialog');
-      expect(within(dialog).getByLabelText('Tên vai trò')).toHaveValue('Nhân viên (bản sao)');
+      await user.type(within(dialog).getByLabelText('Tên vai trò'), 'Trưởng ca');
       await user.click(within(dialog).getByRole('checkbox', { name: 'Đơn từ · Duyệt' }));
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
-      expect(await screen.findByText('Nhân viên (bản sao)')).toBeInTheDocument();
-      expect(
-        await screen.findByText('Đã tạo bản sao vai trò "Nhân viên (bản sao)"'),
-      ).toBeInTheDocument();
+      expect(await screen.findByText('Đã thêm vai trò "Trưởng ca"')).toBeInTheDocument();
       expect(backend.sentRole?.permissions).toEqual([{ feature: 'REQUESTS', action: 'APPROVE' }]);
 
       // a role in use cannot be deleted; the holders are listed (US-08 AC3)
@@ -239,16 +266,14 @@ describe('access', () => {
       await user.click(screen.getByRole('button', { name: 'Tạo tài khoản' }));
       const invite = await screen.findByRole('dialog');
       await user.type(within(invite).getByLabelText('Email'), 'b@congty.vn');
-      await choose(user, invite, 'Công ty', 'Công ty PIG');
       await choose(user, invite, 'Vai trò', 'Nhân viên');
       await user.click(within(invite).getByRole('button', { name: 'Tạo và gửi email kích hoạt' }));
 
       expect(await screen.findByText('b@congty.vn')).toBeInTheDocument();
       expect(await screen.findByText('Đã tạo tài khoản')).toBeInTheDocument();
-      expect(backend.sentAccount).toEqual({
-        email: 'b@congty.vn',
-        assignments: [{ roleId: 'r-emp', unitId: null }],
-      });
+      expect(backend.sentAccount).toEqual({ email: 'b@congty.vn', roleId: 'r-emp', unitId: null });
+      expect(backend.listedFor).not.toContain(null);
+      expect(new Set(backend.listedFor)).toEqual(new Set([COMPANY_ID]));
       expect(screen.getByText('Chờ kích hoạt')).toBeInTheDocument();
 
       const locked = screen.getByText('a@congty.vn').closest('tr');
@@ -262,6 +287,68 @@ describe('access', () => {
     },
     FLOW_TIMEOUT,
   );
+
+  it('offers no copy action on a role', async () => {
+    server.use(...accessBackend().handlers);
+    renderAt('/roles');
+
+    const row = (await screen.findByText('Nhân viên', {}, FIRST_LOAD)).closest('tr');
+    if (!row) {
+      throw new Error('no row');
+    }
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Sửa', 'Xoá']);
+  });
+
+  it(
+    'changes the role in the working company',
+    async () => {
+      const backend = accessBackend();
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/accounts');
+
+      await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
+      await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Đổi vai trò' }));
+      const dialog = await dialogWith('Đổi vai trò');
+      // one role, no list of company × role rows (TASK-057 AC3)
+      expect(
+        within(dialog).queryByRole('button', { name: 'Thêm vai trò' }),
+      ).not.toBeInTheDocument();
+      expect(within(dialog).getAllByRole('combobox')).toHaveLength(2); // role + unit of a UNIT role
+      await choose(user, dialog, 'Vai trò', 'Nhân viên');
+      expect(within(dialog).getAllByRole('combobox')).toHaveLength(1);
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+      expect(await screen.findByText('Đã đổi vai trò')).toBeInTheDocument();
+      expect(backend.roleCalls).toEqual([`PUT a-1@${COMPANY_ID}`]);
+      expect(backend.sentAssignment).toEqual({ roleId: 'r-emp', unitId: null });
+      expect(await within(rowOf('a@congty.vn')).findByText('Nhân viên')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it('removes an account from the working company after confirming', async () => {
+    const backend = accessBackend();
+    server.use(...backend.handlers);
+    const user = userEvent.setup();
+    renderAt('/accounts');
+
+    await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
+    await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Gỡ khỏi công ty' }));
+    const sure = await dialogWith('Gỡ "a@congty.vn" khỏi công ty này?');
+    expect(backend.roleCalls).toEqual([]);
+    await user.click(within(sure).getByRole('button', { name: /Gỡ khỏi công ty/ }));
+
+    expect(await screen.findByText('Đã gỡ "a@congty.vn" khỏi công ty')).toBeInTheDocument();
+    expect(backend.roleCalls).toEqual([`DELETE a-1@${COMPANY_ID}`]);
+    await waitFor(() => {
+      expect(screen.queryByText('a@congty.vn')).not.toBeInTheDocument();
+    });
+  });
 
   it('asks before deleting a role and shows a toast after', async () => {
     const backend = accessBackend();
@@ -431,7 +518,7 @@ describe('access', () => {
         email: `${id}@congty.vn`,
         status: 'PENDING',
         systemAdmin: false,
-        assignments: [],
+        role: null,
       });
     }
     let invites = 0;
@@ -470,7 +557,7 @@ describe('access', () => {
       email: 'admin@congty.vn',
       status: 'ACTIVE',
       systemAdmin: true,
-      assignments: [],
+      role: null,
     });
     server.use(...backend.handlers);
     const user = userEvent.setup();

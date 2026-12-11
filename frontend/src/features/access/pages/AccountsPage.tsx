@@ -4,6 +4,7 @@ import { useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
+import { useWorkingCompany } from '../../workspace';
 import { useAccounts, useChangeAccount, type Account } from '../api/useAccess';
 import { AccountDialog } from '../components/AccountDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -22,6 +23,8 @@ interface AccountActions {
   sending: (kind: 'unlock' | 'invite', id: string) => boolean;
   /** Asks first: the user loses access (TASK-052 AC1). */
   lock: (account: Account) => void;
+  /** Asks first: takes the account's role in the working company away (TASK-057 AC4). */
+  remove: (account: Account) => void;
 }
 
 function rowActions(t: TFunction, account: Account, actions: AccountActions): ReactElement {
@@ -36,6 +39,17 @@ function rowActions(t: TFunction, account: Account, actions: AccountActions): Re
       >
         {t('access.accounts.editRoles')}
       </Button>
+      {account.role && (
+        <Button
+          size="small"
+          danger
+          onClick={() => {
+            actions.remove(account);
+          }}
+        >
+          {t('access.accounts.remove')}
+        </Button>
+      )}
       {account.status === 'DISABLED' ? (
         <Button
           size="small"
@@ -83,10 +97,12 @@ function columns(t: TFunction, actions: AccountActions): TableColumnsType<Accoun
       ),
     },
     {
-      title: t('access.accounts.roles'),
-      key: 'roles',
+      title: t('access.accounts.role'),
+      key: 'role',
       render: (_: unknown, account: Account) =>
-        account.assignments.map((a) => a.roleName).join(', '),
+        account.role?.roleName ?? (
+          <span className="text-text-muted">{t('access.accounts.noRole')}</span>
+        ),
     },
     {
       title: t('access.actions.title'),
@@ -168,13 +184,42 @@ function useLockAccount(change: ReturnType<typeof useChangeAccount>): (account: 
   };
 }
 
-/** Accounts (US-09): invite with roles, change roles, lock / unlock, resend the activation e-mail. */
+/** Takes the account out of the working company after the user confirms (TASK-057 AC4). */
+function useRemoveAccount(
+  change: ReturnType<typeof useChangeAccount>,
+  companyId: string | undefined,
+): (account: Account) => void {
+  const { t } = useTranslation();
+  const confirm = useConfirm();
+  const notify = useNotify();
+  return (account) => {
+    if (!companyId) {
+      return;
+    }
+    confirm({
+      title: t('access.accounts.removeConfirm', { email: account.email }),
+      description: t('access.accounts.removeDescription'),
+      confirmText: t('access.accounts.remove'),
+      onConfirm: async () => {
+        await change.mutateAsync({ kind: 'remove', id: account.id, companyId });
+        notify.success('access.accounts.done.remove', { email: account.email });
+      },
+    });
+  };
+}
+
+/**
+ * Accounts of the working company (US-09, TASK-057): invite with a role, change or remove the role there,
+ * lock / unlock, resend the activation e-mail.
+ */
 export function AccountsPage(): ReactElement {
   const { t } = useTranslation();
-  const accounts = useAccounts();
+  const { companyId } = useWorkingCompany();
+  const accounts = useAccounts(companyId);
   const change = useChangeAccount();
   const [editing, setEditing] = useState<{ account?: Account } | null>(null);
   const lock = useLockAccount(change);
+  const remove = useRemoveAccount(change, companyId);
   const { run, sending } = useRowRequests(change);
   const actions: AccountActions = {
     edit: (account) => {
@@ -183,6 +228,7 @@ export function AccountsPage(): ReactElement {
     run,
     sending,
     lock,
+    remove,
   };
   return (
     <section>
@@ -190,6 +236,7 @@ export function AccountsPage(): ReactElement {
         <h1 className="text-xl font-semibold">{t('access.accounts.title')}</h1>
         <Button
           type="primary"
+          disabled={!companyId}
           onClick={() => {
             setEditing({});
           }}
@@ -205,8 +252,9 @@ export function AccountsPage(): ReactElement {
         pagination={false}
         columns={columns(t, actions)}
       />
-      {editing && (
+      {editing && companyId && (
         <AccountDialog
+          companyId={companyId}
           account={editing.account}
           onClose={() => {
             setEditing(null);

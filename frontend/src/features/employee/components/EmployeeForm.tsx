@@ -11,6 +11,8 @@ import { ContactFields, JobFields, PersonFields, PlacementFields } from './Profi
 interface EmployeeFormProps {
   /** The record to change (shown unmasked), or undefined to create one. */
   employee?: Employee;
+  /** Company of a new record: the working company (TASK-057). */
+  companyId?: string;
   onSaved: (saved: EmployeeSaved) => void;
   onCancel: () => void;
 }
@@ -19,7 +21,12 @@ interface EmployeeFormProps {
 const SERVER_FIELDS: Partial<Record<string, string>> = { bornBeforeHire: 'dateOfBirth' };
 
 /** Create or edit a record (US-02, BR-07); server field errors land on their fields. */
-export function EmployeeForm({ employee, onSaved, onCancel }: EmployeeFormProps): ReactElement {
+export function EmployeeForm({
+  employee,
+  companyId,
+  onSaved,
+  onCancel,
+}: EmployeeFormProps): ReactElement {
   const { t } = useTranslation();
   const save = useSaveEmployee();
   const [form] = Form.useForm<EmployeeFormValues>();
@@ -45,14 +52,16 @@ export function EmployeeForm({ employee, onSaved, onCancel }: EmployeeFormProps)
     <Form<EmployeeFormValues>
       form={form}
       layout="vertical"
-      initialValues={employee ? fromEmployee(employee) : { dependents: [], education: [] }}
+      initialValues={
+        employee ? fromEmployee(employee) : { companyId, dependents: [], education: [] }
+      }
       onFinish={submit}
     >
       {save.error && (
         <Alert className="mb-4" type="error" showIcon title={t(errorKey(save.error))} />
       )}
       <div className="grid gap-x-4 md:grid-cols-2">
-        <PlacementFields editing={employee !== undefined} />
+        <PlacementFields />
         <PersonFields />
         <ContactFields />
         <JobFields />

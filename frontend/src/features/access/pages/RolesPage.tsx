@@ -1,10 +1,10 @@
-import { Button, Select, Space, Table, Tag, type TableColumnsType } from 'antd';
+import { Button, Space, Table, Tag, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
-import { useCompanies } from '../../organization';
+import { useWorkingCompany } from '../../workspace';
 import { useChangeRole, useRoles, type Role } from '../api/useAccess';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { RoleDialog, type RoleEditing } from '../components/RoleDialog';
@@ -42,14 +42,6 @@ function columns(t: TFunction, actions: RoleActions): TableColumnsType<Role> {
           </Button>
           <Button
             size="small"
-            onClick={() => {
-              actions.edit({ mode: 'copy', role });
-            }}
-          >
-            {t('access.roles.copyAction')}
-          </Button>
-          <Button
-            size="small"
             danger
             onClick={() => {
               actions.remove(role);
@@ -61,33 +53,6 @@ function columns(t: TFunction, actions: RoleActions): TableColumnsType<Role> {
       ),
     },
   ];
-}
-
-interface ToolbarProps {
-  companyId?: string;
-  onChange: (id: string) => void;
-  onAdd: () => void;
-}
-
-/** Company whose roles are shown, and the button adding a role to it. */
-function Toolbar({ companyId, onChange, onAdd }: ToolbarProps): ReactElement {
-  const { t } = useTranslation();
-  const companies = useCompanies();
-  return (
-    <Space wrap>
-      <Select
-        aria-label={t('access.company')}
-        className="min-w-48"
-        value={companyId}
-        loading={companies.isLoading}
-        options={(companies.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
-        onChange={onChange}
-      />
-      <Button type="primary" disabled={!companyId} onClick={onAdd}>
-        {t('access.roles.add')}
-      </Button>
-    </Space>
-  );
 }
 
 /** Deletes a role after the user confirms; toast on success, the page shows a refusal (role in use). */
@@ -112,12 +77,10 @@ function useRemoveRole(
   };
 }
 
-/** Roles of a company (US-08): list, create, edit, copy, delete unused ones. */
+/** Roles of the working company (US-08, TASK-057): list, create, edit, delete unused ones. */
 export function RolesPage(): ReactElement {
   const { t } = useTranslation();
-  const companies = useCompanies();
-  const [chosen, setChosen] = useState<string>();
-  const companyId = chosen ?? companies.data?.[0]?.id;
+  const { companyId } = useWorkingCompany();
   const roles = useRoles(companyId);
   const change = useChangeRole(companyId ?? '');
   const [editing, setEditing] = useState<RoleEditing | null>(null);
@@ -137,13 +100,15 @@ export function RolesPage(): ReactElement {
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">{t('access.roles.title')}</h1>
-        <Toolbar
-          companyId={companyId}
-          onChange={setChosen}
-          onAdd={() => {
+        <Button
+          type="primary"
+          disabled={!companyId}
+          onClick={() => {
             actions.edit({ mode: 'create' });
           }}
-        />
+        >
+          {t('access.roles.add')}
+        </Button>
       </div>
       <ErrorAlert error={conflict ?? change.error} />
       <Table<Role>
