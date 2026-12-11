@@ -11,7 +11,7 @@ updated: 2026-12-08
 ---
 # US-09 Tạo tài khoản và gán vai trò
 
-**As a** Quản trị hệ thống **I want** tạo tài khoản cho nhân viên và gán vai trò kèm công ty/đơn vị **so that** nhân viên vào được hệ thống với đúng quyền.
+**As a** Quản trị hệ thống **I want** tạo tài khoản cho nhân viên và gán một vai trò ở công ty đang làm việc (kèm đơn vị nếu vai trò phạm vi đơn vị) **so that** nhân viên vào được hệ thống với đúng quyền.
 
 ## Acceptance criteria
 - AC1 — Given nhân viên X có email hợp lệ When tôi tạo tài khoản và gán vai trò "Nhân viên" Then X nhận email kích hoạt để tự đặt mật khẩu
@@ -24,8 +24,8 @@ BR-02, BR-04
 ## UI & Screen Specification
 ### Wireframe / Layout
 ```
-[Người dùng] [+ Tạo]
-| Email | Nhân viên | Vai trò (phạm vi) | Trạng thái | [Khoá] |
+[Tài khoản của công ty đang làm việc] [+ Tạo tài khoản]
+| Email | Trạng thái | Vai trò ở công ty này | [Đổi vai trò] [Gỡ khỏi công ty] [Khoá] |
 ```
 
 ### UI States Checklist
@@ -35,7 +35,7 @@ BR-02, BR-04
 - [x] **Success State:** toast "Đã lưu"/"Đã gửi" và cập nhật danh sách tại chỗ.
 
 ## Data notes
-Tài khoản: email (duy nhất), liên kết nhân viên, trạng thái (chờ kích hoạt / hoạt động / khoá), danh sách vai trò + phạm vi.
+Tài khoản: email (duy nhất), liên kết nhân viên, trạng thái (chờ kích hoạt / hoạt động / khoá), tối đa một vai trò ở mỗi công ty (BR-02, TASK-057).
 
 ## INVEST check
 - [x] Independent  - [x] Negotiable  - [x] Valuable  - [x] Estimable  - [x] Small  - [x] Testable

@@ -51,7 +51,7 @@ Bốn điểm người dùng nêu:
 - [x] Actor & permission — quản trị hệ thống thấy mọi công ty. Người khác thấy các công ty mình có vai trò. Quyền xét theo công ty đang làm việc; backend vẫn kiểm theo công ty như hiện tại (`RoleGuard`).
 - [x] Data & validation — mỗi (tài khoản, công ty) có tối đa 1 vai trò, ràng buộc bằng unique index. Vai trò phạm vi UNIT vẫn cần đơn vị gốc của công ty đó.
 - [x] Edge cases — người chỉ có 1 công ty: header hiện tên công ty, không có dropdown. Công ty đã lưu mà không còn quyền: tự chuyển sang công ty đầu tiên. Không có công ty nào (quản trị hệ thống trên DB trống): trang hiện trạng thái trống như cũ.
-- [x] Errors — gán vai trò của công ty khác với công ty trên đường dẫn → 400 `IDENTITY_INVALID_ASSIGNMENT`. Không có quyền → 403 như cũ.
+- [x] Errors — gán vai trò của công ty khác với công ty trên đường dẫn → 422 `IDENTITY_INVALID_ASSIGNMENT` (như lỗi gán vai trò hiện có). Không có quyền → 403 như cũ.
 - [x] Numbers — n/a: mỗi người chỉ vài công ty, không có số liệu mới.
 - [x] State — n/a: không đổi trạng thái tài khoản (PENDING/ACTIVE/DISABLED).
 - [x] Integrations — n/a: chỉ SPA gọi các endpoint này, nên đổi hợp đồng API cùng lúc với frontend.
@@ -68,7 +68,7 @@ Bốn điểm người dùng nêu:
 
 ## Acceptance criteria
 - [ ] AC1 — Given trang Vai trò When người dùng xem cột Thao tác Then chỉ có "Sửa" và "Xoá", không còn "Nhân bản" (US-08, BR-02).
-- [ ] AC2 — Given một tài khoản đã có vai trò ở công ty A When gán thêm vai trò thứ hai cũng của công ty A (qua API hoặc DB) Then bị từ chối (400 `IDENTITY_INVALID_ASSIGNMENT` / unique index) và tài khoản vẫn chỉ có 1 vai trò ở A.
+- [ ] AC2 — Given một tài khoản đã có vai trò ở công ty A When gán thêm vai trò thứ hai cũng của công ty A (qua API hoặc DB) Then bị từ chối (422 `IDENTITY_INVALID_ASSIGNMENT` / unique index) và tài khoản vẫn chỉ có 1 vai trò ở A.
 - [ ] AC3 — Given hộp "Đổi vai trò" ở công ty đang làm việc A When mở cho một tài khoản Then chỉ có một ô chọn vai trò của A (thêm ô đơn vị nếu vai trò phạm vi đơn vị). Lưu thì đổi vai trò ở A, vai trò ở công ty khác giữ nguyên.
 - [ ] AC4 — Given tài khoản có vai trò ở A When người quản lý ở A bấm "Gỡ khỏi công ty" và xác nhận Then tài khoản không còn vai trò ở A và biến khỏi danh sách tài khoản của A (với người không phải quản trị hệ thống).
 - [ ] AC5 — Given người dùng có vai trò ở PIG và FEED When đăng nhập Then header có ô "Công ty đang làm việc" liệt kê đúng PIG và FEED (quản trị hệ thống: mọi công ty). Nếu chỉ có 1 công ty thì hiện tên công ty, không có dropdown.
@@ -93,7 +93,7 @@ Bốn điểm người dùng nêu:
 2. API tài khoản theo công ty:
    - `GET /accounts?companyId=` (bắt buộc): quản trị hệ thống thấy mọi tài khoản, người khác thấy tài khoản có vai trò ở công ty đó mà mình được xem. Mỗi dòng có `role` (nullable) ở công ty đó.
    - `POST /accounts` nhận `{email, roleId, unitId}`, một vai trò; công ty suy ra từ vai trò.
-   - `PUT /accounts/{id}/companies/{companyId}/role` nhận `{roleId, unitId}` → đặt hoặc thay vai trò ở công ty đó. Vai trò thuộc công ty khác → 400.
+   - `PUT /accounts/{id}/companies/{companyId}/role` nhận `{roleId, unitId}` → đặt hoặc thay vai trò ở công ty đó. Vai trò thuộc công ty khác → 422.
    - `DELETE /accounts/{id}/companies/{companyId}/role` → 204 (gỡ khỏi công ty).
    - Bỏ `PUT /accounts/{id}/assignments`.
    - Dùng lại `RoleAssigner.assign` (kiểm `checkManages`/`checkGrantable`) và `loadManaged`/`checkCovers`. Phát `AccessChanged` như cũ.
@@ -170,6 +170,7 @@ Xem `docs/qa/TASK-057.md`.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 18:46 — checkpoint cp-3: Docs, ADR-0020, QA plan and header e2e for the working company
 - 2026-12-11 15:38 — checkpoint cp-2: Frontend: working company in the header, rights per company, one-role account dialog, no role copy; nginx cache headers
 - 2026-12-11 15:25 — checkpoint cp-1: Backend: one role per company, account role per company API, per-company rights in /auth/me
 - 2026-12-11 15:19 — Plan approved by Tùng Nguyễn
@@ -179,3 +180,11 @@ Xem `docs/qa/TASK-057.md`.
 
 ## Handoff notes
 <!-- Written by kit-handoff: exact next step, open questions, gotchas. -->
+- 2026-12-11 — Code xong 3 slice (backend, frontend, nginx) + docs/ADR-0020/QA; mọi test xanh (backend full, frontend 130/130,
+  e2e 17/17, lint/typecheck/arch). **Chưa**: review, xem trên container, TC-18, tick AC + §7, verify, finish.
+- Bước kế: (1) code review diff `kit/TASK-057/base..HEAD` → `kit-task review "…"`; (2) `kit-run up` từ worktree, `curl -sI`
+  `/login` và một file `/assets/*.js` (TC-18), xem tận mắt header/menu/Tài khoản; (3) tick AC1–AC10, Status `pass` trong
+  `docs/qa/TASK-057.md`, viết §5 + §7 (Docs impact) ; (4) `kit-task verify` → `kit-task finish`.
+- Lưu ý: test frontend của working company được viết SAU code (chưa thấy đỏ) — ghi trung thực ở §7. `features/workspace` không
+  được import trang nào (nếu không, trang Cơ cấu bị kéo vào bundle chính — kiểm bằng `npx vite build`, phải có chunk
+  `organization-*.js`). ADR-0020 `proposed`: chỉ người dùng chạy `kit-adr accept`.

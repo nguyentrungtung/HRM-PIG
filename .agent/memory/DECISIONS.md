@@ -20,3 +20,4 @@
 | ADR-0017 | 2026-12-09 | Nâng phiên bản frontend lên React 19 và Ant Design 6 | accepted | docs/adr/0017-nang-phien-ban-frontend-len-react-19-va-ant-design.md |
 | ADR-0018 | 2026-12-09 | Thay MinIO bằng Garage làm kho file S3 | accepted | docs/adr/0018-thay-minio-bang-garage-lam-kho-file-s3.md |
 | ADR-0019 | 2026-12-09 | Không dùng OpenSpec; nguồn yêu cầu là docs/ba và docs/qa | accepted | docs/adr/0019-khong-dung-openspec-nguon-yeu-cau-la-docs-ba-va-do.md |
+| ADR-0020 | 2026-12-11 | Công ty đang làm việc trên header và một vai trò mỗi công ty | proposed | docs/adr/0020-cong-ty-dang-lam-viec-tren-header-va-mot-vai-tro-m.md |

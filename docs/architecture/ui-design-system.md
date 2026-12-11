@@ -56,6 +56,16 @@ kebab-case, khai báo một chỗ ở `frontend/src/shared/paths.ts`; nhãn menu
 
 Menu trái: ở `/` chọn "Trang chủ", không nhóm nào mở; ở trang con chỉ nhóm của trang đó mở; menu thu gọn không tự mở popup.
 
+**Công ty đang làm việc (TASK-057).** Ô chọn trên header (`features/workspace`: `useWorkingCompany`, `CompanySwitcher`):
+các công ty người dùng có vai trò (quản trị hệ thống: mọi công ty); chỉ một công ty → hiện tên, không có dropdown; nhớ theo
+tài khoản (`workspace:company:<accountId>`), công ty đã lưu không còn hợp lệ → công ty đầu tiên. Trang theo công ty (Cơ cấu,
+Nhân sự, Vai trò, Tài khoản) **không** có ô chọn công ty riêng; menu và nút đọc quyền ở công ty này (`can(me, companyId, …)`);
+menu chờ danh sách công ty tải xong mới hiện. Trang Công ty vẫn ở cấp tập đoàn. `features/workspace` không import trang nào để
+header không kéo trang lazy vào bundle chính.
+
+**Cache (TASK-057).** nginx trả `index.html` (mọi URL trang) với `Cache-Control: no-cache`, `/assets/*` (tên có hash) với
+`max-age=31536000, immutable`: build mới có hiệu lực ngay ở lần tải trang kế tiếp.
+
 ## 4. Standard states (every data view)
 | State | Component | Rule |
 |---|---|---|
@@ -75,7 +85,7 @@ Ant dùng `theme.darkAlgorithm` + `darkTokens`. Thuật toán tối dịch màu 
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |
 |---|---|---|---|
-| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn: nền `color.selected`, chữ trắng, vạch 3 px bên trái — TASK-053; nút sáng/tối trên header), Header (nút menu, tên app, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
+| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn: nền `color.selected`, chữ trắng, vạch 3 px bên trái — TASK-053; nút sáng/tối trên header), Header (nút menu, tên app, ô "Công ty đang làm việc" — TASK-057, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
 | AppBreadcrumb (từ `handle.crumb` của route, cấp cuối `aria-current="page"`) | — | built (TASK-051) | shared/ui |
 | IconButton (nút chỉ có icon: `label` bắt buộc → tooltip + `aria-label`) | — | built (TASK-051) | shared/ui |
 | useNotify (toast theo khoá i18n: success / error / info) — mọi thao tác lưu/xoá thành công đều toast (TASK-052) | — | built (TASK-051) | shared/ui |

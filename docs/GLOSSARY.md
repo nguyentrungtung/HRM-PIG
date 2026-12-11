@@ -11,7 +11,8 @@
 | Báo cáo hợp nhất | Báo cáo gộp số liệu của nhiều công ty trong tập đoàn. |
 | Hồ sơ nhân sự | Thông tin của một nhân viên: lý lịch, giấy tờ, hợp đồng, quá trình công tác. |
 | Hợp đồng | Hợp đồng lao động giữa nhân viên và công ty. |
-| Vai trò | Tập quyền do quản trị tự định nghĩa (RBAC), gán cho người dùng kèm phạm vi đơn vị tổ chức. |
+| Vai trò | Tập quyền do quản trị tự định nghĩa (RBAC), gán cho người dùng kèm phạm vi đơn vị tổ chức. Mỗi người có tối đa một vai trò ở mỗi công ty. |
+| Công ty đang làm việc | Công ty người dùng chọn trên thanh trên cùng; mọi trang theo công ty (cơ cấu, nhân sự, vai trò, tài khoản) và các nút được phép bấm đều theo công ty này. |
 | Nhân viên tự phục vụ | Nhân viên tự xem hồ sơ, gửi đơn, chấm công, xem phiếu lương mà không qua HR. |
 | Đơn từ | Yêu cầu nhân viên gửi để được duyệt (nghỉ phép và các loại đơn khác). |
 | Luồng phê duyệt | Chuỗi bước duyệt một loại đơn, cấu hình được theo công ty. |
