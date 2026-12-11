@@ -12,14 +12,24 @@
   name the target); a failure shows no success toast — the page or dialog shows the error (`ErrorAlert`). A destructive action
   (delete, lock, anything the user cannot simply undo) asks first with `useConfirm()` (centered dialog, red button, focus on
   "Huỷ"; pass `mutateAsync` so the button stays busy) — never `Popconfirm` / `Modal.confirm` directly. Undoable actions (unlock,
-  resend) do not ask. A control with no action explains why in a `Tooltip` (focusable). Page-change loading is shown by the
-  frame (`NavigationProgress`); pages keep their own Skeleton / Table `loading`.
+  resend) do not ask; an undoable change that is easy to trigger by mistake (drag-and-drop move) asks with
+  `useConfirm({ tone: 'primary' })`. A control with no action explains why in a `Tooltip` (focusable).
+- Page loading (TASK-053): the frame's `NavigationProgress` runs on every path change until the new page's code and first
+  data are in (min 300 ms) — pages never build their own page-level loader; inside the page keep Skeleton / Table `loading`.
+- No double submits (TASK-053): every control that sends data is busy while its request is open — `loading` /
+  `confirmLoading` from **that** mutation's `isPending`, or `useConfirm` with `mutateAsync`. Several rows sharing one
+  mutation: track each row's request (see `AccountsPage` `useRowRequests`) so only the clicked button is busy and a second
+  click before the answer is ignored. A test clicks twice and expects one request.
+- Drag and drop always has a keyboard / single-click alternative (WCAG 2.5.7), e.g. the org tree keeps "Chuyển đơn vị".
 
 ## 2. Styling (ADR-0012)
 - Ant Design for complex interactive components (Table, Form controls, Select/TreeSelect, DatePicker, Tree, Upload, Modal/Drawer, Menu).
 - Tailwind for page layout, spacing, typography and **custom components**. Missing in Ant Design → build it in `shared/ui/`
   (or `features/*/components` if used by one feature) with semantic HTML + Tailwind, keyboard access and the 4 states.
 - Tokens only from `shared/ui/tokens.ts`. No inline `style`, no arbitrary colour values (`bg-[#…]`), no `!important`.
+- Light and dark mode (TASK-053): every colour token exists in `tokens` **and** `darkTokens`; Ant's dark algorithm shifts
+  seed colours, so check contrast with axe in both modes (Playwright `emulateMedia({ colorScheme })`). Brand-coloured
+  **text** uses `text-link`; `bg-primary` / `text-primary` only where the primary is a background or a large shape.
 - Do not restyle Ant internals with deep selectors; use theme tokens / component tokens first.
 
 ## 3. Data & API

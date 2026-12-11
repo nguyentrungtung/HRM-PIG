@@ -23,6 +23,7 @@ export const en: Messages = {
     collapse: 'Collapse menu',
     expand: 'Expand menu',
     openMenu: 'Open menu',
+    darkMode: 'Dark mode',
     loadingPage: 'Loading page',
     footer: '© {{year}} HRM-PIG · v{{version}}',
     groups: {
@@ -215,7 +216,6 @@ export const en: Messages = {
     },
     view: {
       edit: 'Edit',
-      back: 'Employee list',
       masked: 'Sensitive data is masked',
     },
     mine: {
@@ -278,6 +278,11 @@ export const en: Messages = {
       empty: 'No unit yet.',
       addTop: 'Add top-level unit',
       addUnder: 'Add unit under "{{name}}"',
+      addChild: 'Add a sub-unit to "{{name}}"',
+      moveConfirm: 'Move "{{name}}" into "{{target}}"?',
+      moveToTopConfirm: 'Move "{{name}}" to the top level?',
+      moveDescription: 'Its sub-units move with it. You can move it back at any time.',
+      moveAction: 'Move',
       name: 'Unit name',
       code: 'Unit code',
       type: 'Unit type',

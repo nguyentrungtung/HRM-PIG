@@ -96,14 +96,33 @@ test('a role is deleted only after confirming, with a toast after', async ({ pag
 });
 
 /** Opens "Trạng thái hệ thống" with its page chunk held back, so the progress bar shows. */
+test('a page with a table and a dialog passes axe in dark mode', async ({ page }) => {
+  await mockApi(page);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/phan-quyen/vai-tro');
+  const row = page.getByRole('row', { name: /Kế toán/ });
+  await expect(row).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Thêm vai trò' })).toBeEnabled();
+  await expectNoViolations(page);
+
+  await row.getByRole('button', { name: 'Xoá' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Xoá vai trò "Kế toán"?');
+  await expectNoViolations(page, '.ant-modal');
+});
+
+/**
+ * Goes to "Trạng thái hệ thống" while its first data (health) takes 1.5 s; the page code itself is not held back, so the
+ * bar shows because of the page change and stays for the data (TASK-053 AC1, AC2).
+ */
 async function slowPageChange(page: Page): Promise<void> {
   await mockApi(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/khong-ton-tai');
   await expect(page.getByRole('navigation', { name: 'Menu chính' })).toBeVisible();
-  await page.route('**/assets/system-*.js', async (route) => {
+  await page.route('**/api/v1/health', async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
-    await route.continue();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"UP"}' });
   });
   await page.getByRole('link', { name: 'Trạng thái hệ thống' }).click();
   await expect(page.getByRole('progressbar', { name: 'Đang tải trang' })).toBeVisible();

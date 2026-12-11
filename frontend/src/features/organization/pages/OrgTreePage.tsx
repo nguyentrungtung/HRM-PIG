@@ -1,10 +1,12 @@
+import { PlusOutlined } from '@ant-design/icons';
 import { Empty, Select, Tree } from 'antd';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconButton } from '../../../shared/ui/IconButton';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { isConflict } from '../api/errors';
-import { buildTree, type UnitNode } from '../api/unitTree';
+import { buildTree, dropParent, type UnitNode } from '../api/unitTree';
 import {
   useChangeUnit,
   useCompanies,
@@ -51,7 +53,7 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
   const units = useUnits(companyId);
   const change = useChangeUnit(companyId);
   const [selectedId, setSelectedId] = useState<string>();
-  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const { dialog, openDialog, closeDialog } = useTreeDialog(change);
   const list = useMemo(() => units.data ?? [], [units.data]);
   const tree = useMemo(() => buildTree(list), [list]);
   const selected = list.find((u) => u.id === selectedId);
@@ -59,9 +61,7 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
     ? t('organization.tree.addUnder', { name: selected.name })
     : t('organization.tree.addTop');
 
-  const { run, remove } = useUnitActions(change, list, () => {
-    setDialog(null);
-  });
+  const { run, remove, move } = useUnitActions(change, list, closeDialog);
 
   return (
     <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
@@ -72,9 +72,14 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
         ) : (
           <UnitTree
             tree={tree}
+            units={list}
             loading={units.isLoading}
             selectedId={selectedId}
             onSelect={setSelectedId}
+            onAdd={(parent) => {
+              openDialog('add', parent, t('organization.tree.addUnder', { name: parent.name }));
+            }}
+            onMove={move}
           />
         )}
       </div>
@@ -82,25 +87,35 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
         selected={selected}
         addTitle={addTitle}
         onOpen={(kind) => {
-          change.reset();
-          // the target is fixed when the dialog opens: a refresh meanwhile must not change it (TASK-049 AC7)
-          setDialog({ kind, target: selected, title: addTitle });
+          openDialog(kind, selected, addTitle);
         }}
         onDelete={remove}
       />
       {dialog && (
-        <TreeDialog
-          dialog={dialog}
-          units={list}
-          change={change}
-          run={run}
-          onClose={() => {
-            setDialog(null);
-          }}
-        />
+        <TreeDialog dialog={dialog} units={list} change={change} run={run} onClose={closeDialog} />
       )}
     </div>
   );
+}
+
+/** The open unit dialog, if any. */
+function useTreeDialog(change: ReturnType<typeof useChangeUnit>): {
+  dialog: OpenDialog | null;
+  openDialog: (kind: UnitDialogKind, target: Unit | undefined, title: string) => void;
+  closeDialog: () => void;
+} {
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  return {
+    dialog,
+    openDialog: (kind, target, title) => {
+      change.reset();
+      // the target is fixed when the dialog opens: a refresh meanwhile must not change it (TASK-049 AC7)
+      setDialog({ kind, target, title });
+    },
+    closeDialog: () => {
+      setDialog(null);
+    },
+  };
 }
 
 /** Saving (toast on success, closes the dialog) and deleting (asks first) units of the tree. */
@@ -108,7 +123,11 @@ function useUnitActions(
   change: ReturnType<typeof useChangeUnit>,
   units: readonly Unit[],
   closeDialog: () => void,
-): { run: (unitChange: UnitChange) => void; remove: (unit: Unit) => void } {
+): {
+  run: (unitChange: UnitChange) => void;
+  remove: (unit: Unit) => void;
+  move: (unit: Unit, parentId: string | null) => void;
+} {
   const { t } = useTranslation();
   const notify = useNotify();
   const confirm = useConfirm();
@@ -140,6 +159,21 @@ function useUnitActions(
         },
       });
     },
+    move: (unit, parentId) => {
+      const target = units.find((u) => u.id === parentId);
+      confirm({
+        title: target
+          ? t('organization.tree.moveConfirm', { name: unit.name, target: target.name })
+          : t('organization.tree.moveToTopConfirm', { name: unit.name }),
+        description: t('organization.tree.moveDescription'),
+        confirmText: t('organization.tree.moveAction'),
+        tone: 'primary',
+        onConfirm: async () => {
+          await change.mutateAsync({ kind: 'move', id: unit.id, parentId });
+          notify.success('organization.tree.done.move', { name: unit.name });
+        },
+      });
+    },
   };
 }
 
@@ -165,9 +199,47 @@ interface OpenDialog {
 
 interface UnitTreeProps {
   tree: UnitNode[];
+  units: readonly Unit[];
   loading: boolean;
   selectedId?: string;
   onSelect: (id: string | undefined) => void;
+  /** "+" on a row: add a sub-unit under it (TASK-053 AC10). */
+  onAdd: (parent: Unit) => void;
+  /** A drop that is allowed: the page asks, then moves (AC8). */
+  onMove: (unit: Unit, parentId: string | null) => void;
+}
+
+/** A row: the unit and its "+" button (the click must not also select the row). */
+function UnitTitle({
+  node,
+  onAdd,
+}: {
+  node: UnitNode;
+  onAdd: (parent: Unit) => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <span className="flex items-center justify-between gap-2">
+      <span>{node.title}</span>
+      {/* the row must not see the button's click or keys: the tree would select or move instead (Space, arrows) */}
+      <span
+        onClick={(event) => {
+          event.stopPropagation();
+        }}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+        }}
+      >
+        <IconButton
+          label={t('organization.tree.addChild', { name: node.unit.name })}
+          icon={<PlusOutlined />}
+          onClick={() => {
+            onAdd(node.unit);
+          }}
+        />
+      </span>
+    </span>
+  );
 }
 
 function allKeys(nodes: UnitNode[]): string[] {
@@ -175,7 +247,8 @@ function allKeys(nodes: UnitNode[]): string[] {
 }
 
 /** Every unit starts expanded, new ones included; only units the user closed stay closed. */
-function UnitTree({ tree, loading, selectedId, onSelect }: UnitTreeProps): ReactElement | null {
+function UnitTree(props: UnitTreeProps): ReactElement | null {
+  const { tree, units, loading, selectedId, onSelect, onAdd, onMove } = props;
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const keys = useMemo(() => allKeys(tree), [tree]);
@@ -185,6 +258,19 @@ function UnitTree({ tree, loading, selectedId, onSelect }: UnitTreeProps): React
   return (
     <Tree<UnitNode>
       treeData={tree}
+      blockNode
+      draggable
+      // a drop "inside" (dropPosition 0) makes a sub-unit; a drop in a gap makes a sibling (AC8, AC9)
+      allowDrop={({ dragNode, dropNode, dropPosition }) =>
+        dropParent(units, dragNode.unit.id, dropNode.unit, dropPosition === 0) !== undefined
+      }
+      onDrop={(info) => {
+        const parentId = dropParent(units, info.dragNode.unit.id, info.node.unit, !info.dropToGap);
+        if (parentId !== undefined) {
+          onMove(info.dragNode.unit, parentId);
+        }
+      }}
+      titleRender={(node) => <UnitTitle node={node} onAdd={onAdd} />}
       expandedKeys={keys.filter((key) => !collapsed.has(key))}
       onExpand={(expanded) => {
         const open = new Set(expanded.map(String));
