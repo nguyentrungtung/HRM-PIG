@@ -21,20 +21,23 @@ Người dùng quyết định (2026-12-11): một vai trò mỗi công ty, và 
 ## Options considered
 | Option | Pros | Cons | Cost / effort |
 |---|---|---|---|
-| A. Một vai trò mỗi công ty + công ty đang làm việc trên header (chọn) | Đúng cách người dùng nghĩ: "tôi đang làm cho công ty X với vai trò Y"; một nguồn sự thật cho mọi trang; nút khớp quyền backend | Đổi hợp đồng `/auth/me`, `/accounts`; người làm nhiều công ty phải chuyển công ty để làm việc ở công ty kia | M (TASK-057) |
+| A. Một vai trò mỗi công ty + công ty đang làm việc trên header (chọn) | Đúng cách người dùng nghĩ: "tôi đang làm cho công ty X với vai trò Y"; một nguồn sự thật cho mọi trang; nút khớp quyền backend; mở rộng hợp đồng không breaking (`deprecated` bản cũ) | Người làm nhiều công ty phải chuyển công ty để làm việc ở công ty kia; giữ endpoint cũ deprecated một chu kỳ | M (TASK-057) |
 | B. Một vai trò duy nhất cho mỗi tài khoản | Đơn giản nhất | Người làm cho cả PIG và FEED không có vai trò riêng ở từng nơi; phải dựa vào vai trò phạm vi tập đoàn | M |
 | C. Giữ nhiều vai trò, chỉ thêm ô công ty trên header | Ít đổi backend | Vẫn còn lỗi logic khi một người có hai vai trò cùng công ty | S |
 | D. Gửi công ty đang làm việc trong header HTTP để backend giới hạn mọi API | Backend biết ngữ cảnh | Nguồn sự thật thứ hai bên cạnh `companyId` trên đường dẫn/query, không thêm an toàn | M |
 
 ## Decision
-Mỗi tài khoản có tối đa một vai trò trong mỗi công ty (unique index `(account_id, company_id)`; API
-`PUT|DELETE /accounts/{id}/companies/{companyId}/role`). Frontend có "công ty đang làm việc" chọn trên header
-(`features/workspace`); mọi trang theo công ty và mọi kiểm tra quyền ở giao diện dùng công ty này; `/auth/me` trả quyền
-theo từng công ty. Backend giữ nguyên cách kiểm quyền theo `companyId` của từng request.
+Mỗi tài khoản có tối đa một vai trò trong mỗi công ty (unique index `(account_id, company_id)`; API theo công ty
+`GET|POST /companies/{companyId}/accounts` và `PUT|DELETE /accounts/{id}/companies/{companyId}/role`). Các endpoint cũ
+(`GET|POST /accounts`, `PUT /accounts/{id}/assignments`) và trường `permissions` gộp của `/auth/me` được giữ với
+`deprecated: true` (`x-sunset: 2027-03-31`) theo mô hình Expand → Migrate → Deprecate để qua gate `oasdiff` và an toàn khi
+deploy, nhưng tầng service vẫn chặn tối đa 1 vai trò/công ty ở mọi lối vào. Frontend có "công ty đang làm việc" chọn trên
+header (`features/workspace`); mọi trang theo công ty và mọi kiểm tra quyền ở giao diện dùng `companies[].permissions` của
+công ty này. Backend giữ nguyên cách kiểm quyền theo `companyId` của từng request.
 
 ## Consequences
-- Tốt: hộp sửa tài khoản chỉ một ô vai trò; không còn quyền "gộp" khó đoán; nút ẩn/hiện khớp quyền thật.
-- Xấu: client cũ (bundle trước TASK-057) không đọc được `/auth/me` mới → nginx gửi `Cache-Control: no-cache` cho `index.html`.
+- Tốt: hộp sửa tài khoản chỉ một ô vai trò; không còn quyền "gộp" khó đoán; nút ẩn/hiện khớp quyền thật; hợp đồng OpenAPI tiến hoá không breaking (`oasdiff` xanh).
+- Xấu: giữ lớp endpoint cũ ở trạng thái `deprecated` tới mốc sunset `2027-03-31`; nginx gửi `Cache-Control: no-cache` cho `index.html` để trình duyệt nạp bundle mới ngay ở lần tải kế tiếp.
 - Theo sau: người không phải quản trị hệ thống thêm tài khoản đã có ở công ty khác vào công ty mình → TASK-023; báo cáo hợp
   nhất nhiều công ty → TASK-025.
 

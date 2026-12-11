@@ -13,17 +13,19 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.hrmpig.identity.IdentityPermissions;
 import vn.hrmpig.identity.internal.dto.AccountRequest;
 import vn.hrmpig.identity.internal.dto.AccountResponse;
 import vn.hrmpig.identity.internal.dto.AssignmentDto;
+import vn.hrmpig.identity.internal.dto.AssignmentsRequest;
+import vn.hrmpig.identity.internal.dto.CompanyAccountRequest;
+import vn.hrmpig.identity.internal.dto.CompanyAccountResponse;
 import vn.hrmpig.identity.internal.service.AccountService;
 
 /** Accounts and their roles (US-09); contract in docs/api/openapi.yaml (tag access). */
 @RestController
-@RequestMapping("/api/v1/accounts")
+@RequestMapping("/api/v1")
 class AccountController {
 
   private final AccountService accounts;
@@ -32,48 +34,68 @@ class AccountController {
     this.accounts = accounts;
   }
 
-  @GetMapping
+  @GetMapping("/companies/{companyId}/accounts")
   @PreAuthorize(IdentityPermissions.USERS_VIEW)
-  List<AccountResponse> list(@RequestParam UUID companyId) {
-    return accounts.list(companyId);
+  List<CompanyAccountResponse> listByCompany(@PathVariable UUID companyId) {
+    return accounts.listByCompany(companyId);
   }
 
-  @PostMapping
+  @PostMapping("/companies/{companyId}/accounts")
   @PreAuthorize(IdentityPermissions.USERS_CREATE)
-  ResponseEntity<AccountResponse> create(@Valid @RequestBody AccountRequest body) {
-    AccountResponse created = accounts.create(body);
+  ResponseEntity<CompanyAccountResponse> createInCompany(
+      @PathVariable UUID companyId, @Valid @RequestBody CompanyAccountRequest body) {
+    CompanyAccountResponse created = accounts.createInCompany(companyId, body);
     return ResponseEntity.created(URI.create("/api/v1/accounts/" + created.id())).body(created);
   }
 
-  @PutMapping("/{id}/companies/{companyId}/role")
+  @PutMapping("/accounts/{id}/companies/{companyId}/role")
   @PreAuthorize(IdentityPermissions.USERS_UPDATE)
-  AccountResponse setRole(
+  CompanyAccountResponse setRole(
       @PathVariable UUID id, @PathVariable UUID companyId, @Valid @RequestBody AssignmentDto body) {
     return accounts.setRole(id, companyId, body);
   }
 
-  @DeleteMapping("/{id}/companies/{companyId}/role")
+  @DeleteMapping("/accounts/{id}/companies/{companyId}/role")
   @PreAuthorize(IdentityPermissions.USERS_UPDATE)
   ResponseEntity<Void> removeRole(@PathVariable UUID id, @PathVariable UUID companyId) {
     accounts.removeRole(id, companyId);
     return ResponseEntity.noContent().build();
   }
 
-  @PostMapping("/{id}/lock")
+  @GetMapping("/accounts")
+  @PreAuthorize(IdentityPermissions.USERS_VIEW)
+  List<AccountResponse> list() {
+    return accounts.list();
+  }
+
+  @PostMapping("/accounts")
+  @PreAuthorize(IdentityPermissions.USERS_CREATE)
+  ResponseEntity<AccountResponse> create(@Valid @RequestBody AccountRequest body) {
+    AccountResponse created = accounts.create(body);
+    return ResponseEntity.created(URI.create("/api/v1/accounts/" + created.id())).body(created);
+  }
+
+  @PutMapping("/accounts/{id}/assignments")
+  @PreAuthorize(IdentityPermissions.USERS_UPDATE)
+  AccountResponse assignments(@PathVariable UUID id, @Valid @RequestBody AssignmentsRequest body) {
+    return accounts.replaceAssignments(id, body.assignments());
+  }
+
+  @PostMapping("/accounts/{id}/lock")
   @PreAuthorize(IdentityPermissions.USERS_UPDATE)
   ResponseEntity<Void> lock(@PathVariable UUID id) {
     accounts.lock(id);
     return ResponseEntity.noContent().build();
   }
 
-  @PostMapping("/{id}/unlock")
+  @PostMapping("/accounts/{id}/unlock")
   @PreAuthorize(IdentityPermissions.USERS_UPDATE)
   ResponseEntity<Void> unlock(@PathVariable UUID id) {
     accounts.unlock(id);
     return ResponseEntity.noContent().build();
   }
 
-  @PostMapping("/{id}/invitation")
+  @PostMapping("/accounts/{id}/invitation")
   @PreAuthorize(IdentityPermissions.USERS_UPDATE)
   ResponseEntity<Void> invitation(@PathVariable UUID id) {
     accounts.resendInvitation(id);

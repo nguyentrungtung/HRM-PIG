@@ -94,10 +94,11 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
 | Endpoint | Quyền |
 |---|---|
 | `GET /api/v1/auth/csrf`, `POST /api/v1/auth/login`, `POST /api/v1/auth/activate` | không cần đăng nhập |
-| `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` (id, email, quản trị hệ thống, quyền theo từng công ty, phạm vi) | đã đăng nhập |
-| `GET /api/v1/accounts?companyId=` | `USERS:VIEW` ở công ty đó; mỗi dòng kèm vai trò ở công ty đó (quản trị hệ thống: mọi tài khoản, `role` null nếu chưa có) |
-| `POST /api/v1/accounts` | `USERS:CREATE` ở công ty của vai trò + quy tắc không leo thang; đúng một vai trò |
+| `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` (id, email, quản trị hệ thống, quyền theo từng công ty `companies[]`; trường `permissions` giữ deprecated tới 2027-03-31, phạm vi) | đã đăng nhập |
+| `GET /api/v1/companies/{companyId}/accounts` | `USERS:VIEW` ở công ty đó; mỗi dòng kèm vai trò ở công ty đó (quản trị hệ thống: mọi tài khoản, `role` null nếu chưa có) |
+| `POST /api/v1/companies/{companyId}/accounts` | `USERS:CREATE` ở công ty đó + quy tắc không leo thang; đúng một vai trò thuộc công ty đó (422 `IDENTITY_INVALID_ASSIGNMENT` nếu khác công ty) |
 | `PUT`/`DELETE /api/v1/accounts/{id}/companies/{companyId}/role` | `USERS:UPDATE` + `RoleGuard.checkCovers`; vai trò phải thuộc `companyId` (422 `IDENTITY_INVALID_ASSIGNMENT`); vai trò ở công ty khác giữ nguyên |
+| `GET`/`POST /api/v1/accounts`, `PUT /api/v1/accounts/{id}/assignments` *(deprecated, sunset 2027-03-31)* | giữ tương thích ngược cho phiên cũ (`oasdiff`), vẫn bắt buộc tối đa 1 vai trò mỗi công ty (`RoleAssigner`) |
 | `POST …/{id}/lock`, `…/unlock`, `…/invitation` | `USERS:UPDATE` + `RoleGuard.checkCovers` |
 | `GET /api/v1/companies/{companyId}/roles` | `USERS:VIEW`; công ty không thấy → 404 |
 | `POST /api/v1/companies/{companyId}/roles` | `USERS:CREATE` ở công ty đó + không leo thang |

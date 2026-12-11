@@ -487,16 +487,80 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/accounts:
+    get:
+      tags: [access]
+      operationId: listCompanyAccounts
+      summary: Accounts of a company
+      description: >-
+        Sorted by e-mail, each with its one role in this company (null when it has none). The system administrator sees
+        every account; others need USERS:VIEW in the company and see the accounts holding a role there (TASK-057).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Accounts of the company
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CompanyAccount" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [access]
+      operationId: createCompanyAccount
+      summary: Create an account in a company and e-mail its activation link
+      description: >-
+        E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). One role belonging to this company
+        (TASK-057, 422 IDENTITY_INVALID_ASSIGNMENT when the role belongs to another company); a UNIT-scoped role needs
+        a unit of this company (422 IDENTITY_INVALID_ASSIGNMENT). Someone who is not the system administrator needs
+        USERS:CREATE in this company (403 COMMON_FORBIDDEN) and may only grant roles within their own rights and scope
+        there (UNIT roles at one of their units), else 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the
+        outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanyAccountRequest" }
+      responses:
+        "201":
+          description: Account created (PENDING)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanyAccount" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /accounts:
     get:
       tags: [access]
       operationId: listAccounts
-      summary: Accounts of a company
+      deprecated: true
+      x-sunset: "2027-03-31"
+      summary: Accounts the caller manages (deprecated)
       description: >-
-        Sorted by e-mail, each with its role in this company (null when it has none). The system administrator sees
-        every account; others need USERS:VIEW in the company and see the accounts holding a role there (TASK-057).
-      parameters:
-        - { name: companyId, in: query, required: true, schema: { type: string, format: uuid } }
+        Deprecated in TASK-057 (sunset 2027-03-31): use GET /companies/{companyId}/accounts instead. Sorted by e-mail;
+        the system administrator sees every account, others see accounts holding a role in a company they manage
+        (USERS:VIEW).
       responses:
         "200":
           description: Accounts
@@ -505,8 +569,6 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/Account" }
-        "400":
-          $ref: "#/components/responses/Problem"
         "401":
           $ref: "#/components/responses/Problem"
         "403":
@@ -514,9 +576,13 @@ paths:
     post:
       tags: [access]
       operationId: createAccount
-      summary: Create an account and e-mail its activation link
+      deprecated: true
+      x-sunset: "2027-03-31"
+      summary: Create an account and e-mail its activation link (deprecated)
       description: >-
-        E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). One role, in the company of that role (TASK-057); a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); Someone who is not the system administrator needs USERS:CREATE in the company of the role (403 COMMON_FORBIDDEN) and may only grant roles within their own rights and scope there (UNIT roles at one of their units), else 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
+        Deprecated in TASK-057 (sunset 2027-03-31): use POST /companies/{companyId}/accounts instead. E-mail unique in
+        the system, case ignored (409 IDENTITY_EMAIL_EXISTS). At most one role per company (422
+        IDENTITY_INVALID_ASSIGNMENT); a UNIT-scoped role needs a unit of its company.
       security:
         - sessionCookie: []
           csrfHeader: []
@@ -528,6 +594,44 @@ paths:
       responses:
         "201":
           description: Account created (PENDING)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Account" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /accounts/{id}/assignments:
+    put:
+      tags: [access]
+      operationId: replaceAccountAssignments
+      deprecated: true
+      x-sunset: "2027-03-31"
+      summary: Replace the roles of an account (deprecated)
+      description: >-
+        Deprecated in TASK-057 (sunset 2027-03-31): use PUT/DELETE /accounts/{id}/companies/{companyId}/role instead.
+        Replaces the roles of the account (at most one role per company, 422 IDENTITY_INVALID_ASSIGNMENT).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignmentsRequest" }
+      responses:
+        "200":
+          description: The account
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Account" }
@@ -568,7 +672,7 @@ paths:
           description: The account with its role in this company
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Account" }
+              schema: { $ref: "#/components/schemas/CompanyAccount" }
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -844,11 +948,18 @@ components:
         password: { type: string, maxLength: 128, format: password }
     CurrentAccount:
       type: object
-      required: [id, email, systemAdmin, companies, scope]
+      required: [id, email, systemAdmin, permissions, companies, scope]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         systemAdmin: { type: boolean, description: May manage the organization (TASK-013) }
+        permissions:
+          type: array
+          deprecated: true
+          items: { type: string }
+          description: >-
+            Deprecated in TASK-057 (sunset 2027-03-31): union of FEATURE:ACTION authorities across companies; use
+            companies[].permissions for the working company instead.
         companies:
           type: array
           items: { $ref: "#/components/schemas/CompanyPermissions" }
@@ -987,14 +1098,34 @@ components:
           description: Required for UNIT-scoped roles (a unit of the role's company); ignored otherwise
     AccountRequest:
       type: object
+      deprecated: true
+      required: [email, assignments]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        assignments:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AssignmentRequest" }
+    AssignmentsRequest:
+      type: object
+      deprecated: true
+      required: [assignments]
+      properties:
+        assignments:
+          type: array
+          maxItems: 20
+          items: { $ref: "#/components/schemas/AssignmentRequest" }
+    CompanyAccountRequest:
+      type: object
       required: [email, roleId]
       properties:
         email: { type: string, format: email, maxLength: 254 }
-        roleId: { type: string, format: uuid, description: The one role; the account joins its company }
+        roleId: { type: string, format: uuid, description: The one role in this company }
         unitId:
           type: [string, "null"]
           format: uuid
-          description: Required for UNIT-scoped roles (a unit of the role's company); ignored otherwise
+          description: Required for UNIT-scoped roles (a unit of this company); ignored otherwise
     Assignment:
       type: object
       required: [roleId, roleName, companyId]
@@ -1004,6 +1135,18 @@ components:
         companyId: { type: string, format: uuid }
         unitId: { type: [string, "null"], format: uuid }
     Account:
+      type: object
+      deprecated: true
+      required: [id, email, status, systemAdmin, assignments]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        status: { type: string, enum: [PENDING, ACTIVE, DISABLED], description: "PENDING invited, DISABLED locked" }
+        systemAdmin: { type: boolean }
+        assignments:
+          type: array
+          items: { $ref: "#/components/schemas/Assignment" }
+    CompanyAccount:
       type: object
       required: [id, email, status, systemAdmin, role]
       properties:

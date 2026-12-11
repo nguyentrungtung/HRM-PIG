@@ -94,7 +94,7 @@ export function AccountDialog({ companyId, account, onClose }: AccountDialogProp
           const body = { roleId: roleId ?? '', unitId: unitId ?? null };
           const next: AccountChange = account
             ? { kind: 'assign', id: account.id, companyId, body }
-            : { kind: 'create', body: { email: email.trim(), ...body } };
+            : { kind: 'create', companyId, body: { email: email.trim(), ...body } };
           // the toast follows the request, not this component: it still shows if the user leaves before the server answers
           void change.mutateAsync(next, { onSuccess: onClose }).then(
             () => {

@@ -95,6 +95,7 @@ class AuthController {
         authentication.getDetails() instanceof AccountAccess current
             ? current
             : AccountAccess.inactive(account.id());
+    List<String> permissions = access.authorities().stream().sorted().toList();
     List<CompanyPermissionsDto> companies =
         access.companyAuthorities().entrySet().stream()
             .map(
@@ -102,7 +103,12 @@ class AuthController {
             .sorted(Comparator.comparing(c -> c.companyId().toString()))
             .toList();
     return new MeResponse(
-        account.id(), account.email(), account.systemAdmin(), companies, access.scope());
+        account.id(),
+        account.email(),
+        account.systemAdmin(),
+        permissions,
+        companies,
+        access.scope());
   }
 
   private static List<GrantedAuthority> authorities(AuthenticatedAccount account) {

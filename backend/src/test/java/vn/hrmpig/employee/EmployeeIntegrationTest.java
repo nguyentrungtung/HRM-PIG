@@ -245,7 +245,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
 
     HttpResponse<String> account =
         admin.post(
-            "/api/v1/accounts",
+            "/api/v1/companies/" + company + "/accounts",
             "{\"email\":\"%s\",\"roleId\":\"%s\"}".formatted(email, roleId(company, "Nhân viên")));
 
     assertThat(account.statusCode()).isEqualTo(201);

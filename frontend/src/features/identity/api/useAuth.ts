@@ -8,7 +8,7 @@ import {
 import { api, ensureCsrf } from '../../../shared/api/client';
 import type { components } from '../../../shared/api/schema';
 
-export type CurrentAccount = components['schemas']['CurrentAccount'];
+export type CurrentAccount = Omit<components['schemas']['CurrentAccount'], 'permissions'>;
 type LoginRequest = components['schemas']['LoginRequest'];
 type ActivateRequest = components['schemas']['ActivateRequest'];
 

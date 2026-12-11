@@ -240,7 +240,7 @@ class AccessIntegrationTest extends IntegrationTestSupport {
     try (ApiClient u = new ApiClient(port).login(user, PASSWORD)) {
       JsonNode me = json.readTree(u.get("/api/v1/auth/me").body());
 
-      assertThat(me.has("permissions")).isFalse();
+      assertThat(me.get("permissions").toString()).isEqualTo("[\"EMPLOYEES:VIEW\"]");
       assertThat(me.get("companies").size()).isEqualTo(1);
       assertThat(me.get("companies").get(0).get("companyId").asString()).isEqualTo(company);
       assertThat(me.get("companies").get(0).get("permissions").toString())
@@ -314,7 +314,9 @@ class AccessIntegrationTest extends IntegrationTestSupport {
           .isEqualTo(403);
       assertThat(
               client
-                  .post("/api/v1/accounts", accountBody("c-" + suffix() + "@x.vn", employeeOther))
+                  .post(
+                      "/api/v1/companies/" + other + "/accounts",
+                      accountBody("c-" + suffix() + "@x.vn", employeeOther))
                   .statusCode())
           .isEqualTo(403);
     }
@@ -349,23 +351,22 @@ class AccessIntegrationTest extends IntegrationTestSupport {
                       roleBody("QL KD", "COMPANY", false, leadPermissions, 0L))
                   .statusCode())
           .isEqualTo(403);
+      String companyAccounts = "/api/v1/companies/" + company + "/accounts";
       assertThat(
               client
-                  .post("/api/v1/accounts", accountBody("w-" + suffix() + "@x.vn", companyRole))
+                  .post(companyAccounts, accountBody("w-" + suffix() + "@x.vn", companyRole))
                   .statusCode())
           .isEqualTo(403);
       assertThat(
               client
                   .post(
-                      "/api/v1/accounts",
-                      accountBody("a-" + suffix() + "@x.vn", unitRole, accounting))
+                      companyAccounts, accountBody("a-" + suffix() + "@x.vn", unitRole, accounting))
                   .statusCode())
           .isEqualTo(403);
       assertThat(
               client
                   .post(
-                      "/api/v1/accounts",
-                      accountBody("n-" + suffix() + "@x.vn", unitRole, salesNorth))
+                      companyAccounts, accountBody("n-" + suffix() + "@x.vn", unitRole, salesNorth))
                   .statusCode())
           .isEqualTo(201);
       assertThat(

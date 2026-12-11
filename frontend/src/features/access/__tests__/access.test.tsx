@@ -108,8 +108,8 @@ function accessBackend(): Backend {
     http.delete(`${api}/roles/:id`, () =>
       problem(409, 'IDENTITY_ROLE_IN_USE', { accounts: ['a@congty.vn'] }),
     ),
-    http.get(`${api}/accounts`, ({ request }) => {
-      backend.listedFor.push(new URL(request.url).searchParams.get('companyId'));
+    http.get(`${api}/companies/:companyId/accounts`, ({ params }) => {
+      backend.listedFor.push(String(params.companyId));
       return HttpResponse.json(backend.accounts);
     }),
     http.put(`${api}/accounts/:id/companies/:companyId/role`, async ({ params, request }) => {
@@ -127,7 +127,7 @@ function accessBackend(): Backend {
       backend.accounts = backend.accounts.filter((a) => a.id !== params.id);
       return new HttpResponse(null, { status: 204 });
     }),
-    http.post(`${api}/accounts`, async ({ request }) => {
+    http.post(`${api}/companies/:companyId/accounts`, async ({ request }) => {
       const body = (await request.json()) as AccountRequest;
       backend.sentAccount = body;
       backend.accounts.push({
@@ -621,7 +621,7 @@ describe('access', () => {
   it('goes back to the login page when the session ends (locked account)', async () => {
     // /auth/me keeps answering 200: only the 401 of another call may end the session in the UI
     server.use(
-      http.get(`${api}/accounts`, () => problem(401, 'COMMON_UNAUTHENTICATED')),
+      http.get(`${api}/companies/:companyId/accounts`, () => problem(401, 'COMMON_UNAUTHENTICATED')),
       ...accessBackend().handlers,
     );
     renderAt('/accounts');

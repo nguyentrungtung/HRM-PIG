@@ -15,6 +15,8 @@ import vn.hrmpig.identity.internal.dto.AccountRequest;
 import vn.hrmpig.identity.internal.dto.AccountResponse;
 import vn.hrmpig.identity.internal.dto.AssignmentDto;
 import vn.hrmpig.identity.internal.dto.AssignmentResponse;
+import vn.hrmpig.identity.internal.dto.CompanyAccountRequest;
+import vn.hrmpig.identity.internal.dto.CompanyAccountResponse;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.entity.Role;
@@ -52,11 +54,11 @@ public class AccountService {
   }
 
   /**
-   * Accounts of the company, by e-mail, each with its role there: the system administrator sees
+   * Accounts of the company, by e-mail, each with its one role there: the system administrator sees
    * every account, others (USERS:VIEW in the company) the accounts holding a role there.
    */
   @Transactional(readOnly = true)
-  public List<AccountResponse> list(UUID companyId) {
+  public List<CompanyAccountResponse> listByCompany(UUID companyId) {
     RoleGuard.checkManages(companyId, Action.VIEW);
     Map<UUID, RoleAssignment> byAccount =
         assignments.findByCompanyId(companyId).stream()
@@ -68,23 +70,19 @@ public class AccountService {
     Map<UUID, Role> roleById = assigner.rolesById(List.copyOf(byAccount.values()));
     return listed.stream()
         .sorted(Comparator.comparing(Account::getEmail))
-        .map(a -> toResponse(a, byAccount.get(a.getId()), roleById))
+        .map(a -> toCompanyResponse(a, byAccount.get(a.getId()), roleById))
         .toList();
   }
 
-  /** Creates a pending account with its role and sends the activation e-mail (AC4, AC6). */
+  /** Creates a pending account in the company with its one role and sends the activation e-mail. */
   @Transactional
-  public AccountResponse create(AccountRequest request) {
-    String email = request.email().strip();
-    if (accounts.existsByEmailIgnoreCase(email)) {
-      throw new BusinessException(IdentityErrorCode.EMAIL_EXISTS, "E-mail already used");
-    }
-    Account account = accounts.saveAndFlush(Account.invited(email));
+  public CompanyAccountResponse createInCompany(UUID companyId, CompanyAccountRequest request) {
+    assigner.checkRoleOf(request.roleId(), companyId);
+    Account account = inviteAccount(request.email());
     RoleAssignment held =
         assigner.assign(account.getId(), List.of(request.assignment()), Action.CREATE).getFirst();
-    invitations.send(account);
-    events.publishEvent(new AccountCreated(account.getId(), account.getEmail()));
-    return toResponse(account, held, assigner.rolesById(List.of(held)));
+    finishInvite(account);
+    return toCompanyResponse(account, held, assigner.rolesById(List.of(held)));
   }
 
   /**
@@ -92,14 +90,14 @@ public class AccountService {
    * companies stay.
    */
   @Transactional
-  public AccountResponse setRole(UUID id, UUID companyId, AssignmentDto requested) {
+  public CompanyAccountResponse setRole(UUID id, UUID companyId, AssignmentDto requested) {
     final Account account = loadManaged(id, Action.UPDATE);
     assigner.checkRoleOf(requested.roleId(), companyId);
     assignments.deleteAll(assignments.findByAccountIdAndCompanyId(id, companyId));
     assignments.flush();
     RoleAssignment held = assigner.assign(id, List.of(requested), Action.UPDATE).getFirst();
     events.publishEvent(new AccessChanged());
-    return toResponse(account, held, assigner.rolesById(List.of(held)));
+    return toCompanyResponse(account, held, assigner.rolesById(List.of(held)));
   }
 
   /** Takes the account out of the company: its role there goes, roles elsewhere stay. */
@@ -109,6 +107,49 @@ public class AccountService {
     RoleGuard.checkManages(companyId, Action.UPDATE);
     assignments.deleteAll(assignments.findByAccountIdAndCompanyId(id, companyId));
     events.publishEvent(new AccessChanged());
+  }
+
+  /** Deprecated group-wide list (sunset 2027-03-31): use {@link #listByCompany(UUID)}. */
+  @Transactional(readOnly = true)
+  public List<AccountResponse> list() {
+    Map<UUID, List<RoleAssignment>> byAccount =
+        assignments.findAll().stream()
+            .filter(a -> RoleGuard.canManage(a.getCompanyId(), Action.VIEW))
+            .collect(Collectors.groupingBy(RoleAssignment::getAccountId));
+    List<Account> listed =
+        RoleGuard.callerIsSystemAdmin()
+            ? accounts.findAll()
+            : accounts.findAllById(byAccount.keySet());
+    Map<UUID, Role> roleById =
+        assigner.rolesById(byAccount.values().stream().flatMap(List::stream).toList());
+    return listed.stream()
+        .sorted(Comparator.comparing(Account::getEmail))
+        .map(a -> toLegacyResponse(a, byAccount.getOrDefault(a.getId(), List.of()), roleById))
+        .toList();
+  }
+
+  /**
+   * Deprecated create (sunset 2027-03-31): use {@link #createInCompany(UUID,
+   * CompanyAccountRequest)}.
+   */
+  @Transactional
+  public AccountResponse create(AccountRequest request) {
+    Account account = inviteAccount(request.email());
+    List<RoleAssignment> held =
+        assigner.assign(account.getId(), request.assignments(), Action.CREATE);
+    finishInvite(account);
+    return toLegacyResponse(account, held, assigner.rolesById(held));
+  }
+
+  /** Deprecated replace (sunset 2027-03-31): use {@link #setRole(UUID, UUID, AssignmentDto)}. */
+  @Transactional
+  public AccountResponse replaceAssignments(UUID id, List<AssignmentDto> requested) {
+    final Account account = loadManaged(id, Action.UPDATE);
+    assignments.deleteAll(assignments.findByAccountId(id));
+    assignments.flush();
+    List<RoleAssignment> held = assigner.assign(id, requested, Action.UPDATE);
+    events.publishEvent(new AccessChanged());
+    return toLegacyResponse(account, held, assigner.rolesById(held));
   }
 
   /** Locks the account; its sessions end on their next request (AC5). */
@@ -135,10 +176,19 @@ public class AccountService {
     invitations.send(account);
   }
 
-  /**
-   * The account, when the caller may change it: visible to the caller and, for someone who is not
-   * the system administrator, entirely within their rights (never their own account).
-   */
+  private Account inviteAccount(String rawEmail) {
+    String email = rawEmail.strip();
+    if (accounts.existsByEmailIgnoreCase(email)) {
+      throw new BusinessException(IdentityErrorCode.EMAIL_EXISTS, "E-mail already used");
+    }
+    return accounts.saveAndFlush(Account.invited(email));
+  }
+
+  private void finishInvite(Account account) {
+    invitations.send(account);
+    events.publishEvent(new AccountCreated(account.getId(), account.getEmail()));
+  }
+
   private Account loadManaged(UUID id, Action action) {
     boolean admin = RoleGuard.callerIsSystemAdmin();
     Account account =
@@ -156,17 +206,35 @@ public class AccountService {
     return account;
   }
 
-  private static AccountResponse toResponse(
+  private static AssignmentResponse toAssignment(RoleAssignment held, Map<UUID, Role> roleById) {
+    return held == null || !roleById.containsKey(held.getRoleId())
+        ? null
+        : new AssignmentResponse(
+            held.getRoleId(),
+            roleById.get(held.getRoleId()).getName(),
+            held.getCompanyId(),
+            held.getUnitId());
+  }
+
+  private static CompanyAccountResponse toCompanyResponse(
       Account account, RoleAssignment held, Map<UUID, Role> roleById) {
-    AssignmentResponse role =
-        held == null || !roleById.containsKey(held.getRoleId())
-            ? null
-            : new AssignmentResponse(
-                held.getRoleId(),
-                roleById.get(held.getRoleId()).getName(),
-                held.getCompanyId(),
-                held.getUnitId());
+    return new CompanyAccountResponse(
+        account.getId(),
+        account.getEmail(),
+        account.getStatus(),
+        account.isSystemAdmin(),
+        toAssignment(held, roleById));
+  }
+
+  private static AccountResponse toLegacyResponse(
+      Account account, List<RoleAssignment> held, Map<UUID, Role> roleById) {
+    List<AssignmentResponse> items =
+        held.stream()
+            .map(a -> toAssignment(a, roleById))
+            .filter(a -> a != null)
+            .sorted(Comparator.comparing(AssignmentResponse::roleName))
+            .toList();
     return new AccountResponse(
-        account.getId(), account.getEmail(), account.getStatus(), account.isSystemAdmin(), role);
+        account.getId(), account.getEmail(), account.getStatus(), account.isSystemAdmin(), items);
   }
 }

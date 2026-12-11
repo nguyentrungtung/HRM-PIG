@@ -75,7 +75,7 @@ Bốn điểm người dùng nêu:
 - [x] AC6 — Given công ty đang làm việc là FEED When mở Cơ cấu tổ chức, Nhân sự, Vai trò, Tài khoản Then mỗi trang chỉ hiện dữ liệu của FEED và không còn ô chọn công ty riêng. Thêm nhân viên mới thì nhân viên thuộc FEED.
 - [x] AC7 — Given người dùng có quyền EMPLOYEES:CREATE ở PIG nhưng không có ở FEED When chuyển sang FEED Then menu và nút "Thêm nhân viên" ẩn đi. Chuyển về PIG thì hiện lại.
 - [x] AC8 — Given đã chọn FEED When tải lại trang hoặc đăng nhập lại Then vẫn làm việc với FEED. Nếu công ty đã lưu không còn trong danh sách thì tự chọn công ty đầu tiên.
-- [x] AC9 — Given `GET /auth/me` When gọi Then trả quyền theo từng công ty (`companies[].companyId/permissions`) thay cho tập gộp `permissions`.
+- [x] AC9 — Given `GET /auth/me` When gọi Then trả quyền theo từng công ty (`companies[].companyId/permissions`) để giao diện dùng thay cho tập gộp `permissions` (giữ `permissions` ở trạng thái deprecated để không gãy tương thích hợp đồng).
 - [x] AC10 — Given frontend nginx When tải `index.html` (hoặc một URL trang) Then có `Cache-Control: no-cache`. Khi tải `/assets/*` Then có cache dài hạn `immutable`. Header bảo mật vẫn còn trên cả hai.
 
 ## Out of scope
@@ -90,14 +90,14 @@ Bốn điểm người dùng nêu:
 1. Migration `V2026121115xx__iam_one_role_per_company.sql`:
    - Xoá dòng gán thừa, giữ dòng có `created_at` sớm nhất.
    - `create unique index uq_iam_role_assignment_company on iam_role_assignment (account_id, company_id)`.
-2. API tài khoản theo công ty:
-   - `GET /accounts?companyId=` (bắt buộc): quản trị hệ thống thấy mọi tài khoản, người khác thấy tài khoản có vai trò ở công ty đó mà mình được xem. Mỗi dòng có `role` (nullable) ở công ty đó.
-   - `POST /accounts` nhận `{email, roleId, unitId}`, một vai trò; công ty suy ra từ vai trò.
+2. API tài khoản theo công ty (Expand → Migrate → Deprecate để qua gate `oasdiff`):
+   - `GET /companies/{companyId}/accounts`: quản trị hệ thống thấy mọi tài khoản, người khác thấy tài khoản có vai trò ở công ty đó mà mình được xem. Mỗi dòng có `role` (nullable) ở công ty đó.
+   - `POST /companies/{companyId}/accounts` nhận `{email, roleId, unitId}`, đúng một vai trò thuộc `companyId` (khác công ty → 422).
    - `PUT /accounts/{id}/companies/{companyId}/role` nhận `{roleId, unitId}` → đặt hoặc thay vai trò ở công ty đó. Vai trò thuộc công ty khác → 422.
    - `DELETE /accounts/{id}/companies/{companyId}/role` → 204 (gỡ khỏi công ty).
-   - Bỏ `PUT /accounts/{id}/assignments`.
+   - Giữ `GET|POST /accounts` và `PUT /accounts/{id}/assignments` ở trạng thái `deprecated: true` (`x-sunset: 2027-03-31`) để không breaking hợp đồng v1, nhưng `RoleAssigner.assign` vẫn chặn tối đa 1 vai trò mỗi công ty (422).
    - Dùng lại `RoleAssigner.assign` (kiểm `checkManages`/`checkGrantable`) và `loadManaged`/`checkCovers`. Phát `AccessChanged` như cũ.
-3. `MeResponse`: thay `permissions` bằng `companies: [{companyId, permissions[]}]`, lấy từ `AccountAccess.companyAuthorities` đã có sẵn.
+3. `MeResponse`: thêm `companies: [{companyId, permissions[]}]` lấy từ `AccountAccess.companyAuthorities`; giữ `permissions` gộp ở trạng thái `deprecated: true` cho tương thích ngược, SPA chỉ đọc `companies`.
 
 **Frontend**
 4. `shared/company` (hoặc `features/organization`): `WorkingCompanyProvider` + `useWorkingCompany()` → `{companyId, companies, setCompanyId}`.
@@ -157,7 +157,7 @@ Xem `docs/qa/TASK-057.md`.
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
 - **Thay đổi chính:**
-  - **Backend & DB:** migration `V202612111500__iam_one_role_per_company.sql` khử trùng và đặt unique index `uq_iam_role_assignment_company (account_id, company_id)`; thay `PUT /accounts/{id}/assignments` bằng `PUT|DELETE /accounts/{id}/companies/{companyId}/role` (trả 422 `IDENTITY_INVALID_ASSIGNMENT` khi vai trò khác công ty); `GET /accounts?companyId=` bắt buộc `companyId` kèm vai trò ở công ty đó; `POST /accounts` nhận một vai trò; `GET /auth/me` trả `companies[{companyId, permissions}]`.
+  - **Backend & DB:** migration `V202612111500__iam_one_role_per_company.sql` khử trùng và đặt unique index `uq_iam_role_assignment_company (account_id, company_id)`; thêm bộ API theo công ty `GET|POST /companies/{companyId}/accounts` và `PUT|DELETE /accounts/{id}/companies/{companyId}/role` (trả 422 `IDENTITY_INVALID_ASSIGNMENT` khi vai trò khác công ty hoặc gán >1 vai trò cùng công ty); `GET /auth/me` trả `companies[{companyId, permissions}]`; các endpoint/trường cũ (`GET|POST /accounts`, `PUT /accounts/{id}/assignments`, `/auth/me.permissions`) được giữ với `deprecated: true` + `x-sunset: 2027-03-31` để tiến hoá hợp đồng không breaking (`oasdiff` xanh) nhưng vẫn cưỡng chế luật 1 vai trò/công ty ở `RoleAssigner`.
   - **Frontend:** thêm `features/workspace` (`useCompanies`, `useWorkingCompany`, `CompanySwitcher`) đặt trên header cố định (`sticky top-0 z-10`), lưu lựa chọn theo tài khoản (`workspace:company:<accountId>`); `can(me, companyId, authority)` áp cho menu và các trang Cơ cấu tổ chức, Nhân sự, Vai trò, Tài khoản (bỏ các ô chọn công ty riêng từng trang); hộp tài khoản chỉ còn 1 vai trò + thao tác "Gỡ khỏi công ty" có hộp xác nhận; bỏ nút "Nhân bản" vai trò.
   - **nginx:** `index.html` và fallback SPA trả `Cache-Control: no-cache`; `/assets/*` trả `Cache-Control: public, max-age=31536000, immutable`; lặp lại 3 header bảo mật trong từng `location`.
 - **Kiểm chứng:**
@@ -178,7 +178,7 @@ Xem `docs/qa/TASK-057.md`.
 | Glossary (`docs/GLOSSARY.md`) | `docs/GLOSSARY.md` |
 | Architecture / module boundaries | `docs/architecture/ui-design-system.md` |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/REQUIREMENTS.md`, `docs/ba/stories/US-08-tao-vai-tro-va-gan-quyen.md`, `docs/ba/stories/US-09-tao-tai-khoan-va-gan-vai-tro.md`, `docs/ba/use-cases/UC-05-quan-ly-vai-tro-va-phan-quyen.md` |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — code review không phát hiện BLOCKER hay MAJOR |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
 | ADR | `docs/adr/0020-cong-ty-dang-lam-viec-tren-header-va-mot-vai-tro-m.md`, `.agent/memory/DECISIONS.md` |
 
 ## Risks / rollback notes
@@ -186,6 +186,7 @@ Xem `docs/qa/TASK-057.md`.
 - DB: migration `V202612111500__iam_one_role_per_company.sql` đã chạy trên DB dev; nếu cần hoàn tác ràng buộc 1 vai trò/công ty thì thêm migration ngược xoá index `uq_iam_role_assignment_company`.
 
 ## Progress log
+- 2026-12-11 20:38 — checkpoint cp-9: Evolve OpenAPI without breaking changes via company accounts sub-resource and deprecation
 - 2026-12-11 20:15 — finished, PR to develop
 - 2026-12-11 20:13 — checkpoint cp-8: Accept ADR-0020
 - 2026-12-11 20:08 — finished, PR to develop

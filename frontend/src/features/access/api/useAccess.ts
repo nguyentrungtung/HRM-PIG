@@ -13,8 +13,8 @@ export type RoleRequest = components['schemas']['RoleRequest'];
 export type RoleScope = components['schemas']['RoleScope'];
 export type Feature = components['schemas']['Feature'];
 export type PermissionAction = components['schemas']['PermissionAction'];
-export type Account = components['schemas']['Account'];
-export type AccountRequest = components['schemas']['AccountRequest'];
+export type Account = components['schemas']['CompanyAccount'];
+export type AccountRequest = components['schemas']['CompanyAccountRequest'];
 export type AssignmentRequest = components['schemas']['AssignmentRequest'];
 type Problem = components['schemas']['Problem'];
 
@@ -112,8 +112,8 @@ export function useAccounts(companyId: string | undefined): UseQueryResult<Accou
     queryKey: accessKeys.companyAccounts(companyId ?? ''),
     enabled: companyId !== undefined,
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/accounts', {
-        params: { query: { companyId: companyId ?? '' } },
+      const { data, error, response } = await api.GET('/companies/{companyId}/accounts', {
+        params: { path: { companyId: companyId ?? '' } },
       });
       return data ?? fail(response, error);
     },
@@ -121,7 +121,7 @@ export function useAccounts(companyId: string | undefined): UseQueryResult<Accou
 }
 
 export type AccountChange =
-  | { kind: 'create'; body: AccountRequest }
+  | { kind: 'create'; companyId: string; body: AccountRequest }
   | { kind: 'assign'; id: string; companyId: string; body: AssignmentRequest }
   | { kind: 'remove'; id: string; companyId: string }
   | { kind: 'lock' | 'unlock' | 'invite'; id: string };
@@ -146,7 +146,10 @@ export function useChangeAccount(): UseMutationResult<void, Error, AccountChange
 function sendAccount(change: AccountChange): Promise<{ response: Response; error?: Problem }> {
   switch (change.kind) {
     case 'create':
-      return api.POST('/accounts', { body: change.body });
+      return api.POST('/companies/{companyId}/accounts', {
+        params: { path: { companyId: change.companyId } },
+        body: change.body,
+      });
     case 'assign':
       return api.PUT('/accounts/{id}/companies/{companyId}/role', {
         params: { path: { id: change.id, companyId: change.companyId } },
