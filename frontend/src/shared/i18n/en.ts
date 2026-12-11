@@ -23,6 +23,7 @@ export const en: Messages = {
     collapse: 'Collapse menu',
     expand: 'Expand menu',
     openMenu: 'Open menu',
+    loadingPage: 'Loading page',
     footer: '© {{year}} HRM-PIG · v{{version}}',
     groups: {
       personal: 'Personal',
@@ -112,6 +113,13 @@ export const en: Messages = {
       feature: 'Feature',
       yes: 'Yes',
       deleteConfirm: 'Delete role "{{name}}"?',
+      deleteDescription: 'Only a role no account holds can be deleted. This cannot be undone.',
+      done: {
+        create: 'Role "{{name}}" added',
+        update: 'Role "{{name}}" saved',
+        copy: 'Copy of role "{{name}}" created',
+        delete: 'Role "{{name}}" deleted',
+      },
     },
     accounts: {
       title: 'Accounts',
@@ -137,6 +145,10 @@ export const en: Messages = {
         unlock: 'Account unlocked',
         invite: 'Activation e-mail sent again',
       },
+      lockConfirm: 'Lock account "{{email}}"?',
+      lockDescription:
+        'The user can no longer sign in and open sessions end until the account is unlocked.',
+      systemAdminNoActions: 'The system administrator account cannot be changed here',
     },
     errors: {
       roleNameExists: 'This role name already exists in the company',
@@ -248,6 +260,10 @@ export const en: Messages = {
       title: 'Companies of the group',
       add: 'Add company',
       edit: 'Edit company',
+      done: {
+        create: 'Company "{{name}}" added',
+        update: 'Company "{{name}}" saved',
+      },
       code: 'Company code',
       name: 'Company name',
       prefix: 'Employee code prefix',
@@ -270,6 +286,14 @@ export const en: Messages = {
       newParent: 'New parent unit',
       topLevel: '(Top level)',
       deleteConfirm: 'Delete unit "{{name}}"?',
+      deleteDescription:
+        'Only a unit without sub-units and employees can be deleted. This cannot be undone.',
+      done: {
+        create: 'Unit "{{name}}" added',
+        update: 'Unit "{{name}}" saved',
+        move: 'Unit "{{name}}" moved',
+        delete: 'Unit "{{name}}" deleted',
+      },
     },
     errors: {
       companyCodeExists: 'Company code already exists',

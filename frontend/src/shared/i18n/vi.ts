@@ -21,6 +21,7 @@ export const vi = {
     collapse: 'Thu gọn menu',
     expand: 'Mở rộng menu',
     openMenu: 'Mở menu',
+    loadingPage: 'Đang tải trang',
     footer: '© {{year}} HRM-PIG · v{{version}}',
     groups: {
       personal: 'Cá nhân',
@@ -108,6 +109,14 @@ export const vi = {
       feature: 'Chức năng',
       yes: 'Có',
       deleteConfirm: 'Xoá vai trò "{{name}}"?',
+      deleteDescription:
+        'Chỉ xoá được khi không còn tài khoản nào giữ vai trò này. Thao tác này không hoàn tác được.',
+      done: {
+        create: 'Đã thêm vai trò "{{name}}"',
+        update: 'Đã lưu vai trò "{{name}}"',
+        copy: 'Đã tạo bản sao vai trò "{{name}}"',
+        delete: 'Đã xoá vai trò "{{name}}"',
+      },
     },
     accounts: {
       title: 'Tài khoản',
@@ -133,6 +142,10 @@ export const vi = {
         unlock: 'Đã mở khoá tài khoản',
         invite: 'Đã gửi lại email kích hoạt',
       },
+      lockConfirm: 'Khoá tài khoản "{{email}}"?',
+      lockDescription:
+        'Người dùng sẽ không đăng nhập được và phiên đang mở bị kết thúc cho tới khi được mở khoá.',
+      systemAdminNoActions: 'Không thể thao tác trên tài khoản quản trị hệ thống',
     },
     errors: {
       roleNameExists: 'Tên vai trò đã có trong công ty này',
@@ -246,6 +259,10 @@ export const vi = {
       title: 'Công ty trong tập đoàn',
       add: 'Thêm công ty',
       edit: 'Sửa công ty',
+      done: {
+        create: 'Đã thêm công ty "{{name}}"',
+        update: 'Đã lưu công ty "{{name}}"',
+      },
       code: 'Mã công ty',
       name: 'Tên công ty',
       prefix: 'Tiền tố mã nhân viên',
@@ -268,6 +285,14 @@ export const vi = {
       newParent: 'Đơn vị cha mới',
       topLevel: '(Cấp cao nhất)',
       deleteConfirm: 'Xoá đơn vị "{{name}}"?',
+      deleteDescription:
+        'Chỉ xoá được khi đơn vị không còn đơn vị con và nhân viên. Thao tác này không hoàn tác được.',
+      done: {
+        create: 'Đã thêm đơn vị "{{name}}"',
+        update: 'Đã lưu đơn vị "{{name}}"',
+        move: 'Đã chuyển đơn vị "{{name}}"',
+        delete: 'Đã xoá đơn vị "{{name}}"',
+      },
     },
     errors: {
       companyCodeExists: 'Mã công ty đã tồn tại',

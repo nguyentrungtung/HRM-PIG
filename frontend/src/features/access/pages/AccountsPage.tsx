@@ -1,7 +1,8 @@
-import { Button, Space, Table, Tag, type TableColumnsType } from 'antd';
+import { Button, Space, Table, Tag, Tooltip, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { useAccounts, useChangeAccount, type Account, type AccountChange } from '../api/useAccess';
 import { AccountDialog } from '../components/AccountDialog';
@@ -15,7 +16,10 @@ const STATUS_COLORS: Record<Account['status'], string> = {
 
 interface AccountActions {
   edit: (account: Account) => void;
+  /** Unlock and resend run at once; they are not destructive (TASK-052 AC4). */
   run: (change: AccountChange) => void;
+  /** Asks first: the user loses access (TASK-052 AC1). */
+  lock: (account: Account) => void;
 }
 
 function rowActions(t: TFunction, account: Account, actions: AccountActions): ReactElement {
@@ -44,7 +48,7 @@ function rowActions(t: TFunction, account: Account, actions: AccountActions): Re
           size="small"
           danger
           onClick={() => {
-            actions.run({ kind: 'lock', id });
+            actions.lock(account);
           }}
         >
           {t('access.accounts.lock')}
@@ -84,9 +88,35 @@ function columns(t: TFunction, actions: AccountActions): TableColumnsType<Accoun
       title: t('access.actions.title'),
       key: 'actions',
       render: (_: unknown, account: Account) =>
-        account.systemAdmin ? null : rowActions(t, account, actions),
+        account.systemAdmin ? (
+          <Tooltip title={t('access.accounts.systemAdminNoActions')}>
+            <span className="text-text-muted" tabIndex={0}>
+              —
+            </span>
+          </Tooltip>
+        ) : (
+          rowActions(t, account, actions)
+        ),
     },
   ];
+}
+
+/** Locks an account after the user confirms: they can no longer sign in (TASK-052 AC1). */
+function useLockAccount(change: ReturnType<typeof useChangeAccount>): (account: Account) => void {
+  const { t } = useTranslation();
+  const confirm = useConfirm();
+  const notify = useNotify();
+  return (account) => {
+    confirm({
+      title: t('access.accounts.lockConfirm', { email: account.email }),
+      description: t('access.accounts.lockDescription'),
+      confirmText: t('access.accounts.lock'),
+      onConfirm: async () => {
+        await change.mutateAsync({ kind: 'lock', id: account.id });
+        notify.success('access.accounts.done.lock');
+      },
+    });
+  };
 }
 
 /** Accounts (US-09): invite with roles, change roles, lock / unlock, resend the activation e-mail. */
@@ -96,6 +126,7 @@ export function AccountsPage(): ReactElement {
   const accounts = useAccounts();
   const change = useChangeAccount();
   const [editing, setEditing] = useState<{ account?: Account } | null>(null);
+  const lock = useLockAccount(change);
   const actions: AccountActions = {
     edit: (account) => {
       setEditing({ account });
@@ -107,6 +138,7 @@ export function AccountsPage(): ReactElement {
         },
       });
     },
+    lock,
   };
   return (
     <section>

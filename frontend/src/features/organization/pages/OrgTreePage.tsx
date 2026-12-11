@@ -1,6 +1,8 @@
 import { Empty, Select, Tree } from 'antd';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../../../shared/ui/useConfirm';
+import { useNotify } from '../../../shared/ui/useNotify';
 import { isConflict } from '../api/errors';
 import { buildTree, type UnitNode } from '../api/unitTree';
 import {
@@ -57,13 +59,9 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
     ? t('organization.tree.addUnder', { name: selected.name })
     : t('organization.tree.addTop');
 
-  const run = (unitChange: UnitChange): void => {
-    change.mutate(unitChange, {
-      onSettled: (_data, error) => {
-        if (dialogDone(error)) setDialog(null);
-      },
-    });
-  };
+  const { run, remove } = useUnitActions(change, list, () => {
+    setDialog(null);
+  });
 
   return (
     <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
@@ -88,9 +86,7 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
           // the target is fixed when the dialog opens: a refresh meanwhile must not change it (TASK-049 AC7)
           setDialog({ kind, target: selected, title: addTitle });
         }}
-        onDelete={(unit) => {
-          run({ kind: 'delete', id: unit.id });
-        }}
+        onDelete={remove}
       />
       {dialog && (
         <TreeDialog
@@ -105,6 +101,49 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
       )}
     </div>
   );
+}
+
+/** Saving (toast on success, closes the dialog) and deleting (asks first) units of the tree. */
+function useUnitActions(
+  change: ReturnType<typeof useChangeUnit>,
+  units: readonly Unit[],
+  closeDialog: () => void,
+): { run: (unitChange: UnitChange) => void; remove: (unit: Unit) => void } {
+  const { t } = useTranslation();
+  const notify = useNotify();
+  const confirm = useConfirm();
+  return {
+    run: (unitChange) => {
+      const name = changedName(unitChange, units);
+      change.mutate(unitChange, {
+        onSuccess: () => {
+          notify.success(`organization.tree.done.${unitChange.kind}`, { name });
+        },
+        onSettled: (_data, error) => {
+          if (dialogDone(error)) closeDialog();
+        },
+      });
+    },
+    remove: (unit) => {
+      confirm({
+        title: t('organization.tree.deleteConfirm', { name: unit.name }),
+        description: t('organization.tree.deleteDescription'),
+        confirmText: t('organization.delete'),
+        onConfirm: async () => {
+          await change.mutateAsync({ kind: 'delete', id: unit.id });
+          notify.success('organization.tree.done.delete', { name: unit.name });
+        },
+      });
+    },
+  };
+}
+
+/** Name shown in the success toast: the submitted name, or the unit's current name for move / delete. */
+function changedName(unitChange: UnitChange, units: readonly Unit[]): string {
+  if (unitChange.kind === 'create' || unitChange.kind === 'update') {
+    return unitChange.body.name;
+  }
+  return units.find((u) => u.id === unitChange.id)?.name ?? '';
 }
 
 /** Saved, or the form was stale (it can never be saved): close it, the page shows the conflict. */

@@ -174,6 +174,7 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 10:56 — checkpoint cp-3: confirm dialogs and success toasts on org, roles and accounts
 - 2026-12-11 10:50 — checkpoint cp-2: useConfirm dialog, reduced-motion theme, layout first-load wait
 - 2026-12-11 10:46 — Plan approved by Tùng Nguyễn
 - 2026-12-11 10:27 — checkpoint cp-1: plan, test plan, STATE and daily after TASK-050/051 merged

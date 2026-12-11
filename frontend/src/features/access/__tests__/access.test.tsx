@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { setupServer } from 'msw/node';
@@ -148,6 +148,23 @@ async function choose(user: UserEvent, scope: HTMLElement, label: string, option
   await user.click(last);
 }
 
+/** The open dialog showing `title` (Ant gives every element the same id in tests, so the accessible name is unreliable). */
+async function dialogWith(title: string): Promise<HTMLElement> {
+  return waitFor(() => {
+    const found = screen.getAllByRole('dialog').find((d) => d.textContent.includes(title));
+    if (!found) throw new Error(`no dialog showing ${title}`);
+    return found;
+  });
+}
+
+function rowOf(text: string): HTMLElement {
+  const row = screen.getByText(text).closest('tr');
+  if (!row) {
+    throw new Error(`no row ${text}`);
+  }
+  return row;
+}
+
 // a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
 const FLOW_TIMEOUT = 20_000;
 // the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
@@ -177,6 +194,9 @@ describe('access', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
       expect(await screen.findByText('Nhân viên (bản sao)')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Đã tạo bản sao vai trò "Nhân viên (bản sao)"'),
+      ).toBeInTheDocument();
       expect(backend.sentRole?.permissions).toEqual([{ feature: 'REQUESTS', action: 'APPROVE' }]);
 
       // a role in use cannot be deleted; the holders are listed (US-08 AC3)
@@ -185,10 +205,10 @@ describe('access', () => {
         throw new Error('no row');
       }
       await user.click(within(manager).getByRole('button', { name: 'Xoá' }));
-      await user.click(
-        within(await screen.findByRole('tooltip')).getByRole('button', { name: 'Xoá' }),
-      );
+      const sure = await dialogWith('Xoá vai trò "Quản lý"?');
+      await user.click(within(sure).getByRole('button', { name: /Xoá/ }));
       expect(await screen.findByText(/Vai trò đang được gán cho: a@congty.vn/)).toBeInTheDocument();
+      expect(screen.queryByText('Đã xoá vai trò "Quản lý"')).not.toBeInTheDocument();
 
       // invite an account with a role, then lock another one (US-09)
       await user.click(within(nav).getByRole('link', { name: 'Tài khoản' }));
@@ -212,10 +232,163 @@ describe('access', () => {
         throw new Error('no row');
       }
       await user.click(within(locked).getByRole('button', { name: 'Khoá' }));
+      const lock = await dialogWith('Khoá tài khoản "a@congty.vn"?');
+      await user.click(within(lock).getByRole('button', { name: /Khoá/ }));
       expect(await within(locked).findByText('Đã khoá')).toBeInTheDocument();
     },
     FLOW_TIMEOUT,
   );
+
+  it('asks before deleting a role and shows a toast after', async () => {
+    const backend = accessBackend();
+    let deletes = 0;
+    server.use(
+      http.delete(`${api}/roles/:id`, () => {
+        deletes += 1;
+        backend.roles.splice(1, 1);
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/vai-tro');
+
+    await screen.findByText('Quản lý', {}, FIRST_LOAD);
+    await user.click(within(rowOf('Quản lý')).getByRole('button', { name: 'Xoá' }));
+    const sure = await dialogWith('Xoá vai trò "Quản lý"?');
+    expect(within(sure).getByText(/không hoàn tác được/)).toBeInTheDocument();
+    expect(deletes).toBe(0);
+    await user.click(within(sure).getByRole('button', { name: /Xoá/ }));
+
+    expect(await screen.findByText('Đã xoá vai trò "Quản lý"')).toBeInTheDocument();
+    expect(deletes).toBe(1);
+  });
+
+  it('shows the error and no toast when deleting a role fails', async () => {
+    server.use(...accessBackend().handlers);
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/vai-tro');
+
+    await screen.findByText('Quản lý', {}, FIRST_LOAD);
+    await user.click(within(rowOf('Quản lý')).getByRole('button', { name: 'Xoá' }));
+    const sure = await dialogWith('Xoá vai trò "Quản lý"?');
+    await user.click(within(sure).getByRole('button', { name: /Xoá/ }));
+
+    expect(await screen.findByText(/Vai trò đang được gán cho: a@congty.vn/)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Đã xoá vai trò "Quản lý"')).not.toBeInTheDocument();
+  });
+
+  it('shows a toast after saving a role', async () => {
+    server.use(...accessBackend().handlers);
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/vai-tro');
+
+    await user.click(await screen.findByRole('button', { name: 'Thêm vai trò' }, FIRST_LOAD));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Tên vai trò'), 'Kế toán');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    expect(await screen.findByText('Đã thêm vai trò "Kế toán"')).toBeInTheDocument();
+  });
+
+  it('shows no toast when saving a role fails', async () => {
+    server.use(
+      http.post(`${api}/companies/:companyId/roles`, () =>
+        problem(422, 'COMMON_VALIDATION', { errors: [] }),
+      ),
+      ...accessBackend().handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/vai-tro');
+
+    await user.click(await screen.findByRole('button', { name: 'Thêm vai trò' }, FIRST_LOAD));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Tên vai trò'), 'Kế toán');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('Đã thêm vai trò "Kế toán"')).not.toBeInTheDocument();
+  });
+
+  it('asks before locking an account', async () => {
+    const backend = accessBackend();
+    let locks = 0;
+    server.use(
+      http.post(`${api}/accounts/:id/lock`, () => {
+        locks += 1;
+        const account = backend.accounts[0];
+        if (account) account.status = 'DISABLED';
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/tai-khoan');
+
+    await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
+    await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Khoá' }));
+    let lock = await dialogWith('Khoá tài khoản "a@congty.vn"?');
+    expect(within(lock).getByText(/không đăng nhập được/)).toBeInTheDocument();
+    await user.click(within(lock).getByRole('button', { name: 'Huỷ' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(locks).toBe(0);
+
+    await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Khoá' }));
+    lock = await dialogWith('Khoá tài khoản "a@congty.vn"?');
+    await user.click(within(lock).getByRole('button', { name: /Khoá/ }));
+
+    expect(await screen.findByText('Đã khoá tài khoản')).toBeInTheDocument();
+    expect(locks).toBe(1);
+  });
+
+  it('unlocks without asking', async () => {
+    const backend = accessBackend();
+    const first = backend.accounts[0];
+    if (first) first.status = 'DISABLED';
+    let unlocks = 0;
+    server.use(
+      http.post(`${api}/accounts/:id/unlock`, () => {
+        unlocks += 1;
+        if (first) first.status = 'ACTIVE';
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/tai-khoan');
+
+    await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
+    await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Mở khoá' }));
+
+    expect(await screen.findByText('Đã mở khoá tài khoản')).toBeInTheDocument();
+    expect(unlocks).toBe(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('explains why the system admin row has no actions', async () => {
+    const backend = accessBackend();
+    backend.accounts.push({
+      id: 'a-admin',
+      email: 'admin@congty.vn',
+      status: 'ACTIVE',
+      systemAdmin: true,
+      assignments: [],
+    });
+    server.use(...backend.handlers);
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/tai-khoan');
+
+    await screen.findByText('admin@congty.vn', {}, FIRST_LOAD);
+    const row = rowOf('admin@congty.vn');
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+    await user.hover(within(row).getByText('—'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Không thể thao tác trên tài khoản quản trị hệ thống',
+    );
+  });
 
   it('activates an invited account once', async () => {
     let used = false;

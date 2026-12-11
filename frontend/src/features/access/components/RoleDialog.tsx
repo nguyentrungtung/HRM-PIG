@@ -1,6 +1,7 @@
 import { Form, Input, Modal, Select, Switch } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNotify } from '../../../shared/ui/useNotify';
 import { isConflict } from '../api/errors';
 import {
   SCOPES,
@@ -76,6 +77,9 @@ function RoleFields(): ReactElement {
   );
 }
 
+/** Success toast of each dialog mode (key under access.roles.done). */
+const DONE = { create: 'create', edit: 'update', copy: 'copy' } as const;
+
 /** Create, edit or copy ("Nhân bản", US-08 AC4) a role: name, scope, sensitive flag, matrix. */
 export function RoleDialog({
   companyId,
@@ -84,6 +88,7 @@ export function RoleDialog({
   onConflict,
 }: RoleDialogProps): ReactElement {
   const { t } = useTranslation();
+  const notify = useNotify();
   const change = useChangeRole(companyId);
   const [form] = Form.useForm<RoleForm>();
   return (
@@ -111,7 +116,10 @@ export function RoleDialog({
               ? { kind: 'update', id: editing.role.id, body }
               : { kind: 'create', body },
             {
-              onSuccess: onClose,
+              onSuccess: () => {
+                notify.success(`access.roles.done.${DONE[editing.mode]}`, { name: body.name });
+                onClose();
+              },
               onError: (error) => {
                 if (isConflict(error)) {
                   onConflict(error);

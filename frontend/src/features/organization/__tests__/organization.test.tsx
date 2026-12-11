@@ -125,6 +125,15 @@ function renderTree(): QueryClient {
   return renderAt('/to-chuc');
 }
 
+/** The open dialog showing `title` (Ant gives every element the same id in tests, so the accessible name is unreliable). */
+async function dialogWith(title: string): Promise<HTMLElement> {
+  return waitFor(() => {
+    const found = screen.getAllByRole('dialog').find((d) => d.textContent.includes(title));
+    if (!found) throw new Error(`no dialog showing ${title}`);
+    return found;
+  });
+}
+
 // a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
 const FLOW_TIMEOUT = 20_000;
 // the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
@@ -160,18 +169,81 @@ describe('OrgTreePage', () => {
     FLOW_TIMEOUT,
   );
 
-  it('shows employee count when delete is refused', async () => {
+  it('shows employee count and no toast when delete is refused', async () => {
     server.use(...orgBackend({ employeesInUnit: 3 }).handlers);
     const user = userEvent.setup();
     renderTree();
 
     await user.click(await screen.findByText('Hà Nội (HN)'));
     await user.click(screen.getByRole('button', { name: 'Xoá' }));
-    const confirm = await screen.findByRole('tooltip');
-    await user.click(within(confirm).getByRole('button', { name: 'Xoá' }));
+    const confirm = await dialogWith('Xoá đơn vị "Hà Nội"?');
+    await user.click(within(confirm).getByRole('button', { name: /Xoá/ }));
 
     expect(await screen.findByText('Không xoá được: đơn vị còn 3 nhân viên')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Đã xoá đơn vị "Hà Nội"')).not.toBeInTheDocument();
   });
+
+  it('asks before deleting a unit and shows a toast after', async () => {
+    const backend = orgBackend();
+    let deletes = 0;
+    server.use(
+      http.delete(`${api}/units/:id`, () => {
+        deletes += 1;
+        backend.units.splice(0, backend.units.length);
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderTree();
+
+    await user.click(await screen.findByText('Hà Nội (HN)'));
+    await user.click(screen.getByRole('button', { name: 'Xoá' }));
+    const confirm = await dialogWith('Xoá đơn vị "Hà Nội"?');
+    expect(within(confirm).getByText(/không hoàn tác được/)).toBeInTheDocument();
+    expect(deletes).toBe(0);
+    await user.click(within(confirm).getByRole('button', { name: /Xoá/ }));
+
+    expect(await screen.findByText('Đã xoá đơn vị "Hà Nội"')).toBeInTheDocument();
+    expect(deletes).toBe(1);
+  });
+
+  it(
+    'shows a toast after each unit change',
+    async () => {
+      const backend = orgBackend();
+      server.use(
+        http.put(`${api}/units/:id`, async ({ request }) => {
+          const body = (await request.json()) as UnitRequest;
+          return HttpResponse.json({ ...backend.units[0], ...body, version: 1 });
+        }),
+        http.post(`${api}/units/:id/move`, () => HttpResponse.json(backend.units[0])),
+        ...backend.handlers,
+      );
+      const user = userEvent.setup();
+      renderTree();
+
+      await user.click(await screen.findByText('Hà Nội (HN)'));
+      await user.click(screen.getByRole('button', { name: 'Thêm đơn vị dưới "Hà Nội"' }));
+      let dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Tên đơn vị'), 'Kế toán');
+      await user.type(within(dialog).getByLabelText('Mã đơn vị'), 'KT');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+      expect(await screen.findByText('Đã thêm đơn vị "Kế toán"')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Sửa' }));
+      dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+      expect(await screen.findByText('Đã lưu đơn vị "Hà Nội"')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Chuyển đơn vị' }));
+      dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Chuyển đơn vị' }));
+      expect(await screen.findByText('Đã chuyển đơn vị "Hà Nội"')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
 
   it('keeps the parent chosen when the dialog opened', async () => {
     const backend = orgBackend();
@@ -252,11 +324,31 @@ describe('CompaniesPage', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
     expect(await screen.findByText('Công ty Hà Nội 2')).toBeInTheDocument();
+    expect(await screen.findByText('Đã thêm công ty "Công ty Hà Nội 2"')).toBeInTheDocument();
     expect(backend.companies.at(-1)).toMatchObject({
       employeeCodePrefix: 'HN',
       weeklyDaysOff: [6, 7],
       approvalReminderHours: 24,
     });
+  });
+
+  it('shows a toast after saving a company', async () => {
+    const backend = orgBackend();
+    server.use(
+      http.put(`${api}/companies/:id`, async ({ request }) => {
+        const body = (await request.json()) as Partial<Company>;
+        return HttpResponse.json({ ...backend.companies[0], ...body, version: 1 });
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/to-chuc/cong-ty');
+
+    await user.click(await screen.findByRole('button', { name: 'Sửa' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    expect(await screen.findByText('Đã lưu công ty "Công ty PIG"')).toBeInTheDocument();
   });
 
   it('shows a generic message on network failure', async () => {
