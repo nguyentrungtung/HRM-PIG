@@ -18,5 +18,9 @@ export const paths = {
   accounts: '/accounts',
   requestTypes: '/request-types',
   requestType: (id: string): string => `/request-types/${encodeURIComponent(id)}`,
+  requests: '/requests',
+  newRequest: '/requests/new',
+  request: (id: string): string => `/requests/${encodeURIComponent(id)}`,
+  approvals: '/approvals',
   systemStatus: '/system-status',
 } as const;

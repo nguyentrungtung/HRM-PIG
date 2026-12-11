@@ -328,7 +328,6 @@ describe('request types (TASK-026)', () => {
     await waitFor(() => {
       expect(within(nav).getByRole('menuitem', { name: /Cá nhân/ })).toBeInTheDocument();
     });
-    expect(within(nav).queryByRole('menuitem', { name: /Đơn từ/ })).not.toBeInTheDocument();
     expect(within(nav).queryByText('Loại đơn')).not.toBeInTheDocument();
   });
 });
