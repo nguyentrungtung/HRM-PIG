@@ -245,6 +245,7 @@ ngừng dùng" cho loại tự tạo cần bảng đơn (`wf_request`) — hiệ
 - Rollback: migration chỉ thêm cột / bảng / quyền; revert PR là đủ (cột mới để trống không ảnh hưởng code cũ).
 
 ## Progress log
+- 2026-12-11 22:21 — checkpoint cp-7: Add removesAndReordersFields integration test
 - 2026-12-11 22:19 — checkpoint cp-6: ADR-0021 accepted, sharded code review recorded, QA test refs fixed
 - 2026-12-11 22:19 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 (EmployeeSelect disabled, CreateDialog trim, RequestType N+1, UnitService head check, module migration docs) — by sharded code-reviewer [code 152f88c448a8]
 - 2026-12-11 22:11 — checkpoint cp-5: Demo unit heads and managers, workflow module docs, ADR-0021 proposed

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -260,6 +261,28 @@ class RequestTypeIntegrationTest extends IntegrationTestSupport {
     assertThat(labels(fx.read(saved))).contains("Người bàn giao", "Số ngày nghỉ");
     assertThat(fx.read(saved).get("name").asString()).isEqualTo("Nghỉ phép năm (2027)");
     assertThat(fx.read(saved).get("templateCode").asString()).isEqualTo("ANNUAL_LEAVE");
+  }
+
+  @Test
+  void removesAndReordersFields() {
+    Map<String, Object> body = device();
+    fields(body).add(newField("Ghi chú", "TEXT", false, List.of()));
+    JsonNode type = created(body);
+    String path = "/api/v1/request-types/" + type.get("id").asString();
+    Map<String, Object> changed = body(type);
+    fields(changed).removeFirst();
+
+    HttpResponse<String> removed = hr.put(path, fx.write(changed));
+
+    assertThat(removed.statusCode()).as(removed.body()).isEqualTo(200);
+    assertThat(labels(fx.read(removed))).containsExactly("Đính kèm", "Ghi chú");
+
+    Map<String, Object> reversed = body(fx.read(removed));
+    Collections.reverse(fields(reversed));
+    HttpResponse<String> reordered = hr.put(path, fx.write(reversed));
+
+    assertThat(reordered.statusCode()).as(reordered.body()).isEqualTo(200);
+    assertThat(labels(fx.read(reordered))).containsExactly("Ghi chú", "Đính kèm");
   }
 
   // ------------------------------------------------------------------------------ AC13
