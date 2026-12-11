@@ -115,14 +115,19 @@ function useUnitActions(
   return {
     run: (unitChange) => {
       const name = changedName(unitChange, units);
-      change.mutate(unitChange, {
-        onSuccess: () => {
-          notify.success(`organization.tree.done.${unitChange.kind}`, { name });
-        },
-        onSettled: (_data, error) => {
-          if (dialogDone(error)) closeDialog();
-        },
-      });
+      // the toast follows the request, not this component: it still shows if the user leaves before the server answers
+      void change
+        .mutateAsync(unitChange, {
+          onSettled: (_data, error) => {
+            if (dialogDone(error)) closeDialog();
+          },
+        })
+        .then(
+          () => {
+            notify.success(`organization.tree.done.${unitChange.kind}`, { name });
+          },
+          () => undefined,
+        );
     },
     remove: (unit) => {
       confirm({

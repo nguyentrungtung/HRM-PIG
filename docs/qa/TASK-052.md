@@ -33,16 +33,19 @@ Mỗi AC phải có ít nhất 1 dòng; mỗi dòng phải trỏ tới file test
 | TC-11 | AC5 — toast khi lưu công ty | positive | component | msw: POST/PUT company OK | tạo, rồi sửa công ty | mỗi lần lưu một toast thành công | frontend/src/features/organization/__tests__/organization.test.tsx::shows a toast after saving a company | pass |
 | TC-12 | AC5 — toast khi thêm/sửa/di chuyển đơn vị | positive | component | msw OK | thêm, sửa, di chuyển đơn vị | mỗi thao tác một toast thành công | frontend/src/features/organization/__tests__/organization.test.tsx::shows a toast after each unit change | pass |
 | TC-13 | AC5 — toast khi tạo/sao chép vai trò | positive | component | msw OK | tạo, sao chép vai trò | mỗi thao tác một toast thành công | frontend/src/features/access/__tests__/access.test.tsx::shows a toast after saving a role | pass |
-| TC-14 | AC5 — lỗi khi lưu không có toast | negative | component | msw: POST role 409 | lưu vai trò | không có toast thành công; lỗi hiện trong hộp thoại | frontend/src/features/access/__tests__/access.test.tsx::shows no toast when saving a role fails | pass |
-| TC-15 | AC6 — thanh hiện khi tải chậm | positive | component | route lazy chờ 400 ms | điều hướng tới route đó | sau 200 ms có `progressbar` "Đang tải trang"; tải xong → biến mất | frontend/src/shared/ui/__tests__/navigation-progress.test.tsx::shows the bar while a slow page loads | pass |
+| TC-14 | AC5 — lỗi kiểm tra dữ liệu khi lưu không có toast | negative | component | msw: POST role 422 COMMON_VALIDATION | lưu vai trò | không có toast thành công; lỗi hiện trong hộp thoại (409 COMMON_CONFLICT thì đóng hộp thoại, lỗi hiện ở trang — TC-07 cùng đường hiển thị) | frontend/src/features/access/__tests__/access.test.tsx::shows no toast when saving a role fails | pass |
+| TC-15 | AC6 — thanh hiện khi tải chậm | positive | component | route lazy chờ 400 ms | điều hướng tới route đó | ở 100 ms chưa có thanh; sau 200 ms có `progressbar` "Đang tải trang"; tải xong → biến mất | frontend/src/shared/ui/__tests__/navigation-progress.test.tsx::shows the bar while a slow page loads | pass |
 | TC-16 | AC6 — không nhấp nháy khi tải nhanh | boundary | component | route lazy xong ngay | điều hướng | không lúc nào có `progressbar` | frontend/src/shared/ui/__tests__/navigation-progress.test.tsx::shows nothing for a fast navigation | pass |
-| TC-17 | AC7 — thanh tiến trình đứng yên khi giảm chuyển động | a11y | manual | `npx vite build` | tìm trong `dist/assets/*.css` quy tắc của thanh | có `@media (prefers-reduced-motion:reduce){.motion-reduce\:w-full{width:100%}.motion-reduce\:animate-none{animation:none}}` (đã kiểm 2026-12-11); xem bằng mắt với "Reduce motion" của macOS: chưa làm | manual: jsdom không áp dụng media query CSS của Tailwind | pass (manual 2026-12-11: quy tắc có trong CSS sau build) |
+| TC-17 | AC7 — thanh tiến trình đứng yên khi giảm chuyển động | a11y | e2e | Chromium, `emulateMedia({ reducedMotion: 'reduce' })` | chuyển sang trang có chunk bị giữ 1,5 s | `animation-name` của thanh = `none` | frontend/e2e/feedback.spec.ts::the page-change bar stands still when the OS asks for reduced motion | pass |
 | TC-18 | AC8 — tooltip dòng quản trị hệ thống | positive | component | danh sách có tài khoản systemAdmin | focus ô thao tác của dòng đó | `tooltip` "Không thể thao tác trên tài khoản quản trị hệ thống" | frontend/src/features/access/__tests__/access.test.tsx::explains why the system admin row has no actions | pass |
 | TC-19 | AC7 — Ant tắt hiệu ứng khi giảm chuyển động | a11y | unit | — | `buildTheme(tokens, true)` | token `motion` = false (mặc định true) | frontend/src/shared/ui/__tests__/theme.test.ts::turns animations off when the OS asks for reduced motion | pass |
 | TC-20 | AC5 — toast khi tạo tài khoản | positive | component | msw: POST /accounts 201 | tạo tài khoản trong luồng vai trò + tài khoản | toast "Đã tạo tài khoản" | frontend/src/features/access/__tests__/access.test.tsx::manages roles and accounts | pass |
+| TC-21 | AC1–AC3 — hành trình xoá có xác nhận + axe | positive | e2e | Chromium, API giả | Xoá → Esc → Xoá → xác nhận | Esc không gửi DELETE; xác nhận gửi 1 DELETE, toast; axe WCAG 2.1 AA sạch cho trang và hộp thoại | frontend/e2e/feedback.spec.ts::a role is deleted only after confirming, with a toast after | pass |
+| TC-22 | AC6 — thanh chạy hiệu ứng khi không giảm chuyển động | positive | e2e | Chromium, `reducedMotion: 'no-preference'` | chuyển sang trang chậm | `animation-name` = `nav-progress` | frontend/e2e/feedback.spec.ts::the page-change bar moves | pass |
+| TC-23 | AC2 — rời trang khi hộp thoại đang mở | state | unit | hộp thoại đang mở | trang mở nó bị gỡ (Back) | hộp thoại đóng, không gửi gì | frontend/src/shared/ui/__tests__/use-confirm.test.tsx::closes the dialog when the page that opened it goes away | pass |
 
 ## Edge & negative cases checklist
-- [x] **Boundaries (BVA):** tải trang đúng ngưỡng 200 ms (TC-15, TC-16).
+- [x] **Boundaries (BVA):** ngưỡng 200 ms: ở 100 ms chưa có thanh, trước khi trang 600 ms tới thì có (TC-15); trang nhanh không có thanh (TC-16).
 - [x] **Validation (Negative):** n/a — không có trường nhập mới.
 - [x] **Security & Authorization:** n/a — không đổi quyền; nút vẫn ẩn/hiện như cũ, backend vẫn kiểm.
 - [x] **State & Business Rules:** khoá cần xác nhận, mở khoá không (TC-09, TC-10).
@@ -51,5 +54,6 @@ Mỗi AC phải có ít nhất 1 dòng; mỗi dòng phải trỏ tới file test
 
 ## Run
 <!-- Command(s) that run exactly these tests, e.g. .agent/scripts/kit-run test -->
-Kết quả 2026-12-11: 16 file, 72 test frontend pass (`npx vitest run`); TC-17 kiểm tay — xem task §7.
+Kết quả 2026-12-11: 16 file, 73 test frontend pass (`npx vitest run`); 6 test Playwright pass (`npx playwright test`, chạy ở máy — không chạy trong CI, TASK-012 Q3).
+`cd frontend && npx playwright test e2e/feedback.spec.ts`
 `cd frontend && npx vitest run src/shared/ui src/features/organization src/features/access`

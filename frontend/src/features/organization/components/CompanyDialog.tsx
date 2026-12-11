@@ -42,22 +42,27 @@ export function CompanyDialog({ company, onClose, onConflict }: CompanyDialogPro
         layout="vertical"
         initialValues={company ?? DEFAULTS}
         onFinish={(body) => {
-          save.mutate(
-            { id: company?.id, body },
-            {
-              onSuccess: () => {
+          // the toast follows the request, not this component: it still shows if the user leaves before the server answers
+          void save
+            .mutateAsync(
+              { id: company?.id, body },
+              {
+                onSuccess: onClose,
+                onError: (error) => {
+                  if (isConflict(error)) {
+                    onConflict(error);
+                  }
+                },
+              },
+            )
+            .then(
+              () => {
                 notify.success(`organization.companies.done.${company ? 'update' : 'create'}`, {
                   name: body.name,
                 });
-                onClose();
               },
-              onError: (error) => {
-                if (isConflict(error)) {
-                  onConflict(error);
-                }
-              },
-            },
-          );
+              () => undefined,
+            );
         }}
       >
         <CompanyFields />

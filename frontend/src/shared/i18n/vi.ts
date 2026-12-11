@@ -138,7 +138,7 @@ export const vi = {
       done: {
         create: 'Đã tạo tài khoản',
         assign: 'Đã đổi vai trò',
-        lock: 'Đã khoá tài khoản',
+        lock: 'Đã khoá tài khoản "{{email}}"',
         unlock: 'Đã mở khoá tài khoản',
         invite: 'Đã gửi lại email kích hoạt',
       },

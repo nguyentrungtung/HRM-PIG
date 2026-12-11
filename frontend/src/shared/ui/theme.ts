@@ -33,6 +33,10 @@ export function buildTheme(t: DesignTokens, reducedMotion = false): ThemeConfig 
         linkHoverColor: t.color.primary,
         lastItemColor: t.color.text,
       },
+      // primary text on Ant's light-blue selected background is 4.26:1 — below AA; the background still marks the item
+      Menu: {
+        itemSelectedColor: t.color.text,
+      },
     },
   };
 }
