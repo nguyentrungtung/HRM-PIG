@@ -5,6 +5,10 @@ export const en: Messages = {
   app: { name: 'HRM-PIG' },
   common: {
     cancel: 'Cancel',
+    employeeSelect: {
+      placeholder: 'Search by name or employee code',
+      empty: 'No matching employee',
+    },
     notFound: {
       title: 'Page not found',
       description: 'The link does not exist or has changed.',
@@ -178,6 +182,8 @@ export const en: Messages = {
       email: 'Email',
       hireDate: 'Hire date',
       jobTitle: 'Job title',
+      manager: 'Direct manager',
+      managerHint: 'Empty: the head of the unit is the direct manager.',
       address: 'Address',
       taxCode: 'Tax code',
       socialInsuranceNo: 'Social insurance no.',
@@ -227,6 +233,7 @@ export const en: Messages = {
       emailExists: 'Another record uses this email',
       accountLinked: 'The account with this email belongs to another record',
       invalidUnit: 'The unit does not belong to the chosen company',
+      invalidManager: 'The direct manager must be another working employee of the same company',
       companyChange: 'The company of a record cannot change (use a transfer)',
       notLinked: 'Your account has no employee record. Please contact HR.',
       conflict: 'Someone else just changed this record. Reload and edit again.',
@@ -289,6 +296,8 @@ export const en: Messages = {
       name: 'Unit name',
       code: 'Unit code',
       type: 'Unit type',
+      head: 'Head of unit',
+      headHint: 'Approves the "head of unit" steps of employees in this unit.',
       move: 'Move unit',
       moveTitle: 'Move "{{name}}" (with its sub-units) to',
       newParent: 'New parent unit',
@@ -309,6 +318,7 @@ export const en: Messages = {
       unitCodeExists: 'Unit code already exists',
       unitHasEmployees: 'Cannot delete: the unit still has {{count}} employees',
       unitHasChildren: 'Cannot delete: the unit still has sub-units',
+      invalidHead: 'The head must be a working employee of the company',
       invalidParent:
         'Invalid parent unit: it was deleted, or it is this unit or one of its sub-units',
       forbidden: 'You may not manage the organization',

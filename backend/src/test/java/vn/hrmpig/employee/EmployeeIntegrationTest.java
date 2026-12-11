@@ -402,6 +402,105 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
         .isEqualTo(accountId(linked));
   }
 
+  // ------------------------------------------------- approver relations (TASK-026 AC9, AC10)
+
+  @Test
+  void setsUnitHead() {
+    String head = created(admin, profile(sales, nationalId(), email()));
+
+    HttpResponse<String> saved = admin.put("/api/v1/units/" + sales, unitBody(sales, head));
+
+    assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+    assertThat(read(saved).get("headEmployeeId").asString()).isEqualTo(head);
+    assertThat(unitOf(company, sales).get("headEmployeeId").asString()).isEqualTo(head);
+    assertThat(unitOf(company, sales).get("headName").asString()).isEqualTo("Nguyễn Văn An");
+    HttpResponse<String> cleared = admin.put("/api/v1/units/" + sales, unitBody(sales, null));
+    assertThat(read(cleared).get("headEmployeeId").isNull()).isTrue();
+  }
+
+  @Test
+  void refusesInvalidUnitHead() {
+    String other = newCompany("Q" + suffix().substring(0, 5));
+    String stranger = created(admin, otherCompanyProfile(other));
+    String leaver = created(admin, profile(sales, nationalId(), email()));
+    terminate(leaver);
+
+    for (String head : List.of(stranger, leaver, UUID.randomUUID().toString())) {
+      HttpResponse<String> refused = admin.put("/api/v1/units/" + sales, unitBody(sales, head));
+      assertThat(refused.statusCode()).as(refused.body()).isEqualTo(422);
+      assertThat(refused.body()).contains("ORG_UNIT_INVALID_HEAD");
+    }
+    assertThat(unitOf(company, sales).get("headEmployeeId").isNull()).isTrue();
+  }
+
+  @Test
+  void setsDirectManager() {
+    String manager = created(admin, profile(accounting, nationalId(), email()));
+    String id = created(admin, profile(sales, nationalId(), email()));
+
+    HttpResponse<String> saved = admin.put(EMPLOYEES + "/" + id, body(edit(id, manager)));
+
+    assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+    JsonNode shown = read(admin.get(EMPLOYEES + "/" + id));
+    assertThat(shown.get("managerId").asString()).isEqualTo(manager);
+    assertThat(shown.get("managerName").asString()).isEqualTo("Nguyễn Văn An");
+  }
+
+  @Test
+  void refusesInvalidManager() {
+    String other = newCompany("Q" + suffix().substring(0, 5));
+    String stranger = created(admin, otherCompanyProfile(other));
+    String leaver = created(admin, profile(sales, nationalId(), email()));
+    terminate(leaver);
+    String id = created(admin, profile(sales, nationalId(), email()));
+
+    for (String manager : List.of(id, stranger, leaver)) {
+      HttpResponse<String> refused = admin.put(EMPLOYEES + "/" + id, body(edit(id, manager)));
+      assertThat(refused.statusCode()).as(refused.body()).isEqualTo(422);
+      assertThat(refused.body()).contains("EMPLOYEE_INVALID_MANAGER");
+    }
+    assertThat(read(admin.get(EMPLOYEES + "/" + id)).get("managerId").isNull()).isTrue();
+  }
+
+  private Map<String, Object> edit(String id, String managerId) {
+    JsonNode current = read(admin.get(EMPLOYEES + "/" + id));
+    Map<String, Object> changed =
+        profile(sales, current.get("nationalId").asString(), current.get("email").asString());
+    changed.put("managerId", managerId);
+    changed.put("version", current.get("version").asLong());
+    return changed;
+  }
+
+  private Map<String, Object> otherCompanyProfile(String otherCompany) {
+    Map<String, Object> p = profile(newUnit(otherCompany, "Khác", null), nationalId(), email());
+    p.put("companyId", otherCompany);
+    return p;
+  }
+
+  private String unitBody(String unitId, String headEmployeeId) {
+    JsonNode unit = unitOf(company, unitId);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("code", unit.get("code").asString());
+    body.put("name", unit.get("name").asString());
+    body.put("type", unit.get("type").asString());
+    body.put("headEmployeeId", headEmployeeId);
+    body.put("version", unit.get("version").asLong());
+    return json.writeValueAsString(body);
+  }
+
+  private JsonNode unitOf(String companyId, String unitId) {
+    for (JsonNode unit : read(admin.get("/api/v1/companies/" + companyId + "/units"))) {
+      if (unit.get("id").asString().equals(unitId)) {
+        return unit;
+      }
+    }
+    throw new AssertionError("no unit " + unitId);
+  }
+
+  private static void terminate(String employeeId) {
+    owner().update("update emp_employee set status = 'TERMINATED' where id = ?::uuid", employeeId);
+  }
+
   // ---------------------------------------------------------------- fixtures
 
   private String newRole(String companyId, String scope, List<String> permissions) {

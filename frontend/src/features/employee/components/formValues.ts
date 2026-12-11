@@ -17,6 +17,7 @@ export interface EmployeeFormValues {
   email?: string;
   hireDate?: Dayjs;
   jobTitle?: string;
+  managerId?: string | null;
   address?: string;
   taxCode?: string;
   socialInsuranceNo?: string;
@@ -85,6 +86,7 @@ export function toRequest(values: EmployeeFormValues, version?: number): Employe
     email: str(values.email),
     hireDate: day(values.hireDate),
     jobTitle: str(values.jobTitle),
+    managerId: values.managerId ?? null,
     address: text(values.address),
     taxCode: text(values.taxCode),
     socialInsuranceNo: text(values.socialInsuranceNo),
@@ -118,6 +120,7 @@ export function fromEmployee(e: Employee): EmployeeFormValues {
     email: e.email,
     hireDate: dayjs(e.hireDate),
     jobTitle: e.jobTitle,
+    managerId: field(e.managerId),
     address: field(e.address),
     taxCode: field(e.taxCode),
     socialInsuranceNo: field(e.socialInsuranceNo),

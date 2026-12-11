@@ -1,11 +1,14 @@
 package vn.hrmpig.organization.internal.service;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.organization.UnitHeadDirectory;
 import vn.hrmpig.organization.UnitMembershipCounter;
 import vn.hrmpig.organization.UnitTreeChanged;
 import vn.hrmpig.organization.internal.dto.UnitRequest;
@@ -27,20 +30,23 @@ public class UnitService {
   private final UnitRepository units;
   private final CompanyService companies;
   private final List<UnitMembershipCounter> membershipCounters;
+  private final List<UnitHeadDirectory> heads;
   private final ApplicationEventPublisher events;
 
   /**
-   * Wires the repository, the company lookup, every employee counter (none before TASK-017) and the
-   * event publisher.
+   * Wires the repository, the company lookup, every employee counter (none before TASK-017), the
+   * head validators (employee module, TASK-026) and the event publisher.
    */
   public UnitService(
       UnitRepository units,
       CompanyService companies,
       List<UnitMembershipCounter> membershipCounters,
+      List<UnitHeadDirectory> heads,
       ApplicationEventPublisher events) {
     this.units = units;
     this.companies = companies;
     this.membershipCounters = List.copyOf(membershipCounters);
+    this.heads = List.copyOf(heads);
     this.events = events;
   }
 
@@ -48,9 +54,15 @@ public class UnitService {
   @Transactional(readOnly = true)
   public List<UnitResponse> list(UUID companyId) {
     companies.load(companyId);
-    return units.findByCompanyIdOrderByNameAsc(companyId).stream()
-        .map(UnitService::toResponse)
-        .toList();
+    List<Unit> found = units.findByCompanyIdOrderByNameAsc(companyId);
+    Map<UUID, String> names =
+        headNames(
+            found.stream()
+                .map(Unit::getHeadEmployeeId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList());
+    return found.stream().map(unit -> toResponse(unit, names)).toList();
   }
 
   /** Adds a unit under {@code request.parentId()} of the same company (AC4, AC5). */
@@ -70,12 +82,13 @@ public class UnitService {
             code,
             request.name().strip(),
             request.type());
+    unit.appointHead(checkedHead(companyId, request.headEmployeeId()));
     UnitResponse created = toResponse(units.saveAndFlush(unit));
     events.publishEvent(new UnitTreeChanged(companyId));
     return created;
   }
 
-  /** Changes code, name and type of a unit. */
+  /** Changes code, name, type and head of a unit. */
   @Transactional
   public UnitResponse update(UUID id, UnitRequest request) {
     Unit unit = load(id);
@@ -83,6 +96,7 @@ public class UnitService {
     String code = request.code().strip();
     checkCode(unit.getCompanyId(), code, id);
     unit.rename(code, request.name().strip(), request.type());
+    unit.appointHead(checkedHead(unit.getCompanyId(), request.headEmployeeId()));
     return toResponse(units.saveAndFlush(unit));
   }
 
@@ -149,13 +163,42 @@ public class UnitService {
                 OrganizationErrorCode.UNIT_INVALID_PARENT, "Parent unit not found in the company"));
   }
 
+  /** The head when it is a working employee of the company (AC9); null stays null. */
+  private UUID checkedHead(UUID companyId, UUID headEmployeeId) {
+    if (headEmployeeId == null) {
+      return null;
+    }
+    boolean valid =
+        !heads.isEmpty() && heads.stream().allMatch(v -> v.mayHead(companyId, headEmployeeId));
+    if (!valid) {
+      throw new BusinessException(
+          OrganizationErrorCode.UNIT_INVALID_HEAD,
+          "The head must be a working employee of the company");
+    }
+    return headEmployeeId;
+  }
+
   private void checkCode(UUID companyId, String code, UUID exceptId) {
     if (units.existsByCompanyIdAndCodeIgnoreCaseAndIdNot(companyId, code, exceptId)) {
       throw new BusinessException(OrganizationErrorCode.UNIT_CODE_EXISTS, "Mã đơn vị đã tồn tại");
     }
   }
 
-  private static UnitResponse toResponse(Unit unit) {
+  private Map<UUID, String> headNames(List<UUID> employeeIds) {
+    if (employeeIds.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, String> names = new HashMap<>();
+    heads.forEach(directory -> names.putAll(directory.names(employeeIds)));
+    return names;
+  }
+
+  private UnitResponse toResponse(Unit unit) {
+    UUID head = unit.getHeadEmployeeId();
+    return toResponse(unit, head == null ? Map.of() : headNames(List.of(head)));
+  }
+
+  private static UnitResponse toResponse(Unit unit, Map<UUID, String> headNames) {
     return new UnitResponse(
         unit.getId(),
         unit.getCompanyId(),
@@ -163,6 +206,8 @@ public class UnitService {
         unit.getCode(),
         unit.getName(),
         unit.getType(),
+        unit.getHeadEmployeeId(),
+        unit.getHeadEmployeeId() == null ? null : headNames.get(unit.getHeadEmployeeId()),
         unit.getVersion());
   }
 }

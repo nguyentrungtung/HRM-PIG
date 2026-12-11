@@ -15,6 +15,8 @@ public enum EmployeeErrorCode implements ErrorCode {
   INVALID_UNIT(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The company of a record cannot change here (transfers: TASK-018). */
   COMPANY_CHANGE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The direct manager is the record itself, of another company or not working (TASK-026). */
+  INVALID_MANAGER(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The account has no employee record ("my profile"). */
   PROFILE_NOT_LINKED(HttpStatus.NOT_FOUND);
 

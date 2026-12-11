@@ -1017,6 +1017,10 @@ components:
         name: { type: string, maxLength: 200 }
         type: { $ref: "#/components/schemas/UnitType" }
         parentId: { type: [string, "null"], format: uuid }
+        headEmployeeId:
+          type: [string, "null"]
+          format: uuid
+          description: Head of the unit (TASK-026); a working employee of the company, else 422 ORG_UNIT_INVALID_HEAD. null = none.
         version:
           type: integer
           format: int64
@@ -1036,6 +1040,8 @@ components:
         code: { type: string }
         name: { type: string }
         type: { $ref: "#/components/schemas/UnitType" }
+        headEmployeeId: { type: [string, "null"], format: uuid, description: Head of the unit (TASK-026) }
+        headName: { type: [string, "null"], description: Full name of the head }
         version: { type: integer, format: int64 }
     Feature:
       type: string
@@ -1229,6 +1235,12 @@ components:
         email: { type: string, format: email, maxLength: 254, description: Unique in the group, case ignored }
         hireDate: { type: string, format: date }
         jobTitle: { type: string, minLength: 1, maxLength: 100 }
+        managerId:
+          type: [string, "null"]
+          format: uuid
+          description: >-
+            Direct manager (TASK-026 Q1): another working employee of the same company, else 422 EMPLOYEE_INVALID_MANAGER.
+            null = the head of the unit approves.
         address: { type: [string, "null"], maxLength: 500 }
         taxCode: { type: [string, "null"], pattern: "^\\d{10,13}$", description: Sensitive }
         socialInsuranceNo: { type: [string, "null"], pattern: "^\\d{10}$", description: Sensitive }
@@ -1280,6 +1292,8 @@ components:
         email: { type: string, format: email }
         hireDate: { type: string, format: date }
         jobTitle: { type: string }
+        managerId: { type: [string, "null"], format: uuid, description: Direct manager (TASK-026) }
+        managerName: { type: [string, "null"], description: Full name of the direct manager }
         address: { type: [string, "null"] }
         taxCode: { type: [string, "null"] }
         socialInsuranceNo: { type: [string, "null"] }

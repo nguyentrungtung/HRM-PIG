@@ -38,6 +38,9 @@ public class Employee extends CompanyScopedEntity {
   @Column(name = "unit_id", nullable = false)
   private UUID unitId;
 
+  @Column(name = "manager_id")
+  private UUID managerId;
+
   @Column(name = "full_name", nullable = false)
   private String fullName;
 
@@ -130,6 +133,7 @@ public class Employee extends CompanyScopedEntity {
   public Set<EmployeeField> apply(EmployeeRequest request, String nationalIdIndex) {
     Changes changes = new Changes();
     unitId = changes.set(EmployeeField.UNIT, unitId, request.unitId());
+    managerId = changes.set(EmployeeField.MANAGER, managerId, request.managerId());
     fullName = changes.set(EmployeeField.FULL_NAME, fullName, request.fullName().strip());
     dateOfBirth = changes.set(EmployeeField.DATE_OF_BIRTH, dateOfBirth, request.dateOfBirth());
     gender = changes.set(EmployeeField.GENDER, gender, request.gender());
@@ -216,6 +220,10 @@ public class Employee extends CompanyScopedEntity {
 
   public UUID getUnitId() {
     return unitId;
+  }
+
+  public UUID getManagerId() {
+    return managerId;
   }
 
   public String getFullName() {

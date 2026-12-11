@@ -64,7 +64,7 @@ export function EmployeeForm({
         <PlacementFields />
         <PersonFields />
         <ContactFields />
-        <JobFields />
+        <JobFields employeeId={employee?.id} managerName={employee?.managerName} />
         <AddressFields />
         <MoneyFields />
       </div>

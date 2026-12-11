@@ -28,7 +28,7 @@ final class EmployeeMapper {
     return "*".repeat(hidden) + value.substring(hidden);
   }
 
-  static EmployeeResponse toResponse(Employee e, boolean masked) {
+  static EmployeeResponse toResponse(Employee e, boolean masked, String managerName) {
     return new EmployeeResponse(
         e.getId(),
         e.getCode(),
@@ -42,6 +42,8 @@ final class EmployeeMapper {
         e.getEmail(),
         e.getHireDate(),
         e.getJobTitle(),
+        e.getManagerId(),
+        managerName,
         e.getAddress(),
         shown(e.getTaxCode(), masked),
         shown(e.getSocialInsuranceNo(), masked),

@@ -579,6 +579,11 @@ export interface components {
             /** Format: uuid */
             parentId?: string | null;
             /**
+             * Format: uuid
+             * @description Head of the unit (TASK-026); a working employee of the company, else 422 ORG_UNIT_INVALID_HEAD. null = none.
+             */
+            headEmployeeId?: string | null;
+            /**
              * Format: int64
              * @description Version the editor saw (from Unit.version). Required on update (400 if missing, 409 if stale); ignored on create.
              */
@@ -601,6 +606,13 @@ export interface components {
             code: string;
             name: string;
             type: components["schemas"]["UnitType"];
+            /**
+             * Format: uuid
+             * @description Head of the unit (TASK-026)
+             */
+            headEmployeeId?: string | null;
+            /** @description Full name of the head */
+            headName?: string | null;
             /** Format: int64 */
             version: number;
         };
@@ -791,6 +803,11 @@ export interface components {
             /** Format: date */
             hireDate: string;
             jobTitle: string;
+            /**
+             * Format: uuid
+             * @description Direct manager (TASK-026 Q1): another working employee of the same company, else 422 EMPLOYEE_INVALID_MANAGER. null = the head of the unit approves.
+             */
+            managerId?: string | null;
             address?: string | null;
             /** @description Sensitive */
             taxCode?: string | null;
@@ -829,6 +846,13 @@ export interface components {
             /** Format: date */
             hireDate: string;
             jobTitle: string;
+            /**
+             * Format: uuid
+             * @description Direct manager (TASK-026)
+             */
+            managerId?: string | null;
+            /** @description Full name of the direct manager */
+            managerName?: string | null;
             address?: string | null;
             taxCode?: string | null;
             socialInsuranceNo?: string | null;

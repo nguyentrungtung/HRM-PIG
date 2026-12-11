@@ -3,6 +3,10 @@ export const vi = {
   app: { name: 'HRM-PIG' },
   common: {
     cancel: 'Huỷ',
+    employeeSelect: {
+      placeholder: 'Tìm theo tên hoặc mã nhân viên',
+      empty: 'Không có nhân viên phù hợp',
+    },
     notFound: {
       title: 'Không tìm thấy trang',
       description: 'Đường dẫn không tồn tại hoặc đã bị thay đổi.',
@@ -177,6 +181,8 @@ export const vi = {
       email: 'Email',
       hireDate: 'Ngày vào làm',
       jobTitle: 'Chức danh',
+      manager: 'Quản lý trực tiếp',
+      managerHint: 'Để trống: trưởng đơn vị là quản lý trực tiếp.',
       address: 'Địa chỉ',
       taxCode: 'Mã số thuế',
       socialInsuranceNo: 'Số sổ BHXH',
@@ -226,6 +232,7 @@ export const vi = {
       emailExists: 'Email đã được dùng cho một hồ sơ khác',
       accountLinked: 'Tài khoản có email này đã gắn với một hồ sơ khác',
       invalidUnit: 'Đơn vị không thuộc công ty đã chọn',
+      invalidManager: 'Quản lý trực tiếp phải là một nhân viên khác đang làm việc ở cùng công ty',
       companyChange: 'Không đổi được công ty của hồ sơ (dùng chức năng điều chuyển)',
       notLinked: 'Tài khoản chưa gắn với hồ sơ nhân viên. Vui lòng liên hệ phòng Nhân sự.',
       conflict: 'Hồ sơ vừa được người khác sửa. Vui lòng tải lại rồi sửa tiếp.',
@@ -287,6 +294,8 @@ export const vi = {
       name: 'Tên đơn vị',
       code: 'Mã đơn vị',
       type: 'Loại đơn vị',
+      head: 'Trưởng đơn vị',
+      headHint: 'Người duyệt các bước "trưởng đơn vị" của nhân viên trong đơn vị này.',
       move: 'Chuyển đơn vị',
       moveTitle: 'Chuyển "{{name}}" (cùng các đơn vị con) đến',
       newParent: 'Đơn vị cha mới',
@@ -307,6 +316,7 @@ export const vi = {
       unitCodeExists: 'Mã đơn vị đã tồn tại',
       unitHasEmployees: 'Không xoá được: đơn vị còn {{count}} nhân viên',
       unitHasChildren: 'Không xoá được: đơn vị còn đơn vị con',
+      invalidHead: 'Trưởng đơn vị phải là nhân viên đang làm việc của công ty',
       invalidParent:
         'Đơn vị cha không hợp lệ: đã bị xoá, hoặc là chính đơn vị này hay đơn vị con của nó',
       forbidden: 'Bạn không có quyền quản lý tổ chức',

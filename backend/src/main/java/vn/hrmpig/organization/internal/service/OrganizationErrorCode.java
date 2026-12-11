@@ -16,7 +16,9 @@ public enum OrganizationErrorCode implements ErrorCode {
   /** The unit still has sub-units. */
   UNIT_HAS_CHILDREN(HttpStatus.CONFLICT),
   /** Parent is in another company, or is the unit itself / one of its descendants (AC7). */
-  UNIT_INVALID_PARENT(HttpStatus.UNPROCESSABLE_CONTENT);
+  UNIT_INVALID_PARENT(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The head is not a working employee of the unit's company (TASK-026 AC9). */
+  UNIT_INVALID_HEAD(HttpStatus.UNPROCESSABLE_CONTENT);
 
   private final HttpStatus status;
 

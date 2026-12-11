@@ -1,0 +1,66 @@
+package vn.hrmpig.employee.internal.service;
+
+import java.util.Collection;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.employee.EmployeeFacade;
+import vn.hrmpig.employee.EmployeeProfile;
+import vn.hrmpig.employee.EmployeeStatus;
+import vn.hrmpig.employee.internal.entity.Employee;
+import vn.hrmpig.employee.internal.repository.EmployeeRepository;
+import vn.hrmpig.organization.UnitHeadDirectory;
+
+/** Public answers of the employee module (TASK-026) and the unit-head check for organization. */
+@Service
+class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
+
+  private final EmployeeRepository employees;
+
+  EmployeeFacadeImpl(EmployeeRepository employees) {
+    this.employees = employees;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<EmployeeProfile> profile(UUID employeeId) {
+    return employees.findById(employeeId).map(EmployeeFacadeImpl::toProfile);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<EmployeeProfile> profileByAccount(UUID accountId) {
+    return employees.findByAccountId(accountId).map(EmployeeFacadeImpl::toProfile);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean mayHead(UUID companyId, UUID employeeId) {
+    return employees
+        .findById(employeeId)
+        .filter(e -> e.getCompanyId().equals(companyId))
+        .filter(e -> e.getStatus() == EmployeeStatus.ACTIVE)
+        .isPresent();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, String> names(Collection<UUID> employeeIds) {
+    return employees.findAllById(employeeIds).stream()
+        .collect(Collectors.toMap(Employee::getId, Employee::getFullName));
+  }
+
+  private static EmployeeProfile toProfile(Employee e) {
+    return new EmployeeProfile(
+        e.getId(),
+        e.getCompanyId(),
+        e.getUnitId(),
+        e.getFullName(),
+        e.getAccountId(),
+        e.getManagerId(),
+        e.getStatus() == EmployeeStatus.ACTIVE);
+  }
+}

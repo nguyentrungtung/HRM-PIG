@@ -32,6 +32,9 @@ public class Unit extends CompanyScopedEntity {
   @Column(name = "unit_path", insertable = false, updatable = false)
   private String unitPath;
 
+  @Column(name = "head_employee_id")
+  private UUID headEmployeeId;
+
   /** For JPA only. */
   protected Unit() {}
 
@@ -48,6 +51,11 @@ public class Unit extends CompanyScopedEntity {
     this.code = code;
     this.name = name;
     this.type = type;
+  }
+
+  /** Sets the head of the unit, {@code null} = none (TASK-026). */
+  public void appointHead(UUID employeeId) {
+    this.headEmployeeId = employeeId;
   }
 
   /** Re-parents the unit; the caller rewrites the subtree paths. */
@@ -73,5 +81,9 @@ public class Unit extends CompanyScopedEntity {
 
   public String getUnitPath() {
     return unitPath;
+  }
+
+  public UUID getHeadEmployeeId() {
+    return headEmployeeId;
   }
 }

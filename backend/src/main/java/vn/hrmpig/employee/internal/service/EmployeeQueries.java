@@ -121,7 +121,11 @@ public class EmployeeQueries {
     if (shown) {
       auditor.viewed(employee);
     }
-    return EmployeeMapper.toResponse(employee, !shown);
+    String managerName =
+        employee.getManagerId() == null
+            ? null
+            : employees.findById(employee.getManagerId()).map(Employee::getFullName).orElse(null);
+    return EmployeeMapper.toResponse(employee, !shown, managerName);
   }
 
   private static Specification<Employee> equal(String attribute, Object value) {

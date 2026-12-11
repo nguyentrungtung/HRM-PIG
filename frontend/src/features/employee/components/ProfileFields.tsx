@@ -4,6 +4,7 @@ import type { Dayjs } from 'dayjs';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildTree, useUnits } from '../../organization';
+import { EmployeeSelect } from '../../../shared/ui/EmployeeSelect';
 import { useCompanies } from '../../workspace';
 import { GENDERS } from '../api/useEmployees';
 
@@ -123,9 +124,17 @@ export function ContactFields(): ReactElement {
   );
 }
 
-/** Hire date (after the birth date) and job title. */
-export function JobFields(): ReactElement {
+interface JobFieldsProps {
+  /** The record being edited: it cannot be its own manager. */
+  employeeId?: string;
+  /** Name of the current direct manager, shown before the search loads it. */
+  managerName?: string | null;
+}
+
+/** Hire date (after the birth date), job title and direct manager (TASK-026 Q1). */
+export function JobFields({ employeeId, managerName }: JobFieldsProps): ReactElement {
   const { t } = useTranslation();
+  const companyId = Form.useWatch<string | undefined>('companyId', Form.useFormInstance());
   const { required, pick } = useRules();
   const afterBirth: Rule = ({ getFieldValue }) => ({
     validator: async (_, value: Dayjs | undefined) => {
@@ -154,6 +163,14 @@ export function JobFields(): ReactElement {
         rules={[required, { max: 100 }]}
       >
         <Input />
+      </Form.Item>
+      <Form.Item
+        className={ITEM}
+        label={t('employee.fields.manager')}
+        name="managerId"
+        extra={t('employee.fields.managerHint')}
+      >
+        <EmployeeSelect companyId={companyId} excludeId={employeeId} selectedName={managerName} />
       </Form.Item>
     </>
   );
