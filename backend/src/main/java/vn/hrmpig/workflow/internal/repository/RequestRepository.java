@@ -27,6 +27,9 @@ public interface RequestRepository extends JpaRepository<Request, UUID> {
   Page<Request> findByCompanyIdAndSubmitterAccountIdAndStatusOrderBySubmittedAtDesc(
       UUID companyId, UUID submitterAccountId, RequestStatus status, Pageable pageable);
 
+  /** Whether any request has ever been sent with this type. */
+  boolean existsByRequestTypeId(UUID requestTypeId);
+
   /** Open requests whose waiting step names the account, oldest first. */
   @Query(
       "select r from Request r join r.approvers a where r.companyId = :companyId"

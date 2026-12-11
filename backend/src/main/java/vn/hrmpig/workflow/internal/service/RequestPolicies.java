@@ -32,11 +32,9 @@ class RequestPolicies {
         .profileByAccount(accountId)
         .filter(EmployeeProfile::working)
         .filter(p -> p.companyId().equals(companyId))
-        .orElseThrow(
-            () ->
-                new BusinessException(
-                    WorkflowErrorCode.INVALID_EMPLOYEE,
-                    "Not a working employee of the company"));
+        .orElseThrow(() ->
+            new BusinessException(
+                WorkflowErrorCode.INVALID_EMPLOYEE, "Not a working employee of the company"));
   }
 
   void checkPeriodOpen(UUID companyId, RequestRules.Parsed parsed) {

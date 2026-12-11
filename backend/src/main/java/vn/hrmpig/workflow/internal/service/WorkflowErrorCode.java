@@ -32,7 +32,9 @@ public enum WorkflowErrorCode implements ErrorCode {
   /** A step has nobody who can approve it; {@code step} = position from 1 (BR-10). */
   NO_APPROVER(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The request was already decided or cancelled (BR-11). */
-  REQUEST_CLOSED(HttpStatus.CONFLICT);
+  REQUEST_CLOSED(HttpStatus.CONFLICT),
+  /** Requests already exist for this type, so it can only be deactivated (AC3 of TASK-026). */
+  TYPE_IN_USE(HttpStatus.CONFLICT);
 
   private final HttpStatus status;
 

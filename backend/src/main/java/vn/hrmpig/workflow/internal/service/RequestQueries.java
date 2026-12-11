@@ -85,7 +85,13 @@ public class RequestQueries {
     boolean isSubmitter = request.getSubmitterAccountId().equals(caller.accountId());
     boolean isApprover =
         request.getApprovers().stream().anyMatch(a -> a.getAccountId().equals(caller.accountId()));
-    if (!isSubmitter && !isApprover && !guard.canViewRequests(request.getCompanyId())) {
+    boolean canViewByScope =
+        guard.canViewRequests(request.getCompanyId())
+            && caller.reaches(
+                request.getCompanyId(),
+                request.getSubmitterUnitId(),
+                request.getSubmitterAccountId());
+    if (!isSubmitter && !isApprover && !canViewByScope) {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to view this request");
     }
     return RequestMapper.toResponse(request, remainingLeave(request));

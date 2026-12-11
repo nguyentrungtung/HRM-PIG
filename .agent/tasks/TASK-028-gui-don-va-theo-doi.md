@@ -171,6 +171,7 @@ Tiếp tục trong module `workflow` (không thêm module mới; `package-info` 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 00:13 — checkpoint cp-3: Slice 2-3: Decision, cancel, query APIs, OpenAPI and tests (AC4-AC7)
 - 2026-12-12 00:08 — checkpoint cp-2: Slice 1: Request tables, ports, submit API and tests (AC1-AC3)
 - 2026-12-12 00:07 — checkpoint cp-1: Slice 1: Request tables, ports, submit API and tests (AC1-AC3)
 - 2026-12-11 23:21 — Plan approved by Tùng Nguyễn

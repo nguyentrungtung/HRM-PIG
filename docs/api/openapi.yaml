@@ -1145,6 +1145,203 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/requests:
+    post:
+      tags: [workflow]
+      operationId: submitRequest
+      summary: Send a request
+      description: >-
+        Needs REQUESTS:CREATE in the company and a working employee record. Checks field values, period locks (BR-17),
+        annual-leave balance (BR-13) and freezes the route resolved by ApproverResolver (ADR-0021).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitRequestRequest" }
+      responses:
+        "201":
+          description: Request sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/requests/mine:
+    get:
+      tags: [workflow]
+      operationId: listMyRequests
+      summary: Requests sent by the caller
+      description: Returns paged requests submitted by the logged-in account in the company, newest first.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/RequestStatus" }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Page of requests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestSummaryPage" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/requests/pending-approval:
+    get:
+      tags: [workflow]
+      operationId: listPendingApprovals
+      summary: Open requests waiting for the caller at their current step
+      description: Needs REQUESTS:APPROVE in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Page of requests
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RequestSummaryPage" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /requests/{id}:
+    get:
+      tags: [workflow]
+      operationId: getRequest
+      summary: One request with its frozen values and approval timeline
+      description: Readable by its submitter, any of its approvers, or REQUESTS:VIEW within scope.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /requests/{id}/approve:
+    post:
+      tags: [workflow]
+      operationId: approveRequest
+      summary: Approve the current waiting step
+      description: Only an approver of the current waiting step may call this (else 403). Deducts annual leave on the last step.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DecideRequestRequest" }
+      responses:
+        "200":
+          description: Updated request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /requests/{id}/reject:
+    post:
+      tags: [workflow]
+      operationId: rejectRequest
+      summary: Reject the request with a reason (BR-11)
+      description: Only an approver of the current waiting step may reject; ends the request as REJECTED.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RejectRequestRequest" }
+      responses:
+        "200":
+          description: Rejected request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /requests/{id}/cancel:
+    post:
+      tags: [workflow]
+      operationId: cancelRequest
+      summary: Cancel an open request (submitter only)
+      description: Withdraws a PENDING or IN_REVIEW request; closed requests return 409.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DecideRequestRequest" }
+      responses:
+        "200":
+          description: Cancelled request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
 components:
   responses:
     Problem:
@@ -1582,6 +1779,110 @@ components:
       required: [steps]
       properties:
         steps: { type: array, items: { $ref: "#/components/schemas/PreviewStep" } }
+    RequestStatus:
+      type: string
+      enum: [PENDING, IN_REVIEW, APPROVED, REJECTED, CANCELLED]
+    StepState:
+      type: string
+      enum: [WAITING, PENDING, APPROVED, REJECTED, SKIPPED]
+    SubmitRequestRequest:
+      type: object
+      required: [requestTypeId]
+      properties:
+        requestTypeId: { type: string, format: uuid }
+        values:
+          type: object
+          additionalProperties: { type: string, maxLength: 1000 }
+    DecideRequestRequest:
+      type: object
+      properties:
+        version: { type: ["integer", "null"], format: int64 }
+    RejectRequestRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        version: { type: ["integer", "null"], format: int64 }
+    RequestValue:
+      type: object
+      required: [fieldId, label, type, value]
+      properties:
+        fieldId: { type: string, format: uuid }
+        label: { type: string }
+        type: { $ref: "#/components/schemas/FieldType" }
+        value: { type: string }
+    RequestStep:
+      type: object
+      required: [position, kind, state, note, companyHr, approvers]
+      properties:
+        position: { type: integer }
+        kind: { $ref: "#/components/schemas/ApproverKind" }
+        state: { $ref: "#/components/schemas/StepState" }
+        note: { type: string }
+        companyHr: { type: boolean }
+        approvers: { type: array, items: { $ref: "#/components/schemas/RouteApprover" } }
+        decidedByAccountId: { type: ["string", "null"], format: uuid }
+        decidedByName: { type: ["string", "null"] }
+        decidedAt: { type: ["string", "null"], format: date-time }
+        reason: { type: ["string", "null"] }
+    RequestSummary:
+      type: object
+      required: [id, requestTypeId, typeName, submitterEmployeeId, submitterName, status, totalSteps, submittedAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        requestTypeId: { type: string, format: uuid }
+        typeName: { type: string }
+        templateCode:
+          oneOf:
+            - $ref: "#/components/schemas/RequestTypeTemplate"
+            - type: "null"
+        submitterEmployeeId: { type: string, format: uuid }
+        submitterName: { type: string }
+        status: { $ref: "#/components/schemas/RequestStatus" }
+        currentStep: { type: ["integer", "null"] }
+        totalSteps: { type: integer }
+        fromDate: { type: ["string", "null"], format: date }
+        toDate: { type: ["string", "null"], format: date }
+        days: { type: ["number", "null"] }
+        submittedAt: { type: string, format: date-time }
+        decidedAt: { type: ["string", "null"], format: date-time }
+        version: { type: integer, format: int64 }
+        submitterRemainingLeave: { type: ["number", "null"] }
+    RequestSummaryPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content: { type: array, items: { $ref: "#/components/schemas/RequestSummary" } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    Request:
+      type: object
+      required: [id, companyId, requestTypeId, typeName, submitterEmployeeId, submitterAccountId, submitterName, status, submittedAt, version, values, steps]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        requestTypeId: { type: string, format: uuid }
+        typeName: { type: string }
+        templateCode:
+          oneOf:
+            - $ref: "#/components/schemas/RequestTypeTemplate"
+            - type: "null"
+        submitterEmployeeId: { type: string, format: uuid }
+        submitterAccountId: { type: string, format: uuid }
+        submitterName: { type: string }
+        status: { $ref: "#/components/schemas/RequestStatus" }
+        currentStep: { type: ["integer", "null"] }
+        fromDate: { type: ["string", "null"], format: date }
+        toDate: { type: ["string", "null"], format: date }
+        days: { type: ["number", "null"] }
+        submittedAt: { type: string, format: date-time }
+        decidedAt: { type: ["string", "null"], format: date-time }
+        version: { type: integer, format: int64 }
+        submitterRemainingLeave: { type: ["number", "null"] }
+        values: { type: array, items: { $ref: "#/components/schemas/RequestValue" } }
+        steps: { type: array, items: { $ref: "#/components/schemas/RequestStep" } }
     EmployeeRequest:
       type: object
       description: >-
