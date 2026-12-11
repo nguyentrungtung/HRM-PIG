@@ -1,7 +1,8 @@
-import { Alert, App, Button, Skeleton } from 'antd';
+import { Alert, Button, Skeleton } from 'antd';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
+import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
 import { errorKey } from '../api/errors';
 import { useEmployee } from '../api/useEmployees';
@@ -11,14 +12,14 @@ import { EmployeeForm } from '../components/EmployeeForm';
 /** Create a record; after saving, open it. */
 export function NewEmployeePage(): ReactElement {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const notify = useNotify();
   const navigate = useNavigate();
   return (
     <section>
       <h1 className="mb-4 text-xl font-semibold">{t('employee.form.createTitle')}</h1>
       <EmployeeForm
         onSaved={(saved) => {
-          void message.success(t('employee.form.created', { code: saved.code }));
+          notify.success('employee.form.created', { code: saved.code });
           void navigate(`/nhan-su/${saved.id}`);
         }}
         onCancel={() => void navigate('/nhan-su')}
@@ -30,7 +31,7 @@ export function NewEmployeePage(): ReactElement {
 /** One record (US-02): read-only, then "Edit" for people who may change it and see it in full. */
 export function EmployeePage(): ReactElement {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const notify = useNotify();
   const { id } = useParams();
   const me = useMe();
   const employee = useEmployee(id);
@@ -68,7 +69,7 @@ export function EmployeePage(): ReactElement {
         <EmployeeForm
           employee={record}
           onSaved={() => {
-            void message.success(t('employee.form.saved'));
+            notify.success('employee.form.saved');
             setEditing(false);
           }}
           onCancel={() => {

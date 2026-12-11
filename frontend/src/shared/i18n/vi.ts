@@ -13,6 +13,24 @@ export const vi = {
     },
   },
   home: { title: 'Trang chủ' },
+  layout: {
+    home: 'Trang chủ',
+    menu: 'Menu chính',
+    breadcrumb: 'Đường dẫn',
+    collapse: 'Thu gọn menu',
+    expand: 'Mở rộng menu',
+    openMenu: 'Mở menu',
+    footer: '© {{year}} HRM-PIG · v{{version}}',
+    groups: {
+      personal: 'Cá nhân',
+      employees: 'Nhân sự',
+      organization: 'Tổ chức',
+      access: 'Phân quyền',
+      system: 'Hệ thống',
+    },
+    items: { employeeList: 'Danh sách nhân sự', systemStatus: 'Trạng thái hệ thống' },
+    crumbs: { employee: 'Hồ sơ nhân viên' },
+  },
   identity: {
     login: {
       title: 'Đăng nhập',

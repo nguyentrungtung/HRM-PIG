@@ -168,6 +168,8 @@ async function fillRequired(user: UserEvent): Promise<void> {
 
 // a whole UI flow (many renders + typing) outruns vitest's 5 s default on the CI runner with coverage
 const FLOW_TIMEOUT = 20_000;
+// the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
+const FIRST_LOAD = { timeout: 10_000 };
 describe('employee', () => {
   it(
     'manages employee profiles',
@@ -182,7 +184,7 @@ describe('employee', () => {
       renderAt('/nhan-su');
 
       // AC1: create a record with the required fields
-      await user.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }));
+      await user.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }, FIRST_LOAD));
       await user.click(await screen.findByRole('button', { name: 'Lưu' }));
       expect((await screen.findAllByText('Vui lòng nhập thông tin này')).length).toBeGreaterThan(0);
       await fillRequired(user);
@@ -204,11 +206,13 @@ describe('employee', () => {
         dependents: [],
       });
 
-      await user.click(screen.getByRole('link', { name: 'Danh sách nhân sự' }));
+      await user.click(
+        within(screen.getByRole('main')).getByRole('link', { name: 'Danh sách nhân sự' }),
+      );
       expect(await screen.findByText('PIG00001')).toBeInTheDocument();
 
       // AC5: my profile is read-only, sensitive fields in full
-      const nav = screen.getByRole('navigation');
+      const nav = screen.getByRole('navigation', { name: 'Menu chính' });
       await user.click(within(nav).getByRole('link', { name: 'Hồ sơ của tôi' }));
       expect(await screen.findByText('001090000009')).toBeInTheDocument();
       expect(screen.getByText(/Vui lòng liên hệ phòng Nhân sự/)).toBeInTheDocument();
@@ -222,8 +226,8 @@ describe('employee', () => {
     const user = userEvent.setup();
     renderAt('/');
 
-    const nav = await screen.findByRole('navigation');
-    expect(within(nav).queryByRole('link', { name: 'Nhân sự' })).not.toBeInTheDocument();
+    const nav = await screen.findByRole('navigation', { name: 'Menu chính' });
+    expect(within(nav).queryByRole('link', { name: 'Danh sách nhân sự' })).not.toBeInTheDocument();
     await user.click(within(nav).getByRole('link', { name: 'Hồ sơ của tôi' }));
     expect(
       await screen.findByText(

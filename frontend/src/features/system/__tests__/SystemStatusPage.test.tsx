@@ -8,6 +8,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppProviders } from '../../../app/providers';
 import { routes } from '../../../app/router';
 
+// the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
+const FIRST_LOAD = { timeout: 10_000 };
+
 const healthUrl = `${window.location.origin}/api/v1/health`;
 const meUrl = `${window.location.origin}/api/v1/auth/me`;
 // Logged-in session: the status page sits behind RequireAuth.
@@ -49,7 +52,7 @@ describe('SystemStatusPage', () => {
 
     renderStatusPage();
 
-    expect(await screen.findByText('Hệ thống đang hoạt động')).toBeInTheDocument();
+    expect(await screen.findByText('Hệ thống đang hoạt động', {}, FIRST_LOAD)).toBeInTheDocument();
   });
 
   it('shows error and retries', async () => {

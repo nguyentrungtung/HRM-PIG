@@ -20,5 +20,15 @@ export function buildTheme(t: DesignTokens): ThemeConfig {
       fontSize: t.fontSize,
       borderRadius: t.radius,
     },
+    components: {
+      // Ant's default breadcrumb grey fails WCAG AA contrast on the page background (TASK-051 AC12)
+      Breadcrumb: {
+        itemColor: t.color.textMuted,
+        linkColor: t.color.textMuted,
+        separatorColor: t.color.textMuted,
+        linkHoverColor: t.color.primary,
+        lastItemColor: t.color.text,
+      },
+    },
   };
 }
