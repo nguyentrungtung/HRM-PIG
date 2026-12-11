@@ -16,7 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.hrmpig.workflow.internal.dto.RequestTypeFilter;
 import vn.hrmpig.workflow.internal.dto.RequestTypeRequest;
 import vn.hrmpig.workflow.internal.dto.RequestTypeResponse;
+import vn.hrmpig.workflow.internal.dto.RoutePreviewRequest;
+import vn.hrmpig.workflow.internal.dto.RoutePreviewResponse;
 import vn.hrmpig.workflow.internal.service.RequestTypeService;
+import vn.hrmpig.workflow.internal.service.RoutePreviewService;
 
 /**
  * Request types and their routes (US-11, US-12); contract in docs/api/openapi.yaml. Rights are
@@ -27,9 +30,11 @@ import vn.hrmpig.workflow.internal.service.RequestTypeService;
 class RequestTypeController {
 
   private final RequestTypeService types;
+  private final RoutePreviewService previews;
 
-  RequestTypeController(RequestTypeService types) {
+  RequestTypeController(RequestTypeService types, RoutePreviewService previews) {
     this.types = types;
+    this.previews = previews;
   }
 
   @GetMapping("/companies/{companyId}/request-types")
@@ -69,5 +74,11 @@ class RequestTypeController {
   ResponseEntity<Void> delete(@PathVariable UUID id) {
     types.delete(id);
     return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/request-types/{id}/route-preview")
+  RoutePreviewResponse previewRoute(
+      @PathVariable UUID id, @Valid @RequestBody RoutePreviewRequest body) {
+    return previews.preview(id, body);
   }
 }

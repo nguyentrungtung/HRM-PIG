@@ -204,7 +204,7 @@ hiển thị người duyệt từng bước). Toast qua `useNotify`, xác nhậ
 ## 4. Test plan
 <!-- Link docs/qa/TASK-026.md (create: .agent/scripts/kit-new testplan TASK-026) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-[docs/qa/TASK-026.md](../../docs/qa/TASK-026.md) — 32 ca (TC-01…TC-32) phủ AC1–AC13: tích hợp API trên Postgres thật (Testcontainers), unit cho `ApproverResolver`, component Vitest cho UI.
+[docs/qa/TASK-026.md](../../docs/qa/TASK-026.md) — 37 ca (TC-01…TC-37) phủ AC1–AC13: tích hợp API trên Postgres thật (Testcontainers), unit cho `ApproverResolver`, component Vitest cho UI.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -218,6 +218,7 @@ hiển thị người duyệt từng bước). Toast qua `useNotify`, xác nhậ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 21:51 — checkpoint cp-3: Approver resolver and route preview API with unit and integration tests (AC4-AC8)
 - 2026-12-11 21:43 — checkpoint cp-2: Workflow module: request types, templates per company, REQUEST_TYPES permission, API (AC1-AC3, AC11-AC13)
 - 2026-12-11 21:28 — checkpoint cp-1: Unit head and direct manager with validation, EmployeeFacade, UI pickers (AC9, AC10)
 - 2026-12-11 21:16 — Plan approved by Tùng Nguyễn
