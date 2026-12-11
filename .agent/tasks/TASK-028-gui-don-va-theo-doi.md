@@ -69,13 +69,13 @@ TASK-029 — Source: US-14 (Duyệt hoặc từ chối đơn, `docs/ba/stories/U
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi còn 8 ngày phép When tôi gửi đơn nghỉ phép năm 2 ngày Then đơn ở trạng thái "Chờ duyệt" và người duyệt bước 1 nhận thông báo
-- [ ] AC2 — Given tôi còn 1 ngày phép When tôi gửi đơn nghỉ phép năm 2 ngày Then hệ thống không cho gửi và hiển thị "Còn 1 ngày phép" (negative)
-- [ ] AC3 — Given kỳ công tháng 3 đã chốt When tôi gửi đơn có ngày trong tháng 3 Then hệ thống không cho gửi và báo liên hệ HR (negative)
-- [ ] AC4 — Given đơn của tôi chưa duyệt xong When tôi bấm Huỷ Then đơn chuyển "Đã huỷ" và người duyệt không còn thấy đơn trong hộp chờ
-- [ ] AC5 — Given đơn nghỉ phép năm 2 ngày đang ở bước cuối giao cho tôi When tôi bấm Duyệt Then đơn "Đã duyệt", quỹ phép người gửi giảm 2 ngày và người gửi nhận thông báo
-- [ ] AC6 — Given đơn đang chờ tôi When tôi bấm Từ chối mà không nhập lý do Then hệ thống không cho gửi (negative)
-- [ ] AC7 — Given đơn không giao cho tôi When tôi gửi yêu cầu duyệt đơn đó Then hệ thống trả "Không có quyền" (negative)
+- [x] AC1 — Given tôi còn 8 ngày phép When tôi gửi đơn nghỉ phép năm 2 ngày Then đơn ở trạng thái "Chờ duyệt" và người duyệt bước 1 nhận thông báo
+- [x] AC2 — Given tôi còn 1 ngày phép When tôi gửi đơn nghỉ phép năm 2 ngày Then hệ thống không cho gửi và hiển thị "Còn 1 ngày phép" (negative)
+- [x] AC3 — Given kỳ công tháng 3 đã chốt When tôi gửi đơn có ngày trong tháng 3 Then hệ thống không cho gửi và báo liên hệ HR (negative)
+- [x] AC4 — Given đơn của tôi chưa duyệt xong When tôi bấm Huỷ Then đơn chuyển "Đã huỷ" và người duyệt không còn thấy đơn trong hộp chờ
+- [x] AC5 — Given đơn nghỉ phép năm 2 ngày đang ở bước cuối giao cho tôi When tôi bấm Duyệt Then đơn "Đã duyệt", quỹ phép người gửi giảm 2 ngày và người gửi nhận thông báo
+- [x] AC6 — Given đơn đang chờ tôi When tôi bấm Từ chối mà không nhập lý do Then hệ thống không cho gửi (negative)
+- [x] AC7 — Given đơn không giao cho tôi When tôi gửi yêu cầu duyệt đơn đó Then hệ thống trả "Không có quyền" (negative)
 
 ## Out of scope
 - Huỷ đơn đã duyệt (yêu cầu huỷ đi lại luồng duyệt, BR-11) — task riêng.
@@ -164,13 +164,25 @@ Tiếp tục trong module `workflow` (không thêm module mới; `package-info` 
 5. Dữ liệu mẫu dev, tài liệu sống, `kit-run check`, review.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Hành vi mới.**
+- Gửi đơn (`POST /companies/{companyId}/requests`): kiểm giá trị theo trường của loại đơn đang dùng, kiểm `PeriodLockPort` (AC3) và `LeaveBalancePort` cho phép năm (AC1–AC2), chụp giá trị + luồng từ `ApproverResolver` (ADR-0021), phát `RequestSubmitted`.
+- Duyệt / từ chối / huỷ (`POST /requests/{id}/approve|reject|cancel`): khoá bản ghi đơn (`PESSIMISTIC_WRITE`) + `version`; bước cuối của phép năm trừ quỹ phép trong cùng giao dịch (AC5); từ chối bắt buộc lý do ≤ 500 ký tự (AC6); chỉ người được giao ở bước hiện tại mới quyết được (`403` nếu không, AC7); huỷ đơn đang mở làm đơn rời hộp chờ duyệt (AC4); phát `RequestDecided`.
+- Tra cứu (`requests/mine`, `requests/pending-approval`, `GET /requests/{id}`): kiểm quyền và `DataScope` (`CallerAccess.reaches`); loại đơn tự tạo đã có đơn không xoá được (`409 WORKFLOW_TYPE_IN_USE`).
+- Giao diện (`features/workflow`): `/requests` (Đơn của tôi), `/requests/new` (Tạo đơn động theo loại), `/requests/:id` (Chi tiết + dòng thời gian), `/requests/pending-approval` (Chờ tôi duyệt kèm phép năm còn lại).
+- Dữ liệu mẫu dev: `RequestDevSeed` tạo đơn nghỉ phép năm của `nhanvien` chờ `quanly` duyệt.
+
+**Kiểm chứng.** 32 ca trong `docs/qa/TASK-028.md` đều pass: `RequestSubmitIntegrationTest` (9), `RequestSubmitServiceTest` (2), `LeaveBalanceDefaultTest` (1), `RequestDecisionIntegrationTest` (11, gồm `concurrentDecisionsDeductOnce`), `RequestQueryIntegrationTest` (4), `DevSeedIntegrationTest::seededRequestWaitsForManager`, `requests.test.tsx` (6), `workflow.test.tsx` (3), `layout.test.tsx` (22), `paths.test.ts` (3). `kit-run format_check lint typecheck arch` và `kit-ci api` đều sạch.
+
+**Tài liệu.** `docs/modules/workflow.md`, `docs/architecture/data-model.md`, `docs/api/openapi.yaml` (+ `frontend/src/shared/api/schema.d.ts`), `docs/ba/RTM.md`, `docs/qa/TASK-028.md`.
+
+**Theo sau.** TASK-030 (nghe `RequestSubmitted` / `RequestDecided` để tạo thông báo nội bộ), TASK-032 (thay `LeaveBalancePort` bằng chính sách phép năm đầy đủ), TASK-036 (cài đặt `PeriodLockPort` khi có chốt công).
 
 ## Risks / rollback notes
+- `wf_leave_balance` là bảng tối thiểu tạm (mặc định 12 ngày/năm); khi TASK-032 thay `LeaveBalancePort`, cần chuyển số liệu đã dùng sang bảng chính sách mới bằng migration.
+- Rollback: migration `V202612112300__workflow_create_requests.sql` chỉ thêm 5 bảng mới; revert PR là đủ.
 
 ## Progress log
+- 2026-12-12 00:31 — checkpoint cp-7: Slice 5: RequestDevSeed, living docs, RTM and QA test results
 - 2026-12-12 00:27 — checkpoint cp-6: Slice 4: Frontend request and approval pages and tests
 - 2026-12-12 00:25 — checkpoint cp-5: Slice 4: Frontend MyRequests, NewRequest, RequestDetail, PendingApprovals and tests
 - 2026-12-12 00:14 — checkpoint cp-4: Fix ArchUnit controller-entity rule in RequestController.mine

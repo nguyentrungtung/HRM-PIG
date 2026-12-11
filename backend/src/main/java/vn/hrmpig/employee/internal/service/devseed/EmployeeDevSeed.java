@@ -66,9 +66,12 @@ class EmployeeDevSeed implements DevSeedStep {
     String prefix = accountHolder ? DevSeedContext.ACCOUNT_PREFIXES.get(i) : null;
     List<String> units = context.unitCodes(company);
     UUID managed = context.managedUnit(company);
-    UUID unitId =
+    boolean inManaged =
         DevSeedContext.MANAGER_PREFIX.equals(prefix)
-            ? managed // the manager works in the unit he leads
+            || DevSeedContext.STAFF_PREFIX.equals(prefix);
+    UUID unitId =
+        inManaged
+            ? managed // the manager and demo staff work in the unit he leads
             : context.unit(company, units.get(i % units.size()));
     String email =
         accountHolder
@@ -76,7 +79,10 @@ class EmployeeDevSeed implements DevSeedStep {
             : "%s.nv%02d@hrm.local".formatted(company.toLowerCase(Locale.ROOT), i + 1);
     String title = accountHolder ? ACCOUNT_TITLES.get(i) : TITLES.get(i % TITLES.size());
     UUID managerId =
-        !accountHolder && unitId.equals(managed)
+        !DevSeedContext.MANAGER_PREFIX.equals(prefix)
+                && !"admin".equals(prefix)
+                && !"hr".equals(prefix)
+                && unitId.equals(managed)
             ? context.accountHolder(company, DevSeedContext.MANAGER_PREFIX)
             : null;
     UUID id =

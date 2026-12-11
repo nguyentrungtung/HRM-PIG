@@ -150,6 +150,24 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
     }
   }
 
+  @Test
+  void seededRequestWaitsForManager() {
+    for (String code : DEMO_COMPANIES) {
+      String suffix = "." + code.toLowerCase(java.util.Locale.ROOT) + "@hrm.local";
+      String company = companyId(code);
+      assertThat(
+              count(
+                  "select count(*) from wf_request r"
+                      + " join wf_request_approver a on a.request_id = r.id and a.position = r.current_step"
+                      + " join iam_account mgr on mgr.id = a.account_id"
+                      + " where r.company_id = ?::uuid and r.status = 'PENDING' and mgr.email = ?",
+                  company,
+                  "quanly" + suffix))
+          .as(code)
+          .isEqualTo(1);
+    }
+  }
+
   private void managerSeesExactlyTheUnit(String company, String unitCode) {
     Set<String> expected =
         new HashSet<>(

@@ -23,6 +23,9 @@ public final class DevSeedContext {
   /** E-mail prefix of the demo manager, who leads {@link #managedUnit(String)}. */
   public static final String MANAGER_PREFIX = "quanly";
 
+  /** E-mail prefix of the demo staff member, who reports to the demo manager. */
+  public static final String STAFF_PREFIX = "nhanvien";
+
   private final Map<String, UUID> companies = new LinkedHashMap<>();
   private final Map<String, Map<String, UUID>> units = new LinkedHashMap<>();
   private final Map<String, String> managedUnits = new LinkedHashMap<>();

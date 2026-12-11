@@ -59,7 +59,14 @@ public class RequestService {
   public RequestResponse submit(UUID companyId, SubmitRequestRequest body) {
     guard.checkSubmit(companyId);
     CallerAccess caller = guard.caller();
-    final EmployeeProfile submitter = policies.loadSubmitter(caller.accountId(), companyId);
+    EmployeeProfile submitter = policies.loadSubmitter(caller.accountId(), companyId);
+    return submitFor(submitter, companyId, body);
+  }
+
+  /** Submits a request on behalf of {@code submitter}; also used by demo seeding. */
+  @Transactional
+  public RequestResponse submitFor(
+      EmployeeProfile submitter, UUID companyId, SubmitRequestRequest body) {
     RequestType type = loadActiveType(companyId, body.requestTypeId());
     RequestRules.Parsed parsed = RequestRules.parse(type.getFields(), body.values());
     policies.checkPeriodOpen(companyId, parsed);
@@ -76,7 +83,7 @@ public class RequestService {
             companyId,
             type,
             new Request.Submitter(
-                submitter.id(), caller.accountId(), submitter.unitId(), submitter.fullName()),
+                submitter.id(), submitter.accountId(), submitter.unitId(), submitter.fullName()),
             now);
     entity.fill(parsed.values(), parsed.from(), parsed.to(), parsed.days());
     entity.route(frozen.steps(), frozen.approvers());

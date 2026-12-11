@@ -24,15 +24,15 @@
 | G2 | FR-17 | US-11 | AC1–AC3 | TASK-026 | docs/qa/TASK-026.md TC-01…TC-06, TC-20…TC-29 | done |
 | G2 | FR-17 | US-12 | AC1–AC4 | TASK-026 | docs/qa/TASK-026.md TC-07…TC-15, TC-30 | done |
 | G2 | FR-18 | US-12 | AC1–AC4 | TASK-026 | docs/qa/TASK-026.md TC-07…TC-11, TC-15, TC-33…TC-37 (xác định người duyệt; gửi đơn thật ở TASK-028) | done |
-| G2 | FR-18 | US-13 | AC1–AC4 | TASK-028 | — | planned |
+| G2 | FR-18 | US-13 | AC1–AC4 | TASK-028 | [docs/qa/TASK-028.md](../qa/TASK-028.md) | done |
 | G2 | FR-19 | US-12 | AC1–AC4 | TASK-026 | docs/qa/TASK-026.md TC-11…TC-13, TC-35 | done |
-| G2 | FR-20 | US-14 | AC1–AC3 | TASK-028 | — | planned |
+| G2 | FR-20 | US-14 | AC1–AC3 | TASK-028 | [docs/qa/TASK-028.md](../qa/TASK-028.md) | done |
 | G2 | FR-21 | US-15 | AC1–AC2 | TASK-030 | — | planned |
 | G2 | FR-22 | US-16 | AC1–AC2 | TASK-030 | — | planned |
 | G2 | FR-23 | US-17 | AC1–AC3 | TASK-030 | — | planned |
-| G2 | FR-24 | US-14 | AC1–AC3 | TASK-028 | — | planned |
+| G2 | FR-24 | US-14 | AC1–AC3 | TASK-028 | [docs/qa/TASK-028.md](../qa/TASK-028.md) | done |
 | G2 | FR-24 | US-18 | AC1–AC3 | TASK-032 | — | planned |
-| G2 | FR-25 | US-13 | AC1–AC4 | TASK-028 | — | planned |
+| G2 | FR-25 | US-13 | AC1–AC4 | TASK-028 | [docs/qa/TASK-028.md](../qa/TASK-028.md) | done |
 | G2 | FR-25 | US-18 | AC1–AC3 | TASK-032 | — | planned |
 | G3 | FR-26 | US-20 | AC1–AC3 | TASK-034 | — | planned |
 | G3 | FR-27 | US-20 | AC1–AC3 | TASK-034 | — | planned |
