@@ -214,7 +214,6 @@ export const vi = {
     },
     view: {
       edit: 'Sửa',
-      back: 'Danh sách nhân sự',
       masked: 'Dữ liệu nhạy cảm đã được che',
     },
     mine: {
@@ -277,6 +276,11 @@ export const vi = {
       empty: 'Chưa có đơn vị nào.',
       addTop: 'Thêm đơn vị cấp cao nhất',
       addUnder: 'Thêm đơn vị dưới "{{name}}"',
+      addChild: 'Thêm đơn vị con của "{{name}}"',
+      moveConfirm: 'Chuyển "{{name}}" vào "{{target}}"?',
+      moveToTopConfirm: 'Chuyển "{{name}}" lên cấp cao nhất?',
+      moveDescription: 'Các đơn vị con đi theo. Có thể chuyển lại bất cứ lúc nào.',
+      moveAction: 'Chuyển',
       name: 'Tên đơn vị',
       code: 'Mã đơn vị',
       type: 'Loại đơn vị',

@@ -198,6 +198,8 @@ Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:13 — checkpoint cp-4: org tree drag-drop and plus button; no back link
+- 2026-12-11 12:13 — checkpoint cp-4: org tree drag-drop with confirm, plus button; drop duplicate back link
 - 2026-12-11 12:09 — checkpoint cp-3: bar on every page change until first data; busy row buttons
 - 2026-12-11 — plan-ok chạy bởi agent theo lời cho phép rõ ràng của Tùng Nguyễn trong chat ("Cho phép chạy plan-ok TASK-053 và tiếp tục").
 - 2026-12-11 12:04 — Plan approved by Tùng Nguyễn
