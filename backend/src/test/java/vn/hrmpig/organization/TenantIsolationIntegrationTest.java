@@ -215,7 +215,7 @@ class TenantIsolationIntegrationTest extends IntegrationTestSupport {
   }
 
   private static UnitRequest unit(String code) {
-    return new UnitRequest(code, "Đơn vị " + code, UnitType.BRANCH, null, null);
+    return new UnitRequest(code, "Đơn vị " + code, UnitType.BRANCH, null, null, null);
   }
 
   static String code() {

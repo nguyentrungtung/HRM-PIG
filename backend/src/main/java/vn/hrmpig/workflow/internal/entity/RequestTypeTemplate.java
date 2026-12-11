@@ -1,0 +1,96 @@
+package vn.hrmpig.workflow.internal.entity;
+
+import java.util.List;
+
+/**
+ * The request types every company starts with (BR-09). Fields with a key are "system" fields: the
+ * leave and attendance modules will read them, so HR cannot remove or change them.
+ */
+public enum RequestTypeTemplate {
+  ANNUAL_LEAVE("Nghỉ phép năm", leave()),
+  UNPAID_LEAVE("Nghỉ không lương", leave()),
+  STATUTORY_LEAVE(
+      "Nghỉ chế độ",
+      List.of(
+          system("kind", "Loại chế độ", FieldType.SELECT, List.of("Ốm đau", "Thai sản", "Hiếu hỷ")),
+          system("period", "Từ ngày – đến ngày", FieldType.DATE_RANGE, List.of()),
+          system("days", "Số ngày nghỉ", FieldType.NUMBER, List.of()),
+          free("Lý do", FieldType.TEXT, false))),
+  LATE_EARLY(
+      "Đi muộn/về sớm",
+      List.of(
+          system("date", "Ngày", FieldType.DATE, List.of()),
+          system("kind", "Loại", FieldType.SELECT, List.of("Đi muộn", "Về sớm")),
+          system("minutes", "Số phút", FieldType.NUMBER, List.of()),
+          free("Lý do", FieldType.TEXT, true))),
+  ATTENDANCE_EXPLANATION(
+      "Giải trình chấm công",
+      List.of(
+          system("date", "Ngày", FieldType.DATE, List.of()),
+          free("Nội dung giải trình", FieldType.TEXT, true),
+          free("Đính kèm", FieldType.FILE, false))),
+  OVERTIME(
+      "Làm thêm giờ",
+      List.of(
+          system("date", "Ngày", FieldType.DATE, List.of()),
+          system("hours", "Số giờ", FieldType.NUMBER, List.of()),
+          free("Nội dung công việc", FieldType.TEXT, true))),
+  BUSINESS_TRIP(
+      "Công tác",
+      List.of(
+          system("period", "Từ ngày – đến ngày", FieldType.DATE_RANGE, List.of()),
+          system("days", "Số ngày", FieldType.NUMBER, List.of()),
+          free("Địa điểm", FieldType.TEXT, true),
+          free("Mục đích", FieldType.TEXT, false)));
+
+  private final String displayName;
+  private final List<FieldSpec> fields;
+
+  RequestTypeTemplate(String displayName, List<FieldSpec> fields) {
+    this.displayName = displayName;
+    this.fields = List.copyOf(fields);
+  }
+
+  /** Vietnamese name of the type. */
+  public String displayName() {
+    return displayName;
+  }
+
+  /** Fields in order. */
+  public List<FieldSpec> fields() {
+    return fields;
+  }
+
+  /** Every template starts with one step: the direct manager (TASK-026). */
+  public List<RouteStep> steps() {
+    return List.of(RouteStep.always(ApproverKind.DIRECT_MANAGER));
+  }
+
+  private static List<FieldSpec> leave() {
+    return List.of(
+        system("period", "Từ ngày – đến ngày", FieldType.DATE_RANGE, List.of()),
+        system("days", "Số ngày nghỉ", FieldType.NUMBER, List.of()),
+        free("Lý do", FieldType.TEXT, false));
+  }
+
+  private static FieldSpec system(
+      String systemKey, String label, FieldType type, List<String> options) {
+    return new FieldSpec(systemKey, label, type, true, options);
+  }
+
+  private static FieldSpec free(String label, FieldType type, boolean required) {
+    return new FieldSpec(null, label, type, required, List.of());
+  }
+
+  /**
+   * One field of a template.
+   *
+   * @param systemKey system key, or {@code null} for a field HR may change
+   * @param label label
+   * @param type kind of value
+   * @param required must be filled in
+   * @param options choices of a select
+   */
+  public record FieldSpec(
+      String systemKey, String label, FieldType type, boolean required, List<String> options) {}
+}

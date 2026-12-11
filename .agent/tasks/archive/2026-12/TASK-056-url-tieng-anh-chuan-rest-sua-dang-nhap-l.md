@@ -1,7 +1,7 @@
 ---
 id: TASK-056
 title: URL tiếng Anh chuẩn REST, sửa đăng nhập lần đầu, menu mở đúng nhóm, phản hồi kéo-thả cây
-status: review
+status: done
 type: bugfix
 priority: P1
 tags: [frontend, ux, routing]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-11
 plan_approved: Tùng Nguyễn 2026-12-11 14:00
 started: 2026-12-11
-done:
+done: 2026-12-11
 ---
 # TASK-056 — URL tiếng Anh chuẩn REST, sửa đăng nhập lần đầu, menu mở đúng nhóm, phản hồi kéo-thả cây
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

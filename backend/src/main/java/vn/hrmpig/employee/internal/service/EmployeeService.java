@@ -1,11 +1,13 @@
 package vn.hrmpig.employee.internal.service;
 
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.internal.dto.EmployeeRequest;
 import vn.hrmpig.employee.internal.dto.EmployeeSaved;
 import vn.hrmpig.employee.internal.entity.Employee;
@@ -49,6 +51,7 @@ public class EmployeeService {
   public EmployeeSaved create(EmployeeRequest request) {
     guard.check(Action.CREATE, request.companyId(), request.unitId(), null);
     guard.checkUnit(request.companyId(), request.unitId());
+    checkManager(request.companyId(), null, request.managerId());
     Employee employee =
         new Employee(keys.groupId(), request.companyId(), keys.nextCode(request.companyId()));
     Set<EmployeeField> fields = employee.apply(request, keys.nationalIdIndex(request.nationalId()));
@@ -83,6 +86,9 @@ public class EmployeeService {
     guard.check(Action.UPDATE, employee.getCompanyId(), request.unitId(), employee.getAccountId());
     guard.checkUnit(employee.getCompanyId(), request.unitId());
     guard.checkSeesSensitive(employee);
+    if (!Objects.equals(employee.getManagerId(), request.managerId())) {
+      checkManager(employee.getCompanyId(), id, request.managerId());
+    }
     StaleEdits.check(request.version(), employee.getVersion());
     Set<EmployeeField> fields = employee.apply(request, keys.nationalIdIndex(request.nationalId()));
     if (employee.getAccountId() == null) {
@@ -92,6 +98,25 @@ public class EmployeeService {
     linker.recheckAfterCommit(saved);
     auditor.record(AuditAction.UPDATE, saved, fields);
     return EmployeeMapper.toSaved(saved);
+  }
+
+  /** 422 unless the manager is a working employee of the company other than the record itself. */
+  private void checkManager(UUID companyId, UUID selfId, UUID managerId) {
+    if (managerId == null) {
+      return;
+    }
+    boolean valid =
+        !managerId.equals(selfId)
+            && employees
+                .findById(managerId)
+                .filter(m -> m.getCompanyId().equals(companyId))
+                .filter(m -> m.getStatus() == EmployeeStatus.ACTIVE)
+                .isPresent();
+    if (!valid) {
+      throw new BusinessException(
+          EmployeeErrorCode.INVALID_MANAGER,
+          "The direct manager must be another working employee of the company");
+    }
   }
 
   private Employee save(Employee employee) {

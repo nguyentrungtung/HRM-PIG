@@ -12,7 +12,7 @@ updated: 2026-12-11
 
 ## Mục đích và phạm vi hiện có
 Một bản cài đặt = một tập đoàn, nhiều công ty; mỗi công ty là một tenant (ADR-0003) và có cây đơn vị (chi nhánh, phòng
-ban). Đã làm: US-01 AC1–AC7 (TASK-013), khoá lạc quan khi sửa (TASK-049), dữ liệu mẫu dev (TASK-050).
+ban). Đã làm: US-01 AC1–AC7 (TASK-013), khoá lạc quan khi sửa (TASK-049), dữ liệu mẫu dev (TASK-050), trưởng đơn vị (TASK-026).
 Chưa làm: sơ đồ tổ chức trực quan, danh bạ (TASK-042); điều chuyển nhân sự giữa đơn vị (TASK-018).
 
 | Thành phần | Vị trí |
@@ -38,6 +38,7 @@ Bảng `org_group`, `org_company`, `org_unit` — chi tiết cột, ERD: [data-m
 | Đơn vị cha cùng công ty; khi chuyển, cha mới không được là chính nó hay con cháu của nó (AC7) | `UnitService.move`, `UnitPaths.isSelfOrDescendant` | 422 `UNIT_INVALID_PARENT` |
 | Chỉ xoá đơn vị không còn đơn vị con | `UnitService.delete` | 409 `UNIT_HAS_CHILDREN` |
 | Chỉ xoá đơn vị không còn nhân viên (AC6); body có `employeeCount` | `UnitMembershipCounter` (employee cài) | 409 `UNIT_HAS_EMPLOYEES` |
+| Trưởng đơn vị (`head_employee_id`, TASK-026): nhân viên **đang làm** của **cùng công ty**; bỏ trống được. Không có khoá ngoại sang `emp_employee` (khác module) — kiểm qua SPI `UnitHeadDirectory` | `UnitService.checkedHead` | 422 `ORG_UNIT_INVALID_HEAD` |
 | Sửa trên bản cũ | `version` (`StaleEdits.check`) | 409 |
 
 ## Cây đơn vị
@@ -64,8 +65,10 @@ ty và đơn vị; RLS giới hạn tới công ty của người gọi.
 
 ## API cho module khác
 - `OrganizationFacade`: `groupId()`, `companyIds()` (công ty người gọi thấy), `companyVisible`, `unitCompanyId`,
-  `employeeCodePrefix`, `unitSubtree` (đơn vị và mọi đơn vị con — phạm vi UNIT của BR-02). Mọi câu trả lời theo RLS: công ty
+  `employeeCodePrefix`, `unitSubtree` (đơn vị và mọi đơn vị con — phạm vi UNIT của BR-02), `unitAncestry` (đơn vị → gốc,
+  mỗi cấp kèm trưởng đơn vị, `UnitLink` — workflow dùng để tìm người duyệt). Mọi câu trả lời theo RLS: công ty
   hay đơn vị không thấy thì trả rỗng.
+- SPI `UnitHeadDirectory`: employee cài; `mayHead(companyId, employeeId)` và `names(ids)` cho trưởng đơn vị.
 - SPI `UnitMembershipCounter`: module có nhân viên thuộc đơn vị cài nó (employee: `EmployeeMembershipCounter`); xoá đơn vị
   chỉ khi mọi bản cài trả 0.
 - Sự kiện `CompanyCreated(companyId, groupId)`: phát **trong** transaction tạo công ty, listener đồng bộ (identity tạo 4 vai

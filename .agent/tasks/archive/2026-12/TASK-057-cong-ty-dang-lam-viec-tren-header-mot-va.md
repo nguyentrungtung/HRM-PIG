@@ -1,7 +1,7 @@
 ---
 id: TASK-057
 title: Công ty đang làm việc trên header, một vai trò mỗi công ty, bỏ nhân bản vai trò
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-11
 plan_approved: Tùng Nguyễn 2026-12-11 15:19
 started: 2026-12-11
-done:
+done: 2026-12-11
 ---
 # TASK-057 — Công ty đang làm việc trên header, một vai trò mỗi công ty, bỏ nhân bản vai trò
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

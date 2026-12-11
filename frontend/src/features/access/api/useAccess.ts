@@ -22,6 +22,7 @@ export const FEATURES: readonly Feature[] = [
   'ORGANIZATION',
   'EMPLOYEES',
   'REQUESTS',
+  'REQUEST_TYPES',
   'ATTENDANCE',
   'TIMESHEETS',
   'PAYROLL',

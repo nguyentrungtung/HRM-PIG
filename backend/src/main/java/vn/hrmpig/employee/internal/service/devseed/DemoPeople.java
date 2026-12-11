@@ -82,9 +82,10 @@ final class DemoPeople {
    * @param unitId unit of that company
    * @param email e-mail, unique in the group
    * @param jobTitle job title
+   * @param managerId direct manager, or {@code null}
    * @return a request that passes BR-07
    */
-  EmployeeRequest next(UUID companyId, UUID unitId, String email, String jobTitle) {
+  EmployeeRequest next(UUID companyId, UUID unitId, String email, String jobTitle, UUID managerId) {
     final boolean male = random.nextBoolean();
     final String family = pick(FAMILY_NAMES);
     final LocalDate born = date(1975 + random.nextInt(26));
@@ -103,6 +104,7 @@ final class DemoPeople {
         email,
         hired,
         jobTitle,
+        managerId,
         "Số %d %s, %s".formatted(1 + random.nextInt(200), pick(STREETS), pick(CITIES)),
         "8" + digits(9),
         digits(10),

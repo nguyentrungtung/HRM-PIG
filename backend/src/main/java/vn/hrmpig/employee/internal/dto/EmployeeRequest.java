@@ -27,6 +27,8 @@ import vn.hrmpig.employee.Gender;
  * @param email unique in the group, case-insensitive; links the login account
  * @param hireDate first working day
  * @param jobTitle free text
+ * @param managerId direct manager: a working employee of the same company, not the record itself;
+ *     {@code null} = the head of the unit (TASK-026 Q1)
  * @param address address
  * @param taxCode 10 to 13 digits, sensitive
  * @param socialInsuranceNo 10 digits, sensitive
@@ -48,6 +50,7 @@ public record EmployeeRequest(
     @NotBlank @Email @Size(max = 254) String email,
     @NotNull LocalDate hireDate,
     @NotBlank @Size(max = 100) String jobTitle,
+    UUID managerId,
     @Size(max = 500) String address,
     @Pattern(regexp = "(\\d{10,13})?") String taxCode,
     @Pattern(regexp = "(\\d{10})?") String socialInsuranceNo,

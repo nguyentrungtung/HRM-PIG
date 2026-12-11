@@ -2,6 +2,7 @@ import { Form, Input, Modal, Select } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Unit, UnitRequest, UnitType } from '../api/useOrganization';
+import { EmployeeSelect } from '../../../shared/ui/EmployeeSelect';
 import { ErrorAlert } from './ErrorAlert';
 
 const UNIT_TYPES: readonly UnitType[] = ['BRANCH', 'DEPARTMENT'];
@@ -9,6 +10,8 @@ const CODE = /^[A-Za-z0-9_-]+$/;
 
 interface UnitDialogProps {
   title: string;
+  /** Company of the unit: its working employees may head it (TASK-026). */
+  companyId: string;
   initial?: Unit;
   pending: boolean;
   error: Error | null;
@@ -60,6 +63,13 @@ export function UnitDialog(props: UnitDialogProps): ReactElement {
               label: t(`organization.unitType.${type}`),
             }))}
           />
+        </Form.Item>
+        <Form.Item
+          label={t('organization.tree.head')}
+          name="headEmployeeId"
+          extra={t('organization.tree.headHint')}
+        >
+          <EmployeeSelect companyId={props.companyId} selectedName={props.initial?.headName} />
         </Form.Item>
       </Form>
     </Modal>

@@ -12,6 +12,8 @@ import vn.hrmpig.organization.internal.entity.UnitType;
  * @param code unit code
  * @param name display name
  * @param type branch or department
+ * @param headEmployeeId head of the unit, or {@code null}
+ * @param headName full name of the head, or {@code null}
  * @param version optimistic-lock version
  */
 public record UnitResponse(
@@ -21,4 +23,6 @@ public record UnitResponse(
     String code,
     String name,
     UnitType type,
+    UUID headEmployeeId,
+    String headName,
     long version) {}

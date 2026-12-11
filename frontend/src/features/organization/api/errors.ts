@@ -7,6 +7,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   ORG_UNIT_HAS_EMPLOYEES: 'organization.errors.unitHasEmployees',
   ORG_UNIT_HAS_CHILDREN: 'organization.errors.unitHasChildren',
   ORG_UNIT_INVALID_PARENT: 'organization.errors.invalidParent',
+  ORG_UNIT_INVALID_HEAD: 'organization.errors.invalidHead',
   COMMON_CONFLICT: 'organization.errors.conflict',
   COMMON_FORBIDDEN: 'organization.errors.forbidden',
 };

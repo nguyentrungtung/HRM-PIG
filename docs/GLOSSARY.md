@@ -15,7 +15,12 @@
 | Công ty đang làm việc | Công ty người dùng chọn trên thanh trên cùng; mọi trang theo công ty (cơ cấu, nhân sự, vai trò, tài khoản) và các nút được phép bấm đều theo công ty này. |
 | Nhân viên tự phục vụ | Nhân viên tự xem hồ sơ, gửi đơn, chấm công, xem phiếu lương mà không qua HR. |
 | Đơn từ | Yêu cầu nhân viên gửi để được duyệt (nghỉ phép và các loại đơn khác). |
-| Luồng phê duyệt | Chuỗi bước duyệt một loại đơn, cấu hình được theo công ty. |
+| Luồng phê duyệt | Chuỗi bước duyệt một loại đơn, cấu hình được theo công ty; bước có thể kèm điều kiện trên trường số hoặc trường lựa chọn của đơn — không thoả thì bỏ qua (BR-10). |
+| Loại đơn | Một kiểu đơn từ của công ty (nghỉ phép năm, làm thêm giờ…): tên, các trường và luồng phê duyệt. Loại đơn mẫu (BR-09) có sẵn ở mọi công ty, chỉ ngừng dùng được; HR tự tạo thêm loại khác. |
+| Trường hệ thống | Trường của loại đơn mẫu mà phân hệ khác đọc (vd. "Số ngày nghỉ" để trừ phép): không xoá, không đổi kiểu. |
+| Quản lý trực tiếp | Người duyệt đơn đầu tiên của một nhân viên, ghi trên hồ sơ; để trống thì trưởng đơn vị của nhân viên duyệt thay. |
+| Trưởng đơn vị | Nhân viên đứng đầu một chi nhánh / phòng ban, ghi trên đơn vị. "Trưởng đơn vị cấp trên" = trưởng của đơn vị cha. |
+| HR công ty (người duyệt) | Mọi tài khoản có quyền duyệt đơn phạm vi cả công ty trong công ty đó; một người duyệt là đủ. Nhận các bước không tìm được người duyệt. |
 | Chấm công | Ghi nhận giờ vào/ra: tự chấm trên web (giới hạn IP/vị trí công ty) hoặc nhập file từ máy chấm công. |
 | Ca làm | Khung giờ làm việc được gán cho nhân viên. |
 | Bảng công | Tổng hợp ngày công/giờ công của nhân viên trong một kỳ, đầu vào để tính lương. |

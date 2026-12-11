@@ -513,6 +513,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/request-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Request types of a company
+         * @description Templates first (BR-09 order), then the types HR defined, by name. With REQUEST_TYPES:VIEW in the company every type (optionally of one status); with only REQUESTS:CREATE the active ones (status is then ignored, AC2); else 403.
+         */
+        get: operations["listRequestTypes"];
+        put?: never;
+        /**
+         * Define a request type
+         * @description Needs REQUEST_TYPES:CREATE in the company. The type starts INACTIVE (activate it so employees can send it). 422 WORKFLOW_INVALID_FIELD / WORKFLOW_INVALID_STEP / WORKFLOW_INVALID_CONDITION with property field or step (position from 1); 409 WORKFLOW_DUPLICATE_NAME.
+         */
+        post: operations["createRequestType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/request-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One request type
+         * @description REQUEST_TYPES:VIEW in its company, or REQUESTS:CREATE for an active type.
+         */
+        get: operations["getRequestType"];
+        /**
+         * Change name, fields and route
+         * @description Needs REQUEST_TYPES:UPDATE. Fields sent with their id are kept (requests store values by field id); new fields have id null. System fields of a template cannot be removed or changed (422 WORKFLOW_SYSTEM_FIELD_LOCKED). An active type needs at least one step (422 WORKFLOW_ROUTE_REQUIRED). Stale version → 409 COMMON_CONFLICT. Changes apply to requests sent afterwards.
+         */
+        put: operations["updateRequestType"];
+        post?: never;
+        /**
+         * Delete a request type HR defined
+         * @description Needs REQUEST_TYPES:DELETE. Templates can only be deactivated (409 WORKFLOW_TEMPLATE_NOT_DELETABLE, AC3).
+         */
+        delete: operations["deleteRequestType"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/request-types/{id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let employees send requests of this type
+         * @description Needs REQUEST_TYPES:UPDATE and at least one step (422 WORKFLOW_ROUTE_REQUIRED).
+         */
+        post: operations["activateRequestType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/request-types/{id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop new requests of this type
+         * @description Needs REQUEST_TYPES:UPDATE.
+         */
+        post: operations["deactivateRequestType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/request-types/{id}/route-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Who would approve a request of this employee
+         * @description Needs REQUEST_TYPES:VIEW. Resolves the route as sending would (BR-10, TASK-026 Q1–Q4) without storing anything: steps whose condition fails are skipped; the direct manager falls back to the unit head; an approver who is the employee goes one level up the unit tree; nobody found → company HR. 422 WORKFLOW_INVALID_EMPLOYEE when the employee is not a working employee of the type's company.
+         */
+        post: operations["previewRoute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -579,6 +691,11 @@ export interface components {
             /** Format: uuid */
             parentId?: string | null;
             /**
+             * Format: uuid
+             * @description Head of the unit (TASK-026); a working employee of the company, else 422 ORG_UNIT_INVALID_HEAD. null = none.
+             */
+            headEmployeeId?: string | null;
+            /**
              * Format: int64
              * @description Version the editor saw (from Unit.version). Required on update (400 if missing, 409 if stale); ignored on create.
              */
@@ -601,6 +718,13 @@ export interface components {
             code: string;
             name: string;
             type: components["schemas"]["UnitType"];
+            /**
+             * Format: uuid
+             * @description Head of the unit (TASK-026)
+             */
+            headEmployeeId?: string | null;
+            /** @description Full name of the head */
+            headName?: string | null;
             /** Format: int64 */
             version: number;
         };
@@ -608,7 +732,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "USERS";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "USERS";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**
@@ -767,6 +891,132 @@ export interface components {
             major?: string | null;
             graduationYear?: number | null;
         };
+        /** @enum {string} */
+        RequestTypeStatus: "ACTIVE" | "INACTIVE";
+        /**
+         * @description BR-09 template
+         * @enum {string}
+         */
+        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP";
+        /** @enum {string} */
+        FieldType: "TEXT" | "NUMBER" | "DATE" | "DATE_RANGE" | "SELECT" | "FILE";
+        /**
+         * @description DIRECT_MANAGER (empty → head of the unit), UNIT_HEAD, PARENT_UNIT_HEAD, COMPANY_HR (accounts with REQUESTS:APPROVE and company or group scope), EMPLOYEE (approverEmployeeId)
+         * @enum {string}
+         */
+        ApproverKind: "DIRECT_MANAGER" | "UNIT_HEAD" | "PARENT_UNIT_HEAD" | "COMPANY_HR" | "EMPLOYEE";
+        /**
+         * @description All six on number fields; EQ and NE on select fields
+         * @enum {string}
+         */
+        ConditionOperator: "EQ" | "NE" | "GT" | "GE" | "LT" | "LE";
+        RequestTypeFieldRequest: {
+            /**
+             * Format: uuid
+             * @description Existing field id; null for a new field
+             */
+            id?: string | null;
+            /** @description Unique in the type */
+            label: string;
+            type: components["schemas"]["FieldType"];
+            required: boolean;
+            /** @description 1 to 50 choices of a SELECT; ignored for other types */
+            options?: string[];
+        };
+        RequestTypeField: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            type: components["schemas"]["FieldType"];
+            required: boolean;
+            options: string[];
+            /** @description Template field other modules read; cannot be removed or changed */
+            system: boolean;
+        };
+        StepCondition: {
+            /** Format: uuid */
+            fieldId: string;
+            operator: components["schemas"]["ConditionOperator"];
+            /** @description A number */
+            value: string;
+        };
+        RouteStep: {
+            approverKind: components["schemas"]["ApproverKind"];
+            /**
+             * Format: uuid
+             * @description Working employee of an EMPLOYEE step
+             */
+            approverEmployeeId?: string | null;
+            /** @description Full name of the EMPLOYEE approver (responses only; ignored on input) */
+            readonly approverName?: string | null;
+            condition?: components["schemas"]["StepCondition"] | null;
+        };
+        RequestTypeRequest: {
+            /** @description Unique in the company */
+            name: string;
+            description?: string | null;
+            fields: components["schemas"]["RequestTypeFieldRequest"][];
+            steps: components["schemas"]["RouteStep"][];
+            /**
+             * Format: int64
+             * @description Required on update
+             */
+            version?: number | null;
+        };
+        RequestType: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            templateCode?: components["schemas"]["RequestTypeTemplate"] | null;
+            name: string;
+            description?: string | null;
+            status: components["schemas"]["RequestTypeStatus"];
+            fields: components["schemas"]["RequestTypeField"][];
+            steps: components["schemas"]["RouteStep"][];
+            /** Format: int64 */
+            version: number;
+        };
+        RoutePreviewRequest: {
+            /**
+             * Format: uuid
+             * @description The would-be submitter
+             */
+            employeeId: string;
+            /** @description Field values by field id (numbers as text, e.g. "5" or "0.5") */
+            values?: {
+                [key: string]: string;
+            };
+        };
+        RouteApprover: {
+            /** Format: uuid */
+            accountId: string;
+            /** Format: uuid */
+            employeeId?: string | null;
+            /** @description Full name from the employee record */
+            name?: string | null;
+        };
+        PreviewStep: {
+            /** @description Position of the configured step */
+            position: number;
+            approverKind: components["schemas"]["ApproverKind"];
+            /**
+             * @description UNASSIGNED = no company HR approver exists
+             * @enum {string}
+             */
+            outcome: "ASSIGNED" | "SKIPPED" | "UNASSIGNED";
+            /**
+             * @description Why: FROM_UNIT_HEAD = no direct manager set (Q1); ESCALATED = the approver was the employee, one level up (Q2); NO_APPROVER = nobody found, company HR instead (BR-10)
+             * @enum {string}
+             */
+            note: "NONE" | "CONDITION_NOT_MET" | "FROM_UNIT_HEAD" | "ESCALATED" | "NO_APPROVER";
+            /** @description Assigned to the company HR group (any one approves) */
+            companyHr: boolean;
+            approvers: components["schemas"]["RouteApprover"][];
+        };
+        RoutePreview: {
+            steps: components["schemas"]["PreviewStep"][];
+        };
         /** @description BR-07. Date of birth before the hire date (else 400 with field bornBeforeHire). Empty optional strings count as absent. */
         EmployeeRequest: {
             /**
@@ -791,6 +1041,11 @@ export interface components {
             /** Format: date */
             hireDate: string;
             jobTitle: string;
+            /**
+             * Format: uuid
+             * @description Direct manager (TASK-026 Q1): another working employee of the same company, else 422 EMPLOYEE_INVALID_MANAGER. null = the head of the unit approves.
+             */
+            managerId?: string | null;
             address?: string | null;
             /** @description Sensitive */
             taxCode?: string | null;
@@ -829,6 +1084,13 @@ export interface components {
             /** Format: date */
             hireDate: string;
             jobTitle: string;
+            /**
+             * Format: uuid
+             * @description Direct manager (TASK-026)
+             */
+            managerId?: string | null;
+            /** @description Full name of the direct manager */
+            managerName?: string | null;
             address?: string | null;
             taxCode?: string | null;
             socialInsuranceNo?: string | null;
@@ -1843,6 +2105,228 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listRequestTypes: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RequestTypeStatus"];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Request types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestType"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createRequestType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Request type created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestType"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getRequestType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request type */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestType"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateRequestType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Request type updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestType"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteRequestType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    activateRequestType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestType"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deactivateRequestType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deactivated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestType"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    previewRoute: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description The resolved route */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutePreview"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
         };
     };

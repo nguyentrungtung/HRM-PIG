@@ -6,6 +6,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   EMPLOYEE_ACCOUNT_LINKED: 'employee.errors.accountLinked',
   EMPLOYEE_INVALID_UNIT: 'employee.errors.invalidUnit',
   EMPLOYEE_COMPANY_CHANGE: 'employee.errors.companyChange',
+  EMPLOYEE_INVALID_MANAGER: 'employee.errors.invalidManager',
   EMPLOYEE_PROFILE_NOT_LINKED: 'employee.errors.notLinked',
   COMMON_CONFLICT: 'employee.errors.conflict',
   COMMON_FORBIDDEN: 'employee.errors.forbidden',

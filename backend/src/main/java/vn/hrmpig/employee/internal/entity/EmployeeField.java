@@ -13,6 +13,7 @@ public enum EmployeeField {
   EMAIL,
   HIRE_DATE,
   UNIT,
+  MANAGER,
   JOB_TITLE,
   ADDRESS,
   TAX_CODE,

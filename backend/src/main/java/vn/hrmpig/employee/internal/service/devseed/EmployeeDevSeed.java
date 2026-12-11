@@ -15,7 +15,7 @@ import vn.hrmpig.shared.devseed.DevSeedValidation;
  * Demo employee records (TASK-050): twenty per demo company, spread over its units, created through
  * {@link EmployeeService} so codes, encryption and the audit log work as for real records. The
  * first four of each company carry the e-mails of the demo accounts and so get linked to them
- * (AC2).
+ * (AC2). The staff of the demo manager's unit have him as direct manager (TASK-026).
  */
 @Component
 @DevSeedOnly
@@ -65,17 +65,29 @@ class EmployeeDevSeed implements DevSeedStep {
     boolean accountHolder = i < DevSeedContext.ACCOUNT_PREFIXES.size();
     String prefix = accountHolder ? DevSeedContext.ACCOUNT_PREFIXES.get(i) : null;
     List<String> units = context.unitCodes(company);
+    UUID managed = context.managedUnit(company);
     UUID unitId =
         DevSeedContext.MANAGER_PREFIX.equals(prefix)
-            ? context.managedUnit(company) // the manager works in the unit he leads
+            ? managed // the manager works in the unit he leads
             : context.unit(company, units.get(i % units.size()));
     String email =
         accountHolder
             ? DevSeedContext.accountEmail(prefix, company)
             : "%s.nv%02d@hrm.local".formatted(company.toLowerCase(Locale.ROOT), i + 1);
     String title = accountHolder ? ACCOUNT_TITLES.get(i) : TITLES.get(i % TITLES.size());
-    employees.create(
-        DevSeedValidation.valid(
-            validator, people.next(context.company(company), unitId, email, title)));
+    UUID managerId =
+        !accountHolder && unitId.equals(managed)
+            ? context.accountHolder(company, DevSeedContext.MANAGER_PREFIX)
+            : null;
+    UUID id =
+        employees
+            .create(
+                DevSeedValidation.valid(
+                    validator,
+                    people.next(context.company(company), unitId, email, title, managerId)))
+            .id();
+    if (accountHolder) {
+      context.putAccountHolder(company, prefix, id);
+    }
   }
 }

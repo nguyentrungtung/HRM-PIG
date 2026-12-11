@@ -520,6 +520,57 @@ describe('OrgTreePage', () => {
     });
     expect(sent).toMatchObject({ name: 'Hà Nội 2', version: 0 });
   });
+
+  it('sets the unit head', async () => {
+    let sent: UnitRequest | undefined;
+    let searched: string | null = null;
+    server.use(
+      ...orgBackend().handlers,
+      http.get(`${api}/employees`, ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        searched = query.get('companyId');
+        expect(query.get('status')).toBe('ACTIVE');
+        return HttpResponse.json({
+          content: [
+            {
+              id: 'emp-1',
+              code: 'PIG00001',
+              fullName: 'Trần Văn Trưởng',
+              companyId: COMPANY_ID,
+              unitId: HANOI_ID,
+              jobTitle: 'Giám đốc chi nhánh',
+              email: 'truong@example.com',
+              phone: '0912345678',
+              hireDate: '2020-01-01',
+              status: 'ACTIVE',
+            },
+          ],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+        });
+      }),
+      http.put(`${api}/units/:id`, async ({ request }) => {
+        sent = (await request.json()) as UnitRequest;
+        return HttpResponse.json({ ...sent, id: HANOI_ID, companyId: COMPANY_ID, version: 1 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderTree();
+
+    await user.click(await screen.findByText('Hà Nội (HN)', undefined, FIRST_LOAD));
+    await user.click(screen.getByRole('button', { name: 'Sửa' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByLabelText('Trưởng đơn vị'));
+    await user.click(await screen.findByText('Trần Văn Trưởng (PIG00001)'));
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(sent?.headEmployeeId).toBe('emp-1');
+    });
+    expect(searched).toBe(COMPANY_ID);
+  });
 });
 
 describe('CompaniesPage', () => {

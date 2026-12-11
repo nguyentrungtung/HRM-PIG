@@ -81,7 +81,8 @@ class OrganizationDevSeed implements DevSeedStep {
                     companyId,
                     DevSeedValidation.valid(
                         validator,
-                        new UnitRequest(unit.code(), unit.name(), unit.type(), parentId, null)))
+                        new UnitRequest(
+                            unit.code(), unit.name(), unit.type(), parentId, null, null)))
                 .id();
         context.putUnit(company.code(), unit.code(), unitId);
       }

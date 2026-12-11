@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { setupServer } from 'msw/node';
@@ -224,6 +224,34 @@ describe('employee', () => {
       expect(await screen.findByText('001090000009')).toBeInTheDocument();
       expect(screen.getByText(/Vui lòng liên hệ phòng Nhân sự/)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Sửa' })).not.toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'sets the direct manager',
+    async () => {
+      const backend = employeeBackend(['EMPLOYEES:VIEW', 'EMPLOYEES:CREATE'], null);
+      const { id, code, companyId, unitId, jobTitle, email, phone, hireDate } = record('e-boss', {
+        code: 'PIG00007',
+      });
+      backend.list.push({
+        ...{ id, code, companyId, unitId, jobTitle, email, phone, hireDate },
+        fullName: 'Lê Văn Quản',
+        status: 'ACTIVE',
+      });
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/employees/new');
+
+      await screen.findByRole('button', { name: 'Lưu' }, FIRST_LOAD);
+      await fillRequired(user);
+      await choose(user, 'Quản lý trực tiếp', 'Lê Văn Quản (PIG00007)');
+      await user.click(screen.getByRole('button', { name: 'Lưu' }));
+
+      await waitFor(() => {
+        expect(backend.sent?.managerId).toBe('e-boss');
+      });
     },
     FLOW_TIMEOUT,
   );

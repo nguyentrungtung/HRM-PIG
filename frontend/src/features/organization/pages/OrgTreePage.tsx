@@ -75,7 +75,14 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
         onDelete={remove}
       />
       {dialog && (
-        <TreeDialog dialog={dialog} units={list} change={change} run={run} onClose={closeDialog} />
+        <TreeDialog
+          companyId={companyId}
+          dialog={dialog}
+          units={list}
+          change={change}
+          run={run}
+          onClose={closeDialog}
+        />
       )}
     </div>
   );
@@ -181,6 +188,7 @@ interface OpenDialog {
 }
 
 interface TreeDialogProps {
+  companyId: string;
   dialog: OpenDialog;
   units: readonly Unit[];
   change: ReturnType<typeof useChangeUnit>;
@@ -188,9 +196,9 @@ interface TreeDialogProps {
   onClose: () => void;
 }
 
-function TreeDialog({ dialog, units, change, run, onClose }: TreeDialogProps) {
+function TreeDialog({ companyId, dialog, units, change, run, onClose }: TreeDialogProps) {
   const { t } = useTranslation();
-  const common = { pending: change.isPending, error: change.error, onCancel: onClose };
+  const common = { companyId, pending: change.isPending, error: change.error, onCancel: onClose };
   const selected = dialog.target;
   if (dialog.kind === 'add') {
     return (

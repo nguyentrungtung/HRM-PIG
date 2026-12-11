@@ -26,6 +26,7 @@ public final class DevSeedContext {
   private final Map<String, UUID> companies = new LinkedHashMap<>();
   private final Map<String, Map<String, UUID>> units = new LinkedHashMap<>();
   private final Map<String, String> managedUnits = new LinkedHashMap<>();
+  private final Map<String, Map<String, UUID>> accountHolders = new LinkedHashMap<>();
 
   /**
    * E-mail of a demo account, e.g. {@code quanly.pig@hrm.local}.
@@ -131,6 +132,33 @@ public final class DevSeedContext {
       throw new IllegalStateException("No managed demo unit in " + companyCode);
     }
     return unit(companyCode, unitCode);
+  }
+
+  /**
+   * Records the employee record of a demo account (TASK-026: unit heads, direct managers).
+   *
+   * @param companyCode company code
+   * @param prefix one of {@link #ACCOUNT_PREFIXES}
+   * @param employeeId the employee record
+   */
+  public void putAccountHolder(String companyCode, String prefix, UUID employeeId) {
+    company(companyCode);
+    accountHolders.computeIfAbsent(companyCode, c -> new LinkedHashMap<>()).put(prefix, employeeId);
+  }
+
+  /**
+   * Employee record of a demo account.
+   *
+   * @param companyCode company code
+   * @param prefix one of {@link #ACCOUNT_PREFIXES}
+   * @return the employee id
+   */
+  public UUID accountHolder(String companyCode, String prefix) {
+    UUID id = accountHolders.getOrDefault(companyCode, Map.of()).get(prefix);
+    if (id == null) {
+      throw new IllegalStateException("No demo " + prefix + " employee in " + companyCode);
+    }
+    return id;
   }
 
   private Map<String, UUID> unitsOf(String companyCode) {

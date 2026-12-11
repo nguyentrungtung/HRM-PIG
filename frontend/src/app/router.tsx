@@ -41,6 +41,12 @@ const page = {
   employee: (async () => ({
     Component: (await import('../features/employee')).EmployeePage,
   })) satisfies Lazy,
+  requestTypes: (async () => ({
+    Component: (await import('../features/workflow')).RequestTypesPage,
+  })) satisfies Lazy,
+  requestType: (async () => ({
+    Component: (await import('../features/workflow')).RequestTypePage,
+  })) satisfies Lazy,
   myProfile: (async () => ({
     Component: (await import('../features/employee')).MyProfilePage,
   })) satisfies Lazy,
@@ -90,6 +96,14 @@ export const routes: RouteObject[] = [
       },
       { path: paths.roles, lazy: page.roles, handle: { crumb: 'access.nav.roles' } },
       { path: paths.accounts, lazy: page.accounts, handle: { crumb: 'access.nav.accounts' } },
+      {
+        path: paths.requestTypes,
+        handle: { crumb: 'workflow.nav.types' },
+        children: [
+          { index: true, lazy: page.requestTypes },
+          { path: ':id', lazy: page.requestType, handle: { crumb: 'layout.crumbs.requestType' } },
+        ],
+      },
       {
         path: paths.systemStatus,
         lazy: page.systemStatus,

@@ -22,6 +22,8 @@ import vn.hrmpig.employee.Gender;
  * @param email e-mail
  * @param hireDate hire date
  * @param jobTitle job title
+ * @param managerId direct manager, or null
+ * @param managerName full name of the direct manager, or null
  * @param address address
  * @param taxCode tax code, maybe masked
  * @param socialInsuranceNo social insurance number, maybe masked
@@ -48,6 +50,8 @@ public record EmployeeResponse(
     String email,
     LocalDate hireDate,
     String jobTitle,
+    UUID managerId,
+    String managerName,
     String address,
     String taxCode,
     String socialInsuranceNo,
