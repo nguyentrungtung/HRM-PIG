@@ -283,6 +283,9 @@ class RequestTypeIntegrationTest extends IntegrationTestSupport {
 
     assertThat(reordered.statusCode()).as(reordered.body()).isEqualTo(200);
     assertThat(labels(fx.read(reordered))).containsExactly("Ghi chú", "Đính kèm");
+    long saved = fx.read(reordered).get("version").asLong();
+    assertThat(saved).isGreaterThan(fx.read(removed).get("version").asLong());
+    assertThat(fx.read(hr.get(path)).get("version").asLong()).isEqualTo(saved);
   }
 
   // ------------------------------------------------------------------------------ AC13
