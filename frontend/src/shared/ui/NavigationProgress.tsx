@@ -23,40 +23,49 @@ function useMinimumPassed(visit: number): boolean {
   return passed === visit;
 }
 
-/** The router is loading another path (lazy page code or loaders). */
-function useLeaving(pathname: string): boolean {
+/** The path the router is loading (lazy page code or loaders), or null when it is not leaving this page. */
+function useLeavingTo(pathname: string): string | null {
   const navigation = useNavigation();
-  return navigation.state !== 'idle' && navigation.location.pathname !== pathname;
+  return navigation.state !== 'idle' && navigation.location.pathname !== pathname
+    ? navigation.location.pathname
+    : null;
 }
 
-/** Some query has no data yet = a page's first load; refetches of data already shown do not count. */
+/**
+ * Some query a mounted page waits on has no data yet = a page's first load. Refetches of data already shown do not
+ * count, nor do requests a page left behind (no observer any more) — they must not hold the bar on the next page.
+ */
 function useFirstDataLoading(): boolean {
-  return useIsFetching({ predicate: (query) => query.state.data === undefined }) > 0;
+  return (
+    useIsFetching({
+      predicate: (query) => query.state.data === undefined && query.getObserversCount() > 0,
+    }) > 0
+  );
 }
 
 /**
  * True from a page change until the new page is in: the router has loaded it, its first data has arrived (or failed) and
- * {@link MIN_MS} has passed. A page change = the router leaving for another path, or the path changing.
+ * {@link MIN_MS} has passed. A page change = a new target path: the router leaving for it, or the path changing to it.
+ * Leaving for a path and then arriving there is one change; a new target while one still loads restarts the minimum.
  */
 function usePageChange(): boolean {
   const { pathname } = useLocation();
-  const leaving = useLeaving(pathname);
+  const leavingTo = useLeavingTo(pathname);
   const firstData = useFirstDataLoading();
+  const target = leavingTo ?? pathname;
 
-  // a visit = one page change; a change while a visit runs joins it
-  const [path, setPath] = useState(pathname);
+  const [path, setPath] = useState(target);
   const [visit, setVisit] = useState(0);
   const [finished, setFinished] = useState(0);
-  const active = visit !== finished;
-  const changed = pathname !== path;
-  if (changed) {
-    setPath(pathname);
-  }
-  if ((changed || leaving) && !active) {
+  const minimumPassed = useMinimumPassed(visit);
+  if (target !== path) {
+    setPath(target);
     setVisit(visit + 1);
+    return true;
   }
 
-  const loading = !useMinimumPassed(visit) || leaving || firstData;
+  const active = visit !== finished;
+  const loading = !minimumPassed || leavingTo !== null || firstData;
   if (active && !loading) {
     setFinished(visit);
   }

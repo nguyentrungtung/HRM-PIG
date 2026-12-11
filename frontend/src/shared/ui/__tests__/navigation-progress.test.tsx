@@ -1,15 +1,16 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { createMemoryRouter, Link, Outlet, RouterProvider } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '../../../app/providers';
 import { NavigationProgress } from '../NavigationProgress';
 
 const SLOW_MS = 600;
 const DATA_MS = 800;
 const FAIL_MS = 400;
+const MIN_MS = 300;
 
 function later<T>(ms: number, value: () => T): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -31,6 +32,7 @@ function Frame(): ReactElement {
       <Link to="/nhanh">nhanh</Link>
       <Link to="/du-lieu">dữ liệu</Link>
       <Link to="/loi">lỗi</Link>
+      <Link to="/treo">treo</Link>
       <Link to="/?q=1">lọc</Link>
       <Outlet />
     </>
@@ -70,6 +72,12 @@ function FailingPage(): ReactElement {
   return <p>{query.isError ? 'trang lỗi' : 'đang chờ'}</p>;
 }
 
+/** Its first data never comes: the user leaves while it still loads. */
+function HangingPage(): ReactElement {
+  useQuery({ queryKey: ['hang'], queryFn: () => new Promise<string>(() => undefined) });
+  return <p>đang treo</p>;
+}
+
 function renderFrame(): void {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -85,6 +93,7 @@ function renderFrame(): void {
         { path: 'nhanh', lazy: () => Promise.resolve(page('trang nhanh')) },
         { path: 'du-lieu', element: <DataPage /> },
         { path: 'loi', element: <FailingPage /> },
+        { path: 'treo', element: <HangingPage /> },
       ],
     },
   ]);
@@ -108,12 +117,30 @@ function bar(): HTMLElement | null {
   return screen.queryByRole('progressbar', { name: 'Đang tải trang' });
 }
 
+/** Fake clock: time moves only when a test moves it, so a duration check does not depend on the runner's speed. */
+function useFakeClock(): void {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+}
+
+async function tick(ms: number): Promise<void> {
+  await act(() => vi.advanceTimersByTimeAsync(ms));
+}
+
+/** A plain click on a link (user-event waits on real timers, which the fake clock holds). */
+function follow(name: string): void {
+  fireEvent.click(screen.getByRole('link', { name }));
+}
+
 async function open(link: string): Promise<void> {
   await screen.findByText(/trang đầu/);
   await userEvent.setup().click(screen.getByRole('link', { name: link }));
 }
 
 describe('NavigationProgress', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the bar as soon as the page changes', async () => {
     renderFrame();
     await open('chậm');
@@ -150,13 +177,48 @@ describe('NavigationProgress', () => {
   });
 
   it('shows the bar for at least 300 ms', async () => {
+    useFakeClock();
     renderFrame();
-    await open('nhanh');
+    await tick(0);
 
-    expect(await screen.findByText('trang nhanh')).toBeInTheDocument();
-    await pause(200);
+    follow('nhanh');
+    await tick(0);
+    expect(screen.getByText('trang nhanh')).toBeInTheDocument();
+    await tick(MIN_MS - 10);
     expect(bar()).toBeInTheDocument();
-    await pause(200);
+    await tick(20);
+    expect(bar()).not.toBeInTheDocument();
+  });
+
+  it('restarts the minimum for a new page picked while another still loads', async () => {
+    useFakeClock();
+    renderFrame();
+    await tick(0);
+
+    follow('chậm');
+    await tick(MIN_MS + 100);
+    expect(bar()).toBeInTheDocument();
+    follow('nhanh');
+    await tick(0);
+    expect(screen.getByText('trang nhanh')).toBeInTheDocument();
+    await tick(MIN_MS - 10);
+    expect(bar()).toBeInTheDocument();
+    await tick(20);
+    expect(bar()).not.toBeInTheDocument();
+  });
+
+  it('does not wait for data a page left behind', async () => {
+    useFakeClock();
+    renderFrame();
+    await tick(0);
+
+    follow('treo');
+    await tick(0);
+    expect(screen.getByText('đang treo')).toBeInTheDocument();
+    follow('nhanh');
+    await tick(0);
+    expect(screen.getByText('trang nhanh')).toBeInTheDocument();
+    await tick(MIN_MS + 10);
     expect(bar()).not.toBeInTheDocument();
   });
 

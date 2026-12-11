@@ -372,6 +372,44 @@ describe('OrgTreePage', () => {
     expect(backend.units.find((u) => u.code === 'KD-MB')?.parentId).toBe('unit-KD');
   });
 
+  it('opens the add dialog from the plus button with the keyboard', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    server.use(...backend.handlers);
+    const user = userEvent.setup();
+    renderTree();
+
+    await screen.findByText('Kinh doanh (KD)', {}, FIRST_LOAD);
+    screen.getByRole('button', { name: 'Thêm đơn vị con của "Kinh doanh"' }).focus();
+    await user.keyboard('{ArrowDown}');
+    await user.keyboard(' ');
+
+    expect(await dialogWith('Thêm đơn vị dưới "Kinh doanh"')).toBeInTheDocument();
+  });
+
+  it('asks nothing and sends nothing for a drop into a sub-unit', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    let moves = 0;
+    server.use(
+      http.post(`${api}/units/:id/move`, () => {
+        moves += 1;
+        return HttpResponse.json(backend.units[0]);
+      }),
+      ...backend.handlers,
+    );
+    renderTree();
+
+    await screen.findByText('Kinh doanh (KD)', {}, FIRST_LOAD);
+    dragOnto('Hà Nội (HN)', 'Kinh doanh (KD)');
+    // a valid drop right after: its question is the only one, so the refused drop asked nothing
+    dragOnto('Kế toán (KT)', 'Kinh doanh (KD)');
+
+    expect(await dialogWith('Chuyển "Kế toán" vào "Kinh doanh"?')).toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(moves).toBe(0);
+  });
+
   it('keeps the parent chosen when the dialog opened', async () => {
     const backend = orgBackend();
     let sent: UnitRequest | undefined;

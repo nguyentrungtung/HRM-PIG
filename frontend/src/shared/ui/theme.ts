@@ -45,6 +45,16 @@ export function buildTheme(
         linkHoverColor: t.color.primary,
         lastItemColor: t.color.text,
       },
+      // as text, Ant's derived dark primary is too dim on the surface (3.65:1): the active page number and the selected
+      // tab use the link colour, which passes WCAG AA in both modes; fills keep the primary
+      Pagination: {
+        itemActiveColor: t.color.link,
+        itemActiveColorHover: t.color.link,
+      },
+      Tabs: {
+        itemSelectedColor: t.color.link,
+        itemActiveColor: t.color.link,
+      },
       // the selected item must stand out (TASK-053 AC14): white on the light primary (4.6:1) in both modes, plus a bar
       // on its left (tailwind.css); its group title keeps the normal text colour
       Menu: {

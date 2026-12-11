@@ -178,8 +178,20 @@ function rowOf(text: string): HTMLElement {
 const FLOW_TIMEOUT = 20_000;
 // the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
 const FIRST_LOAD = { timeout: 10_000 };
-/** A server that takes a moment, so a second click lands while the first request is still open. */
-const SLOW_ANSWER_MS = 300;
+/** Holds a mocked answer until the test lets it go, so a second click and the busy checks land while it is open. */
+function heldAnswer(): { wait: () => Promise<void>; release: () => void } {
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return {
+    wait: () => held,
+    release: () => {
+      release();
+    },
+  };
+}
+
 describe('access', () => {
   it(
     'manages roles and accounts',
@@ -385,10 +397,11 @@ describe('access', () => {
     const first = backend.accounts[0];
     if (first) first.status = 'DISABLED';
     let unlocks = 0;
+    const answer = heldAnswer();
     server.use(
       http.post(`${api}/accounts/:id/unlock`, async () => {
         unlocks += 1;
-        await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
+        await answer.wait();
         if (first) first.status = 'ACTIVE';
         return new HttpResponse(null, { status: 204 });
       }),
@@ -405,6 +418,7 @@ describe('access', () => {
     await waitFor(() => {
       expect(unlock).toHaveClass('ant-btn-loading');
     });
+    answer.release();
     expect(await screen.findByText('Đã mở khoá tài khoản')).toBeInTheDocument();
     expect(unlocks).toBe(1);
   });
@@ -421,10 +435,11 @@ describe('access', () => {
       });
     }
     let invites = 0;
+    const answer = heldAnswer();
     server.use(
       http.post(`${api}/accounts/:id/invitation`, async () => {
         invites += 1;
-        await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
+        await answer.wait();
         return new HttpResponse(null, { status: 204 });
       }),
       ...backend.handlers,
@@ -443,6 +458,7 @@ describe('access', () => {
     });
     expect(resend('a-p2@congty.vn')).not.toHaveClass('ant-btn-loading');
     expect(resend('a-p2@congty.vn')).toBeEnabled();
+    answer.release();
     expect(await screen.findByText('Đã gửi lại email kích hoạt')).toBeInTheDocument();
     expect(invites).toBe(1);
   });

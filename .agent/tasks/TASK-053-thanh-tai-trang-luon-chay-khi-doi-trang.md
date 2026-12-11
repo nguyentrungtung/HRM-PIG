@@ -197,7 +197,8 @@ Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
 **Hành vi mới**
-- Thanh tải mép trên chạy **mỗi lần đổi trang**, tới khi code và dữ liệu đầu tiên của trang về (hoặc lỗi), tối thiểu 300 ms;
+- Thanh tải mép trên chạy **mỗi lần đổi trang**, tới khi code và dữ liệu đầu tiên của trang về (hoặc lỗi), tối thiểu 300 ms
+  (chọn trang khác giữa chừng thì tính lại; truy vấn của trang đã rời không giữ thanh);
   không chạy khi tải lại nền, đổi query string, lần mở app đầu (`NavigationProgress` + `useIsFetching`).
 - Tài khoản: "Mở khoá" / "Gửi lại email" bận đúng nút được bấm tới khi server trả lời, bấm 2 lần chỉ 1 request.
 - Cây tổ chức: kéo-thả (thả lên = thành con, thả vào khe = cùng cấp), không thả được vào chính nó / nhánh con / chỗ cũ;
@@ -206,6 +207,7 @@ Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ
 - Hồ sơ nhân viên: bỏ link "Danh sách nhân sự" (breadcrumb "Nhân sự" đã dẫn về).
 - Chế độ sáng/tối: theo OS lần đầu, nút mặt trời/mặt trăng trên header đổi và nhớ (`layout:color-mode`); `color-scheme` trên `<html>`.
 - Menu: mục đang chọn nền #1F6FEB chữ trắng (4,6:1) + vạch 3 px bên trái, ở cả hai chế độ.
+- Số trang đang chọn và tab đang chọn dùng màu `link` (đọc được ở chế độ tối). Nút "+" giữ phím của nó, cây không nuốt Space/mũi tên.
 - Màu tối đo lại theo thuật toán tối của Ant (nó dịch màu gốc): primary #2F81F7 (→ #2B71D5, chữ trắng 4,75:1), thêm token
   `link` cho chữ màu thương hiệu (tên app dùng `text-link`), nút đỏ chữ tối ở chế độ tối (chữ trắng chỉ 3,6:1).
 
@@ -213,6 +215,9 @@ Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ
 - `npx vitest run`: 17 file, 91 test pass (develop trước task: 16 file, 73). `kit-run format_check lint typecheck build` xanh.
 - `npx playwright test` (Chromium, API giả, chạy ở máy): 9 pass — thanh chạy/đứng yên, axe WCAG 2.1 AA chế độ tối cho khung
   và cho trang Vai trò + hộp thoại, mục menu chọn ở hai chế độ, hành trình xoá có xác nhận.
+- Sau góp ý CodeRabbit trên PR #22: `npx vitest run` thêm 5 test (đồng hồ giả cho mốc 300 ms, đích mới giữa chừng, truy vấn
+  của trang đã rời, nút "+" bằng bàn phím, thả vào nhánh con trên trang, số trang/tab đọc được ở chế độ tối); test bận nút giữ
+  câu trả lời tới khi test thả thay vì chờ 300 ms.
 - Chưa kiểm bằng mắt trong container — làm sau khi merge và build lại.
 
 **Docs**: `.agent/rules/project/frontend.md` §1 (Page loading, No double submits, kéo-thả có lối thay thế) và §2 (sáng/tối, `text-link`);
@@ -225,6 +230,8 @@ và đổi primary tối (axe phát hiện #4C8DFF trong bảng §2 không đạ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:53 — checkpoint cp-8: fix PR review: bar per target, keyboard plus, tab colours
+- 2026-12-11 12:53 — checkpoint cp-8: address PR review: bar per target, left-behind queries, keyboard plus, tab colours
 - 2026-12-11 12:28 — finished, PR to develop
 - 2026-12-11 12:24 — checkpoint cp-7: record review
 - 2026-12-11 12:24 — Review: BLOCKER 0 · MAJOR 1 fixed (colour mode crashed the app when storage is blocked) · MINOR 1 fixed (memoised context value) — by agent self-review of the diff [code f4f53aaea28a]

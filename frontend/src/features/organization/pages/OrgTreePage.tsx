@@ -221,8 +221,12 @@ function UnitTitle({
   return (
     <span className="flex items-center justify-between gap-2">
       <span>{node.title}</span>
+      {/* the row must not see the button's click or keys: the tree would select or move instead (Space, arrows) */}
       <span
         onClick={(event) => {
+          event.stopPropagation();
+        }}
+        onKeyDown={(event) => {
           event.stopPropagation();
         }}
       >
