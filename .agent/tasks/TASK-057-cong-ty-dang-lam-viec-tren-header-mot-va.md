@@ -186,6 +186,7 @@ Xem `docs/qa/TASK-057.md`.
 - DB: migration `V202612111500__iam_one_role_per_company.sql` đã chạy trên DB dev; nếu cần hoàn tác ràng buộc 1 vai trò/công ty thì thêm migration ngược xoá index `uq_iam_role_assignment_company`.
 
 ## Progress log
+- 2026-12-11 20:43 — checkpoint cp-11: Format access.test.tsx with Prettier
 - 2026-12-11 20:39 — checkpoint cp-10: Update review fingerprint for non-breaking OpenAPI changes
 - 2026-12-11 20:39 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 fixed — by Gemini 4 Carbon [code 32eb9c86d41a]
 - 2026-12-11 20:38 — checkpoint cp-9: Evolve OpenAPI without breaking changes via company accounts sub-resource and deprecation

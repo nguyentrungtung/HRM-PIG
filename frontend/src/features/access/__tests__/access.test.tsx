@@ -621,7 +621,9 @@ describe('access', () => {
   it('goes back to the login page when the session ends (locked account)', async () => {
     // /auth/me keeps answering 200: only the 401 of another call may end the session in the UI
     server.use(
-      http.get(`${api}/companies/:companyId/accounts`, () => problem(401, 'COMMON_UNAUTHENTICATED')),
+      http.get(`${api}/companies/:companyId/accounts`, () =>
+        problem(401, 'COMMON_UNAUTHENTICATED'),
+      ),
       ...accessBackend().handlers,
     );
     renderAt('/accounts');
