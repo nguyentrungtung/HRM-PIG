@@ -77,14 +77,30 @@ function useRemoveRole(
   };
 }
 
+function useRoleDialogState(companyId?: string): {
+  editing: RoleEditing | null;
+  setEditing: (next: RoleEditing | null) => void;
+  conflict: Error | null;
+  setConflict: (next: Error | null) => void;
+} {
+  const [editing, setEditing] = useState<RoleEditing | null>(null);
+  const [conflict, setConflict] = useState<Error | null>(null);
+  const [prevCompanyId, setPrevCompanyId] = useState(companyId);
+  if (prevCompanyId !== companyId) {
+    setPrevCompanyId(companyId);
+    setEditing(null);
+    setConflict(null);
+  }
+  return { editing, setEditing, conflict, setConflict };
+}
+
 /** Roles of the working company (US-08, TASK-057): list, create, edit, delete unused ones. */
 export function RolesPage(): ReactElement {
   const { t } = useTranslation();
   const { companyId } = useWorkingCompany();
   const roles = useRoles(companyId);
   const change = useChangeRole(companyId ?? '');
-  const [editing, setEditing] = useState<RoleEditing | null>(null);
-  const [conflict, setConflict] = useState<Error | null>(null);
+  const { editing, setEditing, conflict, setConflict } = useRoleDialogState(companyId);
   const remove = useRemoveRole(change, () => {
     setConflict(null);
   });

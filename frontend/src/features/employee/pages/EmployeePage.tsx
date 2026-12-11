@@ -1,4 +1,4 @@
-import { Alert, Button, Skeleton } from 'antd';
+import { Alert, Button, Empty, Skeleton } from 'antd';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
@@ -16,9 +16,12 @@ export function NewEmployeePage(): ReactElement {
   const { t } = useTranslation();
   const notify = useNotify();
   const navigate = useNavigate();
-  const { companyId } = useWorkingCompany();
-  if (!companyId) {
+  const { companyId, isPending } = useWorkingCompany();
+  if (isPending) {
     return <Skeleton active />;
+  }
+  if (!companyId) {
+    return <Empty />;
   }
   return (
     <section>

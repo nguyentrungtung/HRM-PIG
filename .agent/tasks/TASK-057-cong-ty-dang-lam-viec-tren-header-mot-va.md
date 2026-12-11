@@ -170,6 +170,7 @@ Xem `docs/qa/TASK-057.md`.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 18:53 — checkpoint cp-4: Fix minor code review findings in frontend and identity doc
 - 2026-12-11 18:46 — checkpoint cp-3: Docs, ADR-0020, QA plan and header e2e for the working company
 - 2026-12-11 15:38 — checkpoint cp-2: Frontend: working company in the header, rights per company, one-role account dialog, no role copy; nginx cache headers
 - 2026-12-11 15:25 — checkpoint cp-1: Backend: one role per company, account role per company API, per-company rights in /auth/me

@@ -218,6 +218,11 @@ export function AccountsPage(): ReactElement {
   const accounts = useAccounts(companyId);
   const change = useChangeAccount();
   const [editing, setEditing] = useState<{ account?: Account } | null>(null);
+  const [prevCompanyId, setPrevCompanyId] = useState(companyId);
+  if (prevCompanyId !== companyId) {
+    setPrevCompanyId(companyId);
+    setEditing(null);
+  }
   const lock = useLockAccount(change);
   const remove = useRemoveAccount(change, companyId);
   const { run, sending } = useRowRequests(change);
