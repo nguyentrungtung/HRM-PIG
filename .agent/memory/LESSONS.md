@@ -17,3 +17,5 @@ Query by topic:
 - 2026-12-10 [security] Sửa email hồ sơ làm chuyển liên kết tài khoản → chiếm hồ sơ (TASK-017 BLOCKER) → liên kết chỉ khi hồ sơ chưa liên kết, không bao giờ di chuyển bởi một lần sửa.
 - 2026-12-10 [security] Người chỉ thấy dạng che (`****1234`) vẫn sửa được trường nhạy cảm, ghi đè STK mù (TASK-017 MAJOR) → sửa hồ sơ cần quyền xem nhạy cảm.
 - 2026-12-10 [architecture] Qua 6 task tính năng, docs sống theo module, daily, LESSONS gần như trống: gate living docs qua chỉ nhờ README/openapi; bỏ OpenSpec (ADR-0019) mà không có gì thay specs → mỗi task điền bảng "Docs impact" ở §7 và cập nhật `docs/modules/<module>.md` (luật `.agent/rules/project/documentation.md`).
+- 2026-12-10 [auth] Đăng nhập dev qua http "thành công" nhưng không giữ phiên: cookie phiên có cờ Secure (TASK-050) → dev đặt `APP_COOKIE_SECURE=false`; seed dữ liệu mẫu dùng chính cờ này làm chốt thứ hai chống bật nhầm ở staging/prod.
+- 2026-12-10 [test] `kit-task plan-ok` chỉ đọc dòng đầu của mỗi AC → "When … Then …" phải nằm trên dòng đầu (TASK-050).

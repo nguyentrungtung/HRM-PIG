@@ -223,6 +223,7 @@ sập ứng dụng; transaction seed `REQUIRES_NEW`, `seed()` package-private; q
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 09:05 — checkpoint cp-4: handoff notes, STATE and daily after TASK-050
 - 2026-12-11 08:49 — finished, PR to develop
 - 2026-12-10 22:49 — checkpoint cp-3: fix review findings for demo seed
 - 2026-12-10 22:37 — checkpoint cp-2: seed config, env examples and docs
@@ -235,3 +236,9 @@ sập ứng dụng; transaction seed `REQUIRES_NEW`, `seed()` package-private; q
 
 ## Handoff notes
 <!-- Written by kit-handoff: exact next step, open questions, gotchas. -->
+- Xong: code + test (49 unit, 68 IT), review 6 MINOR đã sửa, PR #19 vào develop. Bước kế: người merge PR #19 khi CI xanh,
+  rồi `kit-task merged TASK-050`.
+- Đã kiểm trên DB dev (2026-12-11): 2 công ty, 8 đơn vị, 40 nhân viên (8 liên kết tài khoản), 8 tài khoản mẫu ACTIVE.
+- Gotcha: seed chỉ chạy khi DB chưa có công ty và cần `APP_SEED_DEMO=true` + `APP_COOKIE_SECURE=false` + `APP_SEED_PASSWORD`
+  (10–128 ký tự). Muốn seed lại phải xoá volume Postgres (người làm).
+- Không còn câu hỏi mở.
