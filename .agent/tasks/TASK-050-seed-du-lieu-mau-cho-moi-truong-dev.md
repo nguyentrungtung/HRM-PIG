@@ -223,6 +223,8 @@ sập ứng dụng; transaction seed `REQUIRES_NEW`, `seed()` package-private; q
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 09:35 — checkpoint cp-5: env parity for APP_SEED_PASSWORD, merge develop
+- 2026-12-11 09:31 — checkpoint cp-5: merge develop (TASK-051) and add APP_SEED_PASSWORD to staging/prod env examples
 - 2026-12-11 09:05 — checkpoint cp-4: handoff notes, STATE and daily after TASK-050
 - 2026-12-11 08:49 — finished, PR to develop
 - 2026-12-10 22:49 — checkpoint cp-3: fix review findings for demo seed
