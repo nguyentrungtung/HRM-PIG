@@ -185,7 +185,8 @@ describe('employee', () => {
 
       // AC1: create a record with the required fields
       await user.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }, FIRST_LOAD));
-      await user.click(await screen.findByRole('button', { name: 'Lưu' }));
+      // /employees/new is a lazy route: its first load needs the same wait as the list page
+      await user.click(await screen.findByRole('button', { name: 'Lưu' }, FIRST_LOAD));
       expect((await screen.findAllByText('Vui lòng nhập thông tin này')).length).toBeGreaterThan(0);
       await fillRequired(user);
       await user.click(screen.getByRole('button', { name: 'Lưu' }));

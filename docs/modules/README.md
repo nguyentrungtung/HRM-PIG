@@ -3,7 +3,7 @@ title: Tài liệu theo module
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 # Tài liệu theo module
 
@@ -14,6 +14,6 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 |---|---|---|
 | audit | [audit.md](audit.md) | có (TASK-017) |
 | employee | [employee.md](employee.md) | có (TASK-017) |
-| identity | identity.md | chưa có — viết bù (task chuẩn hoá tài liệu) |
-| organization | organization.md | chưa có — viết bù (task chuẩn hoá tài liệu) |
-| shared | shared.md | chưa có — viết bù (task chuẩn hoá tài liệu) |
+| identity | [identity.md](identity.md) | có (TASK-055) |
+| organization | [organization.md](organization.md) | có (TASK-055) |
+| shared | [shared.md](shared.md) | có (TASK-055) |

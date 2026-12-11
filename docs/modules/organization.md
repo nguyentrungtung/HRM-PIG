@@ -1,0 +1,84 @@
+---
+title: Module organization — tập đoàn, công ty và cây đơn vị
+category: reference
+status: draft
+owner: backend
+updated: 2026-12-11
+---
+# Module organization — tập đoàn, công ty và cây đơn vị
+
+> [!NOTE]
+> Mô tả hệ thống **như hiện tại**. Sửa trong cùng PR với code đổi hành vi (`.agent/rules/project/documentation.md`).
+
+## Mục đích và phạm vi hiện có
+Một bản cài đặt = một tập đoàn, nhiều công ty; mỗi công ty là một tenant (ADR-0003) và có cây đơn vị (chi nhánh, phòng
+ban). Đã làm: US-01 AC1–AC7 (TASK-013), khoá lạc quan khi sửa (TASK-049), dữ liệu mẫu dev (TASK-050).
+Chưa làm: sơ đồ tổ chức trực quan, danh bạ (TASK-042); điều chuyển nhân sự giữa đơn vị (TASK-018).
+
+| Thành phần | Vị trí |
+|---|---|
+| Backend | `backend/src/main/java/vn/hrmpig/organization/` (API công khai ở gốc package; `internal/{controller,service,repository,entity,dto}`) |
+| Frontend | `frontend/src/features/organization/` — `/companies`, `/units` (cây đơn vị) |
+| Migration | `V202612100900__organization.sql` |
+| Test | `OrganizationApiIntegrationTest`, `TenantIsolationIntegrationTest`; ca kiểm thử `docs/qa/TASK-013.md` |
+
+## Dữ liệu
+Bảng `org_group`, `org_company`, `org_unit` — chi tiết cột, ERD: [data-model](../architecture/data-model.md).
+`org_company` và `org_unit` có RLS (`app_company_visible`, ADR-0003); id của công ty chính là `company_id` của tenant.
+
+| Ràng buộc | Cách làm | Lỗi trả về |
+|---|---|---|
+| Tập đoàn tạo một lần khi khởi động lần đầu (TASK-013 Q1), tên từ `app.organization.group-name` | `GroupService` | — |
+| Mã công ty duy nhất trong tập đoàn, không phân biệt hoa thường; chữ, số, `_`, `-`, ≤ 20 | `uq_org_company_code` | 409 `COMPANY_CODE_EXISTS` |
+| Tiền tố mã nhân viên duy nhất trong tập đoàn; `[A-Z0-9]{1,10}` (BR-04) | `uq_org_company_prefix` | 409 `COMPANY_PREFIX_EXISTS` |
+| Công ty mới mặc định nghỉ thứ 7 + CN, nhắc duyệt sau 24 giờ (Q5); nhắc duyệt 1–168 giờ | `CompanyService.create` | 400 |
+| Sửa công ty: bỏ trống ngày nghỉ / giờ nhắc thì giữ giá trị cũ | `CompanyService.update` | — |
+| Mã đơn vị duy nhất trong công ty, không phân biệt hoa thường (AC5) | `uq_org_unit_code` | 409 `UNIT_CODE_EXISTS` |
+| Loại đơn vị: `BRANCH` hoặc `DEPARTMENT` | check trong DB | 400 |
+| Đơn vị cha cùng công ty; khi chuyển, cha mới không được là chính nó hay con cháu của nó (AC7) | `UnitService.move`, `UnitPaths.isSelfOrDescendant` | 422 `UNIT_INVALID_PARENT` |
+| Chỉ xoá đơn vị không còn đơn vị con | `UnitService.delete` | 409 `UNIT_HAS_CHILDREN` |
+| Chỉ xoá đơn vị không còn nhân viên (AC6); body có `employeeCount` | `UnitMembershipCounter` (employee cài) | 409 `UNIT_HAS_EMPLOYEES` |
+| Sửa trên bản cũ | `version` (`StaleEdits.check`) | 409 |
+
+## Cây đơn vị
+- Đường dẫn vật hoá `unit_path` = `/<gốc>/…/<id>/` (ADR-0003). **DB tính** khi thêm (trigger `org_unit_set_path`); khi chuyển
+  đơn vị, service viết lại đường dẫn của cả cây con.
+- Mọi thao tác đổi hình dạng cây (thêm, chuyển, xoá) **khoá dòng công ty trước** (`CompanyService.lockForTreeChange`,
+  SOLUTION §7b): hai lệnh chuyển chéo nhau chạy song song từng tạo vòng (LESSONS 2026-12-09).
+- Sau khi cây đổi, phát `UnitTreeChanged(companyId)`: identity xoá cache quyền để tính lại phạm vi UNIT. Cây đơn vị
+  không được cache (tên cache `org-unit-tree`, `company-settings` đã khai báo trong `CacheNames` nhưng chưa dùng).
+
+## API
+Hợp đồng: tag `organization` trong [openapi.yaml](../api/openapi.yaml).
+
+| Endpoint | Quyền |
+|---|---|
+| `GET /api/v1/companies`, `GET /api/v1/companies/{id}` | đã đăng nhập; chỉ công ty trong ngữ cảnh của người gọi (công ty không thấy → 404) |
+| `POST /api/v1/companies`, `PUT /api/v1/companies/{id}` | quản trị hệ thống |
+| `GET /api/v1/companies/{companyId}/units` | đã đăng nhập; chỉ công ty thấy được |
+| `POST /api/v1/companies/{companyId}/units`, `PUT /api/v1/units/{id}`, `POST /api/v1/units/{id}/move`, `DELETE /api/v1/units/{id}` | quản trị hệ thống |
+
+Ghi (công ty, đơn vị) hiện **chỉ dành cho quản trị hệ thống** (`OrganizationPermissions.MANAGE`, TASK-013 Q3); quyền
+`ORGANIZATION:*` của vai trò chưa được dùng ở đây. Đọc mở cho mọi người đã đăng nhập vì form của module khác cần chọn công
+ty và đơn vị; RLS giới hạn tới công ty của người gọi.
+
+## API cho module khác
+- `OrganizationFacade`: `groupId()`, `companyIds()` (công ty người gọi thấy), `companyVisible`, `unitCompanyId`,
+  `employeeCodePrefix`, `unitSubtree` (đơn vị và mọi đơn vị con — phạm vi UNIT của BR-02). Mọi câu trả lời theo RLS: công ty
+  hay đơn vị không thấy thì trả rỗng.
+- SPI `UnitMembershipCounter`: module có nhân viên thuộc đơn vị cài nó (employee: `EmployeeMembershipCounter`); xoá đơn vị
+  chỉ khi mọi bản cài trả 0.
+- Sự kiện `CompanyCreated(companyId, groupId)`: phát **trong** transaction tạo công ty, listener đồng bộ (identity tạo 4 vai
+  trò mẫu) chạy cùng transaction — có cả hai hoặc không có gì.
+- Sự kiện `UnitTreeChanged(companyId)`.
+
+## Liên quan module khác
+- identity: dùng `unitSubtree` cho phạm vi UNIT; tạo vai trò mẫu khi có `CompanyCreated`.
+- employee: tiền tố mã nhân viên, kiểm đơn vị, chặn xoá đơn vị còn người ([employee](employee.md)).
+- shared: tenant context, RLS, khoá lạc quan (`StaleEdits`).
+
+## Điểm dễ sai
+- Module này chỉ phụ thuộc `shared` (`@ApplicationModule(allowedDependencies = "shared")`): cần thông tin từ module khác thì
+  dùng SPI hoặc sự kiện, không import ngược.
+- Đổi cây đơn vị mà quên khoá dòng công ty → có thể tạo vòng khi chạy song song; test đồng thời thật.
+- Đổi cây mà không phát `UnitTreeChanged` → phạm vi UNIT trong cache quyền còn cũ.

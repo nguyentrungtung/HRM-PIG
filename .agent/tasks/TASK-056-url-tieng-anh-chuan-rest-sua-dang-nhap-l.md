@@ -223,8 +223,8 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
 - Cây tổ chức: vùng thả theo chiều cao con trỏ (giữa = vào trong, mép = cùng cấp), hàng đích tô nền primary chữ trắng / vạch ở
   mép, thả không đổi gì → thông báo hướng dẫn (xem lệch plan ở §3 bước 6).
 
-**Theo dõi:** PR #24 (TASK-055) thêm `docs/modules/identity.md`, `organization.md` còn URL tiếng Việt — PR nào merge sau thì
-đổi URL trong hai file đó (nếu #24 vào trước: merge `develop` vào nhánh này và sửa).
+PR #24 (TASK-055) đã vào `develop` trước: đã merge `develop` vào nhánh, đổi URL trong `docs/modules/identity.md`,
+`organization.md` và thêm điểm dễ sai về đăng nhập vào `identity.md`.
 
 **Kiểm chứng:**
 - `npx eslint . --max-warnings=0` sạch; `npx vitest run` pass.
@@ -237,7 +237,7 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/employee.md` (URL trang mới) |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/employee.md`, `docs/modules/identity.md`, `docs/modules/organization.md` (URL trang mới; điểm dễ sai đăng nhập) |
 | Data model (migrations → data-model doc) | n/a — không có migration |
 | API contract | n/a — API không đổi; chỉ URL trang của SPA và link trong thư mời |
 | Security / personal data | n/a — quyền và dữ liệu không đổi |
