@@ -1,9 +1,9 @@
 ---
 id: ADR-0021
 title: Xác định người duyệt bằng hàm thuần trên cây đơn vị
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-11
 date: 2026-12-11
 task: TASK-026
 ---

@@ -234,7 +234,7 @@ typecheck arch` sạch; `kit-run test` qua ở mỗi checkpoint (backend toàn b
 
 **Tài liệu.** `docs/modules/workflow.md` (mới), `employee.md`, `identity.md`, `organization.md`, `docs/modules/README.md`,
 `docs/api/openapi.yaml` (+ `schema.d.ts`), `docs/architecture/data-model.md`, `.agent/rules/project/modules.md`, `docs/GLOSSARY.md`,
-`docs/ba/REQUIREMENTS.md` (BR-10 + Q1–Q4), `docs/ba/RTM.md`, ADR-0021 (proposed — chờ người quyết).
+`docs/ba/REQUIREMENTS.md` (BR-10 + Q1–Q4), `docs/ba/RTM.md`, ADR-0021 (accepted).
 
 **Theo sau.** TASK-028 gửi / duyệt đơn: gọi `ApproverResolver`, lưu luồng đã xác định vào đơn; AC3 "loại đơn đã có đơn chỉ
 ngừng dùng" cho loại tự tạo cần bảng đơn (`wf_request`) — hiện chặn xoá loại mẫu, loại tự tạo xoá được vì chưa có đơn.
@@ -245,6 +245,8 @@ ngừng dùng" cho loại tự tạo cần bảng đơn (`wf_request`) — hiệ
 - Rollback: migration chỉ thêm cột / bảng / quyền; revert PR là đủ (cột mới để trống không ảnh hưởng code cũ).
 
 ## Progress log
+- 2026-12-11 22:19 — checkpoint cp-6: ADR-0021 accepted, sharded code review recorded, QA test refs fixed
+- 2026-12-11 22:19 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 (EmployeeSelect disabled, CreateDialog trim, RequestType N+1, UnitService head check, module migration docs) — by sharded code-reviewer [code 152f88c448a8]
 - 2026-12-11 22:11 — checkpoint cp-5: Demo unit heads and managers, workflow module docs, ADR-0021 proposed
 - 2026-12-11 22:04 — checkpoint cp-4: Workflow UI: request type list, field and route editors, route preview; approver names on steps
 - 2026-12-11 21:51 — checkpoint cp-3: Approver resolver and route preview API with unit and integration tests (AC4-AC8)
