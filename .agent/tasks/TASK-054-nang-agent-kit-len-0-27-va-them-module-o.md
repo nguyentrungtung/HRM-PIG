@@ -1,7 +1,7 @@
 ---
 id: TASK-054
 title: Nâng agent-kit lên 0.27 và thêm module obsidian
-status: in-progress
+status: review
 type: chore
 priority: P1
 tags: [agent-kit, docs]
@@ -123,6 +123,7 @@ docs/qa/TASK-054.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:56 — finished, PR to develop
 - 2026-12-11 12:54 — checkpoint cp-2: review recorded
 - 2026-12-11 12:54 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent (self-review: kit-new merges, settings.json, template row; kit files reviewed in agent-kit PR #19) [code 8457780f5a25]
 - 2026-12-11 12:53 — checkpoint cp-1: upgrade agent-kit 0.27, merge kit-new, add obsidian module, BA row in Docs impact
