@@ -98,12 +98,13 @@ export function AccountDialog({ account, onClose }: AccountDialogProps): ReactEl
           const next: AccountChange = account
             ? { kind: 'assign', id: account.id, assignments: rows }
             : { kind: 'create', body: { email: email.trim(), assignments: rows } };
-          change.mutate(next, {
-            onSuccess: () => {
+          // the toast follows the request, not this component: it still shows if the user leaves before the server answers
+          void change.mutateAsync(next, { onSuccess: onClose }).then(
+            () => {
               notify.success(`access.accounts.done.${next.kind}`);
-              onClose();
             },
-          });
+            () => undefined,
+          );
         }}
       >
         <Form.Item

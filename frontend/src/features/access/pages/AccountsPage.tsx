@@ -113,7 +113,7 @@ function useLockAccount(change: ReturnType<typeof useChangeAccount>): (account: 
       confirmText: t('access.accounts.lock'),
       onConfirm: async () => {
         await change.mutateAsync({ kind: 'lock', id: account.id });
-        notify.success('access.accounts.done.lock');
+        notify.success('access.accounts.done.lock', { email: account.email });
       },
     });
   };
@@ -132,11 +132,13 @@ export function AccountsPage(): ReactElement {
       setEditing({ account });
     },
     run: (next) => {
-      change.mutate(next, {
-        onSuccess: () => {
+      // the toast follows the request, not this component: it still shows if the user leaves before the server answers
+      void change.mutateAsync(next).then(
+        () => {
           notify.success(`access.accounts.done.${next.kind}`);
         },
-      });
+        () => undefined,
+      );
     },
     lock,
   };

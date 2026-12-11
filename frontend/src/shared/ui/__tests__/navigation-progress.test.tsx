@@ -66,7 +66,10 @@ describe('NavigationProgress', () => {
 
     await userEvent.setup().click(screen.getByRole('link', { name: 'chậm' }));
 
+    // not before the 200 ms delay …
+    await pause(100);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    // … but well before the page arrives
     expect(
       await screen.findByRole('progressbar', { name: 'Đang tải trang' }, { timeout: SLOW_MS }),
     ).toBeInTheDocument();

@@ -141,7 +141,7 @@ export const en: Messages = {
       done: {
         create: 'Account created',
         assign: 'Roles changed',
-        lock: 'Account locked',
+        lock: 'Account "{{email}}" locked',
         unlock: 'Account unlocked',
         invite: 'Activation e-mail sent again',
       },

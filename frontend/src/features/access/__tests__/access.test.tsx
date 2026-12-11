@@ -157,6 +157,15 @@ async function dialogWith(title: string): Promise<HTMLElement> {
   });
 }
 
+/** "Thêm vai trò" stays disabled until the companies are loaded. */
+async function addRoleButton(): Promise<HTMLElement> {
+  const button = await screen.findByRole('button', { name: 'Thêm vai trò' }, FIRST_LOAD);
+  await waitFor(() => {
+    expect(button).toBeEnabled();
+  });
+  return button;
+}
+
 function rowOf(text: string): HTMLElement {
   const row = screen.getByText(text).closest('tr');
   if (!row) {
@@ -285,7 +294,7 @@ describe('access', () => {
     const user = userEvent.setup();
     renderAt('/phan-quyen/vai-tro');
 
-    await user.click(await screen.findByRole('button', { name: 'Thêm vai trò' }, FIRST_LOAD));
+    await user.click(await addRoleButton());
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Tên vai trò'), 'Kế toán');
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
@@ -303,7 +312,7 @@ describe('access', () => {
     const user = userEvent.setup();
     renderAt('/phan-quyen/vai-tro');
 
-    await user.click(await screen.findByRole('button', { name: 'Thêm vai trò' }, FIRST_LOAD));
+    await user.click(await addRoleButton());
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Tên vai trò'), 'Kế toán');
     await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
@@ -341,7 +350,7 @@ describe('access', () => {
     lock = await dialogWith('Khoá tài khoản "a@congty.vn"?');
     await user.click(within(lock).getByRole('button', { name: /Khoá/ }));
 
-    expect(await screen.findByText('Đã khoá tài khoản')).toBeInTheDocument();
+    expect(await screen.findByText('Đã khoá tài khoản "a@congty.vn"')).toBeInTheDocument();
     expect(locks).toBe(1);
   });
 

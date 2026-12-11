@@ -56,11 +56,11 @@ các hiệu ứng Tailwind dùng `motion-reduce:` (TASK-052).
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |
 |---|---|---|---|
-| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn), Header (nút menu, tên app, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
+| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn dùng chữ `color.text` trên nền nhạt — chữ `color.primary` chỉ đạt 4,26:1, axe báo lỗi, sửa ở TASK-052), Header (nút menu, tên app, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
 | AppBreadcrumb (từ `handle.crumb` của route, cấp cuối `aria-current="page"`) | — | built (TASK-051) | shared/ui |
 | IconButton (nút chỉ có icon: `label` bắt buộc → tooltip + `aria-label`) | — | built (TASK-051) | shared/ui |
 | useNotify (toast theo khoá i18n: success / error / info) — mọi thao tác lưu/xoá thành công đều toast (TASK-052) | — | built (TASK-051) | shared/ui |
-| useConfirm (hộp thoại xác nhận giữa màn hình trước thao tác nguy hiểm: tiêu đề nêu đối tượng, câu hậu quả, nút đỏ, focus "Huỷ", nút xác nhận bận tới khi xong) | — | built (TASK-052) | shared/ui |
+| useConfirm (hộp thoại xác nhận giữa màn hình trước thao tác nguy hiểm: tiêu đề nêu đối tượng, câu hậu quả, nút đỏ, focus "Huỷ", nút xác nhận bận tới khi xong; trang mở nó bị gỡ → hộp thoại tự đóng, không gửi gì) | — | built (TASK-052) | shared/ui |
 | NavigationProgress (thanh mỏng mép trên khi tải trang > 200 ms; đứng yên khi "giảm chuyển động") | — | built (TASK-052) | shared/ui, gắn trong AppLayout |
 | DataTable (lọc, phân trang máy chủ, xuất Excel) | — | planned | shared/ui |
 | OrgTreeSelect (chọn đơn vị theo phạm vi) | single / multi | planned | features/organization |

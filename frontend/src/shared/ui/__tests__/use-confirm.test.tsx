@@ -121,4 +121,25 @@ describe('useConfirm', () => {
     await closed();
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it('closes the dialog when the page that opened it goes away', async () => {
+    const onConfirm = vi.fn(() => Promise.resolve());
+    const user = userEvent.setup();
+    const view = render(
+      <AppProviders>
+        <DeleteButton onConfirm={onConfirm} />
+      </AppProviders>,
+    );
+    await user.click(screen.getByRole('button', { name: 'open' }));
+    await screen.findByRole('dialog');
+
+    view.rerender(
+      <AppProviders>
+        <p>another page</p>
+      </AppProviders>,
+    );
+
+    await closed();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
 });

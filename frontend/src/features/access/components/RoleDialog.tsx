@@ -111,22 +111,27 @@ export function RoleDialog({
         initialValues={initialValues(editing, (name) => t('access.roles.copyName', { name }))}
         onFinish={({ permissions, ...rest }) => {
           const body = { ...rest, permissions: permissions.map(toPermission) };
-          change.mutate(
-            editing.mode === 'edit'
-              ? { kind: 'update', id: editing.role.id, body }
-              : { kind: 'create', body },
-            {
-              onSuccess: () => {
+          // the toast follows the request, not this component: it still shows if the user leaves before the server answers
+          void change
+            .mutateAsync(
+              editing.mode === 'edit'
+                ? { kind: 'update', id: editing.role.id, body }
+                : { kind: 'create', body },
+              {
+                onSuccess: onClose,
+                onError: (error) => {
+                  if (isConflict(error)) {
+                    onConflict(error);
+                  }
+                },
+              },
+            )
+            .then(
+              () => {
                 notify.success(`access.roles.done.${DONE[editing.mode]}`, { name: body.name });
-                onClose();
               },
-              onError: (error) => {
-                if (isConflict(error)) {
-                  onConflict(error);
-                }
-              },
-            },
-          );
+              () => undefined,
+            );
         }}
       >
         <RoleFields />

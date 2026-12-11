@@ -187,11 +187,17 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 - Dòng quản trị hệ thống ở Tài khoản: "—" kèm tooltip giải thích không thao tác được.
 
 **Kiểm chứng**
-- `npx vitest run`: 16 file, 72 test pass (trên develop trước task: 14 file, 54 test → thêm 2 file, 18 test). `kit-run format_check lint
-  typecheck build` xanh.
-- TC-17 (AC7): kiểm CSS sau build có quy tắc `@media (prefers-reduced-motion:reduce)` cho thanh; **chưa** xem bằng mắt với cài đặt
-  "Reduce motion" của macOS.
-- Chưa chạy trên trình duyệt thật (container dev) — làm sau khi merge và build lại container.
+- `npx vitest run`: 16 file, 73 test pass (trên develop trước task: 14 file, 54 test). `kit-run format_check lint typecheck build` xanh.
+- Playwright (Chromium, API giả, chạy ở máy — không chạy trong CI): `e2e/feedback.spec.ts` 3 test — hành trình xoá vai trò có
+  xác nhận + quét axe WCAG 2.1 AA (trang và hộp thoại), thanh chạy hiệu ứng, thanh đứng yên khi `reducedMotion: 'reduce'` (AC7, TC-17).
+
+**Sửa sau review CodeRabbit (PR #20, 11 góp ý Minor)**
+- `useConfirm` đóng hộp thoại còn mở khi trang gỡ (TC-23); toast dùng `mutateAsync().then` để vẫn hiện khi hộp thoại đã đóng.
+- Toast khoá tài khoản nêu email; giảm chuyển động theo dõi thay đổi cài đặt OS trực tiếp (`providers.tsx`).
+- Test: chờ nút "Thêm vai trò" bật, kiểm ngưỡng 100 ms của thanh; QA doc: TC-14 là lỗi 422, thêm TC-21..23.
+- axe phát hiện lỗi có sẵn từ TASK-051: chữ mục menu đang chọn #1f6feb trên #edf7ff = 4,26:1 (< 4,5) → `theme.ts`
+  `Menu.itemSelectedColor = color.text`.
+- Docs (PR #21): `docs/architecture/ui-design-system.md` §6 — màu chữ mục menu đang chọn, `useConfirm` đóng khi trang gỡ.
 
 **Docs**: `.agent/rules/project/frontend.md` §1 (luật phản hồi: toast, `useConfirm`, tooltip, `NavigationProgress`);
 `docs/architecture/ui-design-system.md` §5 (giảm chuyển động) và §6 (useConfirm, NavigationProgress: built).
@@ -203,6 +209,10 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 11:32 — checkpoint cp-9: design-system doc: menu selected color, confirm closes on unmount
+- 2026-12-11 11:25 — checkpoint cp-8: record review of CodeRabbit fixes
+- 2026-12-11 11:25 — Review: BLOCKER 0 · MAJOR 0 · MINOR 11 fixed (CodeRabbit PR #20) + menu contrast fixed — by CodeRabbit and agent [code 2173d6f891f6]
+- 2026-12-11 11:24 — checkpoint cp-7: address review: unmount-safe confirm, toasts, menu contrast, e2e
 - 2026-12-11 11:05 — finished, PR to develop
 - 2026-12-11 11:03 — checkpoint cp-6: test plan: TC-17 evidence
 - 2026-12-11 11:02 — Review: BLOCKER 0 · MAJOR 1 fixed (AccountDialog lưu không toast) · MINOR 0 — by agent self-review of the diff [code 1db84fee823d]
