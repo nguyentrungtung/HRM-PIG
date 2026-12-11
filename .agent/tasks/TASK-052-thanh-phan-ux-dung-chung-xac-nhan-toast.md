@@ -203,6 +203,8 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 11:03 — checkpoint cp-6: test plan: TC-17 evidence
+- 2026-12-11 11:02 — Review: BLOCKER 0 · MAJOR 1 fixed (AccountDialog lưu không toast) · MINOR 0 — by agent self-review of the diff [code 1db84fee823d]
 - 2026-12-11 11:02 — checkpoint cp-5: toast on account form saves, feedback rules and design-system docs
 - 2026-12-11 10:59 — checkpoint cp-4: page-change progress bar in the app frame
 - 2026-12-11 10:56 — checkpoint cp-3: confirm dialogs and success toasts on org, roles and accounts
