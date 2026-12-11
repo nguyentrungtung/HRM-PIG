@@ -208,6 +208,8 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 11:25 — checkpoint cp-8: record review of CodeRabbit fixes
+- 2026-12-11 11:25 — Review: BLOCKER 0 · MAJOR 0 · MINOR 11 fixed (CodeRabbit PR #20) + menu contrast fixed — by CodeRabbit and agent [code 2173d6f891f6]
 - 2026-12-11 11:24 — checkpoint cp-7: address review: unmount-safe confirm, toasts, menu contrast, e2e
 - 2026-12-11 11:05 — finished, PR to develop
 - 2026-12-11 11:03 — checkpoint cp-6: test plan: TC-17 evidence
