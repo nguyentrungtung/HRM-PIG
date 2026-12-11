@@ -127,6 +127,7 @@ docs/qa/TASK-055.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 14:21 — finished, PR to develop
 - 2026-12-11 14:17 — checkpoint cp-3: wait FIRST_LOAD for lazy routes in employee and access tests
 - 2026-12-11 14:13 — finished, PR to develop
 - 2026-12-11 13:58 — checkpoint cp-2: review recorded
