@@ -1,7 +1,8 @@
-import { App, Button, Space, Table, Tag, type TableColumnsType } from 'antd';
+import { Button, Space, Table, Tag, type TableColumnsType } from 'antd';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNotify } from '../../../shared/ui/useNotify';
 import { useAccounts, useChangeAccount, type Account, type AccountChange } from '../api/useAccess';
 import { AccountDialog } from '../components/AccountDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -91,7 +92,7 @@ function columns(t: TFunction, actions: AccountActions): TableColumnsType<Accoun
 /** Accounts (US-09): invite with roles, change roles, lock / unlock, resend the activation e-mail. */
 export function AccountsPage(): ReactElement {
   const { t } = useTranslation();
-  const { message } = App.useApp();
+  const notify = useNotify();
   const accounts = useAccounts();
   const change = useChangeAccount();
   const [editing, setEditing] = useState<{ account?: Account } | null>(null);
@@ -101,7 +102,9 @@ export function AccountsPage(): ReactElement {
     },
     run: (next) => {
       change.mutate(next, {
-        onSuccess: () => void message.success(t(`access.accounts.done.${next.kind}`)),
+        onSuccess: () => {
+          notify.success(`access.accounts.done.${next.kind}`);
+        },
       });
     },
   };

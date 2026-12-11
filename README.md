@@ -18,11 +18,11 @@ Biến cấu hình (PostgreSQL, Redis, cache): xem file mẫu biến môi trư�
 
 ## Chạy cả hệ thống trên máy (Docker)
 ```bash
-.agent/scripts/kit-run up      # postgres, redis, garage (S3), clamav, mailpit, backend, frontend — chờ healthy
+.agent/scripts/kit-run up      # postgres, redis, garage (S3), clamav, mailpit, swagger-ui, backend, frontend — chờ healthy
 .agent/scripts/kit-run down
 deploy/check-ports.sh          # SEC-16: dịch vụ dữ liệu không mở cổng ra ngoài
 ```
-Web: http://127.0.0.1:8081 (trang trạng thái: `/he-thong`) · API: http://127.0.0.1:8080 · Mailpit: http://127.0.0.1:8025.
+Web: http://127.0.0.1:8081 (trang trạng thái: `/he-thong`) · API: http://127.0.0.1:8080 · Mailpit: http://127.0.0.1:8025 · Swagger UI (chỉ đọc `docs/api/openapi.yaml`, chỉ dev): http://127.0.0.1:8082.
 Lần đầu ClamAV tải chữ ký vài phút.
 Đăng nhập lần đầu: đặt `ADMIN_EMAIL` + `ADMIN_INITIAL_PASSWORD` (10–128 ký tự) trong `compose/.env.dev` trước `kit-run up`; backend
 tạo tài khoản quản trị khi chưa có tài khoản nào (dev chạy http nên `APP_COOKIE_SECURE=false`). Sai 5 lần liên tiếp → khoá 15 phút. Kiểu TypeScript của API sinh bằng `.agent/scripts/kit-run apigen` từ `docs/api/openapi.yaml`.

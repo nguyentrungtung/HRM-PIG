@@ -215,8 +215,10 @@ class AccountIntegrationTest extends IntegrationTestSupport {
 
   private String tokenSentTo(String email) {
     ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+    // the mail goes out asynchronously after commit: keep polling while verify() still fails
     return await()
         .atMost(Duration.ofSeconds(10))
+        .ignoreExceptions()
         .until(
             () -> {
               verify(mail, atLeastOnce()).send(sent.capture());

@@ -15,6 +15,24 @@ export const en: Messages = {
     },
   },
   home: { title: 'Home' },
+  layout: {
+    home: 'Home',
+    menu: 'Main menu',
+    breadcrumb: 'Breadcrumb',
+    collapse: 'Collapse menu',
+    expand: 'Expand menu',
+    openMenu: 'Open menu',
+    footer: '© {{year}} HRM-PIG · v{{version}}',
+    groups: {
+      personal: 'Personal',
+      employees: 'People',
+      organization: 'Organization',
+      access: 'Access',
+      system: 'System',
+    },
+    items: { employeeList: 'Employee list', systemStatus: 'System status' },
+    crumbs: { employee: 'Employee record' },
+  },
   identity: {
     login: {
       title: 'Log in',
