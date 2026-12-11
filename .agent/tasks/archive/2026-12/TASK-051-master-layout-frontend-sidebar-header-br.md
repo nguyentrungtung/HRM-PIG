@@ -1,7 +1,7 @@
 ---
 id: TASK-051
 title: Master layout frontend (sidebar, header, breadcrumb, footer) + Swagger UI
-status: review
+status: done
 type: feature
 priority: P1
 tags: [frontend, layout, a11y, devx]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-10
 plan_approved: Tùng Nguyễn 2026-12-10 22:35
 started: 2026-12-10
-done:
+done: 2026-12-11
 ---
 # TASK-051 — Master layout frontend (sidebar, header, breadcrumb, footer) + Swagger UI
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
