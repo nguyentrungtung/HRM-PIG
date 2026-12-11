@@ -1,3 +1,4 @@
+import { QueryClient, useQuery } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
@@ -7,6 +8,20 @@ import { AppProviders } from '../../../app/providers';
 import { NavigationProgress } from '../NavigationProgress';
 
 const SLOW_MS = 600;
+const DATA_MS = 800;
+const FAIL_MS = 400;
+
+function later<T>(ms: number, value: () => T): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    setTimeout(() => {
+      try {
+        resolve(value());
+      } catch (error) {
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    }, ms);
+  });
+}
 
 function Frame(): ReactElement {
   return (
@@ -14,6 +29,9 @@ function Frame(): ReactElement {
       <NavigationProgress />
       <Link to="/cham">chậm</Link>
       <Link to="/nhanh">nhanh</Link>
+      <Link to="/du-lieu">dữ liệu</Link>
+      <Link to="/loi">lỗi</Link>
+      <Link to="/?q=1">lọc</Link>
       <Outlet />
     </>
   );
@@ -23,28 +41,55 @@ function page(text: string) {
   return { Component: () => <p>{text}</p> };
 }
 
+/** First page: its data is already cached; "tải lại" refetches it in the background. */
+function HomePage(): ReactElement {
+  const query = useQuery({ queryKey: ['home'], queryFn: () => later(SLOW_MS, () => 'mới') });
+  return (
+    <>
+      <p>trang đầu {query.data}</p>
+      <button type="button" onClick={() => void query.refetch()}>
+        tải lại
+      </button>
+    </>
+  );
+}
+
+function DataPage(): ReactElement {
+  const query = useQuery({ queryKey: ['data'], queryFn: () => later(DATA_MS, () => 'xong') });
+  return <p>{query.data === undefined ? 'đang chờ' : `dữ liệu ${query.data}`}</p>;
+}
+
+function FailingPage(): ReactElement {
+  const query = useQuery({
+    queryKey: ['fail'],
+    queryFn: () =>
+      later<string>(FAIL_MS, () => {
+        throw new Error('hỏng');
+      }),
+  });
+  return <p>{query.isError ? 'trang lỗi' : 'đang chờ'}</p>;
+}
+
 function renderFrame(): void {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  client.setQueryData(['home'], 'cũ');
   const router = createMemoryRouter([
     {
       path: '/',
       element: <Frame />,
       children: [
-        { index: true, element: <p>trang đầu</p> },
-        {
-          path: 'cham',
-          lazy: () =>
-            new Promise<ReturnType<typeof page>>((resolve) => {
-              setTimeout(() => {
-                resolve(page('trang chậm'));
-              }, SLOW_MS);
-            }),
-        },
+        { index: true, element: <HomePage /> },
+        { path: 'cham', lazy: () => later(SLOW_MS, () => page('trang chậm')) },
         { path: 'nhanh', lazy: () => Promise.resolve(page('trang nhanh')) },
+        { path: 'du-lieu', element: <DataPage /> },
+        { path: 'loi', element: <FailingPage /> },
       ],
     },
   ]);
   render(
-    <AppProviders>
+    <AppProviders queryClient={client}>
       <RouterProvider router={router} />
     </AppProviders>,
   );
@@ -59,34 +104,82 @@ async function pause(ms: number): Promise<void> {
   );
 }
 
+function bar(): HTMLElement | null {
+  return screen.queryByRole('progressbar', { name: 'Đang tải trang' });
+}
+
+async function open(link: string): Promise<void> {
+  await screen.findByText(/trang đầu/);
+  await userEvent.setup().click(screen.getByRole('link', { name: link }));
+}
+
 describe('NavigationProgress', () => {
-  it('shows the bar while a slow page loads', async () => {
+  it('shows the bar as soon as the page changes', async () => {
     renderFrame();
-    await screen.findByText('trang đầu');
+    await open('chậm');
 
-    await userEvent.setup().click(screen.getByRole('link', { name: 'chậm' }));
-
-    // not before the 200 ms delay …
-    await pause(100);
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-    // … but well before the page arrives
-    expect(
-      await screen.findByRole('progressbar', { name: 'Đang tải trang' }, { timeout: SLOW_MS }),
-    ).toBeInTheDocument();
+    await pause(50);
+    expect(bar()).toBeInTheDocument();
     expect(await screen.findByText('trang chậm', {}, { timeout: 2 * SLOW_MS })).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(bar()).not.toBeInTheDocument();
     });
   });
 
-  it('shows nothing for a fast navigation', async () => {
+  it('keeps the bar until the new page has its first data', async () => {
     renderFrame();
-    await screen.findByText('trang đầu');
+    await open('dữ liệu');
 
-    await userEvent.setup().click(screen.getByRole('link', { name: 'nhanh' }));
+    await pause(500);
+    expect(screen.getByText('đang chờ')).toBeInTheDocument();
+    expect(bar()).toBeInTheDocument();
+    expect(await screen.findByText('dữ liệu xong', {}, { timeout: DATA_MS })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(bar()).not.toBeInTheDocument();
+    });
+  });
+
+  it('stops the bar when the first data fails', async () => {
+    renderFrame();
+    await open('lỗi');
+
+    expect(await screen.findByText('trang lỗi', {}, { timeout: 2 * FAIL_MS })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(bar()).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows the bar for at least 300 ms', async () => {
+    renderFrame();
+    await open('nhanh');
 
     expect(await screen.findByText('trang nhanh')).toBeInTheDocument();
-    await pause(300);
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    await pause(200);
+    expect(bar()).toBeInTheDocument();
+    await pause(200);
+    expect(bar()).not.toBeInTheDocument();
+  });
+
+  it('shows nothing on the first page', async () => {
+    renderFrame();
+    await screen.findByText(/trang đầu/);
+
+    await pause(400);
+    expect(bar()).not.toBeInTheDocument();
+  });
+
+  it('shows nothing for a background refetch or a query string change', async () => {
+    renderFrame();
+    await screen.findByText('trang đầu cũ');
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'tải lại' }));
+    await pause(100);
+    expect(bar()).not.toBeInTheDocument();
+    expect(await screen.findByText('trang đầu mới', {}, { timeout: 2 * SLOW_MS })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'lọc' }));
+    await pause(100);
+    expect(bar()).not.toBeInTheDocument();
   });
 });

@@ -15,7 +15,7 @@ branch: feature/TASK-053-thanh-tai-trang-luon-chay-khi-doi-trang
 worktree: ../HRM-TASK-053
 issue:
 created: 2026-12-11
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-11 12:04
 started: 2026-12-11
 done:
 ---
@@ -198,6 +198,9 @@ Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:09 — checkpoint cp-3: bar on every page change until first data; busy row buttons
+- 2026-12-11 — plan-ok chạy bởi agent theo lời cho phép rõ ràng của Tùng Nguyễn trong chat ("Cho phép chạy plan-ok TASK-053 và tiếp tục").
+- 2026-12-11 12:04 — Plan approved by Tùng Nguyễn
 - 2026-12-11 12:03 — checkpoint cp-2: plan: org tree drag-drop, colour mode, menu colours
 - 2026-12-11 11:52 — checkpoint cp-1: plan TASK-053, archive TASK-052
 - 2026-12-11 11:49 — started in worktree ../HRM-TASK-053 on feature/TASK-053-thanh-tai-trang-luon-chay-khi-doi-trang (base: origin/develop)

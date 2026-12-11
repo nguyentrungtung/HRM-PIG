@@ -1,34 +1,75 @@
+import { useIsFetching } from '@tanstack/react-query';
 import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigation } from 'react-router';
+import { useLocation, useNavigation } from 'react-router';
 
-/** A navigation that finishes sooner than this shows nothing, so fast page changes do not flicker. */
-const DELAY_MS = 200;
+/** The bar stays at least this long, so even an instant page change is seen (TASK-053 AC3). */
+const MIN_MS = 300;
 
-/**
- * Thin bar along the top edge while the router loads the next page (lazy chunk or loader) for longer than
- * {@link DELAY_MS} (TASK-052 AC6). It stands still when the OS asks for reduced motion (AC7).
- */
-export function NavigationProgress(): ReactElement | null {
-  const { t } = useTranslation();
-  const navigation = useNavigation();
-  const target = navigation.state === 'idle' ? undefined : navigation.location.key;
-  // the navigation whose delay has passed; a newer navigation starts its own delay
-  const [slow, setSlow] = useState<string>();
-
+/** True once {@link MIN_MS} has passed since `visit` started (visit 0 = none yet). */
+function useMinimumPassed(visit: number): boolean {
+  const [passed, setPassed] = useState(0);
   useEffect(() => {
-    if (target === undefined) {
+    if (visit === 0) {
       return undefined;
     }
     const timer = setTimeout(() => {
-      setSlow(target);
-    }, DELAY_MS);
+      setPassed(visit);
+    }, MIN_MS);
     return () => {
       clearTimeout(timer);
     };
-  }, [target]);
+  }, [visit]);
+  return passed === visit;
+}
 
-  if (target === undefined || slow !== target) {
+/** The router is loading another path (lazy page code or loaders). */
+function useLeaving(pathname: string): boolean {
+  const navigation = useNavigation();
+  return navigation.state !== 'idle' && navigation.location.pathname !== pathname;
+}
+
+/** Some query has no data yet = a page's first load; refetches of data already shown do not count. */
+function useFirstDataLoading(): boolean {
+  return useIsFetching({ predicate: (query) => query.state.data === undefined }) > 0;
+}
+
+/**
+ * True from a page change until the new page is in: the router has loaded it, its first data has arrived (or failed) and
+ * {@link MIN_MS} has passed. A page change = the router leaving for another path, or the path changing.
+ */
+function usePageChange(): boolean {
+  const { pathname } = useLocation();
+  const leaving = useLeaving(pathname);
+  const firstData = useFirstDataLoading();
+
+  // a visit = one page change; a change while a visit runs joins it
+  const [path, setPath] = useState(pathname);
+  const [visit, setVisit] = useState(0);
+  const [finished, setFinished] = useState(0);
+  const active = visit !== finished;
+  const changed = pathname !== path;
+  if (changed) {
+    setPath(pathname);
+  }
+  if ((changed || leaving) && !active) {
+    setVisit(visit + 1);
+  }
+
+  const loading = !useMinimumPassed(visit) || leaving || firstData;
+  if (active && !loading) {
+    setFinished(visit);
+  }
+  return active && loading;
+}
+
+/**
+ * Thin bar along the top edge on every page change (TASK-053 AC1–AC2). Background refetches, query-string changes and
+ * the first page show nothing (AC4). It stands still when the OS asks for reduced motion (AC5).
+ */
+export function NavigationProgress(): ReactElement | null {
+  const { t } = useTranslation();
+  if (!usePageChange()) {
     return null;
   }
   return (

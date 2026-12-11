@@ -178,6 +178,8 @@ function rowOf(text: string): HTMLElement {
 const FLOW_TIMEOUT = 20_000;
 // the first render of a file also loads the lazy page chunk and the app frame — slower than the 1 s findBy default on CI
 const FIRST_LOAD = { timeout: 10_000 };
+/** A server that takes a moment, so a second click lands while the first request is still open. */
+const SLOW_ANSWER_MS = 300;
 describe('access', () => {
   it(
     'manages roles and accounts',
@@ -376,6 +378,73 @@ describe('access', () => {
     expect(await screen.findByText('Đã mở khoá tài khoản')).toBeInTheDocument();
     expect(unlocks).toBe(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the unlock button busy and sends once', async () => {
+    const backend = accessBackend();
+    const first = backend.accounts[0];
+    if (first) first.status = 'DISABLED';
+    let unlocks = 0;
+    server.use(
+      http.post(`${api}/accounts/:id/unlock`, async () => {
+        unlocks += 1;
+        await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
+        if (first) first.status = 'ACTIVE';
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/tai-khoan');
+
+    await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
+    const unlock = within(rowOf('a@congty.vn')).getByRole('button', { name: 'Mở khoá' });
+    await user.click(unlock);
+    await user.click(unlock);
+
+    await waitFor(() => {
+      expect(unlock).toHaveClass('ant-btn-loading');
+    });
+    expect(await screen.findByText('Đã mở khoá tài khoản')).toBeInTheDocument();
+    expect(unlocks).toBe(1);
+  });
+
+  it('keeps only the clicked resend button busy', async () => {
+    const backend = accessBackend();
+    for (const id of ['a-p1', 'a-p2']) {
+      backend.accounts.push({
+        id,
+        email: `${id}@congty.vn`,
+        status: 'PENDING',
+        systemAdmin: false,
+        assignments: [],
+      });
+    }
+    let invites = 0;
+    server.use(
+      http.post(`${api}/accounts/:id/invitation`, async () => {
+        invites += 1;
+        await new Promise((resolve) => setTimeout(resolve, SLOW_ANSWER_MS));
+        return new HttpResponse(null, { status: 204 });
+      }),
+      ...backend.handlers,
+    );
+    const user = userEvent.setup();
+    renderAt('/phan-quyen/tai-khoan');
+
+    await screen.findByText('a-p1@congty.vn', {}, FIRST_LOAD);
+    const resend = (email: string): HTMLElement =>
+      within(rowOf(email)).getByRole('button', { name: /Gửi lại email/ });
+    await user.click(resend('a-p1@congty.vn'));
+    await user.click(resend('a-p1@congty.vn'));
+
+    await waitFor(() => {
+      expect(resend('a-p1@congty.vn')).toHaveClass('ant-btn-loading');
+    });
+    expect(resend('a-p2@congty.vn')).not.toHaveClass('ant-btn-loading');
+    expect(resend('a-p2@congty.vn')).toBeEnabled();
+    expect(await screen.findByText('Đã gửi lại email kích hoạt')).toBeInTheDocument();
+    expect(invites).toBe(1);
   });
 
   it('explains why the system admin row has no actions', async () => {
