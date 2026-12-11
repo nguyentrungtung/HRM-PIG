@@ -182,6 +182,8 @@ Tiếp tục trong module `workflow` (không thêm module mới; `package-info` 
 - Rollback: migration `V202612112300__workflow_create_requests.sql` chỉ thêm 5 bảng mới; revert PR là đủ.
 
 ## Progress log
+- 2026-12-12 00:37 — checkpoint cp-10: Record TASK-028 sharded code review
+- 2026-12-12 00:37 — Review: BLOCKER 0 · MAJOR 1 fixed (PendingApprovalsPage busyId double-submit guard) · MINOR 5 (3 fixed; 2 deferred) — by sharded code-reviewer [code 6c9112ea55c5]
 - 2026-12-12 00:36 — checkpoint cp-9: Fix PMD cyclomatic complexity, Spotless, and ESLint max-params
 - 2026-12-12 00:34 — checkpoint cp-8: Fix MAJOR double-submit guard, Checkstyle, !important, and workflow.md docs
 - 2026-12-12 00:31 — checkpoint cp-7: Slice 5: RequestDevSeed, living docs, RTM and QA test results
