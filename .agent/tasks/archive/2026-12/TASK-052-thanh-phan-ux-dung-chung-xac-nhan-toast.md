@@ -1,7 +1,7 @@
 ---
 id: TASK-052
 title: Thành phần UX dùng chung — hộp thoại xác nhận, toast, tooltip, thanh tiến trình chuyển trang
-status: review
+status: done
 type: feature
 priority: P1
 tags: [frontend, ux, a11y]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-11
 plan_approved: Tùng Nguyễn 2026-12-11 10:46
 started: 2026-12-11
-done:
+done: 2026-12-11
 ---
 # TASK-052 — Thành phần UX dùng chung — hộp thoại xác nhận, toast, tooltip, thanh tiến trình chuyển trang
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
