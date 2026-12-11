@@ -1,7 +1,7 @@
 ---
 id: TASK-055
 title: Tài liệu module identity, organization, shared
-status: review
+status: done
 type: docs
 priority: P1
 tags: [docs, modules]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-11
 plan_approved:
 started: 2026-12-11
-done:
+done: 2026-12-11
 ---
 # TASK-055 — Tài liệu module identity, organization, shared
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

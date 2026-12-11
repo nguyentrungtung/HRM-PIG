@@ -1,7 +1,7 @@
 ---
 id: TASK-026
 title: Cấu hình loại đơn + Luồng phê duyệt có điều kiện
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G2
 change: 
 depends_on: [TASK-017]
 assignee:
-branch:
+branch: feature/TASK-026-cau-hinh-loai-don-luong-phe-duyet-co-die
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-11
 done:
 ---
 # TASK-026 — Cấu hình loại đơn + Luồng phê duyệt có điều kiện
@@ -109,6 +109,7 @@ TASK-027 — Source: US-12 (Cấu hình luồng phê duyệt có điều kiện,
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 20:57 — started on feature/TASK-026-cau-hinh-loai-don-luong-phe-duyet-co-die (base: develop @ c6b2cc2)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
