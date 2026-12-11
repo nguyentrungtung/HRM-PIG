@@ -197,6 +197,7 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 - Test: chờ nút "Thêm vai trò" bật, kiểm ngưỡng 100 ms của thanh; QA doc: TC-14 là lỗi 422, thêm TC-21..23.
 - axe phát hiện lỗi có sẵn từ TASK-051: chữ mục menu đang chọn #1f6feb trên #edf7ff = 4,26:1 (< 4,5) → `theme.ts`
   `Menu.itemSelectedColor = color.text`.
+- Docs (PR #21): `docs/architecture/ui-design-system.md` §6 — màu chữ mục menu đang chọn, `useConfirm` đóng khi trang gỡ.
 
 **Docs**: `.agent/rules/project/frontend.md` §1 (luật phản hồi: toast, `useConfirm`, tooltip, `NavigationProgress`);
 `docs/architecture/ui-design-system.md` §5 (giảm chuyển động) và §6 (useConfirm, NavigationProgress: built).
@@ -208,6 +209,7 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 11:32 — checkpoint cp-9: design-system doc: menu selected color, confirm closes on unmount
 - 2026-12-11 11:25 — checkpoint cp-8: record review of CodeRabbit fixes
 - 2026-12-11 11:25 — Review: BLOCKER 0 · MAJOR 0 · MINOR 11 fixed (CodeRabbit PR #20) + menu contrast fixed — by CodeRabbit and agent [code 2173d6f891f6]
 - 2026-12-11 11:24 — checkpoint cp-7: address review: unmount-safe confirm, toasts, menu contrast, e2e
