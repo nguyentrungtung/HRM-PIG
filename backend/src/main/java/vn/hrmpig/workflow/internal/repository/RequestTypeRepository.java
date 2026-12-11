@@ -21,7 +21,7 @@ public interface RequestTypeRepository extends JpaRepository<RequestType, UUID> 
   /** The company already has this template. */
   boolean existsByCompanyIdAndTemplateCode(UUID companyId, RequestTypeTemplate templateCode);
 
-  /** A type to change, locked until commit; Hibernate bumps the version when fields or steps change too. */
+  /** A type to change, locked until commit; version still bumps on field/step edits. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   Optional<RequestType> findForUpdateById(UUID id);
 }
