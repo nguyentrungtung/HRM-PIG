@@ -198,6 +198,7 @@ Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:20 — checkpoint cp-5: dark mode, link and danger colours, selected menu bar
 - 2026-12-11 12:13 — checkpoint cp-4: org tree drag-drop and plus button; no back link
 - 2026-12-11 12:13 — checkpoint cp-4: org tree drag-drop with confirm, plus button; drop duplicate back link
 - 2026-12-11 12:09 — checkpoint cp-3: bar on every page change until first data; busy row buttons

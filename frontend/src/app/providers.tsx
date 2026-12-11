@@ -5,7 +5,8 @@ import viVN from 'antd/locale/vi_VN';
 import { useMemo, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 import '../shared/i18n';
 import { buildTheme } from '../shared/ui/theme';
-import { tokens } from '../shared/ui/tokens';
+import { darkTokens, tokens } from '../shared/ui/tokens';
+import { ColorModeContext, useColorModeState } from './colorMode';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -29,20 +30,30 @@ interface AppProvidersProps {
   queryClient?: QueryClient;
 }
 
-/** Theme (tokens → Ant Design + CSS variables for Tailwind), Vietnamese locale, i18n and server state. */
+/**
+ * Theme (tokens → Ant Design + CSS variables for Tailwind) in the user's colour mode, Vietnamese locale, i18n and
+ * server state.
+ */
 export function AppProviders({
   children,
   queryClient = defaultQueryClient,
 }: AppProvidersProps): ReactElement {
   const reducedMotion = useReducedMotion();
-  const theme = useMemo(() => buildTheme(tokens, reducedMotion), [reducedMotion]);
+  const colorMode = useColorModeState();
+  const dark = colorMode.mode === 'dark';
+  const theme = useMemo(
+    () => buildTheme(dark ? darkTokens : tokens, { dark, reducedMotion }),
+    [dark, reducedMotion],
+  );
   return (
-    <StyleProvider layer>
-      <ConfigProvider theme={theme} locale={viVN}>
-        <AntApp>
-          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-        </AntApp>
-      </ConfigProvider>
-    </StyleProvider>
+    <ColorModeContext value={colorMode}>
+      <StyleProvider layer>
+        <ConfigProvider theme={theme} locale={viVN}>
+          <AntApp>
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+          </AntApp>
+        </ConfigProvider>
+      </StyleProvider>
+    </ColorModeContext>
   );
 }

@@ -176,7 +176,9 @@ describe('NavigationProgress', () => {
     await user.click(screen.getByRole('button', { name: 'tải lại' }));
     await pause(100);
     expect(bar()).not.toBeInTheDocument();
-    expect(await screen.findByText('trang đầu mới', {}, { timeout: 2 * SLOW_MS })).toBeInTheDocument();
+    expect(
+      await screen.findByText('trang đầu mới', {}, { timeout: 2 * SLOW_MS }),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: 'lọc' }));
     await pause(100);

@@ -92,13 +92,7 @@ function CompanyTree({ companyId }: { companyId: string }): ReactElement {
         onDelete={remove}
       />
       {dialog && (
-        <TreeDialog
-          dialog={dialog}
-          units={list}
-          change={change}
-          run={run}
-          onClose={closeDialog}
-        />
+        <TreeDialog dialog={dialog} units={list} change={change} run={run} onClose={closeDialog} />
       )}
     </div>
   );
@@ -216,7 +210,13 @@ interface UnitTreeProps {
 }
 
 /** A row: the unit and its "+" button (the click must not also select the row). */
-function UnitTitle({ node, onAdd }: { node: UnitNode; onAdd: (parent: Unit) => void }): ReactElement {
+function UnitTitle({
+  node,
+  onAdd,
+}: {
+  node: UnitNode;
+  onAdd: (parent: Unit) => void;
+}): ReactElement {
   const { t } = useTranslation();
   return (
     <span className="flex items-center justify-between gap-2">

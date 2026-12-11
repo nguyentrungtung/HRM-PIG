@@ -1,13 +1,21 @@
-import type { ThemeConfig } from 'antd';
+import { theme, type ThemeConfig } from 'antd';
 import type { DesignTokens } from './tokens';
 
-/**
- * Ant Design theme generated from the design tokens; CSS variables (prefix `ant`) are reused by Tailwind.
- * `reducedMotion` (the OS "reduce motion" setting) turns Ant's animations off (TASK-052 AC7).
- */
-export function buildTheme(t: DesignTokens, reducedMotion = false): ThemeConfig {
+export interface ThemeOptions {
+  /** Dark mode: pass the dark tokens too (TASK-053 AC12). */
+  dark?: boolean;
+  /** The OS "reduce motion" setting: turns Ant's animations off (TASK-052 AC7). */
+  reducedMotion?: boolean;
+}
+
+/** Ant Design theme generated from the design tokens; CSS variables (prefix `ant`) are reused by Tailwind. */
+export function buildTheme(
+  t: DesignTokens,
+  { dark = false, reducedMotion = false }: ThemeOptions = {},
+): ThemeConfig {
   return {
     cssVar: { prefix: 'ant' },
+    algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
       motion: !reducedMotion,
       colorPrimary: t.color.primary,
@@ -15,6 +23,7 @@ export function buildTheme(t: DesignTokens, reducedMotion = false): ThemeConfig 
       colorSuccess: t.color.success,
       colorWarning: t.color.warning,
       colorInfo: t.color.info,
+      colorLink: t.color.link,
       colorBgLayout: t.color.bg,
       colorBgContainer: t.color.surface,
       colorBorder: t.color.border,
@@ -25,6 +34,9 @@ export function buildTheme(t: DesignTokens, reducedMotion = false): ThemeConfig 
       borderRadius: t.radius,
     },
     components: {
+      Button: {
+        dangerColor: t.color.onDanger,
+      },
       // Ant's default breadcrumb grey fails WCAG AA contrast on the page background (TASK-051 AC12)
       Breadcrumb: {
         itemColor: t.color.textMuted,
@@ -33,9 +45,12 @@ export function buildTheme(t: DesignTokens, reducedMotion = false): ThemeConfig 
         linkHoverColor: t.color.primary,
         lastItemColor: t.color.text,
       },
-      // primary text on Ant's light-blue selected background is 4.26:1 — below AA; the background still marks the item
+      // the selected item must stand out (TASK-053 AC14): white on the light primary (4.6:1) in both modes, plus a bar
+      // on its left (tailwind.css); its group title keeps the normal text colour
       Menu: {
-        itemSelectedColor: t.color.text,
+        itemSelectedBg: t.color.selected,
+        itemSelectedColor: t.color.onPrimary,
+        subMenuItemSelectedColor: t.color.text,
       },
     },
   };

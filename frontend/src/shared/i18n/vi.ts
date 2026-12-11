@@ -21,6 +21,7 @@ export const vi = {
     collapse: 'Thu gọn menu',
     expand: 'Mở rộng menu',
     openMenu: 'Mở menu',
+    darkMode: 'Chế độ tối',
     loadingPage: 'Đang tải trang',
     footer: '© {{year}} HRM-PIG · v{{version}}',
     groups: {

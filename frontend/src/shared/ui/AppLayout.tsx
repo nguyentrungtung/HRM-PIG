@@ -17,6 +17,8 @@ interface AppLayoutProps {
   renderMenu: (onNavigate: () => void) => ReactNode;
   /** Right side of the header (account menu). */
   account?: ReactNode;
+  /** Header buttons left of the account menu, e.g. the dark-mode switch (TASK-053 AC12). */
+  actions?: ReactNode;
 }
 
 function stay(): void {
@@ -64,17 +66,21 @@ interface HeaderProps {
   /** The button on the left: open the drawer (mobile) or collapse / expand the sidebar. */
   menuButton: ReactNode;
   account?: ReactNode;
+  actions?: ReactNode;
 }
 
-function AppHeader({ menuButton, account }: HeaderProps): ReactElement {
+function AppHeader({ menuButton, account, actions }: HeaderProps): ReactElement {
   const { t } = useTranslation();
   return (
     <Layout.Header className="flex h-14 items-center justify-between gap-3 border-b border-border bg-surface px-4 leading-none">
       <div className="flex min-w-0 items-center gap-2">
         {menuButton}
-        <span className="truncate text-base font-semibold text-primary">{t('app.name')}</span>
+        <span className="truncate text-base font-semibold text-link">{t('app.name')}</span>
       </div>
-      {account}
+      <div className="flex items-center gap-2">
+        {actions}
+        {account}
+      </div>
     </Layout.Header>
   );
 }
@@ -130,7 +136,7 @@ function AppFooter(): ReactElement {
  * Page frame (TASK-051): sidebar menu, header, breadcrumb, the page, footer. Desktop ≥ 1024 px: sidebar open;
  * tablet: collapsed; mobile < 640 px: the menu opens in a drawer (ui-design-system.md §3).
  */
-export function AppLayout({ renderMenu, account }: AppLayoutProps): ReactElement {
+export function AppLayout({ renderMenu, account, actions }: AppLayoutProps): ReactElement {
   const { t } = useTranslation();
   const viewport = useViewport();
   const [collapsed, setCollapsed] = useSiderCollapsed(viewport);
@@ -164,7 +170,7 @@ export function AppLayout({ renderMenu, account }: AppLayoutProps): ReactElement
       <NavigationProgress />
       {!mobile && <AppSider collapsed={collapsed}>{renderMenu(stay)}</AppSider>}
       <Layout className="min-w-0 bg-bg">
-        <AppHeader menuButton={menuButton} account={account} />
+        <AppHeader menuButton={menuButton} account={account} actions={actions} />
         <AppContent />
         <AppFooter />
       </Layout>

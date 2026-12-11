@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
 import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity';
 import { AppLayout } from '../shared/ui/AppLayout';
+import { ColorModeButton } from './ColorModeButton';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
 import { RouteError } from '../shared/ui/RouteError';
 import { HomePage } from './HomePage';
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
       <RequireAuth>
         <AppLayout
           account={<AccountMenu />}
+          actions={<ColorModeButton />}
           renderMenu={(onNavigate) => <SideMenu onNavigate={onNavigate} />}
         />
       </RequireAuth>

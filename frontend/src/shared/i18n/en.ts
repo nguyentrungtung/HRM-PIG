@@ -23,6 +23,7 @@ export const en: Messages = {
     collapse: 'Collapse menu',
     expand: 'Expand menu',
     openMenu: 'Open menu',
+    darkMode: 'Dark mode',
     loadingPage: 'Loading page',
     footer: '© {{year}} HRM-PIG · v{{version}}',
     groups: {

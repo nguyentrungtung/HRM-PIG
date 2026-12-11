@@ -237,7 +237,10 @@ describe('employee', () => {
       within(screen.getByRole('main')).queryByRole('link', { name: 'Danh sách nhân sự' }),
     ).not.toBeInTheDocument();
     const crumbs = screen.getByRole('navigation', { name: 'Đường dẫn' });
-    expect(within(crumbs).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute('href', '/nhan-su');
+    expect(within(crumbs).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute(
+      'href',
+      '/nhan-su',
+    );
   });
 
   it('shows the menu by permission', async () => {

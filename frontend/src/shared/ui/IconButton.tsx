@@ -8,10 +8,18 @@ interface IconButtonProps {
   onClick: () => void;
   /** For a button that opens or closes something (menu, drawer): announced as `aria-expanded`. */
   expanded?: boolean;
+  /** For an on/off switch (e.g. dark mode): announced as `aria-pressed`. */
+  pressed?: boolean;
 }
 
 /** A button that shows only an icon, always with an accessible name and the same text as a tooltip. */
-export function IconButton({ label, icon, onClick, expanded }: IconButtonProps): ReactElement {
+export function IconButton({
+  label,
+  icon,
+  onClick,
+  expanded,
+  pressed,
+}: IconButtonProps): ReactElement {
   return (
     <Tooltip title={label}>
       <Button
@@ -19,6 +27,7 @@ export function IconButton({ label, icon, onClick, expanded }: IconButtonProps):
         icon={icon}
         aria-label={label}
         aria-expanded={expanded}
+        aria-pressed={pressed}
         onClick={onClick}
       />
     </Tooltip>
