@@ -8,7 +8,11 @@ afterEach(() => {
 
 // jsdom has no matchMedia; Ant Design's responsive Form/Grid and the app layout need it. Width queries
 // are answered from window.innerWidth (jsdom: 1024 = desktop), so a test can set the viewport (TASK-051).
-function matchesWidth(query: string): boolean {
+// Tests run with "reduce motion" on: Ant then skips animations, which never finish in jsdom (TASK-052).
+function matchesQuery(query: string): boolean {
+  if (query.includes('prefers-reduced-motion: reduce')) {
+    return true;
+  }
   const min = /min-width:\s*(\d+)px/.exec(query);
   const max = /max-width:\s*(\d+)px/.exec(query);
   if (!min && !max) {
@@ -22,7 +26,7 @@ Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: (query: string): MediaQueryList =>
     ({
-      matches: matchesWidth(query),
+      matches: matchesQuery(query),
       media: query,
       onchange: null,
       addEventListener: () => undefined,

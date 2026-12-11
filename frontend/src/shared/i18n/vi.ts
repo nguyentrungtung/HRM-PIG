@@ -2,6 +2,7 @@
 export const vi = {
   app: { name: 'HRM-PIG' },
   common: {
+    cancel: 'Huỷ',
     notFound: {
       title: 'Không tìm thấy trang',
       description: 'Đường dẫn không tồn tại hoặc đã bị thay đổi.',

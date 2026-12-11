@@ -65,8 +65,11 @@ function renderAt(path: string) {
   return { router, view };
 }
 
+/** The first lazy page of a test file can take over a second while the whole suite runs. */
+const FIRST_LOAD = { timeout: 10_000 };
+
 async function sidebar(): Promise<HTMLElement> {
-  return screen.findByRole('navigation', { name: 'Menu chính' });
+  return screen.findByRole('navigation', { name: 'Menu chính' }, FIRST_LOAD);
 }
 
 function breadcrumb(): HTMLElement {

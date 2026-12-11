@@ -4,6 +4,7 @@ import type { Messages } from './vi';
 export const en: Messages = {
   app: { name: 'HRM-PIG' },
   common: {
+    cancel: 'Cancel',
     notFound: {
       title: 'Page not found',
       description: 'The link does not exist or has changed.',

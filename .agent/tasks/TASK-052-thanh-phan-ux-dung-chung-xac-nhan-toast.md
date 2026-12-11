@@ -15,7 +15,7 @@ branch: feature/TASK-052-thanh-phan-ux-dung-chung-xac-nhan-toast
 worktree: ../HRM-TASK-052
 issue:
 created: 2026-12-11
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-11 10:46
 started: 2026-12-11
 done:
 ---
@@ -88,8 +88,8 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
   `ErrorAlert` của trang hiện lý do.
 - [ ] AC4 — Given một tài khoản bị khoá hoặc đang chờ kích hoạt, When người dùng bấm Mở khoá hoặc Gửi lại thư, Then thao tác chạy
   ngay không qua hộp thoại xác nhận và có toast thành công.
-- [ ] AC5 — Given người dùng mở form công ty, đơn vị hoặc vai trò, When server lưu thành công (tạo, sửa, di chuyển đơn vị, sao chép
-  vai trò), Then một toast thành công (đã dịch) hiện đúng một lần; When server trả lỗi, Then không có toast thành công.
+- [ ] AC5 — Given form công ty, đơn vị hoặc vai trò, When server lưu thành công, Then một toast thành công (đã dịch) hiện đúng một lần;
+  áp dụng cho tạo, sửa, di chuyển đơn vị, sao chép vai trò. When server trả lỗi, Then không có toast thành công.
 - [ ] AC6 — Given người dùng đang ở một trang, When chuyển sang trang mất hơn 200 ms để tải (trang lazy), Then một thanh tiến trình
   mỏng (`progressbar`, "Đang tải trang") hiện ở mép trên cho tới khi trang mới sẵn sàng; When trang tải xong dưới 200 ms, Then
   không có thanh nào hiện.
@@ -149,6 +149,8 @@ Chỉ frontend, không đổi API hay thư viện.
 - Rollback: chỉ frontend — revert PR.
 
 ### Slices
+0. Sửa test chập chờn có sẵn: `layout.test.tsx` "shows sidebar, header, breadcrumb, content and footer on desktop" chờ trang lazy
+   đầu tiên quá 1 s khi chạy cả bộ (đo 2026-12-11: 1122 ms, chạy riêng thì pass) → chờ `FIRST_LOAD` như 4 test đã sửa ở TASK-051.
 1. `useConfirm` + test (AC1–AC3 ở mức hook) → checkpoint.
 2. Áp dụng xác nhận + toast cho vai trò, đơn vị, tài khoản, công ty; sửa test cũ (AC1–AC5, AC8) → checkpoint.
 3. `NavigationProgress` + gắn vào layout + CSS (AC6–AC7) → checkpoint.
@@ -172,7 +174,10 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 10:50 — checkpoint cp-2: useConfirm dialog, reduced-motion theme, layout first-load wait
+- 2026-12-11 10:46 — Plan approved by Tùng Nguyễn
 - 2026-12-11 10:27 — checkpoint cp-1: plan, test plan, STATE and daily after TASK-050/051 merged
+- 2026-12-11 10:46 — plan-ok chạy bởi agent theo lời cho phép rõ ràng của Tùng Nguyễn trong chat ("Cho phép chạy plan-ok TASK-052"). TASK-010 (PR #11 đã merge) đánh dấu done + lưu trữ.
 - 2026-12-11 10:23 — started in worktree ../HRM-TASK-052 on feature/TASK-052-thanh-phan-ux-dung-chung-xac-nhan-toast (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-11 — created
