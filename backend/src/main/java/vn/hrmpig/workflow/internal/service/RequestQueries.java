@@ -45,11 +45,12 @@ public class RequestQueries {
 
   /** Requests sent by the caller in {@code companyId}. */
   public PageResponse<RequestSummaryResponse> mine(
-      UUID companyId, RequestStatus status, int page, int size) {
+      UUID companyId, String statusFilter, int page, int size) {
     CallerAccess caller = guard.caller();
     if (!organization.companyVisible(companyId)) {
       throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
     }
+    RequestStatus status = parseStatus(statusFilter);
     Pageable pageable = PageRequest.of(Math.max(0, page), clampSize(size));
     Page<Request> found =
         status == null
@@ -58,6 +59,17 @@ public class RequestQueries {
             : requests.findByCompanyIdAndSubmitterAccountIdAndStatusOrderBySubmittedAtDesc(
                 companyId, caller.accountId(), status, pageable);
     return PageResponse.from(found.map(r -> RequestMapper.toSummary(r, null)));
+  }
+
+  private static RequestStatus parseStatus(String raw) {
+    if (raw == null || raw.isBlank()) {
+      return null;
+    }
+    try {
+      return RequestStatus.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
+    } catch (IllegalArgumentException e) {
+      throw new BusinessException(CommonErrorCode.VALIDATION_FAILED, "Invalid status: " + raw);
+    }
   }
 
   /** Open requests waiting for the caller at their current step in {@code companyId}. */

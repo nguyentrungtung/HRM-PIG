@@ -17,7 +17,6 @@ import vn.hrmpig.workflow.internal.dto.RejectRequestRequest;
 import vn.hrmpig.workflow.internal.dto.RequestResponse;
 import vn.hrmpig.workflow.internal.dto.RequestSummaryResponse;
 import vn.hrmpig.workflow.internal.dto.SubmitRequestRequest;
-import vn.hrmpig.workflow.internal.entity.RequestStatus;
 import vn.hrmpig.workflow.internal.service.RequestDecisionService;
 import vn.hrmpig.workflow.internal.service.RequestQueries;
 import vn.hrmpig.workflow.internal.service.RequestService;
@@ -48,7 +47,7 @@ class RequestController {
   @GetMapping("/companies/{companyId}/requests/mine")
   PageResponse<RequestSummaryResponse> mine(
       @PathVariable UUID companyId,
-      @RequestParam(required = false) RequestStatus status,
+      @RequestParam(required = false) String status,
       @RequestParam(defaultValue = "0") int page,
       @RequestParam(defaultValue = "20") int size) {
     return queries.mine(companyId, status, page, size);
