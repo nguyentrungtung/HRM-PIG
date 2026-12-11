@@ -75,13 +75,21 @@ function ApprovalActions({
   );
 }
 
-function buildColumns(
-  t: TFunction,
-  busyId: string | null,
-  onApprove: (row: RequestSummary) => void,
-  onReject: (row: RequestSummary) => void,
-  onView: (id: string) => void,
-): ColumnsType<RequestSummary> {
+interface ColumnOptions {
+  t: TFunction;
+  busyId: string | null;
+  onApprove: (row: RequestSummary) => void;
+  onReject: (row: RequestSummary) => void;
+  onView: (id: string) => void;
+}
+
+function buildColumns({
+  t,
+  busyId,
+  onApprove,
+  onReject,
+  onView,
+}: ColumnOptions): ColumnsType<RequestSummary> {
   return [
     { title: t('workflow.requests.submitter'), dataIndex: 'submitterName' },
     {
@@ -176,8 +184,14 @@ export function PendingApprovalsPage(): ReactElement {
   const [rejectTarget, setRejectTarget] = useState<RequestSummary | null>(null);
   const list = usePendingApprovals(companyId, page, PAGE_SIZE);
   const actions = useApprovalMutations(t, notify);
-  const columns = buildColumns(t, actions.busyId, actions.approve, setRejectTarget, (id) => {
-    void navigate(paths.request(id));
+  const columns = buildColumns({
+    t,
+    busyId: actions.busyId,
+    onApprove: actions.approve,
+    onReject: setRejectTarget,
+    onView: (id) => {
+      void navigate(paths.request(id));
+    },
   });
 
   return (

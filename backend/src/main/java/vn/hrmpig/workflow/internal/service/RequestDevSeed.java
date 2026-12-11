@@ -28,8 +28,7 @@ class RequestDevSeed implements DevSeedStep {
   private final EmployeeFacade employees;
   private final RequestService requests;
 
-  RequestDevSeed(
-      RequestTypeRepository types, EmployeeFacade employees, RequestService requests) {
+  RequestDevSeed(RequestTypeRepository types, EmployeeFacade employees, RequestService requests) {
     this.types = types;
     this.employees = employees;
     this.requests = requests;
