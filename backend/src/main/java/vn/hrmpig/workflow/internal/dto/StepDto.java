@@ -11,6 +11,10 @@ import vn.hrmpig.workflow.internal.entity.ApproverKind;
  * @param approverKind who approves
  * @param approverEmployeeId the working employee of an {@code EMPLOYEE} step, else {@code null}
  * @param condition when the step applies, or {@code null} for always
+ * @param approverName full name of the {@code EMPLOYEE} approver; response only, ignored on input
  */
 public record StepDto(
-    @NotNull ApproverKind approverKind, UUID approverEmployeeId, @Valid ConditionDto condition) {}
+    @NotNull ApproverKind approverKind,
+    UUID approverEmployeeId,
+    @Valid ConditionDto condition,
+    String approverName) {}

@@ -1,5 +1,8 @@
 package vn.hrmpig.workflow.internal.service;
 
+import org.springframework.stereotype.Component;
+import vn.hrmpig.employee.EmployeeFacade;
+import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.workflow.internal.dto.ConditionDto;
 import vn.hrmpig.workflow.internal.dto.FieldResponse;
 import vn.hrmpig.workflow.internal.dto.RequestTypeResponse;
@@ -7,12 +10,17 @@ import vn.hrmpig.workflow.internal.dto.StepDto;
 import vn.hrmpig.workflow.internal.entity.RequestType;
 import vn.hrmpig.workflow.internal.entity.RouteStep;
 
-/** Entity → response. */
-final class RequestTypeMapper {
+/** Entity → response, with the names of named approvers. */
+@Component
+class RequestTypeMapper {
 
-  private RequestTypeMapper() {}
+  private final EmployeeFacade employees;
 
-  static RequestTypeResponse toResponse(RequestType type) {
+  RequestTypeMapper(EmployeeFacade employees) {
+    this.employees = employees;
+  }
+
+  RequestTypeResponse toResponse(RequestType type) {
     return new RequestTypeResponse(
         type.getId(),
         type.getCompanyId(),
@@ -30,17 +38,25 @@ final class RequestTypeMapper {
                     f.getOptions(),
                     f.isSystem()))
             .toList(),
-        type.getSteps().stream().map(RequestTypeMapper::toDto).toList(),
+        type.getSteps().stream().map(this::toDto).toList(),
         type.getVersion());
   }
 
-  static StepDto toDto(RouteStep step) {
+  private StepDto toDto(RouteStep step) {
+    String approverName =
+        step.getApproverEmployeeId() == null
+            ? null
+            : employees
+                .profile(step.getApproverEmployeeId())
+                .map(EmployeeProfile::fullName)
+                .orElse(null);
     return new StepDto(
         step.getApproverKind(),
         step.getApproverEmployeeId(),
         step.hasCondition()
             ? new ConditionDto(
                 step.getConditionFieldId(), step.getConditionOperator(), step.getConditionValue())
-            : null);
+            : null,
+        approverName);
   }
 }

@@ -1,5 +1,6 @@
 import {
   ApartmentOutlined,
+  FileTextOutlined,
   HomeOutlined,
   SafetyOutlined,
   SettingOutlined,
@@ -46,6 +47,14 @@ const MENU: readonly MenuEntry[] = [
     icon: TeamOutlined,
     items: [
       { to: paths.employees, label: 'layout.items.employeeList', authority: 'EMPLOYEES:VIEW' },
+    ],
+  },
+  {
+    key: 'requests',
+    label: 'layout.groups.requests',
+    icon: FileTextOutlined,
+    items: [
+      { to: paths.requestTypes, label: 'workflow.nav.types', authority: 'REQUEST_TYPES:VIEW' },
     ],
   },
   {

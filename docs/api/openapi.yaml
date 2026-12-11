@@ -1504,6 +1504,10 @@ components:
       properties:
         approverKind: { $ref: "#/components/schemas/ApproverKind" }
         approverEmployeeId: { type: [string, "null"], format: uuid, description: Working employee of an EMPLOYEE step }
+        approverName:
+          type: [string, "null"]
+          readOnly: true
+          description: Full name of the EMPLOYEE approver (responses only; ignored on input)
         condition:
           oneOf:
             - $ref: "#/components/schemas/StepCondition"

@@ -351,6 +351,26 @@ class RequestTypeIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void namedApproverComesWithName() {
+    String unit = fx.newUnit(company, "Phòng Kế toán", null);
+    String chief = fx.newPerson(company, unit, "Hoàng Kế Toán Trưởng", "Nhân viên", null).id();
+    Map<String, Object> body = device();
+    steps(body).add(step("EMPLOYEE", chief, null));
+
+    JsonNode type = created(body);
+
+    JsonNode named = null;
+    for (JsonNode step : type.get("steps")) {
+      if (step.get("approverKind").asString().equals("EMPLOYEE")) {
+        named = step;
+      }
+    }
+    assertThat(named).isNotNull();
+    assertThat(named.get("approverEmployeeId").asString()).isEqualTo(chief);
+    assertThat(named.get("approverName").asString()).isEqualTo("Hoàng Kế Toán Trưởng");
+  }
+
+  @Test
   void refusesDuplicateName() {
     Map<String, Object> body = device();
     body.put("name", "công TÁC");

@@ -218,6 +218,7 @@ hiển thị người duyệt từng bước). Toast qua `useNotify`, xác nhậ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 22:04 — checkpoint cp-4: Workflow UI: request type list, field and route editors, route preview; approver names on steps
 - 2026-12-11 21:51 — checkpoint cp-3: Approver resolver and route preview API with unit and integration tests (AC4-AC8)
 - 2026-12-11 21:43 — checkpoint cp-2: Workflow module: request types, templates per company, REQUEST_TYPES permission, API (AC1-AC3, AC11-AC13)
 - 2026-12-11 21:28 — checkpoint cp-1: Unit head and direct manager with validation, EmployeeFacade, UI pickers (AC9, AC10)

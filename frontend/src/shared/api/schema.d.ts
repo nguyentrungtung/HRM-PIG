@@ -947,6 +947,8 @@ export interface components {
              * @description Working employee of an EMPLOYEE step
              */
             approverEmployeeId?: string | null;
+            /** @description Full name of the EMPLOYEE approver (responses only; ignored on input) */
+            readonly approverName?: string | null;
             condition?: components["schemas"]["StepCondition"] | null;
         };
         RequestTypeRequest: {

@@ -34,16 +34,19 @@ public class RequestTypeService {
   private final RequestTypeRules rules;
   private final WorkflowGuard guard;
   private final OrganizationFacade organization;
+  private final RequestTypeMapper mapper;
 
   RequestTypeService(
       RequestTypeRepository types,
       RequestTypeRules rules,
       WorkflowGuard guard,
-      OrganizationFacade organization) {
+      OrganizationFacade organization,
+      RequestTypeMapper mapper) {
     this.types = types;
     this.rules = rules;
     this.guard = guard;
     this.organization = organization;
+    this.mapper = mapper;
   }
 
   /**
@@ -68,7 +71,7 @@ public class RequestTypeService {
     return types.findByCompanyId(companyId).stream()
         .filter(t -> shown == null || t.getStatus() == shown)
         .sorted(ORDER)
-        .map(RequestTypeMapper::toResponse)
+        .map(mapper::toResponse)
         .toList();
   }
 
@@ -87,7 +90,7 @@ public class RequestTypeService {
     if (!readable) {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to see this request type");
     }
-    return RequestTypeMapper.toResponse(type);
+    return mapper.toResponse(type);
   }
 
   /**
@@ -108,7 +111,7 @@ public class RequestTypeService {
     RequestType type =
         new RequestType(organization.groupId(), companyId, null, RequestTypeStatus.INACTIVE);
     type.define(name, text(request.description()), fields, steps);
-    return RequestTypeMapper.toResponse(save(type));
+    return mapper.toResponse(save(type));
   }
 
   /**
@@ -131,7 +134,7 @@ public class RequestTypeService {
       throw routeRequired();
     }
     type.define(name, text(request.description()), fields, steps);
-    return RequestTypeMapper.toResponse(save(type));
+    return mapper.toResponse(save(type));
   }
 
   /**
@@ -148,7 +151,7 @@ public class RequestTypeService {
       throw routeRequired();
     }
     type.setStatus(RequestTypeStatus.ACTIVE);
-    return RequestTypeMapper.toResponse(save(type));
+    return mapper.toResponse(save(type));
   }
 
   /**
@@ -162,7 +165,7 @@ public class RequestTypeService {
     RequestType type = loadForUpdate(id);
     guard.checkConfigure(type.getCompanyId(), Action.UPDATE);
     type.setStatus(RequestTypeStatus.INACTIVE);
-    return RequestTypeMapper.toResponse(save(type));
+    return mapper.toResponse(save(type));
   }
 
   /**
