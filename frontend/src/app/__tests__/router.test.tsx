@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, matchRoutes, RouterProvider } from 'react-router';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppProviders } from '../providers';
 import { routes } from '../router';
 
-// Logged-in session: every app route except /dang-nhap sits behind RequireAuth.
+// Logged-in session: every app route except /login sits behind RequireAuth.
 const server = setupServer(
   http.get(`${window.location.origin}/api/v1/auth/me`, () =>
     HttpResponse.json({
@@ -50,5 +50,39 @@ describe('routes', () => {
 
     expect(await screen.findByRole('banner')).toHaveTextContent('HRM-PIG');
     expect(screen.getByRole('main')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['/me', 'employee.nav.mine'],
+    ['/employees', 'employee.nav.list'],
+    ['/employees/new', 'employee.list.add'],
+    ['/employees/0190f0d6-0000-7000-8000-0000000000e1', 'layout.crumbs.employee'],
+    ['/units', 'organization.nav.tree'],
+    ['/companies', 'organization.nav.companies'],
+    ['/roles', 'access.nav.roles'],
+    ['/accounts', 'access.nav.accounts'],
+    ['/system-status', 'layout.items.systemStatus'],
+  ])('opens every page at its English URL: %s', (url, crumb) => {
+    const matched = matchRoutes(routes, url) ?? [];
+    const crumbs = matched.map(
+      (match) => (match.route.handle as { crumb?: string } | undefined)?.crumb,
+    );
+
+    // an index route has no crumb of its own: the page's crumb is the last one set
+    expect(crumbs.filter((c) => c !== undefined).at(-1)).toBe(crumb);
+  });
+
+  it.each(['/login', '/activate'])('opens %s outside the app frame', (url) => {
+    const matched = matchRoutes(routes, url) ?? [];
+
+    expect(matched.map((match) => match.route.path)).toEqual([url]);
+  });
+
+  it('an old Vietnamese URL shows the not-found page', async () => {
+    renderAt('/nhan-su');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Không tìm thấy trang' }),
+    ).toBeInTheDocument();
   });
 });

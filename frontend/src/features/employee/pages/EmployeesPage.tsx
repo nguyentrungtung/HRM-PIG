@@ -14,6 +14,7 @@ import {
   type EmployeeListItem,
   type EmployeeQuery,
 } from '../api/useEmployees';
+import { paths } from '../../../shared/paths';
 
 function columns(t: TFunction): TableColumnsType<EmployeeListItem> {
   return [
@@ -21,7 +22,7 @@ function columns(t: TFunction): TableColumnsType<EmployeeListItem> {
     {
       title: t('employee.fields.fullName'),
       dataIndex: 'fullName',
-      render: (name: string, row) => <Link to={`/nhan-su/${row.id}`}>{name}</Link>,
+      render: (name: string, row) => <Link to={paths.employee(row.id)}>{name}</Link>,
     },
     { title: t('employee.fields.jobTitle'), dataIndex: 'jobTitle' },
     { title: t('employee.fields.email'), dataIndex: 'email' },
@@ -116,7 +117,7 @@ export function EmployeesPage(): ReactElement {
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t('employee.list.title')}</h1>
         {can(me.data, 'EMPLOYEES:CREATE') && (
-          <Button type="primary" onClick={() => void navigate('/nhan-su/moi')}>
+          <Button type="primary" onClick={() => void navigate(paths.newEmployee)}>
             {t('employee.list.add')}
           </Button>
         )}

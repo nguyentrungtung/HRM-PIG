@@ -42,6 +42,20 @@ updated: 2026-12-10
 Mobile < 640 px: menu dạng Drawer, bảng chuyển thành danh sách thẻ, nút chấm công to giữa màn hình · Tablet < 1024 px: menu thu gọn ·
 Desktop ≥ 1024 px: menu trái + nội dung + Drawer chi tiết. Tối thiểu dùng được ở 360 px (NFR-05).
 
+**Đường dẫn trang (TASK-056).** URL tiếng Anh, là tài nguyên REST trùng tên với API (`docs/api/openapi.yaml`), chữ thường
+kebab-case, khai báo một chỗ ở `frontend/src/shared/paths.ts`; nhãn menu và breadcrumb vẫn tiếng Việt qua i18n.
+
+| Trang | URL |
+|---|---|
+| Đăng nhập · Kích hoạt (link trong thư mời) | `/login` · `/activate?token=` |
+| Trang chủ · Hồ sơ của tôi | `/` · `/me` |
+| Nhân sự: danh sách · thêm · chi tiết | `/employees` · `/employees/new` · `/employees/:id` |
+| Cơ cấu tổ chức · Công ty | `/units` · `/companies` |
+| Vai trò · Tài khoản | `/roles` · `/accounts` |
+| Trạng thái hệ thống | `/system-status` |
+
+Menu trái: ở `/` chọn "Trang chủ", không nhóm nào mở; ở trang con chỉ nhóm của trang đó mở; menu thu gọn không tự mở popup.
+
 ## 4. Standard states (every data view)
 | State | Component | Rule |
 |---|---|---|
@@ -69,6 +83,7 @@ Ant dùng `theme.darkAlgorithm` + `darkTokens`. Thuật toán tối dịch màu 
 | NavigationProgress (thanh mỏng mép trên mỗi lần đổi đường dẫn, tới khi code + dữ liệu đầu tiên của trang xong (chỉ truy vấn trang đang mở còn theo dõi), tối thiểu 300 ms, tính lại khi chọn trang khác giữa chừng; không chạy khi tải lại nền / đổi query string; đứng yên khi "giảm chuyển động") | — | built (TASK-052, TASK-053) | shared/ui, gắn trong AppLayout |
 | ColorModeButton (nút mặt trời/mặt trăng, `aria-pressed`) + `useColorMode` | — | built (TASK-053) | app/ (truyền vào AppLayout `actions`) |
 | DataTable (lọc, phân trang máy chủ, xuất Excel) | — | planned | shared/ui |
+| UnitTree (cây đơn vị, kéo-thả theo vị trí con trỏ: giữa hàng = vào trong, mép trên/dưới = cùng cấp; hàng đích tô nền primary chữ trắng, mép = vạch; thả không đổi gì → thông báo; nút "+" mỗi hàng) | — | built (TASK-053, TASK-056) | features/organization/components/UnitTree.tsx |
 | OrgTreeSelect (chọn đơn vị theo phạm vi) | single / multi | planned | features/organization |
 | FileUpload + FilePreview (PDF/ảnh, ≤ 20 MB) | — | planned | features/document |
 | ApprovalTimeline (dòng thời gian duyệt) | — | planned | features/workflow |

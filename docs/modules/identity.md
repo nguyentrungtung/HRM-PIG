@@ -19,7 +19,7 @@ Chưa làm: đổi/quên mật khẩu, quản lý phiên, cảnh báo đăng nh�
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/identity/` (API công khai ở gốc package; `internal/{config,controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/identity/` (`/dang-nhap`, `/kich-hoat`); `frontend/src/features/access/` (`/phan-quyen/vai-tro`, `/phan-quyen/tai-khoan`) |
+| Frontend | `frontend/src/features/identity/` (`/login`, `/activate`); `frontend/src/features/access/` (`/roles`, `/accounts`) |
 | Migration | `V202612092200__identity_account.sql`, `V202612101500__iam_roles.sql` |
 | Test | `AuthIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`; ca kiểm thử `docs/qa/TASK-012.md`, `TASK-015.md`, `TASK-049.md` |
 
@@ -120,3 +120,6 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
 - Đọc toàn tập đoàn (vd. tính quyền của một tài khoản) phải chạy transaction mới với ngữ cảnh cả tập đoàn
   (`AccessService.load`, `REQUIRES_NEW`): RLS gắn vào connection lúc lấy.
 - Bí mật (token, mật khẩu) không đi qua sự kiện outbox; sự kiện chỉ mang id.
+- SPA: đăng nhập chỉ xong khi đã tải lại `GET /auth/me` vào cache (`useLogin`): cache có thể còn `null` từ lần 401 / đăng
+  xuất và không ai theo dõi nó ở trang đăng nhập; `/auth/me` vẫn 401 sau 204 (cookie bị bỏ, vd. cookie Secure qua http) →
+  báo "Không đăng nhập được", không lặng lẽ quay lại `/login` (TASK-056).

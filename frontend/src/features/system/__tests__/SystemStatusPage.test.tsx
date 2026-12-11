@@ -38,7 +38,7 @@ afterAll(() => {
 
 function renderStatusPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter(routes, { initialEntries: ['/he-thong'] });
+  const router = createMemoryRouter(routes, { initialEntries: ['/system-status'] });
   return render(
     <AppProviders queryClient={queryClient}>
       <RouterProvider router={router} />

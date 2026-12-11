@@ -7,7 +7,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { AppProviders } from '../../../app/providers';
 import { routes } from '../../../app/router';
-import { buildTree, dropParent, subtreeIds } from '../api/unitTree';
+import { buildTree, dropParent, dropZone, subtreeIds } from '../api/unitTree';
 import type { Company, Unit, UnitRequest } from '../api/useOrganization';
 
 interface MoveUnitRequest {
@@ -126,7 +126,7 @@ function renderAt(path: string): QueryClient {
 }
 
 function renderTree(): QueryClient {
-  return renderAt('/to-chuc');
+  return renderAt('/units');
 }
 
 /** The open dialog showing `title` (Ant gives every element the same id in tests, so the accessible name is unreliable). */
@@ -335,6 +335,32 @@ describe('OrgTreePage', () => {
     expect(moves).toBe(0);
   });
 
+  it('explains a drop that changes nothing', async () => {
+    const backend = orgBackend();
+    withDepartments(backend);
+    let moves = 0;
+    server.use(
+      http.post(`${api}/units/:id/move`, () => {
+        moves += 1;
+        return HttpResponse.json(backend.units[0]);
+      }),
+      ...backend.handlers,
+    );
+    renderTree();
+
+    await screen.findByText('Kế toán (KT)', {}, FIRST_LOAD);
+    // Kế toán already sits under Hà Nội: dropping it there moves nothing
+    dragOnto('Kế toán (KT)', 'Hà Nội (HN)');
+
+    expect(
+      await screen.findByText(
+        '"Kế toán" đã ở đây. Thả lên giữa một đơn vị khác để chuyển vào trong.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(moves).toBe(0);
+  });
+
   it('shows the error and no toast when a drop is refused', async () => {
     const backend = orgBackend();
     withDepartments(backend);
@@ -472,7 +498,7 @@ describe('CompaniesPage', () => {
     server.use(...backend.handlers);
     const user = userEvent.setup();
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const router = createMemoryRouter(routes, { initialEntries: ['/to-chuc/cong-ty'] });
+    const router = createMemoryRouter(routes, { initialEntries: ['/companies'] });
     render(
       <AppProviders queryClient={queryClient}>
         <RouterProvider router={router} />
@@ -507,7 +533,7 @@ describe('CompaniesPage', () => {
       ...backend.handlers,
     );
     const user = userEvent.setup();
-    renderAt('/to-chuc/cong-ty');
+    renderAt('/companies');
 
     await user.click(await screen.findByRole('button', { name: 'Sửa' }));
     const dialog = await screen.findByRole('dialog');
@@ -522,7 +548,7 @@ describe('CompaniesPage', () => {
       ...orgBackend().handlers,
     );
     const user = userEvent.setup();
-    renderAt('/to-chuc/cong-ty');
+    renderAt('/companies');
 
     await user.click(await screen.findByRole('button', { name: 'Thêm công ty' }));
     const dialog = await screen.findByRole('dialog');
@@ -547,7 +573,7 @@ describe('CompaniesPage', () => {
       ...orgBackend().handlers,
     );
     const user = userEvent.setup();
-    renderAt('/to-chuc/cong-ty');
+    renderAt('/companies');
 
     await user.click(await screen.findByRole('button', { name: 'Sửa' }));
     const dialog = await screen.findByRole('dialog');
@@ -573,7 +599,7 @@ describe('CompaniesPage', () => {
       ...orgBackend().handlers,
     );
     const user = userEvent.setup();
-    renderAt('/to-chuc/cong-ty');
+    renderAt('/companies');
 
     expect(await screen.findByText('Không tải được dữ liệu.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Thử lại' }));
@@ -612,6 +638,18 @@ describe('unit tree helpers', () => {
     expect(dropParent(units, 'b', a, true)).toBeUndefined();
     // next to a top-level unit = top level
     expect(dropParent(units, 'b', d, false)).toBeNull();
+  });
+
+  it('decides the drop zone by the pointer height only', () => {
+    const row = { top: 100, height: 40 };
+    expect(dropZone(105, row)).toBe('before');
+    expect(dropZone(109, row)).toBe('before');
+    expect(dropZone(110, row)).toBe('inside');
+    expect(dropZone(120, row)).toBe('inside');
+    expect(dropZone(130, row)).toBe('inside');
+    expect(dropZone(131, row)).toBe('after');
+    expect(dropZone(135, row)).toBe('after');
+    expect(dropZone(0, { top: 0, height: 0 })).toBe('inside');
   });
 
   it('builds the tree and finds a subtree', () => {

@@ -58,3 +58,36 @@ export function dropParent(
   }
   return parentId;
 }
+
+/**
+ * A drop the tree must refuse: into the dragged unit itself or one of its sub-units (TASK-053 AC9). Any other drop is
+ * allowed, even one that changes nothing — the page then says so instead of ignoring it (TASK-056 AC7).
+ */
+export function dropRefused(
+  units: readonly Unit[],
+  draggedId: string,
+  target: Unit,
+  inside: boolean,
+): boolean {
+  const parentId = inside ? target.id : (target.parentId ?? null);
+  return parentId !== null && subtreeIds(units, draggedId).has(parentId);
+}
+
+/** Where a dragged unit would land on a row: into it, or next to it (above / below = same parent). */
+export type DropZone = 'inside' | 'before' | 'after';
+
+/**
+ * The zone under the pointer (TASK-056 AC8): the middle half of a row = into that unit, the top or bottom quarter =
+ * next to it. Only the pointer's height counts, not how far it moved sideways (Ant's rule, which users never find).
+ * A row without a height (no layout, as in jsdom) counts as "inside".
+ */
+export function dropZone(clientY: number, row: { top: number; height: number }): DropZone {
+  if (row.height <= 0) {
+    return 'inside';
+  }
+  const at = (clientY - row.top) / row.height;
+  if (at < 0.25) {
+    return 'before';
+  }
+  return at > 0.75 ? 'after' : 'inside';
+}

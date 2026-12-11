@@ -1,11 +1,12 @@
 import type { ComponentType } from 'react';
-import { Navigate, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity';
 import { AppLayout } from '../shared/ui/AppLayout';
 import { ColorModeButton } from './ColorModeButton';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
 import { RouteError } from '../shared/ui/RouteError';
 import { HomePage } from './HomePage';
+import { paths } from '../shared/paths';
 import { SideMenu } from './SideMenu';
 
 type Lazy = () => Promise<{ Component: ComponentType }>;
@@ -45,55 +46,49 @@ const page = {
 };
 
 export const routes: RouteObject[] = [
-  { path: '/dang-nhap', element: <LoginPage />, errorElement: <RouteError /> },
-  { path: '/kich-hoat', element: <ActivatePage />, errorElement: <RouteError /> },
+  { path: paths.login, element: <LoginPage />, errorElement: <RouteError /> },
+  { path: paths.activate, element: <ActivatePage />, errorElement: <RouteError /> },
   {
-    path: '/',
+    path: paths.home,
     element: (
       <RequireAuth>
         <AppLayout
           account={<AccountMenu />}
           actions={<ColorModeButton />}
-          renderMenu={(onNavigate) => <SideMenu onNavigate={onNavigate} />}
+          renderMenu={(onNavigate, collapsed) => (
+            <SideMenu onNavigate={onNavigate} collapsed={collapsed} />
+          )}
         />
       </RequireAuth>
     ),
     errorElement: <RouteError />,
     handle: { crumb: 'layout.home' },
+    // page URLs are REST resources named like the API (paths.ts); the menu groups them, the URL does not
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'he-thong', lazy: page.systemStatus, handle: { crumb: 'layout.items.systemStatus' } },
+      { path: paths.me, lazy: page.myProfile, handle: { crumb: 'employee.nav.mine' } },
       {
-        path: 'to-chuc',
-        handle: { crumb: 'layout.groups.organization' },
-        children: [
-          { index: true, lazy: page.orgTree },
-          {
-            path: 'cong-ty',
-            lazy: page.companies,
-            handle: { crumb: 'organization.nav.companies' },
-          },
-        ],
-      },
-      {
-        path: 'phan-quyen',
-        handle: { crumb: 'layout.groups.access' },
-        children: [
-          { index: true, element: <Navigate to="vai-tro" replace /> },
-          { path: 'vai-tro', lazy: page.roles, handle: { crumb: 'access.nav.roles' } },
-          { path: 'tai-khoan', lazy: page.accounts, handle: { crumb: 'access.nav.accounts' } },
-        ],
-      },
-      {
-        path: 'nhan-su',
+        path: paths.employees,
         handle: { crumb: 'employee.nav.list' },
         children: [
           { index: true, lazy: page.employees },
-          { path: 'moi', lazy: page.newEmployee, handle: { crumb: 'employee.list.add' } },
+          { path: 'new', lazy: page.newEmployee, handle: { crumb: 'employee.list.add' } },
           { path: ':id', lazy: page.employee, handle: { crumb: 'layout.crumbs.employee' } },
         ],
       },
-      { path: 'ho-so-cua-toi', lazy: page.myProfile, handle: { crumb: 'employee.nav.mine' } },
+      { path: paths.units, lazy: page.orgTree, handle: { crumb: 'organization.nav.tree' } },
+      {
+        path: paths.companies,
+        lazy: page.companies,
+        handle: { crumb: 'organization.nav.companies' },
+      },
+      { path: paths.roles, lazy: page.roles, handle: { crumb: 'access.nav.roles' } },
+      { path: paths.accounts, lazy: page.accounts, handle: { crumb: 'access.nav.accounts' } },
+      {
+        path: paths.systemStatus,
+        lazy: page.systemStatus,
+        handle: { crumb: 'layout.items.systemStatus' },
+      },
       { path: '*', element: <NotFoundPage />, handle: { crumb: 'common.notFound.title' } },
     ],
   },

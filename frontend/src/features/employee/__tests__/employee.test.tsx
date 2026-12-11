@@ -181,11 +181,11 @@ describe('employee', () => {
       );
       server.use(...backend.handlers);
       const user = userEvent.setup();
-      renderAt('/nhan-su');
+      renderAt('/employees');
 
       // AC1: create a record with the required fields
       await user.click(await screen.findByRole('button', { name: 'Thêm hồ sơ' }, FIRST_LOAD));
-      // /nhan-su/moi is a lazy route: its first load needs the same wait as the list page
+      // /employees/new is a lazy route: its first load needs the same wait as the list page
       await user.click(await screen.findByRole('button', { name: 'Lưu' }, FIRST_LOAD));
       expect((await screen.findAllByText('Vui lòng nhập thông tin này')).length).toBeGreaterThan(0);
       await fillRequired(user);
@@ -217,7 +217,9 @@ describe('employee', () => {
 
       // AC5: my profile is read-only, sensitive fields in full
       const nav = screen.getByRole('navigation', { name: 'Menu chính' });
-      await user.click(within(nav).getByRole('link', { name: 'Hồ sơ của tôi' }));
+      // only the group of the current page is open (TASK-056): open "Cá nhân" first
+      await user.click(within(nav).getByRole('menuitem', { name: /Cá nhân/ }));
+      await user.click(await within(nav).findByRole('link', { name: 'Hồ sơ của tôi' }));
       expect(await screen.findByText('001090000009')).toBeInTheDocument();
       expect(screen.getByText(/Vui lòng liên hệ phòng Nhân sự/)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Sửa' })).not.toBeInTheDocument();
@@ -228,7 +230,7 @@ describe('employee', () => {
   it('the profile header has no back link beside the breadcrumb', async () => {
     const backend = employeeBackend(['EMPLOYEES:VIEW'], null);
     server.use(...backend.handlers);
-    renderAt('/nhan-su/e-1');
+    renderAt('/employees/e-1');
 
     expect(
       await screen.findByRole('heading', { name: /PIG00001/ }, FIRST_LOAD),
@@ -240,7 +242,7 @@ describe('employee', () => {
     const crumbs = screen.getByRole('navigation', { name: 'Đường dẫn' });
     expect(within(crumbs).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute(
       'href',
-      '/nhan-su',
+      '/employees',
     );
   });
 
@@ -250,8 +252,10 @@ describe('employee', () => {
     renderAt('/');
 
     const nav = await screen.findByRole('navigation', { name: 'Menu chính' });
-    expect(within(nav).queryByRole('link', { name: 'Danh sách nhân sự' })).not.toBeInTheDocument();
-    await user.click(within(nav).getByRole('link', { name: 'Hồ sơ của tôi' }));
+    // no "Nhân sự" group at all without EMPLOYEES:VIEW
+    expect(within(nav).queryByRole('menuitem', { name: /Nhân sự/ })).not.toBeInTheDocument();
+    await user.click(within(nav).getByRole('menuitem', { name: /Cá nhân/ }));
+    await user.click(await within(nav).findByRole('link', { name: 'Hồ sơ của tôi' }));
     expect(
       await screen.findByText(
         'Tài khoản chưa gắn với hồ sơ nhân viên. Vui lòng liên hệ phòng Nhân sự.',

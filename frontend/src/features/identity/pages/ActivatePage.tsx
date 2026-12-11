@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useActivate } from '../api/useAuth';
+import { paths } from '../../../shared/paths';
 
 interface ActivateForm {
   password: string;
@@ -28,7 +29,7 @@ function Activated(): ReactElement {
       <Result
         status="success"
         title={t('identity.activate.done')}
-        extra={<Link to="/dang-nhap">{t('identity.activate.toLogin')}</Link>}
+        extra={<Link to={paths.login}>{t('identity.activate.toLogin')}</Link>}
       />
     </main>
   );

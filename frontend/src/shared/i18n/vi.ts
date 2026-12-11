@@ -280,6 +280,7 @@ export const vi = {
       addChild: 'Thêm đơn vị con của "{{name}}"',
       moveConfirm: 'Chuyển "{{name}}" vào "{{target}}"?',
       moveToTopConfirm: 'Chuyển "{{name}}" lên cấp cao nhất?',
+      dropUnchanged: '"{{name}}" đã ở đây. Thả lên giữa một đơn vị khác để chuyển vào trong.',
       moveDescription: 'Các đơn vị con đi theo. Có thể chuyển lại bất cứ lúc nào.',
       moveAction: 'Chuyển',
       name: 'Tên đơn vị',

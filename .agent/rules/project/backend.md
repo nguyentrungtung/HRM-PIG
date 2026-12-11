@@ -26,6 +26,10 @@
 
 ## 4. API, validation & errors (kit-api, RFC 9457)
 - Base path `/api/v1`; contract `docs/api/openapi.yaml` changes in the same PR as the controller.
+- Paths are English REST resources: plural nouns, lowercase kebab-case, ids as `{id}` (`/employees/{id}`,
+  `/companies/{companyId}/units`); an action that is not CRUD is a sub-resource noun/verb (`/units/{id}/move`,
+  `/accounts/{id}/unlock`); never Vietnamese. The SPA uses the **same words** for its page URLs (frontend.md "URLs", TASK-056);
+  links the backend sends (e-mails) point at those page URLs (`/activate?token=`).
 - Request/response are Java `record`s with Bean Validation (`@Valid`) → `400` with field errors.
 - Business rule violations throw `BusinessException(ErrorCode)` → `422`; `ErrorCode` enum per module (`EMP_CONTRACT_OVERLAP`, …) carries
   HTTP status + i18n key; `GlobalExceptionHandler` maps to `ProblemDetail` with `code` and `correlationId`. No stack traces to clients.

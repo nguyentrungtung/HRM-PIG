@@ -18,7 +18,7 @@ Chưa làm: sơ đồ tổ chức trực quan, danh bạ (TASK-042); điều chu
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/organization/` (API công khai ở gốc package; `internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/organization/` — `/to-chuc/cong-ty`, `/to-chuc` (cây đơn vị) |
+| Frontend | `frontend/src/features/organization/` — `/companies`, `/units` (cây đơn vị) |
 | Migration | `V202612100900__organization.sql` |
 | Test | `OrganizationApiIntegrationTest`, `TenantIsolationIntegrationTest`; ca kiểm thử `docs/qa/TASK-013.md` |
 

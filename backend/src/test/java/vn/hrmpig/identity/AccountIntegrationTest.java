@@ -56,7 +56,7 @@ class AccountIntegrationTest extends IntegrationTestSupport {
       "account-test-password"; // test-only fixture, kit:allow-secret
   private static final String NEW_PASSWORD =
       "chosen-by-owner-1"; // test-only fixture, kit:allow-secret
-  private static final Pattern TOKEN = Pattern.compile("kich-hoat\\?token=([A-Za-z0-9_-]+)");
+  private static final Pattern TOKEN = Pattern.compile("/activate\\?token=([A-Za-z0-9_-]+)");
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;

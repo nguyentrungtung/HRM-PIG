@@ -1,0 +1,20 @@
+/**
+ * Every page URL of the app, in one place (frontend.md "URLs", TASK-056): English, lowercase kebab-case, named after the
+ * REST resource the page shows — the same words as the API (`docs/api/openapi.yaml`). Labels stay Vietnamese through
+ * i18n; a URL is never translated. Links, `navigate()` and the router use these instead of string literals.
+ */
+export const paths = {
+  home: '/',
+  login: '/login',
+  activate: '/activate',
+  /** The caller's own profile (like `/auth/me`, `/employees/me`). */
+  me: '/me',
+  employees: '/employees',
+  newEmployee: '/employees/new',
+  employee: (id: string): string => `/employees/${encodeURIComponent(id)}`,
+  units: '/units',
+  companies: '/companies',
+  roles: '/roles',
+  accounts: '/accounts',
+  systemStatus: '/system-status',
+} as const;

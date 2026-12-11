@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useLogin, type LoginError } from '../api/useAuth';
+import { paths } from '../../../shared/paths';
 
 interface LoginForm {
   email: string;
@@ -27,7 +28,7 @@ export function LoginPage(): ReactElement {
   const onFinish = (values: LoginForm): void => {
     login.mutate(values, {
       onSuccess: () => {
-        void navigate('/', { replace: true });
+        void navigate(paths.home, { replace: true });
       },
     });
   };

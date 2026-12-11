@@ -53,7 +53,7 @@ class InvitationMailer {
         Tài khoản HRM của bạn đã được tạo cho %s.
         Mở liên kết sau để đặt mật khẩu và kích hoạt tài khoản (hiệu lực 72 giờ, dùng một lần):
 
-        %s/kich-hoat?token=%s
+        %s/activate?token=%s
 
         Nếu bạn không mong đợi email này, hãy bỏ qua nó.
         """

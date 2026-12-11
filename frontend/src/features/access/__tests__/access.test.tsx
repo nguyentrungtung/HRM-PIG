@@ -199,7 +199,7 @@ describe('access', () => {
       const backend = accessBackend();
       server.use(...backend.handlers);
       const user = userEvent.setup();
-      renderAt('/phan-quyen/vai-tro');
+      renderAt('/roles');
 
       const nav = await screen.findByRole('navigation', { name: 'Menu chính' }, FIRST_LOAD);
       expect(within(nav).getByRole('link', { name: 'Vai trò' })).toBeInTheDocument();
@@ -275,7 +275,7 @@ describe('access', () => {
       ...backend.handlers,
     );
     const user = userEvent.setup();
-    renderAt('/phan-quyen/vai-tro');
+    renderAt('/roles');
 
     await screen.findByText('Quản lý', {}, FIRST_LOAD);
     await user.click(within(rowOf('Quản lý')).getByRole('button', { name: 'Xoá' }));
@@ -291,7 +291,7 @@ describe('access', () => {
   it('shows the error and no toast when deleting a role fails', async () => {
     server.use(...accessBackend().handlers);
     const user = userEvent.setup();
-    renderAt('/phan-quyen/vai-tro');
+    renderAt('/roles');
 
     await screen.findByText('Quản lý', {}, FIRST_LOAD);
     await user.click(within(rowOf('Quản lý')).getByRole('button', { name: 'Xoá' }));
@@ -306,7 +306,7 @@ describe('access', () => {
   it('shows a toast after saving a role', async () => {
     server.use(...accessBackend().handlers);
     const user = userEvent.setup();
-    renderAt('/phan-quyen/vai-tro');
+    renderAt('/roles');
 
     await user.click(await addRoleButton());
     const dialog = await screen.findByRole('dialog');
@@ -324,7 +324,7 @@ describe('access', () => {
       ...accessBackend().handlers,
     );
     const user = userEvent.setup();
-    renderAt('/phan-quyen/vai-tro');
+    renderAt('/roles');
 
     await user.click(await addRoleButton());
     const dialog = await screen.findByRole('dialog');
@@ -348,7 +348,7 @@ describe('access', () => {
       ...backend.handlers,
     );
     const user = userEvent.setup();
-    renderAt('/phan-quyen/tai-khoan');
+    renderAt('/accounts');
 
     await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
     await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Khoá' }));
@@ -382,7 +382,7 @@ describe('access', () => {
       ...backend.handlers,
     );
     const user = userEvent.setup();
-    renderAt('/phan-quyen/tai-khoan');
+    renderAt('/accounts');
 
     await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
     await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Mở khoá' }));
@@ -408,7 +408,7 @@ describe('access', () => {
       ...backend.handlers,
     );
     const user = userEvent.setup();
-    renderAt('/phan-quyen/tai-khoan');
+    renderAt('/accounts');
 
     await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
     const unlock = within(rowOf('a@congty.vn')).getByRole('button', { name: 'Mở khoá' });
@@ -445,7 +445,7 @@ describe('access', () => {
       ...backend.handlers,
     );
     const user = userEvent.setup();
-    renderAt('/phan-quyen/tai-khoan');
+    renderAt('/accounts');
 
     await screen.findByText('a-p1@congty.vn', {}, FIRST_LOAD);
     const resend = (email: string): HTMLElement =>
@@ -474,7 +474,7 @@ describe('access', () => {
     });
     server.use(...backend.handlers);
     const user = userEvent.setup();
-    renderAt('/phan-quyen/tai-khoan');
+    renderAt('/accounts');
 
     await screen.findByText('admin@congty.vn', {}, FIRST_LOAD);
     const row = rowOf('admin@congty.vn');
@@ -499,7 +499,7 @@ describe('access', () => {
       }),
     );
     const user = userEvent.setup();
-    renderAt('/kich-hoat?token=tok');
+    renderAt('/activate?token=tok');
 
     await user.type(await screen.findByLabelText('Mật khẩu mới'), 'mat-khau-moi-1');
     await user.type(screen.getByLabelText('Nhập lại mật khẩu'), 'mat-khau-moi-1');
@@ -508,7 +508,7 @@ describe('access', () => {
     expect(await screen.findByText('Tài khoản đã được kích hoạt')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Đến trang đăng nhập' })).toHaveAttribute(
       'href',
-      '/dang-nhap',
+      '/login',
     );
   });
 
@@ -518,7 +518,7 @@ describe('access', () => {
       http.post(`${api}/auth/activate`, () => problem(400, 'IDENTITY_TOKEN_INVALID')),
     );
     const user = userEvent.setup();
-    renderAt('/kich-hoat?token=old');
+    renderAt('/activate?token=old');
 
     await user.type(await screen.findByLabelText('Mật khẩu mới'), 'mat-khau-moi-1');
     await user.type(screen.getByLabelText('Nhập lại mật khẩu'), 'khac-hoan-toan');
@@ -537,7 +537,7 @@ describe('access', () => {
       http.get(`${api}/accounts`, () => problem(401, 'COMMON_UNAUTHENTICATED')),
       ...accessBackend().handlers,
     );
-    renderAt('/phan-quyen/tai-khoan');
+    renderAt('/accounts');
 
     expect(
       await screen.findByRole('heading', { name: 'Đăng nhập' }, { timeout: 3000 }),
