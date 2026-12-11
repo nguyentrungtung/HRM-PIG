@@ -230,6 +230,8 @@ và đổi primary tối (axe phát hiện #4C8DFF trong bảng §2 không đạ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:56 — checkpoint cp-9: split TC-15 test reference; record review of PR fixes
+- 2026-12-11 12:56 — Review: BLOCKER 0 · MAJOR 0 · MINOR 8 fixed (CodeRabbit on PR #22: bar per target, left-behind queries, keyboard plus, tab/page colours, held answers, fake clock, docs) — by agent self-review of the diff [code 992eaca812d3]
 - 2026-12-11 12:53 — checkpoint cp-8: fix PR review: bar per target, keyboard plus, tab colours
 - 2026-12-11 12:53 — checkpoint cp-8: address PR review: bar per target, left-behind queries, keyboard plus, tab colours
 - 2026-12-11 12:28 — finished, PR to develop
