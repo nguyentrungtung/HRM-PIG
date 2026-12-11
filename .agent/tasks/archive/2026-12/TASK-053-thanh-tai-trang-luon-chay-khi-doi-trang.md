@@ -1,7 +1,7 @@
 ---
 id: TASK-053
 title: Thanh tải trang, chống bấm lặp, kéo-thả cây tổ chức, chế độ sáng/tối và màu menu
-status: review
+status: done
 type: feature
 priority: P2
 tags: [frontend, ux, a11y]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-11
 plan_approved: Tùng Nguyễn 2026-12-11 12:04
 started: 2026-12-11
-done:
+done: 2026-12-11
 ---
 # TASK-053 — Thanh tải trang, chống bấm lặp, kéo-thả cây tổ chức, chế độ sáng/tối và màu menu
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

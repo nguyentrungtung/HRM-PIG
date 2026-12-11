@@ -1,7 +1,7 @@
 ---
 id: TASK-054
 title: Nâng agent-kit lên 0.27 và thêm module obsidian
-status: review
+status: done
 type: chore
 priority: P1
 tags: [agent-kit, docs]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-11
 plan_approved:
 started: 2026-12-11
-done:
+done: 2026-12-11
 ---
 # TASK-054 — Nâng agent-kit lên 0.27 và thêm module obsidian
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
