@@ -15,7 +15,7 @@ branch: bugfix/TASK-056-url-tieng-anh-chuan-rest-sua-dang-nhap-l
 worktree: ../HRM-TASK-056
 issue:
 created: 2026-12-11
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-11 14:00
 started: 2026-12-11
 done:
 ---
@@ -84,23 +84,23 @@ Bốn việc:
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
 
-- [ ] AC1 — Given mọi route của SPA, When đọc cấu hình router, Then mỗi đoạn tĩnh của đường dẫn là chữ thường ASCII kebab-case và là
+- [x] AC1 — Given mọi route của SPA, When đọc cấu hình router, Then mỗi đoạn tĩnh của đường dẫn là chữ thường ASCII kebab-case và là
   tên tài nguyên có trong `docs/api/openapi.yaml` hoặc trong danh sách từ giao diện được phép (`login`, `activate`, `me`, `new`,
   `system-status`) — test bắt mọi URL tiếng Việt / sai chuẩn.
-- [ ] AC2 — Given bảng đổi URL ở §3, When mở từng URL mới, Then đúng trang + breadcrumb hiện; When mở URL tiếng Việt cũ, Then trang 404.
-- [ ] AC3 — Given thư mời kích hoạt, When backend gửi thư, Then link là `<app>/activate?token=…`.
-- [ ] AC4 — Given chưa đăng nhập (cache `me` = null sau 401 hoặc sau đăng xuất), When đăng nhập đúng **một lần**, Then vào ngay trang
+- [x] AC2 — Given bảng đổi URL ở §3, When mở từng URL mới, Then đúng trang + breadcrumb hiện; When mở URL tiếng Việt cũ, Then trang 404.
+- [x] AC3 — Given thư mời kích hoạt, When backend gửi thư, Then link là `<app>/activate?token=…`.
+- [x] AC4 — Given chưa đăng nhập (cache `me` = null sau 401 hoặc sau đăng xuất), When đăng nhập đúng **một lần**, Then vào ngay trang
   chủ (không quay lại trang đăng nhập).
-- [ ] AC5 — Given vào app ở "/", When thanh bên mở rộng, Then "Trang chủ" được chọn và không nhóm nào xổ xuống; When ở một trang con
+- [x] AC5 — Given vào app ở "/", When thanh bên mở rộng, Then "Trang chủ" được chọn và không nhóm nào xổ xuống; When ở một trang con
   (vd. Tài khoản), Then chỉ nhóm của nó (Phân quyền) xổ xuống.
-- [ ] AC6 — Given thanh bên thu gọn, When vào app hoặc đổi trang, Then không popup menu con nào hiện tới khi người dùng rê chuột / bấm
+- [x] AC6 — Given thanh bên thu gọn, When vào app hoặc đổi trang, Then không popup menu con nào hiện tới khi người dùng rê chuột / bấm
   vào biểu tượng nhóm.
-- [ ] AC7 — Given cây tổ chức, When thả một đơn vị vào chỗ nó đang ở (cạnh đơn vị cùng cha), Then hiện thông báo hướng dẫn "thả lên
+- [x] AC7 — Given cây tổ chức, When thả một đơn vị vào chỗ nó đang ở (cạnh đơn vị cùng cha), Then hiện thông báo hướng dẫn "thả lên
   giữa một đơn vị để chuyển vào trong", không gửi request.
-- [ ] AC8 — Given đang kéo, When rê lên một đơn vị nhận được, Then hàng đó được tô nền rõ (đủ tương phản cả sáng/tối); trình duyệt thật
+- [x] AC8 — Given đang kéo, When rê lên một đơn vị nhận được, Then hàng đó được tô nền rõ (đủ tương phản cả sáng/tối); trình duyệt thật
   (Playwright, chuột thật) kéo-thả → hỏi → `POST /units/{id}/move`.
-- [ ] AC9 — Given luật dự án, When đọc `.agent/rules/project/frontend.md` và `backend.md`, Then có luật URL (tiếng Anh, REST, khai
-  báo một chỗ trong `app/paths.ts`, test chặn) và tài liệu (README, `docs/modules/employee.md`, `ui-design-system.md`) dùng URL mới.
+- [x] AC9 — Given luật dự án, When đọc `.agent/rules/project/frontend.md` và `backend.md`, Then có luật URL (tiếng Anh, REST, khai
+  báo một chỗ trong `shared/paths.ts`, test chặn) và tài liệu (README, `docs/modules/employee.md`, `ui-design-system.md`) dùng URL mới.
 
 ## Out of scope
 
@@ -126,19 +126,27 @@ Bốn việc:
 Nhãn menu và breadcrumb vẫn tiếng Việt qua i18n — chỉ URL đổi. Breadcrumb theo URL nên "Tổ chức ›" và "Phân quyền ›" (cha không
 có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
 
-1. **Một chỗ khai báo:** `frontend/src/app/paths.ts` — hằng `paths` (`paths.login`, `paths.employee(id)`, …). Router, menu,
+1. **Một chỗ khai báo:** `frontend/src/shared/paths.ts` (ở `shared` vì các feature không được import `app`) — hằng `paths` (`paths.login`, `paths.employee(id)`, …). Router, menu,
    `navigate`, `<Link>`, test dùng hằng này; không gõ chuỗi URL rải rác.
 2. **Test chặn lệch chuẩn** (`app/__tests__/paths.test.ts`): duyệt cây route, mỗi đoạn tĩnh phải khớp `^[a-z0-9]+(-[a-z0-9]+)*$` và
    nằm trong tập đoạn đường dẫn của `docs/api/openapi.yaml` ∪ {`login`, `activate`, `me`, `new`, `system-status`}. Thêm trang mới
    có tên tiếng Việt → test đỏ.
 3. **Backend:** `InvitationMailer` link `/activate?token=`; sửa regex trong `AccountIntegrationTest`.
-4. **Đăng nhập:** `useLogin` sau khi 204 thì **tải `me` và ghi vào cache** (`fetchQuery` với `staleTime: 0`) rồi mới xong, nên
+4. **Đăng nhập:** `useLogin` sau khi 204 thì **tải `me` và ghi vào cache** (`queryClient.query` với `staleTime: 0` — `fetchQuery`
+   đã deprecated trong TanStack v5, ESLint chặn) rồi mới xong, nên
    `RequireAuth` thấy tài khoản ngay; hàm tải `me` dùng chung với `useMe`.
 5. **Menu:** `SideMenu` điều khiển `openKeys`: mở rộng → `[nhóm chứa trang hiện tại]` (đổi trang sang nhóm khác thì nhóm đó mở, nhóm
    cũ đóng; người dùng vẫn tự bấm mở/đóng); thu gọn → `[]` (popup chỉ hiện khi rê/bấm). `AppLayout` truyền `collapsed` vào `renderMenu`.
    "/" → chọn "Trang chủ" (đã đúng, thêm test).
-6. **Cây tổ chức:** thả không đổi gì → `notify.info` hướng dẫn; hàng đích khi kéo (`.drag-over`) tô nền `selected` chữ `onPrimary`
-   trong `tailwind.css` (đủ tương phản hai chế độ); thêm Playwright kéo bằng chuột thật.
+6. **Cây tổ chức:** thả không đổi gì → `notify.info` hướng dẫn; hàng đích khi kéo tô nền primary chữ trắng
+   (`--ant-color-text-light-solid`) trong `tailwind.css` (đủ tương phản hai chế độ); thêm Playwright kéo bằng chuột thật.
+   **Lệch so với plan (phát hiện khi chạy Playwright):** Ant Tree (rc-tree) quyết "thả vào trong" hay "thả cạnh" theo độ lệch
+   **ngang** của chuột so với lúc bắt đầu kéo, không theo vị trí trên hàng — kéo thẳng lên một hàng là "thả cạnh" (cùng cha → không
+   đổi gì), đúng như người dùng gặp; `.drag-over` của Ant cũng không khớp khi đó. Nên vùng thả do mình tính theo **chiều cao con
+   trỏ** trên hàng (`dropZone` trong `unitTree.ts`: ¼ trên = trước, ½ giữa = vào trong, ¼ dưới = sau), ghi vào `data-drop` của hàng
+   để tô (CSS `:has([data-drop=…])`, ngoài `@layer` vì style của Ant không nằm trong layer); `allowDrop` luôn true, chỉ chặn ở
+   `onDrop` khi thả vào chính nó / nhánh con (`dropRefused`); ẩn vạch của Ant (`dropIndicatorRender`). Cây tách ra
+   `features/organization/components/UnitTree.tsx` cho trang gọn.
 7. **Luật + tài liệu:** `frontend.md` mục "URLs (TASK-056)", `backend.md` dòng "đường dẫn API = tài nguyên tiếng Anh số nhiều, SPA dùng
    cùng tên"; README, `docs/modules/employee.md`, `ui-design-system.md` (bảng route).
 
@@ -156,9 +164,10 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
 
 ### Touches
 <!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
-- Frontend: `app/paths.ts` (mới), `app/router.tsx`, `app/navigation.ts`, `app/SideMenu.tsx`, `shared/ui/AppLayout.tsx`,
+- Frontend: `app/router.tsx`, `app/navigation.ts`, `app/SideMenu.tsx`, `shared/ui/AppLayout.tsx`,
   `shared/ui/tailwind.css`, `features/identity` (`useAuth.ts`, `RequireAuth.tsx`, `AccountMenu.tsx`, `ActivatePage.tsx`),
-  `features/employee` (link tới hồ sơ), `features/organization/pages/OrgTreePage.tsx`, i18n vi/en (1 khoá thông báo thả).
+  `features/employee` (link tới hồ sơ), `features/organization` (`pages/OrgTreePage.tsx`, `components/UnitTree.tsx` mới,
+  `api/unitTree.ts`), `shared/paths.ts` (mới), `shared/ui/NotFoundPage.tsx`, i18n vi/en (1 khoá thông báo thả).
 - Test: các test có URL cũ (`router`, `layout`, `access`, `employee`, `organization`, `LoginPage`, `RequireAuth`, `SystemStatusPage`),
   e2e `login`/`layout`/`feedback` + e2e mới kéo-thả.
 - Backend: `identity/internal/service/InvitationMailer.java`, `AccountIntegrationTest.java`. API không đổi.
@@ -184,7 +193,7 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
 ## 4. Test plan
 <!-- Link docs/qa/TASK-056.md (create: .agent/scripts/kit-new testplan TASK-056) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-`docs/qa/TASK-056.md` — TC-01…TC-12.
+`docs/qa/TASK-056.md` — TC-01…TC-16.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -201,22 +210,41 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
 
+**Đã đổi:**
+- URL trang tiếng Anh chuẩn REST (bảng §3), khai báo một chỗ ở `frontend/src/shared/paths.ts`; URL cũ ra trang 404; link thư mời
+  `/activate?token=`. Luật mới: `.agent/rules/project/frontend.md` ("URLs (TASK-056)", "Side menu"), `backend.md` §4; test
+  `paths.test.ts` đỏ khi có đoạn URL tiếng Việt / không kebab / không phải tài nguyên trong `openapi.yaml`.
+- Đăng nhập một lần là vào: `useLogin` tải `me` vào cache trước khi điều hướng.
+- Menu: ở `/` chọn "Trang chủ", không nhóm nào mở; ở trang con chỉ nhóm của trang đó mở; thu gọn không tự mở popup.
+- Cây tổ chức: vùng thả theo chiều cao con trỏ (giữa = vào trong, mép = cùng cấp), hàng đích tô nền primary chữ trắng / vạch ở
+  mép, thả không đổi gì → thông báo hướng dẫn (xem lệch plan ở §3 bước 6).
+
+**Kiểm chứng:**
+- `npx eslint . --max-warnings=0` sạch; `npx vitest run` 18 file / 117 test pass.
+- `npx playwright test` 12/12 pass (kéo-thả bằng chuột thật, menu thu gọn, thanh tải trang — e2e `feedback` mở nhóm "Hệ thống"
+  trước vì nhóm giờ đóng sẵn).
+- `mvn -B -q -Dtest=AccountIntegrationTest test` pass.
+- Chưa thử tay trên container với nhánh này (container đang chạy `develop`): xem bằng mắt sau khi merge và build lại.
+  Lúc chẩn đoán đã thử trên container: log nginx khi đăng nhập, menu mở hết, kéo-thả (dữ liệu dev đã trả lại như cũ).
+
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/employee.md` (URL trang mới) |
+| Data model (migrations → data-model doc) | n/a — không có migration |
+| API contract | n/a — API không đổi; chỉ URL trang của SPA và link trong thư mời |
+| Security / personal data | n/a — quyền và dữ liệu không đổi |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không có thuật ngữ mới |
+| Architecture / module boundaries | `docs/architecture/ui-design-system.md` (bảng URL, hành vi menu, UnitTree) |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — sửa lỗi giao diện, không đổi yêu cầu |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` (2 dòng: đăng nhập cache `me`, kéo-thả Ant Tree) |
+| ADR | n/a — luật URL ghi ở `.agent/rules/project/`, không phải lựa chọn công nghệ |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 14:24 — checkpoint cp-2: English REST URLs, one-step login, menu opens current group, pointer-based tree drop
+- 2026-12-11 14:00 — Plan approved by Tùng Nguyễn
 - 2026-12-11 13:56 — checkpoint cp-1: plan TASK-056: English REST URLs, one-step login, menu groups, drop feedback
 - 2026-12-11 13:54 — started in worktree ../HRM-TASK-056 on bugfix/TASK-056-url-tieng-anh-chuan-rest-sua-dang-nhap-l (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->

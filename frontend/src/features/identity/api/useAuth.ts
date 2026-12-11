@@ -24,21 +24,21 @@ export class LoginError extends Error {
   }
 }
 
+/** Loads the current account, or `null` when there is no session (401). */
+async function loadMe(): Promise<CurrentAccount | null> {
+  const { data, response } = await api.GET('/auth/me');
+  if (response.status === 401) {
+    return null;
+  }
+  if (!response.ok || !data) {
+    throw new Error(`Cannot load account: HTTP ${String(response.status)}`);
+  }
+  return data;
+}
+
 /** Current account, or `null` when there is no session (401). */
 export function useMe(): UseQueryResult<CurrentAccount | null> {
-  return useQuery({
-    queryKey: identityKeys.me(),
-    queryFn: async () => {
-      const { data, response } = await api.GET('/auth/me');
-      if (response.status === 401) {
-        return null;
-      }
-      if (!response.ok || !data) {
-        throw new Error(`Cannot load account: HTTP ${String(response.status)}`);
-      }
-      return data;
-    },
-  });
+  return useQuery({ queryKey: identityKeys.me(), queryFn: loadMe });
 }
 
 export function useLogin(): UseMutationResult<void, LoginError, LoginRequest> {
@@ -51,7 +51,11 @@ export function useLogin(): UseMutationResult<void, LoginError, LoginRequest> {
         throw new LoginError(error?.code);
       }
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: identityKeys.me() }),
+    // load the account before the login counts as done: the cache may still say "no account" (a 401 or a logout), and
+    // nothing on the login page watches it, so an invalidation alone would not reload it before the app opens (TASK-056)
+    onSuccess: async () => {
+      await queryClient.query({ queryKey: identityKeys.me(), queryFn: loadMe, staleTime: 0 });
+    },
   });
 }
 

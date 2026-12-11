@@ -73,7 +73,7 @@ test('the selected menu item stands out', async ({ page }) => {
   await page.route('**/api/v1/health', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"UP"}' }),
   );
-  await page.goto('/he-thong');
+  await page.goto('/system-status');
 
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
@@ -86,4 +86,30 @@ test('the selected menu item stands out', async ({ page }) => {
     expect(await item.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('inset');
     await expectNoViolations(page);
   }
+});
+
+test('the collapsed menu opens no sub-menu by itself', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    window.localStorage.setItem('layout:sider-collapsed', 'true');
+  });
+  await page.route('**/api/v1/companies', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.goto('/companies');
+
+  await expect(page.getByRole('button', { name: 'Mở rộng menu' })).toBeVisible();
+  // TASK-056 AC6: no group pops up over the page after login or a page change
+  await expect(page.locator('.ant-menu-submenu-popup:visible')).toHaveCount(0);
+  // …but a group still pops up when the user points at it
+  await page.getByRole('menuitem', { name: /Phân quyền/ }).hover();
+  await expect(page.getByRole('link', { name: 'Vai trò' })).toBeVisible();
+  await page.mouse.move(900, 400);
+  await expect(page.locator('.ant-menu-submenu-popup:visible')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Mở rộng menu' }).click();
+  // expanded: only the group of the current page is open (AC5)
+  await expect(page.locator('.ant-menu-submenu-open')).toHaveCount(1);
+  await expect(page.locator('.ant-menu-submenu-open')).toContainText('Tổ chức');
 });

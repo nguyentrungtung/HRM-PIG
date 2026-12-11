@@ -79,12 +79,12 @@ function breadcrumb(): HTMLElement {
 describe('master layout', () => {
   it('shows sidebar, header, breadcrumb, content and footer on desktop', async () => {
     setViewport(DESKTOP);
-    renderAt('/nhan-su');
+    renderAt('/employees');
 
     const nav = await sidebar();
     expect(within(nav).getByRole('link', { name: 'Danh sách nhân sự' })).toHaveAttribute(
       'href',
-      '/nhan-su',
+      '/employees',
     );
     expect(within(nav).getByRole('menuitem', { name: 'Danh sách nhân sự' })).toHaveClass(
       'ant-menu-item-selected',
@@ -156,7 +156,7 @@ describe('master layout', () => {
     async () => {
       window.localStorage.setItem('layout:sider-collapsed', 'true');
       const user = userEvent.setup();
-      renderAt('/nhan-su');
+      renderAt('/employees');
 
       const nav = await sidebar();
       await user.hover(within(nav).getByRole('link', { name: 'Trang chủ' }));
@@ -177,10 +177,12 @@ describe('master layout', () => {
 
       await user.click(screen.getByRole('button', { name: 'Mở menu' }));
       const drawer = await screen.findByRole('dialog');
-      await user.click(within(drawer).getByRole('link', { name: 'Hồ sơ của tôi' }));
+      // only the group of the current page is open (TASK-056 AC5): open "Cá nhân" first
+      await user.click(within(drawer).getByRole('menuitem', { name: /Cá nhân/ }));
+      await user.click(await within(drawer).findByRole('link', { name: 'Hồ sơ của tôi' }));
 
       await waitFor(() => {
-        expect(router.state.location.pathname).toBe('/ho-so-cua-toi');
+        expect(router.state.location.pathname).toBe('/me');
       });
       await waitFor(() => {
         expect(screen.queryByRole('navigation', { name: 'Menu chính' })).not.toBeInTheDocument();
@@ -204,7 +206,7 @@ describe('master layout', () => {
         'true',
       );
 
-      await router.navigate('/ho-so-cua-toi');
+      await router.navigate('/me');
 
       await waitFor(() => {
         expect(screen.queryByRole('navigation', { name: 'Menu chính' })).not.toBeInTheDocument();
@@ -214,14 +216,14 @@ describe('master layout', () => {
   );
 
   it('builds the breadcrumb from the matched routes', async () => {
-    renderAt('/nhan-su/0190f0d6-0000-7000-8000-0000000000e1');
+    renderAt('/employees/0190f0d6-0000-7000-8000-0000000000e1');
 
     await sidebar();
     const trail = breadcrumb();
     expect(within(trail).getByRole('link', { name: 'Trang chủ' })).toHaveAttribute('href', '/');
     expect(within(trail).getByRole('link', { name: 'Nhân sự' })).toHaveAttribute(
       'href',
-      '/nhan-su',
+      '/employees',
     );
     expect(within(trail).getByText('Hồ sơ nhân viên')).toHaveAttribute('aria-current', 'page');
   });
@@ -236,9 +238,39 @@ describe('master layout', () => {
     lost.view.unmount();
 
     me = account({ permissions: ['EMPLOYEES:VIEW', 'EMPLOYEES:CREATE'] });
-    renderAt('/nhan-su/moi');
+    renderAt('/employees/new');
     await sidebar();
     expect(within(breadcrumb()).getByText('Thêm hồ sơ')).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('opens only the group of the current page', async () => {
+    me = account({ systemAdmin: true });
+    const home = renderAt('/');
+    let nav = await sidebar();
+
+    expect(within(nav).getByRole('menuitem', { name: /Trang chủ/ })).toHaveClass(
+      'ant-menu-item-selected',
+    );
+    expect(within(nav).queryAllByRole('menuitem', { expanded: true })).toEqual([]);
+    home.view.unmount();
+
+    renderAt('/companies');
+    nav = await sidebar();
+    expect(
+      within(nav)
+        .getAllByRole('menuitem', { expanded: true })
+        .map((group) => group.textContent),
+    ).toEqual(['Tổ chức']);
+  });
+
+  it('the collapsed menu opens no sub-menu by itself', async () => {
+    me = account({ systemAdmin: true });
+    window.localStorage.setItem('layout:sider-collapsed', 'true');
+    renderAt('/companies');
+
+    await sidebar();
+    await screen.findByRole('button', { name: 'Mở rộng menu' });
+    expect(document.querySelector('.ant-menu-submenu-popup')).toBeNull();
   });
 
   it('shows year and app version in the footer', async () => {
@@ -298,29 +330,29 @@ describe('visibleMenu', () => {
 
   it('filters menu items by authority and drops empty groups', () => {
     const none = account({ permissions: [] });
-    expect(labels(none)).toEqual(['/', '/ho-so-cua-toi']);
+    expect(labels(none)).toEqual(['/', '/me']);
     expect(visibleMenu(none).map((entry) => entry.key)).toEqual(['home', 'personal']);
 
     expect(labels(account({ permissions: ['USERS:VIEW'] }))).toEqual([
       '/',
-      '/ho-so-cua-toi',
-      '/phan-quyen/vai-tro',
-      '/phan-quyen/tai-khoan',
+      '/me',
+      '/roles',
+      '/accounts',
     ]);
 
     expect(labels(account({ systemAdmin: true, permissions: [] }))).toEqual([
       '/',
-      '/ho-so-cua-toi',
-      '/nhan-su',
-      '/to-chuc',
-      '/to-chuc/cong-ty',
-      '/phan-quyen/vai-tro',
-      '/phan-quyen/tai-khoan',
-      '/he-thong',
+      '/me',
+      '/employees',
+      '/units',
+      '/companies',
+      '/roles',
+      '/accounts',
+      '/system-status',
     ]);
   });
 
   it('shows only public entries without a session', () => {
-    expect(labels(null)).toEqual(['/', '/ho-so-cua-toi']);
+    expect(labels(null)).toEqual(['/', '/me']);
   });
 });

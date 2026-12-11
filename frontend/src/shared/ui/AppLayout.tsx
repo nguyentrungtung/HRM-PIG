@@ -12,9 +12,10 @@ import { useViewport } from './useViewport';
 interface AppLayoutProps {
   /**
    * Main menu, built by the app layer from the features the user may use (shared/ stays feature-free).
-   * `onNavigate` is called when an item is chosen, so the mobile drawer can close.
+   * `onNavigate` is called when an item is chosen, so the mobile drawer can close. `collapsed`: the sidebar shows
+   * icons only, so sub-menus open as pop-ups on hover and never by themselves (TASK-056 AC6).
    */
-  renderMenu: (onNavigate: () => void) => ReactNode;
+  renderMenu: (onNavigate: () => void, collapsed: boolean) => ReactNode;
   /** Right side of the header (account menu). */
   account?: ReactNode;
   /** Header buttons left of the account menu, e.g. the dark-mode switch (TASK-053 AC12). */
@@ -168,7 +169,7 @@ export function AppLayout({ renderMenu, account, actions }: AppLayoutProps): Rea
   return (
     <Layout className="min-h-screen bg-bg font-sans text-text">
       <NavigationProgress />
-      {!mobile && <AppSider collapsed={collapsed}>{renderMenu(stay)}</AppSider>}
+      {!mobile && <AppSider collapsed={collapsed}>{renderMenu(stay, collapsed)}</AppSider>}
       <Layout className="min-w-0 bg-bg">
         <AppHeader menuButton={menuButton} account={account} actions={actions} />
         <AppContent />
@@ -183,7 +184,7 @@ export function AppLayout({ renderMenu, account, actions }: AppLayoutProps): Rea
           size={280}
           destroyOnHidden
         >
-          {renderMenu(closeDrawer)}
+          {renderMenu(closeDrawer, false)}
         </Drawer>
       )}
     </Layout>

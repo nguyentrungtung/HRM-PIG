@@ -17,7 +17,7 @@ Chưa làm: trường tuỳ chỉnh (TASK-018), điều chuyển/kiêm nhiệm (
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/employee/` (`internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/employee/` — `/nhan-su`, `/nhan-su/moi`, `/nhan-su/:id`, `/ho-so-cua-toi` |
+| Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/:id`, `/me` |
 | Migration | `V202612102000__employee.sql` |
 | Test | `EmployeeIntegrationTest`, `employee.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md` |
 

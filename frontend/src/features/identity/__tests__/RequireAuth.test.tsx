@@ -25,7 +25,7 @@ afterAll(() => {
 describe('RequireAuth', () => {
   it('redirects to login when there is no session', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const router = createMemoryRouter(routes, { initialEntries: ['/he-thong'] });
+    const router = createMemoryRouter(routes, { initialEntries: ['/system-status'] });
     render(
       <AppProviders queryClient={queryClient}>
         <RouterProvider router={router} />
@@ -33,6 +33,6 @@ describe('RequireAuth', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/dang-nhap');
+    expect(router.state.location.pathname).toBe('/login');
   });
 });

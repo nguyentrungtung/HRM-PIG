@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons';
 import type { ComponentType } from 'react';
 import { can, type CurrentAccount } from '../features/identity';
+import { paths } from '../shared/paths';
 
 export interface MenuLink {
   to: string;
@@ -32,27 +33,29 @@ export type MenuEntry = (MenuLink & { key: string; icon: ComponentType }) | Menu
  * on its routes in router.tsx. Hiding a link is cosmetic — the backend enforces every right.
  */
 const MENU: readonly MenuEntry[] = [
-  { key: 'home', to: '/', label: 'layout.home', icon: HomeOutlined },
+  { key: 'home', to: paths.home, label: 'layout.home', icon: HomeOutlined },
   {
     key: 'personal',
     label: 'layout.groups.personal',
     icon: UserOutlined,
-    items: [{ to: '/ho-so-cua-toi', label: 'employee.nav.mine' }],
+    items: [{ to: paths.me, label: 'employee.nav.mine' }],
   },
   {
     key: 'employees',
     label: 'layout.groups.employees',
     icon: TeamOutlined,
-    items: [{ to: '/nhan-su', label: 'layout.items.employeeList', authority: 'EMPLOYEES:VIEW' }],
+    items: [
+      { to: paths.employees, label: 'layout.items.employeeList', authority: 'EMPLOYEES:VIEW' },
+    ],
   },
   {
     key: 'organization',
     label: 'layout.groups.organization',
     icon: ApartmentOutlined,
     items: [
-      { to: '/to-chuc', label: 'organization.nav.tree', authority: 'ROLE_SYSTEM_ADMIN' },
+      { to: paths.units, label: 'organization.nav.tree', authority: 'ROLE_SYSTEM_ADMIN' },
       {
-        to: '/to-chuc/cong-ty',
+        to: paths.companies,
         label: 'organization.nav.companies',
         authority: 'ROLE_SYSTEM_ADMIN',
       },
@@ -63,8 +66,8 @@ const MENU: readonly MenuEntry[] = [
     label: 'layout.groups.access',
     icon: SafetyOutlined,
     items: [
-      { to: '/phan-quyen/vai-tro', label: 'access.nav.roles', authority: 'USERS:VIEW' },
-      { to: '/phan-quyen/tai-khoan', label: 'access.nav.accounts', authority: 'USERS:VIEW' },
+      { to: paths.roles, label: 'access.nav.roles', authority: 'USERS:VIEW' },
+      { to: paths.accounts, label: 'access.nav.accounts', authority: 'USERS:VIEW' },
     ],
   },
   {
@@ -72,7 +75,11 @@ const MENU: readonly MenuEntry[] = [
     label: 'layout.groups.system',
     icon: SettingOutlined,
     items: [
-      { to: '/he-thong', label: 'layout.items.systemStatus', authority: 'ROLE_SYSTEM_ADMIN' },
+      {
+        to: paths.systemStatus,
+        label: 'layout.items.systemStatus',
+        authority: 'ROLE_SYSTEM_ADMIN',
+      },
     ],
   },
 ];
@@ -99,4 +106,13 @@ export function selectedLink(entries: readonly MenuEntry[], pathname: string): s
     .map((link) => link.to)
     .filter((to) => pathname === to || (to !== '/' && pathname.startsWith(`${to}/`)))
     .sort((a, b) => b.length - a.length)[0];
+}
+
+/** The menu group holding a link (`undefined`: a top-level link such as Home, or no link). */
+export function groupOf(
+  entries: readonly MenuEntry[],
+  link: string | undefined,
+): string | undefined {
+  return entries.find((entry) => 'items' in entry && entry.items.some((item) => item.to === link))
+    ?.key;
 }

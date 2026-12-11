@@ -57,9 +57,9 @@ function useBackend(loginResult: () => Response) {
   );
 }
 
-function renderLogin() {
+function renderLogin(at = '/login') {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter(routes, { initialEntries: ['/dang-nhap'] });
+  const router = createMemoryRouter(routes, { initialEntries: [at] });
   render(
     <AppProviders queryClient={queryClient}>
       <RouterProvider router={router} />
@@ -96,7 +96,7 @@ describe('LoginPage', () => {
     await submit('admin@example.com', 'wrong-password');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Email hoặc mật khẩu không đúng');
-    expect(router.state.location.pathname).toBe('/dang-nhap');
+    expect(router.state.location.pathname).toBe('/login');
   });
 
   it('shows locked message', async () => {
@@ -134,6 +134,43 @@ describe('LoginPage', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Đăng xuất' }));
 
     expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/dang-nhap');
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('one login after a 401 goes straight to the home page', async () => {
+    useBackend(() => {
+      loggedIn = true;
+      return new HttpResponse(null, { status: 204 });
+    });
+    // the app remembers "no account" from the 401 that sent it to the login page
+    const router = renderLogin('/');
+    expect(await screen.findByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/login');
+
+    await submit('admin@example.com', 'admin-password');
+
+    expect(await screen.findByText('admin@example.com')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(loginCalls).toBe(1);
+  });
+
+  it('one login after logging out goes straight to the home page', async () => {
+    useBackend(() => {
+      loggedIn = true;
+      return new HttpResponse(null, { status: 204 });
+    });
+    const router = renderLogin();
+    await submit('admin@example.com', 'admin-password');
+    await screen.findByText('admin@example.com');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /admin@example\.com/ }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Đăng xuất' }));
+    await screen.findByRole('heading', { name: 'Đăng nhập' });
+
+    await submit('admin@example.com', 'admin-password');
+
+    expect(await screen.findByText('admin@example.com')).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/');
+    expect(loginCalls).toBe(2);
   });
 });

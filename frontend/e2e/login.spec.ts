@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 
 test('login page has no WCAG 2.1 AA violations', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveURL(/\/dang-nhap$/);
+  await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
 
   const empty = await new AxeBuilder({ page }).withTags(WCAG_21_AA).analyze();

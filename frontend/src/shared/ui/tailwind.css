@@ -41,3 +41,16 @@
     box-shadow: inset 3px 0 0 var(--ant-color-text);
   }
 }
+
+/* Drag and drop in the unit tree (TASK-056 AC8): the row the unit would go into is filled; a line on the top / bottom
+   edge means "next to it". Outside any layer on purpose: Ant's own (unlayered) tree styles would win over a layered rule. */
+.ant-tree .ant-tree-treenode:has([data-drop='inside']) .ant-tree-node-content-wrapper {
+  background: var(--ant-color-primary);
+  color: var(--ant-color-text-light-solid);
+}
+.ant-tree .ant-tree-treenode:has([data-drop='before']) .ant-tree-node-content-wrapper {
+  box-shadow: inset 0 2px 0 var(--ant-color-primary);
+}
+.ant-tree .ant-tree-treenode:has([data-drop='after']) .ant-tree-node-content-wrapper {
+  box-shadow: inset 0 -2px 0 var(--ant-color-primary);
+}

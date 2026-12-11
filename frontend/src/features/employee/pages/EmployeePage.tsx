@@ -8,6 +8,7 @@ import { errorKey } from '../api/errors';
 import { useEmployee } from '../api/useEmployees';
 import { EmployeeDetails } from '../components/EmployeeDetails';
 import { EmployeeForm } from '../components/EmployeeForm';
+import { paths } from '../../../shared/paths';
 
 /** Create a record; after saving, open it. */
 export function NewEmployeePage(): ReactElement {
@@ -20,9 +21,9 @@ export function NewEmployeePage(): ReactElement {
       <EmployeeForm
         onSaved={(saved) => {
           notify.success('employee.form.created', { code: saved.code });
-          void navigate(`/nhan-su/${saved.id}`);
+          void navigate(paths.employee(saved.id));
         }}
-        onCancel={() => void navigate('/nhan-su')}
+        onCancel={() => void navigate(paths.employees)}
       />
     </section>
   );

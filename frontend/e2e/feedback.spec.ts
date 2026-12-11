@@ -72,7 +72,7 @@ test('a role is deleted only after confirming, with a toast after', async ({ pag
   // no transitions: axe must see final colours, not a button fading from disabled to enabled
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/phan-quyen/vai-tro');
+  await page.goto('/roles');
   const row = page.getByRole('row', { name: /Kế toán/ });
   await expect(row).toBeVisible();
   await expect(page.getByRole('button', { name: 'Thêm vai trò' })).toBeEnabled();
@@ -100,7 +100,7 @@ test('a page with a table and a dialog passes axe in dark mode', async ({ page }
   await mockApi(page);
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/phan-quyen/vai-tro');
+  await page.goto('/roles');
   const row = page.getByRole('row', { name: /Kế toán/ });
   await expect(row).toBeVisible();
   await expect(page.getByRole('button', { name: 'Thêm vai trò' })).toBeEnabled();
@@ -124,6 +124,8 @@ async function slowPageChange(page: Page): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"UP"}' });
   });
+  // only the group of the current page is open (TASK-056): open "Hệ thống" first
+  await page.getByRole('menuitem', { name: /Hệ thống/ }).click();
   await page.getByRole('link', { name: 'Trạng thái hệ thống' }).click();
   await expect(page.getByRole('progressbar', { name: 'Đang tải trang' })).toBeVisible();
 }

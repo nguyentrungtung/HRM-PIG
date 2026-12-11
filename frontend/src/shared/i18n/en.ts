@@ -281,6 +281,8 @@ export const en: Messages = {
       addChild: 'Add a sub-unit to "{{name}}"',
       moveConfirm: 'Move "{{name}}" into "{{target}}"?',
       moveToTopConfirm: 'Move "{{name}}" to the top level?',
+      dropUnchanged:
+        '"{{name}}" is already here. Drop it onto the middle of another unit to move it inside.',
       moveDescription: 'Its sub-units move with it. You can move it back at any time.',
       moveAction: 'Move',
       name: 'Unit name',

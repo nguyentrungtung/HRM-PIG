@@ -4,8 +4,20 @@
 ## 1. Structure
 - `features/<module>/{api,components,pages,__tests__}` + `index.ts` as the only import point; shared code in `shared/{api,ui,lib}`.
 - Routes lazy-loaded per feature; `<RequirePermission>` hides UI only — the backend always enforces.
-- Page frame = `shared/ui/AppLayout` (TASK-051). A new page: route in `app/router.tsx` with `handle: { crumb: '<i18n key>' }`
-  and, if it belongs in the menu, a link in `app/navigation.ts` (with its `authority`). Pages render only their own content.
+- Page frame = `shared/ui/AppLayout` (TASK-051). A new page: URL in `shared/paths.ts`, route in `app/router.tsx` with
+  `handle: { crumb: '<i18n key>' }` and, if it belongs in the menu, a link in `app/navigation.ts` (with its `authority`). Pages
+  render only their own content.
+- **URLs (TASK-056) — English REST resources, never Vietnamese.** A page URL names the resource it shows, with the **same word
+  as the API** (`docs/api/openapi.yaml`): plural noun, lowercase ASCII kebab-case — `/employees`, `/employees/:id`,
+  `/employees/new` (create form), `/employees/:id/edit` (separate edit page, if any), `/companies`, `/units`, `/roles`,
+  `/accounts`. Pages without an API resource use a short English word: `/login`, `/activate`, `/me` (the caller's own data),
+  `/system-status`. No verbs for CRUD, no menu-group prefix (`/phan-quyen/…`, `/organization/…`), no accents, no `_` or capitals;
+  ids are path params, filters / search / paging / sort are query params (`?q=&page=&size=&sort=`). Menu labels and
+  breadcrumbs stay Vietnamese through i18n — only the URL is English. Every URL lives in `shared/paths.ts` (`paths.employee(id)`);
+  links, `navigate()` and the router use it, never a string literal. `app/__tests__/paths.test.ts` fails the build when a route
+  segment is not kebab-case or not an API resource / allowed page word (add a new page word to `UI_WORDS` only with a reason).
+- Side menu (TASK-056): "Trang chủ" is selected on `/`; only the group of the current page is open (others open on click);
+  the collapsed sidebar opens no sub-menu by itself (pop-ups on hover only).
 - Toasts only through `useNotify()` (no direct `message.*` in features); an icon-only button is always `IconButton` (label = tooltip
   + `aria-label`). API docs for humans: Swagger UI at http://127.0.0.1:8082 in dev (reads `docs/api/openapi.yaml`).
 - Feedback (TASK-052): every save / delete that succeeds shows a success toast (`useNotify`, key `<feature>.<screen>.done.<kind>`,
@@ -21,6 +33,8 @@
   mutation: track each row's request (see `AccountsPage` `useRowRequests`) so only the clicked button is busy and a second
   click before the answer is ignored. A test clicks twice and expects one request.
 - Drag and drop always has a keyboard / single-click alternative (WCAG 2.5.7), e.g. the org tree keeps "Chuyển đơn vị".
+  Where a drop lands follows the pointer, not Ant's sideways-offset rule (TASK-056): the middle of a row = into it, its top /
+  bottom edge = next to it; the target row is highlighted while dragging, and a drop that changes nothing says so (`notify.info`).
 
 ## 2. Styling (ADR-0012)
 - Ant Design for complex interactive components (Table, Form controls, Select/TreeSelect, DatePicker, Tree, Upload, Modal/Drawer, Menu).
