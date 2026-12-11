@@ -67,16 +67,16 @@ Bốn điểm người dùng nêu:
 - CONFIRMED: cấp vai trò cho một tài khoản đã có ở công ty khác: quản trị hệ thống làm được vì danh sách của họ có mọi tài khoản. Người khác thì chưa — đây vẫn là câu hỏi còn treo ở TASK-023. (Tùng Nguyễn, 2026-12-11)
 
 ## Acceptance criteria
-- [ ] AC1 — Given trang Vai trò When người dùng xem cột Thao tác Then chỉ có "Sửa" và "Xoá", không còn "Nhân bản" (US-08, BR-02).
-- [ ] AC2 — Given một tài khoản đã có vai trò ở công ty A When gán thêm vai trò thứ hai cũng của công ty A (qua API hoặc DB) Then bị từ chối (422 `IDENTITY_INVALID_ASSIGNMENT` / unique index) và tài khoản vẫn chỉ có 1 vai trò ở A.
-- [ ] AC3 — Given hộp "Đổi vai trò" ở công ty đang làm việc A When mở cho một tài khoản Then chỉ có một ô chọn vai trò của A (thêm ô đơn vị nếu vai trò phạm vi đơn vị). Lưu thì đổi vai trò ở A, vai trò ở công ty khác giữ nguyên.
-- [ ] AC4 — Given tài khoản có vai trò ở A When người quản lý ở A bấm "Gỡ khỏi công ty" và xác nhận Then tài khoản không còn vai trò ở A và biến khỏi danh sách tài khoản của A (với người không phải quản trị hệ thống).
-- [ ] AC5 — Given người dùng có vai trò ở PIG và FEED When đăng nhập Then header có ô "Công ty đang làm việc" liệt kê đúng PIG và FEED (quản trị hệ thống: mọi công ty). Nếu chỉ có 1 công ty thì hiện tên công ty, không có dropdown.
-- [ ] AC6 — Given công ty đang làm việc là FEED When mở Cơ cấu tổ chức, Nhân sự, Vai trò, Tài khoản Then mỗi trang chỉ hiện dữ liệu của FEED và không còn ô chọn công ty riêng. Thêm nhân viên mới thì nhân viên thuộc FEED.
-- [ ] AC7 — Given người dùng có quyền EMPLOYEES:CREATE ở PIG nhưng không có ở FEED When chuyển sang FEED Then menu và nút "Thêm nhân viên" ẩn đi. Chuyển về PIG thì hiện lại.
-- [ ] AC8 — Given đã chọn FEED When tải lại trang hoặc đăng nhập lại Then vẫn làm việc với FEED. Nếu công ty đã lưu không còn trong danh sách thì tự chọn công ty đầu tiên.
-- [ ] AC9 — Given `GET /auth/me` When gọi Then trả quyền theo từng công ty (`companies[].companyId/permissions`) thay cho tập gộp `permissions`.
-- [ ] AC10 — Given frontend nginx When tải `index.html` (hoặc một URL trang) Then có `Cache-Control: no-cache`. Khi tải `/assets/*` Then có cache dài hạn `immutable`. Header bảo mật vẫn còn trên cả hai.
+- [x] AC1 — Given trang Vai trò When người dùng xem cột Thao tác Then chỉ có "Sửa" và "Xoá", không còn "Nhân bản" (US-08, BR-02).
+- [x] AC2 — Given một tài khoản đã có vai trò ở công ty A When gán thêm vai trò thứ hai cũng của công ty A (qua API hoặc DB) Then bị từ chối (422 `IDENTITY_INVALID_ASSIGNMENT` / unique index) và tài khoản vẫn chỉ có 1 vai trò ở A.
+- [x] AC3 — Given hộp "Đổi vai trò" ở công ty đang làm việc A When mở cho một tài khoản Then chỉ có một ô chọn vai trò của A (thêm ô đơn vị nếu vai trò phạm vi đơn vị). Lưu thì đổi vai trò ở A, vai trò ở công ty khác giữ nguyên.
+- [x] AC4 — Given tài khoản có vai trò ở A When người quản lý ở A bấm "Gỡ khỏi công ty" và xác nhận Then tài khoản không còn vai trò ở A và biến khỏi danh sách tài khoản của A (với người không phải quản trị hệ thống).
+- [x] AC5 — Given người dùng có vai trò ở PIG và FEED When đăng nhập Then header có ô "Công ty đang làm việc" liệt kê đúng PIG và FEED (quản trị hệ thống: mọi công ty). Nếu chỉ có 1 công ty thì hiện tên công ty, không có dropdown.
+- [x] AC6 — Given công ty đang làm việc là FEED When mở Cơ cấu tổ chức, Nhân sự, Vai trò, Tài khoản Then mỗi trang chỉ hiện dữ liệu của FEED và không còn ô chọn công ty riêng. Thêm nhân viên mới thì nhân viên thuộc FEED.
+- [x] AC7 — Given người dùng có quyền EMPLOYEES:CREATE ở PIG nhưng không có ở FEED When chuyển sang FEED Then menu và nút "Thêm nhân viên" ẩn đi. Chuyển về PIG thì hiện lại.
+- [x] AC8 — Given đã chọn FEED When tải lại trang hoặc đăng nhập lại Then vẫn làm việc với FEED. Nếu công ty đã lưu không còn trong danh sách thì tự chọn công ty đầu tiên.
+- [x] AC9 — Given `GET /auth/me` When gọi Then trả quyền theo từng công ty (`companies[].companyId/permissions`) thay cho tập gộp `permissions`.
+- [x] AC10 — Given frontend nginx When tải `index.html` (hoặc một URL trang) Then có `Cache-Control: no-cache`. Khi tải `/assets/*` Then có cache dài hạn `immutable`. Header bảo mật vẫn còn trên cả hai.
 
 ## Out of scope
 - Cho người không phải quản trị hệ thống thêm một tài khoản đã có (của công ty khác) vào công ty mình → TASK-023 (câu hỏi đã ghi ở TASK-015 §7).
@@ -146,30 +146,48 @@ Xem `docs/qa/TASK-057.md`.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Backend + OpenAPI: viết test tích hợp (`AccountIntegrationTest`, `AccessIntegrationTest`), thêm migration `V202612111500__iam_one_role_per_company.sql`, cập nhật `docs/api/openapi.yaml`, `AccountController`, `AccountService`, `RoleAssigner`, `AuthController` (`/auth/me` trả quyền theo công ty) và chạy `kit-run apigen` → checkpoint `cp-1`.
+2. Frontend + nginx: tạo `features/workspace` (`useCompanies`, `useWorkingCompany`, `CompanySwitcher` trên header, cố định header `sticky top-0`), đổi `can(me, companyId, authority)` cho menu và các trang Cơ cấu, Nhân sự, Vai trò, Tài khoản; rút gọn `AccountDialog` còn một vai trò + nút "Gỡ khỏi công ty" có xác nhận; bỏ nút "Nhân bản" vai trò; cấu hình `Cache-Control` và lặp lại header bảo mật trong `frontend/nginx.conf` → checkpoint `cp-2`.
+3. Tài liệu + QA + E2E: cập nhật `docs/ba/REQUIREMENTS.md` (BR-02), `US-08`, `US-09`, `UC-05`, `docs/modules/identity.md`, `docs/architecture/ui-design-system.md`, `docs/GLOSSARY.md`, `ADR-0020` (`proposed`), `docs/qa/TASK-057.md` và test e2e Playwright → checkpoint `cp-3`.
+4. Review & kiểm chứng container: code review diff `kit/TASK-057/base..HEAD` (0 BLOCKER, 0 MAJOR, sửa 5 MINOR), kiểm tra Vite build chunk `organization-*.js`, kiểm tra container thực tế + `curl` TC-18 + nghiệm thu giao diện với người dùng, tạo task theo sau `TASK-058` → checkpoint `cp-4`/`cp-5`.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Thay đổi chính:**
+  - **Backend & DB:** migration `V202612111500__iam_one_role_per_company.sql` khử trùng và đặt unique index `uq_iam_role_assignment_company (account_id, company_id)`; thay `PUT /accounts/{id}/assignments` bằng `PUT|DELETE /accounts/{id}/companies/{companyId}/role` (trả 422 `IDENTITY_INVALID_ASSIGNMENT` khi vai trò khác công ty); `GET /accounts?companyId=` bắt buộc `companyId` kèm vai trò ở công ty đó; `POST /accounts` nhận một vai trò; `GET /auth/me` trả `companies[{companyId, permissions}]`.
+  - **Frontend:** thêm `features/workspace` (`useCompanies`, `useWorkingCompany`, `CompanySwitcher`) đặt trên header cố định (`sticky top-0 z-10`), lưu lựa chọn theo tài khoản (`workspace:company:<accountId>`); `can(me, companyId, authority)` áp cho menu và các trang Cơ cấu tổ chức, Nhân sự, Vai trò, Tài khoản (bỏ các ô chọn công ty riêng từng trang); hộp tài khoản chỉ còn 1 vai trò + thao tác "Gỡ khỏi công ty" có hộp xác nhận; bỏ nút "Nhân bản" vai trò.
+  - **nginx:** `index.html` và fallback SPA trả `Cache-Control: no-cache`; `/assets/*` trả `Cache-Control: public, max-age=31536000, immutable`; lặp lại 3 header bảo mật trong từng `location`.
+- **Kiểm chứng:**
+  - `.agent/scripts/kit-run format_check lint typecheck arch test`: backend full test xanh, frontend 130/130 xanh, lint/typecheck/arch sạch.
+  - E2E Playwright: 17/17 xanh (`frontend/e2e/layout.spec.ts`, `org-tree.spec.ts`, `feedback.spec.ts`).
+  - Bundle Vite (`npx vite build`): sinh chunk riêng `organization-*.js`, không có cảnh báo `INEFFECTIVE_DYNAMIC_IMPORT`.
+  - Container (`kit-run up` + TC-18): `curl -sI http://127.0.0.1:8081/login` trả `Cache-Control: no-cache` + `X-Content-Type-Options: nosniff`; `curl -sI /assets/index-Bj5H9t8B.js` trả `public, max-age=31536000, immutable` + `X-Content-Type-Options: nosniff`. Người dùng đã đăng nhập kiểm tra giao diện thực tế.
+  - **Ghi chú TDD:** các test frontend của working company (`frontend/src/app/__tests__/working-company.test.tsx`) được viết sau code, chưa thấy đỏ trước khi cài đặt.
+- **Follow-ups:** tạo `TASK-058` (bổ sung trường ngày nghỉ việc cho hồ sơ nhân sự theo góp ý nghiệm thu); `ADR-0020` đang ở trạng thái `proposed` chờ người dùng quyết định (`kit-adr accept|reject 0020`).
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/identity.md` |
+| Data model (migrations → data-model doc) | `backend/src/main/resources/db/migration/V202612111500__iam_one_role_per_company.sql`, `docs/modules/identity.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | n/a — không thêm dữ liệu cá nhân mới và không đổi mô hình biên tin cậy hay RLS ở backend |
+| Glossary (`docs/GLOSSARY.md`) | `docs/GLOSSARY.md` |
+| Architecture / module boundaries | `docs/architecture/ui-design-system.md` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/REQUIREMENTS.md`, `docs/ba/stories/US-08-tao-vai-tro-va-gan-quyen.md`, `docs/ba/stories/US-09-tao-tai-khoan-va-gan-vai-tro.md`, `docs/ba/use-cases/UC-05-quan-ly-vai-tro-va-phan-quyen.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — code review không phát hiện BLOCKER hay MAJOR |
+| ADR | `docs/adr/0020-cong-ty-dang-lam-viec-tren-header-va-mot-vai-tro-m.md`, `.agent/memory/DECISIONS.md` |
 
 ## Risks / rollback notes
+- Rollback code: `.agent/scripts/kit-task revert TASK-057`.
+- DB: migration `V202612111500__iam_one_role_per_company.sql` đã chạy trên DB dev; nếu cần hoàn tác ràng buộc 1 vai trò/công ty thì thêm migration ngược xoá index `uq_iam_role_assignment_company`.
 
 ## Progress log
+- 2026-12-11 20:03 — checkpoint cp-5: Sticky header, UC-05, QA pass status and TASK-057 result
+- 2026-12-11 18:54 — Review: BLOCKER 0 · MAJOR 0 · MINOR 4 fixed · MINOR 1 (UC-05) — by Gemini 4 Hydrogen [code 6b66510e39f6]
 - 2026-12-11 18:53 — checkpoint cp-4: Fix minor code review findings in frontend and identity doc
 - 2026-12-11 18:46 — checkpoint cp-3: Docs, ADR-0020, QA plan and header e2e for the working company
 - 2026-12-11 15:38 — checkpoint cp-2: Frontend: working company in the header, rights per company, one-role account dialog, no role copy; nginx cache headers

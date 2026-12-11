@@ -85,7 +85,7 @@ Ant dùng `theme.darkAlgorithm` + `darkTokens`. Thuật toán tối dịch màu 
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |
 |---|---|---|---|
-| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn: nền `color.selected`, chữ trắng, vạch 3 px bên trái — TASK-053; nút sáng/tối trên header), Header (nút menu, tên app, ô "Công ty đang làm việc" — TASK-057, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
+| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn: nền `color.selected`, chữ trắng, vạch 3 px bên trái — TASK-053; nút sáng/tối trên header), Header cố định mép trên (`sticky top-0`, nút menu, tên app, ô "Công ty đang làm việc" — TASK-057, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
 | AppBreadcrumb (từ `handle.crumb` của route, cấp cuối `aria-current="page"`) | — | built (TASK-051) | shared/ui |
 | IconButton (nút chỉ có icon: `label` bắt buộc → tooltip + `aria-label`) | — | built (TASK-051) | shared/ui |
 | useNotify (toast theo khoá i18n: success / error / info) — mọi thao tác lưu/xoá thành công đều toast (TASK-052) | — | built (TASK-051) | shared/ui |

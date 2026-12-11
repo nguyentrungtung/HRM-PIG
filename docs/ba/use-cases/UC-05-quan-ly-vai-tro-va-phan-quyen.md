@@ -6,7 +6,7 @@ actors: Quản trị
 priority: Must              # MoSCoW
 stories: [US-08, US-09]
 rules: [BR-01, BR-02, BR-03]
-updated: 2026-12-08
+updated: 2026-12-11
 ---
 # UC-05 Quản lý vai trò và phân quyền
 
@@ -24,10 +24,10 @@ updated: 2026-12-08
 
 ## Main flow
 1. Quản trị mở danh sách vai trò (có 4 vai trò mẫu)
-2. Nhân bản hoặc tạo vai trò, tích chọn quyền theo nhóm chức năng
+2. Sửa vai trò mẫu hoặc tạo vai trò mới ở công ty đang làm việc, tích chọn quyền theo nhóm chức năng
 3. Chọn phạm vi dữ liệu: bản thân / đơn vị / công ty / tập đoàn
 4. Lưu vai trò
-5. Tạo tài khoản người dùng, gán một hoặc nhiều vai trò kèm công ty/đơn vị
+5. Tạo tài khoản người dùng, gán một vai trò ở công ty đang làm việc (kèm đơn vị nếu phạm vi đơn vị)
 6. Hệ thống gửi email kích hoạt
 
 ## Alternative flows
@@ -43,13 +43,13 @@ flowchart TD
   s([Bắt đầu])
   n1["1. Quản trị mở danh sách vai trò (có 4 vai trò mẫu)"]
   s --> n1
-  n2["2. Nhân bản hoặc tạo vai trò, tích chọn quyền theo nhóm chức năng"]
+  n2["2. Sửa hoặc tạo vai trò, tích chọn quyền theo nhóm chức năng"]
   n1 --> n2
   n3["3. Chọn phạm vi dữ liệu: bản thân / đơn vị / công ty / tập đoàn"]
   n2 --> n3
   n4["4. Lưu vai trò"]
   n3 --> n4
-  n5["5. Tạo tài khoản người dùng, gán một hoặc nhiều vai trò kèm công ty/đơn vị"]
+  n5["5. Tạo tài khoản người dùng, gán một vai trò ở công ty đang làm việc"]
   n4 --> n5
   n6["6. Hệ thống gửi email kích hoạt"]
   n5 --> n6
@@ -65,10 +65,10 @@ sequenceDiagram
   participant FE as Web
   participant BE as Hệ thống
   U->>FE: Quản trị mở danh sách vai trò (có 4 vai trò mẫu)
-  U->>FE: Nhân bản hoặc tạo vai trò, tích chọn quyền theo nhóm chức năng
+  U->>FE: Sửa hoặc tạo vai trò, tích chọn quyền theo nhóm chức năng
   U->>FE: Chọn phạm vi dữ liệu: bản thân / đơn vị / công ty / tập đoàn
   U->>FE: Lưu vai trò
-  U->>FE: Tạo tài khoản người dùng, gán một hoặc nhiều vai trò kèm công ty/đơn vị
+  U->>FE: Tạo tài khoản người dùng, gán một vai trò ở công ty đang làm việc
   U->>FE: Hệ thống gửi email kích hoạt
   FE->>BE: gửi yêu cầu
   alt hợp lệ
