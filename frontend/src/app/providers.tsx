@@ -7,7 +7,8 @@ import '../shared/i18n';
 import { buildTheme } from '../shared/ui/theme';
 import { tokens } from '../shared/ui/tokens';
 
-const theme = buildTheme(tokens);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const theme = buildTheme(tokens, reducedMotion);
 const defaultQueryClient = new QueryClient();
 
 interface AppProvidersProps {

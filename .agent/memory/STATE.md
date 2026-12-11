@@ -4,14 +4,15 @@
 **Updated:** 2026-12-11 · **By:** agent
 
 ## Now
-- Đã merge: TASK-012, TASK-013, TASK-049, TASK-015, TASK-017 (#17: hồ sơ nhân sự, mã hoá trường nhạy cảm, nhật ký).
-- Đang review: TASK-050 (PR #19, nhánh `chore/TASK-050-seed-du-lieu-mau-cho-moi-truong-dev`) — seed dữ liệu mẫu dev
-  (2 công ty, 8 đơn vị, 40 nhân viên, 8 tài khoản), đã kiểm trên DB dev. Chờ CI xanh và người merge → `kit-task merged TASK-050`.
-- TASK-051 (master layout frontend + Swagger UI) ở trạng thái review trên nhánh riêng (phiên khác).
+- Đã merge: TASK-012, 013, 049, 015, 017, TASK-050 (#19: seed dữ liệu mẫu dev), TASK-051 (#18: master layout — sidebar, header,
+  breadcrumb, footer, `IconButton`, `useNotify`, Swagger UI ở cổng 8082). Container dev đã build lại từ `develop` (0c0f873).
+- Đang lập kế hoạch: TASK-052 (worktree `../HRM-TASK-052`) — thành phần UX dùng chung: hộp thoại xác nhận cho thao tác nguy
+  hiểm, toast sau mỗi thao tác lưu/xoá, thanh tiến trình khi chuyển trang, tooltip. Người dùng chọn: bọc Ant (không thêm
+  shadcn/ui), hộp thoại giữa màn hình cho mọi thao tác nguy hiểm, thanh tiến trình mỏng trên cùng. Chờ người chạy `plan-ok`.
 - Người dùng muốn giữ một task cho cùng một khái niệm của module (không đề xuất tách); `size_loc_m` = 6000.
 
 ## Next up (ordered)
-1. Merge PR #19, `kit-task merged TASK-050`; `kit-task merged TASK-017` nếu chưa lưu trữ.
+1. TASK-052 → plan-ok → làm → PR.
 2. TASK-018 (trường tuỳ chỉnh, điều chuyển — có quá trình công tác cho FR-06) hoặc TASK-021 (nhập Excel, hợp đồng).
    Quyền: dùng `CallerAccess` (`can`/`reaches`) — quyền theo từng công ty, kể cả vai trò GROUP. Module mới có dữ liệu mẫu →
    thêm một `DevSeedStep` (`@DevSeedOnly`, kiểm request bằng `DevSeedValidation`).
@@ -29,8 +30,9 @@
 ## Watch out
 - Quyền: kiểm theo công ty (`RoleGuard.checkManages/checkGrantable/checkCovers`), không dùng tập quyền gộp của mọi công ty.
 - RLS đặt khi lấy connection: đọc toàn tập đoàn phải chạy transaction mới (`REQUIRES_NEW`, như `AccessService.load`).
-- Sự kiện outbox không chứa bí mật (token sinh trong listener). Đổi OpenAPI → chạy `kit-run apigen` và commit (CI kiểm).
-- Dev chạy http: cần `APP_COOKIE_SECURE=false` trong `compose/.env.dev` (người đặt), nếu không đăng nhập không giữ phiên.
-- Test tích hợp (`*IntegrationTest`) chỉ chạy ở `mvn verify` và dùng chung một DB không dọn → giới hạn dữ liệu theo mã riêng.
-- Luật code: `.agent/rules/project/backend.md`, `frontend.md`. Plan → người chạy `kit-task plan-ok`; AC phải có
-  "When … Then …" trên **dòng đầu**. Commit subject ≤ 100 ký tự. Hook chặn lệnh shell chứa tên file `.env*` → dùng Edit/Write.
+- Đổi OpenAPI → `kit-run apigen` và commit. Biến mới trong `compose/.env.dev.example` → thêm cả vào staging/prod (CI env parity).
+- Seed chỉ chạy khi DB chưa có công ty: DB dev hiện đã có dữ liệu nên backend ghi "Demo data skipped".
+- Frontend: trang mới = route + `handle.crumb` + mục trong `app/navigation.ts`; toast chỉ qua `useNotify`; nút chỉ có icon
+  dùng `IconButton` (`.agent/rules/project/frontend.md`). Test trang lazy đầu tiên chờ `FIRST_LOAD` (CI chậm).
+- Plan → người chạy `kit-task plan-ok`; AC có "When … Then …" trên dòng đầu. Commit subject ≤ 100 ký tự.
+  Hook chặn lệnh shell chứa tên file `.env*` → dùng Edit/Write.

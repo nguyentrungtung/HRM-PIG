@@ -1,7 +1,13 @@
 import { Button, Form, Input, Modal } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useChangeAccount, type Account, type AssignmentRequest } from '../api/useAccess';
+import { useNotify } from '../../../shared/ui/useNotify';
+import {
+  useChangeAccount,
+  type Account,
+  type AccountChange,
+  type AssignmentRequest,
+} from '../api/useAccess';
 import { AssignmentRow, type AssignmentForm } from './AssignmentRow';
 import { ErrorAlert } from './ErrorAlert';
 
@@ -66,6 +72,7 @@ function AssignmentList(): ReactElement {
 /** Create an account with its roles (sends the activation e-mail), or change the roles (US-09). */
 export function AccountDialog({ account, onClose }: AccountDialogProps): ReactElement {
   const { t } = useTranslation();
+  const notify = useNotify();
   const change = useChangeAccount();
   const [form] = Form.useForm<AccountForm>();
   return (
@@ -88,12 +95,15 @@ export function AccountDialog({ account, onClose }: AccountDialogProps): ReactEl
         initialValues={initialValues(account)}
         onFinish={({ email, assignments }) => {
           const rows = toRequest(assignments);
-          change.mutate(
-            account
-              ? { kind: 'assign', id: account.id, assignments: rows }
-              : { kind: 'create', body: { email: email.trim(), assignments: rows } },
-            { onSuccess: onClose },
-          );
+          const next: AccountChange = account
+            ? { kind: 'assign', id: account.id, assignments: rows }
+            : { kind: 'create', body: { email: email.trim(), assignments: rows } };
+          change.mutate(next, {
+            onSuccess: () => {
+              notify.success(`access.accounts.done.${next.kind}`);
+              onClose();
+            },
+          });
         }}
       >
         <Form.Item

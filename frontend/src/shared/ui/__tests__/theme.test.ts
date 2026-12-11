@@ -17,4 +17,9 @@ describe('buildTheme', () => {
 
     expect(theme.token?.colorPrimary).toBe('#123456');
   });
+
+  it('turns animations off when the OS asks for reduced motion', () => {
+    expect(buildTheme(tokens).token?.motion).toBe(true);
+    expect(buildTheme(tokens, true).token?.motion).toBe(false);
+  });
 });

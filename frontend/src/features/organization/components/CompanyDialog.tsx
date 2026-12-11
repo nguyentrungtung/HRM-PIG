@@ -1,6 +1,7 @@
 import { Form, Input, Modal } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNotify } from '../../../shared/ui/useNotify';
 import { useSaveCompany, type Company, type CompanyRequest } from '../api/useOrganization';
 import { isConflict } from '../api/errors';
 import { CompanyFields } from './CompanyFields';
@@ -21,6 +22,7 @@ interface CompanyDialogProps {
 export function CompanyDialog({ company, onClose, onConflict }: CompanyDialogProps): ReactElement {
   const { t } = useTranslation();
   const save = useSaveCompany();
+  const notify = useNotify();
   const [form] = Form.useForm<CompanyRequest>();
   return (
     <Modal
@@ -43,7 +45,12 @@ export function CompanyDialog({ company, onClose, onConflict }: CompanyDialogPro
           save.mutate(
             { id: company?.id, body },
             {
-              onSuccess: onClose,
+              onSuccess: () => {
+                notify.success(`organization.companies.done.${company ? 'update' : 'create'}`, {
+                  name: body.name,
+                });
+                onClose();
+              },
               onError: (error) => {
                 if (isConflict(error)) {
                   onConflict(error);

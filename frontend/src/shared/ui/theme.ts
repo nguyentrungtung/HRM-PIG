@@ -1,11 +1,15 @@
 import type { ThemeConfig } from 'antd';
 import type { DesignTokens } from './tokens';
 
-/** Ant Design theme generated from the design tokens; CSS variables (prefix `ant`) are reused by Tailwind. */
-export function buildTheme(t: DesignTokens): ThemeConfig {
+/**
+ * Ant Design theme generated from the design tokens; CSS variables (prefix `ant`) are reused by Tailwind.
+ * `reducedMotion` (the OS "reduce motion" setting) turns Ant's animations off (TASK-052 AC7).
+ */
+export function buildTheme(t: DesignTokens, reducedMotion = false): ThemeConfig {
   return {
     cssVar: { prefix: 'ant' },
     token: {
+      motion: !reducedMotion,
       colorPrimary: t.color.primary,
       colorError: t.color.danger,
       colorSuccess: t.color.success,

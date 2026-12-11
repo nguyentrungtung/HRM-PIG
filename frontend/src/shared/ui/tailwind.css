@@ -18,3 +18,17 @@
   --font-sans: var(--ant-font-family);
   --radius-md: var(--ant-border-radius);
 }
+
+/* Page-change progress bar (NavigationProgress, TASK-052): a segment sliding across the top edge. */
+@theme {
+  --animate-nav-progress: nav-progress 1.2s ease-in-out infinite;
+
+  @keyframes nav-progress {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+}

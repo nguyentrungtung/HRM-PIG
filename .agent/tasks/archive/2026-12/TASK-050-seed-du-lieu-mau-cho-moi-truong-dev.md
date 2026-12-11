@@ -1,7 +1,7 @@
 ---
 id: TASK-050
 title: Seed dữ liệu mẫu cho môi trường dev
-status: review
+status: done
 type: chore
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-10
 plan_approved: Tùng Nguyễn  2026-12-10 21:27
 started: 2026-12-10
-done:
+done: 2026-12-11
 ---
 # TASK-050 — Seed dữ liệu mẫu cho môi trường dev
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

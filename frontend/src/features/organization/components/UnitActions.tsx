@@ -1,4 +1,4 @@
-import { Button, Popconfirm } from 'antd';
+import { Button } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Unit } from '../api/useOrganization';
@@ -9,6 +9,7 @@ interface UnitActionsProps {
   selected?: Unit;
   addTitle: string;
   onOpen: (kind: UnitDialogKind) => void;
+  /** Asks for confirmation itself (the page owns the dialog). */
   onDelete: (unit: Unit) => void;
 }
 
@@ -49,16 +50,14 @@ export function UnitActions({
           >
             {t('organization.tree.move')}
           </Button>
-          <Popconfirm
-            title={t('organization.tree.deleteConfirm', { name: selected.name })}
-            okText={t('organization.delete')}
-            cancelText={t('organization.cancel')}
-            onConfirm={() => {
+          <Button
+            danger
+            onClick={() => {
               onDelete(selected);
             }}
           >
-            <Button danger>{t('organization.delete')}</Button>
-          </Popconfirm>
+            {t('organization.delete')}
+          </Button>
         </>
       )}
     </aside>

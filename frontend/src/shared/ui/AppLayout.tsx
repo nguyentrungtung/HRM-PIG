@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router';
 import { AppBreadcrumb } from './AppBreadcrumb';
 import { IconButton } from './IconButton';
+import { NavigationProgress } from './NavigationProgress';
 import { useSiderCollapsed } from './useSiderCollapsed';
 import { useViewport } from './useViewport';
 
@@ -160,6 +161,7 @@ export function AppLayout({ renderMenu, account }: AppLayoutProps): ReactElement
 
   return (
     <Layout className="min-h-screen bg-bg font-sans text-text">
+      <NavigationProgress />
       {!mobile && <AppSider collapsed={collapsed}>{renderMenu(stay)}</AppSider>}
       <Layout className="min-w-0 bg-bg">
         <AppHeader menuButton={menuButton} account={account} />
