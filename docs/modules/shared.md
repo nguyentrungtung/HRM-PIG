@@ -1,0 +1,89 @@
+---
+title: Module shared — nền dùng chung (tenant, lỗi, mã hoá, cache, dữ liệu mẫu)
+category: reference
+status: draft
+owner: backend
+updated: 2026-12-11
+---
+# Module shared — nền dùng chung
+
+> [!NOTE]
+> Mô tả hệ thống **như hiện tại**. Sửa trong cùng PR với code đổi hành vi (`.agent/rules/project/documentation.md`).
+
+## Mục đích và phạm vi hiện có
+Nhân dùng chung (shared kernel) của backend: tách dữ liệu theo công ty, mô hình lỗi RFC 9457, mã hoá trường nhạy cảm và
+băm mật khẩu, cache, outbox, phân trang, khoá lạc quan, khung dữ liệu mẫu dev. Module **mở**
+(`@ApplicationModule(type = OPEN)`): mọi module dùng được, còn shared không phụ thuộc module nào. Hình thành qua TASK-009,
+TASK-046, TASK-012, TASK-049, TASK-050.
+
+| Thành phần | Vị trí |
+|---|---|
+| Backend | `backend/src/main/java/vn/hrmpig/shared/` (`tenant/`, `crypto/`, `cache/`, `devseed/`, `redis/`, `internal/{config,controller,web}`) |
+| Migration | `V202612091100__shared_baseline.sql` (bật extension `btree_gist`); hàm RLS `app_company_visible` nằm ở migration organization |
+| Test | `GlobalExceptionHandlerTest`, `PageResponseTest`, `TenantIsolationIntegrationTest` (nằm trong gói test organization); ca kiểm thử `docs/qa/TASK-046.md`, `TASK-050.md` |
+
+## Tách dữ liệu theo công ty (ADR-0003)
+Hai lớp, cả hai lấy từ một nguồn duy nhất là `CurrentTenant` (code nghiệp vụ lấy công ty từ đây, **không bao giờ** từ body
+request):
+1. **Hibernate filter** (`TenantFilters`): entity kế thừa `GroupScopedEntity` / `CompanyScopedEntity` chỉ tải dòng của tập
+   đoàn / công ty người gọi thấy.
+2. **RLS PostgreSQL** (`TenantAwareDataSource`): mỗi lần lấy connection, ghi `app.group_id`, `app.company_ids`,
+   `app.all_companies` để policy RLS đọc; giá trị luôn bị ghi đè, không sót từ lần dùng trước.
+
+- `TenantContext.none()` là mặc định: không biết người gọi thì không thấy gì (fail-closed).
+- `TenantResolver` (identity cài: `SessionTenantResolver`) tính ngữ cảnh từ phiên và **không được truy vấn DB** — nó chạy
+  đúng lúc connection đang được mở.
+- Việc hệ thống (seed, job, test) chạy với ngữ cảnh tường minh qua `CurrentTenant.callAs(context, work)`, và phải mở
+  **transaction mới** bên trong để connection nhận ngữ cảnh đó.
+
+## Lỗi và phản hồi API
+- Mọi lỗi là RFC 9457 problem details có thêm `code` và `correlationId` (`GlobalExceptionHandler`, `ProblemDetails`); lỗi bất
+  ngờ không lộ message hay stack trace; tên ràng buộc và SQL chỉ nằm trong log.
+- Lỗi nghiệp vụ: `throw new BusinessException(code[, detail[, facts]])`; mỗi module khai một enum cài `ErrorCode` (mã ổn định,
+  cũng là khoá i18n ở frontend). Mã chung: `CommonErrorCode` (`VALIDATION_FAILED` 400, `UNAUTHENTICATED` 401, `FORBIDDEN`
+  403, `NOT_FOUND` 404, `CONFLICT` 409, `INTERNAL_ERROR` 500).
+- `X-Correlation-Id`: đọc từ request hoặc sinh mới, đưa vào MDC và trả lại ở response; giá trị dị dạng bị thay (`CorrelationIdFilter`).
+- Danh sách trả `PageResponse` (trang tính từ 0, `size` tối đa 100).
+- `GET /api/v1/health` — liveness, không cần đăng nhập.
+
+## Khoá lạc quan (TASK-049)
+Lệnh sửa gửi kèm `version` người dùng đã thấy; `StaleEdits.check(seen, current)` trả 400 khi thiếu `version`, 409 khi đã
+cũ. `@Version` của `BaseEntity` vẫn chặn các transaction chồng nhau. Frontend: 409 thì đóng form cũ và tải lại (LESSONS 2026-12-10).
+
+## Thực thể nền
+`BaseEntity`: id UUIDv7 (ADR-0008), cột `created_at/by`, `updated_at/by` (điền tự động từ `CurrentUser`, để trống cho việc
+hệ thống) và `version`. `CurrentUser` là giao diện của người đăng nhập để shared không phụ thuộc identity.
+
+## Mã hoá (ADR-0013, BR-03)
+- `FieldCipher`: AES-256-GCM cho trường nhạy cảm, lưu `key_version (1 byte) ‖ IV (12) ‖ ciphertext + tag (16)`; byte version
+  cũng được xác thực, nên sửa dữ liệu lưu là lỗi khi giải mã. Dùng qua `@Convert(converter = EncryptedStringConverter.class)`.
+- `BlindIndex`: HMAC-SHA256 có khoá riêng, để kiểm trùng cột mã hoá mà không giải mã (vd. CCCD của employee).
+- Khoá: `APP_FIELD_ENC_KEY`, `APP_FIELD_HMAC_KEY` (base64 của 32 byte, từ môi trường); thiếu hoặc sai độ dài thì ứng dụng
+  không khởi động. Khoá không bao giờ ghi log.
+- Mật khẩu: Argon2id sau `DelegatingPasswordEncoder` (tiền tố `{argon2}`), mặc định m = 19 MiB, t = 2, p = 1.
+
+## Cache, Redis, outbox, thời gian
+- Một `CacheManager` duy nhất (ADR-0011): Redis, giá trị JSON, TTL và công tắc theo từng cache trong `app.cache.*`;
+  `app.cache.enabled=false` biến mọi cache thành no-op. Tên cache chỉ khai ở `CacheNames`: `role-permissions` (đang dùng),
+  `org-unit-tree`, `company-settings`, `leave-types` (đã khai, chưa dùng).
+- Mọi tiền tố khoá Redis ở `RedisKeys`: `hrm:cache:`, `hrm:session`, `jobs:`.
+- Outbox (Spring Modulith, ADR-0005): listener `@ApplicationModuleListener` chạy sau commit trên executor riêng, nên SMTP chậm
+  không giữ request; sự kiện có listener lỗi nằm lại `event_publication` và được gửi lại theo `app.outbox.*`
+  (`OutboxRetryConfig`), ngoài lần gửi lại khi khởi động.
+- Thời gian: tiêm `Clock` (`ClockConfig`), không gọi `now()` trực tiếp.
+
+## Dữ liệu mẫu dev (TASK-050)
+- Chỉ tồn tại khi `APP_SEED_DEMO=true` **và** cookie phiên không Secure (`APP_COOKIE_SECURE=false`, tức dev http) —
+  `DevSeedEnabled`; staging/prod giữ `APP_SEED_DEMO=false`.
+- Mỗi module cài một `DevSeedStep` (`@DevSeedOnly`, thứ tự: organization 10, identity 20, employee 30), seed **dữ liệu của
+  chính nó qua service của nó**, nên kiểm quyền, mã hoá, cấp mã và nhật ký chạy như nhập thật. Request phải qua
+  `DevSeedValidation.valid` vì seed gọi service trực tiếp, bỏ qua `@Valid` của controller.
+- `DevSeedContext` truyền id giữa các bước và quy ước email tài khoản mẫu (`<tiền tố>.<mã công ty>@hrm.local`).
+- Chỉ seed khi DB chưa có công ty nào; khởi động lại không thêm bản thứ hai.
+
+## Điểm dễ sai
+- Đọc toàn tập đoàn trong một request thường: phải `callAs` + transaction mới (`REQUIRES_NEW`); RLS gắn vào connection lúc lấy.
+- Thêm entity thuộc công ty mà không kế thừa `CompanyScopedEntity` hoặc thiếu policy RLS → lọt dữ liệu chéo công ty; thêm ca
+  vào `TenantIsolationIntegrationTest`.
+- Thêm cache mới: khai tên ở `CacheNames`, TTL trong `app.cache.specs`, và nói rõ sự kiện nào xoá nó.
+- Module mới có dữ liệu mẫu → thêm một `DevSeedStep`, không ghi thẳng vào bảng của module khác.
