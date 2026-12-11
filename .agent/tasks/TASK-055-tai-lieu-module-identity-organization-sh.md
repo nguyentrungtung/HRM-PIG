@@ -124,6 +124,8 @@ docs/qa/TASK-055.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 13:58 — checkpoint cp-2: review recorded
+- 2026-12-11 13:58 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent (self-review: every endpoint, error code, table and cache claim re-checked against code) [code df32c0a0fc6a]
 - 2026-12-11 13:57 — checkpoint cp-1: module docs identity, organization, shared
 - 2026-12-11 13:51 — started on docs/TASK-055-tai-lieu-module-identity-organization-sh (base: develop @ aaa0854)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
