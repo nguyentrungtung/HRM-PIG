@@ -1,7 +1,7 @@
 ---
 id: TASK-053
 title: Thanh tải trang, chống bấm lặp, kéo-thả cây tổ chức, chế độ sáng/tối và màu menu
-status: in-progress
+status: review
 type: feature
 priority: P2
 tags: [frontend, ux, a11y]
@@ -225,6 +225,7 @@ và đổi primary tối (axe phát hiện #4C8DFF trong bảng §2 không đạ
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:28 — finished, PR to develop
 - 2026-12-11 12:24 — checkpoint cp-7: record review
 - 2026-12-11 12:24 — Review: BLOCKER 0 · MAJOR 1 fixed (colour mode crashed the app when storage is blocked) · MINOR 1 fixed (memoised context value) — by agent self-review of the diff [code f4f53aaea28a]
 - 2026-12-11 12:23 — checkpoint cp-6: guard colour-mode storage; rules and design-system docs
