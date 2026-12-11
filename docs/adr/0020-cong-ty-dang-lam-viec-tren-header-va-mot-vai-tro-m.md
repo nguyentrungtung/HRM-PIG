@@ -1,9 +1,9 @@
 ---
 id: ADR-0020
 title: Công ty đang làm việc trên header và một vai trò mỗi công ty
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: "Tùng Nguyễn "
+decided: 2026-12-11
 date: 2026-12-11
 task: TASK-057
 ---

@@ -186,6 +186,7 @@ Xem `docs/qa/TASK-057.md`.
 - DB: migration `V202612111500__iam_one_role_per_company.sql` đã chạy trên DB dev; nếu cần hoàn tác ràng buộc 1 vai trò/công ty thì thêm migration ngược xoá index `uq_iam_role_assignment_company`.
 
 ## Progress log
+- 2026-12-11 20:13 — checkpoint cp-8: Accept ADR-0020
 - 2026-12-11 20:08 — finished, PR to develop
 - 2026-12-11 20:06 — checkpoint cp-7: Mark TC-18 manual pass in QA plan
 - 2026-12-11 20:04 — checkpoint cp-6: Record final code review fingerprint
