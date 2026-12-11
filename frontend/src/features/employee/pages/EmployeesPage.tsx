@@ -5,7 +5,8 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { can, useMe } from '../../identity';
-import { buildTree, useCompanies, useUnits } from '../../organization';
+import { buildTree, useUnits } from '../../organization';
+import { useWorkingCompany } from '../../workspace';
 import { errorKey } from '../api/errors';
 import {
   PAGE_SIZE,
@@ -49,24 +50,12 @@ interface FiltersProps {
   onChange: (next: Partial<EmployeeQuery>) => void;
 }
 
-/** Company, unit (with sub-units), status and name / code search. */
+/** Unit (with sub-units) of the working company, status and name / code search. */
 function Filters({ query, onChange }: FiltersProps): ReactElement {
   const { t } = useTranslation();
-  const companies = useCompanies();
   const units = useUnits(query.companyId);
   return (
     <div className="mb-4 flex flex-wrap gap-2">
-      <Select
-        allowClear
-        className="min-w-48"
-        aria-label={t('employee.fields.company')}
-        placeholder={t('employee.fields.company')}
-        value={query.companyId}
-        options={(companies.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
-        onChange={(companyId?: string) => {
-          onChange({ companyId, unitId: undefined });
-        }}
-      />
       <TreeSelect
         allowClear
         className="min-w-48"
@@ -105,18 +94,31 @@ function Filters({ query, onChange }: FiltersProps): ReactElement {
   );
 }
 
-/** Employee list in the caller's data scope, paginated on the server (US-02, TASK-017 AC7). */
+const FIRST_PAGE: EmployeeQuery = { page: 0, size: PAGE_SIZE };
+
+/**
+ * Employees of the working company in the caller's data scope, paginated on the server (US-02, TASK-017 AC7,
+ * TASK-057); another company starts the filters again.
+ */
 export function EmployeesPage(): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const me = useMe();
-  const [query, setQuery] = useState<EmployeeQuery>({ page: 0, size: PAGE_SIZE });
+  const { companyId } = useWorkingCompany();
+  const [filters, setFilters] = useState({ companyId, query: FIRST_PAGE });
+  if (filters.companyId !== companyId) {
+    setFilters({ companyId, query: FIRST_PAGE });
+  }
+  const query: EmployeeQuery = { ...filters.query, companyId };
+  const setQuery = (update: (current: EmployeeQuery) => EmployeeQuery): void => {
+    setFilters((current) => ({ ...current, query: update(current.query) }));
+  };
   const employees = useEmployees(query);
   return (
     <section>
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-semibold">{t('employee.list.title')}</h1>
-        {can(me.data, 'EMPLOYEES:CREATE') && (
+        {can(me.data, companyId, 'EMPLOYEES:CREATE') && (
           <Button type="primary" onClick={() => void navigate(paths.newEmployee)}>
             {t('employee.list.add')}
           </Button>

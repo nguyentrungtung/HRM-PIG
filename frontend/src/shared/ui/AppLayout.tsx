@@ -73,7 +73,7 @@ interface HeaderProps {
 function AppHeader({ menuButton, account, actions }: HeaderProps): ReactElement {
   const { t } = useTranslation();
   return (
-    <Layout.Header className="flex h-14 items-center justify-between gap-3 border-b border-border bg-surface px-4 leading-none">
+    <Layout.Header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 border-b border-border bg-surface px-4 leading-none">
       <div className="flex min-w-0 items-center gap-2">
         {menuButton}
         <span className="truncate text-base font-semibold text-link">{t('app.name')}</span>

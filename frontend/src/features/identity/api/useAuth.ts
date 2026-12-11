@@ -8,7 +8,7 @@ import {
 import { api, ensureCsrf } from '../../../shared/api/client';
 import type { components } from '../../../shared/api/schema';
 
-export type CurrentAccount = components['schemas']['CurrentAccount'];
+export type CurrentAccount = Omit<components['schemas']['CurrentAccount'], 'permissions'>;
 type LoginRequest = components['schemas']['LoginRequest'];
 type ActivateRequest = components['schemas']['ActivateRequest'];
 
@@ -79,11 +79,23 @@ export function useLogout(): UseMutationResult<void, Error, void> {
 }
 
 /**
- * Whether the account may use a feature action (`USERS:VIEW`, …): the system administrator may do
- * everything. Hides UI only — the backend always enforces (frontend.md §1).
+ * Whether the account may use a feature action (`USERS:VIEW`, …) in the company: rights never cross companies,
+ * so the UI asks about the working company (TASK-057). The system administrator may do everything. Hides UI
+ * only — the backend always enforces (frontend.md §1).
  */
-export function can(me: CurrentAccount | null | undefined, authority: string): boolean {
-  return me ? me.systemAdmin || me.permissions.includes(authority) : false;
+export function can(
+  me: CurrentAccount | null | undefined,
+  companyId: string | undefined,
+  authority: string,
+): boolean {
+  if (!me) {
+    return false;
+  }
+  if (me.systemAdmin) {
+    return true;
+  }
+  const held = me.companies.find((company) => company.companyId === companyId);
+  return held?.permissions.includes(authority) ?? false;
 }
 
 /** Accepts an invitation: sets the password of the account (US-09 AC1). */

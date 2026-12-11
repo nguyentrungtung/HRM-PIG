@@ -1,17 +1,12 @@
-import { Empty, Select } from 'antd';
+import { Empty } from 'antd';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
+import { useWorkingCompany } from '../../workspace';
 import { isConflict } from '../api/errors';
 import { buildTree } from '../api/unitTree';
-import {
-  useChangeUnit,
-  useCompanies,
-  useUnits,
-  type Unit,
-  type UnitChange,
-} from '../api/useOrganization';
+import { useChangeUnit, useUnits, type Unit, type UnitChange } from '../api/useOrganization';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { QueryError } from '../components/QueryError';
 import { MoveDialog } from '../components/MoveDialog';
@@ -19,30 +14,15 @@ import { UnitActions, type UnitDialogKind } from '../components/UnitActions';
 import { UnitDialog } from '../components/UnitDialog';
 import { UnitTree } from '../components/UnitTree';
 
-/** Unit tree of one company (US-01 AC4–AC7): add, edit, move, delete. */
+/** Unit tree of the working company (US-01 AC4–AC7, TASK-057): add, edit, move, delete. */
 export function OrgTreePage(): ReactElement {
   const { t } = useTranslation();
-  const companies = useCompanies();
-  const [chosenCompany, setChosenCompany] = useState<string>();
-  const companyId = chosenCompany ?? companies.data?.[0]?.id;
+  const { companyId, isPending } = useWorkingCompany();
   return (
     <section>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">{t('organization.tree.title')}</h1>
-        <Select
-          className="min-w-64"
-          aria-label={t('organization.tree.company')}
-          loading={companies.isLoading}
-          value={companyId}
-          onChange={setChosenCompany}
-          options={(companies.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
-        />
-      </div>
-      {companies.isError && <QueryError onRetry={() => void companies.refetch()} />}
+      <h1 className="mb-4 text-xl font-semibold">{t('organization.tree.title')}</h1>
       {companyId && <CompanyTree key={companyId} companyId={companyId} />}
-      {!companyId && companies.isSuccess && (
-        <Empty description={t('organization.tree.noCompany')} />
-      )}
+      {!companyId && !isPending && <Empty description={t('organization.tree.noCompany')} />}
     </section>
   );
 }

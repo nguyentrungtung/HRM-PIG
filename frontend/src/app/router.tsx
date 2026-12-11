@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity';
+import { CompanySwitcher } from '../features/workspace';
 import { AppLayout } from '../shared/ui/AppLayout';
 import { ColorModeButton } from './ColorModeButton';
 import { NotFoundPage } from '../shared/ui/NotFoundPage';
@@ -54,7 +55,12 @@ export const routes: RouteObject[] = [
       <RequireAuth>
         <AppLayout
           account={<AccountMenu />}
-          actions={<ColorModeButton />}
+          actions={
+            <>
+              <CompanySwitcher />
+              <ColorModeButton />
+            </>
+          }
           renderMenu={(onNavigate, collapsed) => (
             <SideMenu onNavigate={onNavigate} collapsed={collapsed} />
           )}

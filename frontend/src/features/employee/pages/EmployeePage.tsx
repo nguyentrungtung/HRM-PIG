@@ -1,24 +1,34 @@
-import { Alert, Button, Skeleton } from 'antd';
+import { Alert, Button, Empty, Skeleton } from 'antd';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
+import { useWorkingCompany } from '../../workspace';
 import { errorKey } from '../api/errors';
 import { useEmployee } from '../api/useEmployees';
 import { EmployeeDetails } from '../components/EmployeeDetails';
 import { EmployeeForm } from '../components/EmployeeForm';
 import { paths } from '../../../shared/paths';
 
-/** Create a record; after saving, open it. */
+/** Create a record in the working company (TASK-057); after saving, open it. */
 export function NewEmployeePage(): ReactElement {
   const { t } = useTranslation();
   const notify = useNotify();
   const navigate = useNavigate();
+  const { companyId, isPending } = useWorkingCompany();
+  if (isPending) {
+    return <Skeleton active />;
+  }
+  if (!companyId) {
+    return <Empty />;
+  }
   return (
     <section>
       <h1 className="mb-4 text-xl font-semibold">{t('employee.form.createTitle')}</h1>
       <EmployeeForm
+        key={companyId}
+        companyId={companyId}
         onSaved={(saved) => {
           notify.success('employee.form.created', { code: saved.code });
           void navigate(paths.employee(saved.id));
@@ -45,7 +55,7 @@ export function EmployeePage(): ReactElement {
   }
   const record = employee.data;
   // a masked record cannot be edited: its form would send the masks back
-  const editable = can(me.data, 'EMPLOYEES:UPDATE') && !record.sensitiveMasked;
+  const editable = can(me.data, record.companyId, 'EMPLOYEES:UPDATE') && !record.sensitiveMasked;
   return (
     <section>
       <div className="mb-4 flex items-center justify-between gap-2">

@@ -6,7 +6,7 @@ import pkg from './package.json' with { type: 'json' };
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version) },
-  server: { proxy: { '/api': 'http://localhost:8080' } },
+  server: { fs: { allow: ['.', '../docs/api'] }, proxy: { '/api': 'http://localhost:8080' } },
   test: {
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],

@@ -7,8 +7,10 @@ import {
 } from '@tanstack/react-query';
 import { api, ApiError, ensureCsrf } from '../../../shared/api/client';
 import type { components } from '../../../shared/api/schema';
+import { companiesKey, type Company } from '../../workspace';
 
-export type Company = components['schemas']['Company'];
+export { useCompanies, type Company } from '../../workspace';
+
 export type CompanyRequest = components['schemas']['CompanyRequest'];
 export type Unit = components['schemas']['Unit'];
 export type UnitRequest = components['schemas']['UnitRequest'];
@@ -17,23 +19,13 @@ type Problem = components['schemas']['Problem'];
 
 export const organizationKeys = {
   all: ['organization'] as const,
-  companies: () => [...organizationKeys.all, 'companies'] as const,
+  companies: (): typeof companiesKey => companiesKey,
   units: (companyId: string) => [...organizationKeys.all, 'units', companyId] as const,
 };
 
 function fail(response: Response, error: Problem | undefined): never {
   const { code, ...properties } = error ?? {};
   throw new ApiError(response.status, code, properties);
-}
-
-export function useCompanies(): UseQueryResult<Company[]> {
-  return useQuery({
-    queryKey: organizationKeys.companies(),
-    queryFn: async () => {
-      const { data, error, response } = await api.GET('/companies');
-      return data ?? fail(response, error);
-    },
-  });
 }
 
 /**

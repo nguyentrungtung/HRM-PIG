@@ -64,7 +64,7 @@ function orgBackend(options: { employeesInUnit?: number } = {}): OrgBackend {
         id: 'me',
         email: 'admin@example.com',
         systemAdmin: true,
-        permissions: [],
+        companies: [],
       }),
     ),
     http.get(`${api}/companies`, () => HttpResponse.json(companies)),
@@ -206,6 +206,36 @@ describe('OrgTreePage', () => {
     },
     FLOW_TIMEOUT,
   );
+
+  it('shows the tree of the working company', async () => {
+    const backend = orgBackend();
+    const feed = {
+      ...backend.companies[0],
+      id: 'feed',
+      code: 'FEED',
+      name: 'Công ty FEED',
+    } as Company;
+    backend.companies.push(feed);
+    const asked: string[] = [];
+    server.use(
+      http.get(`${api}/companies/:companyId/units`, ({ params }) => {
+        asked.push(String(params.companyId));
+        return HttpResponse.json([]);
+      }),
+      ...backend.handlers,
+    );
+    window.localStorage.setItem('workspace:company:me', 'feed');
+    renderTree();
+
+    expect(
+      await screen.findByRole('combobox', { name: 'Công ty đang làm việc' }, FIRST_LOAD),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(asked).toEqual(['feed']);
+    });
+    expect(screen.queryByRole('combobox', { name: 'Công ty' })).not.toBeInTheDocument();
+    window.localStorage.clear();
+  });
 
   it('shows employee count and no toast when delete is refused', async () => {
     server.use(...orgBackend({ employeesInUnit: 3 }).handlers);
@@ -505,7 +535,11 @@ describe('CompaniesPage', () => {
       </AppProviders>,
     );
 
-    expect(await screen.findByText('Công ty PIG')).toBeInTheDocument();
+    expect(
+      await within(await screen.findByRole('main', {}, { timeout: 10_000 })).findByText(
+        'Công ty PIG',
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Cơ cấu tổ chức' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Thêm công ty' }));
     const dialog = await screen.findByRole('dialog');
@@ -560,7 +594,7 @@ describe('CompaniesPage', () => {
     expect(
       await within(dialog).findByText('Không lưu được. Vui lòng thử lại.'),
     ).toBeInTheDocument();
-    expect(screen.getByText('Công ty PIG')).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByText('Công ty PIG')).toBeInTheDocument();
   });
 
   it('closes a stale company form and reports the conflict', async () => {
@@ -604,7 +638,11 @@ describe('CompaniesPage', () => {
     expect(await screen.findByText('Không tải được dữ liệu.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Thử lại' }));
 
-    expect(await screen.findByText('Công ty PIG')).toBeInTheDocument();
+    expect(
+      await within(await screen.findByRole('main', {}, { timeout: 10_000 })).findByText(
+        'Công ty PIG',
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText('Không tải được dữ liệu.')).not.toBeInTheDocument();
   });
 });

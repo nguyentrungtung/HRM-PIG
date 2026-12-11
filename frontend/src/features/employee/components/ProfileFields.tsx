@@ -3,7 +3,8 @@ import type { Rule } from 'antd/es/form';
 import type { Dayjs } from 'dayjs';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { buildTree, useCompanies, useUnits } from '../../organization';
+import { buildTree, useUnits } from '../../organization';
+import { useCompanies } from '../../workspace';
 import { GENDERS } from '../api/useEmployees';
 
 const ITEM = 'mb-3';
@@ -23,8 +24,11 @@ export function useRules(): {
   };
 }
 
-/** Company and unit; the company is fixed once the record exists (transfers: TASK-018). */
-export function PlacementFields({ editing }: { editing: boolean }): ReactElement {
+/**
+ * Company and unit. The company is fixed: a new record joins the working company (TASK-057), an existing one keeps
+ * its company (transfers: TASK-018).
+ */
+export function PlacementFields(): ReactElement {
   const { t } = useTranslation();
   const form = Form.useFormInstance();
   const { pick } = useRules();
@@ -40,11 +44,8 @@ export function PlacementFields({ editing }: { editing: boolean }): ReactElement
         rules={[pick]}
       >
         <Select
-          disabled={editing}
+          disabled
           options={(companies.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
-          onChange={() => {
-            form.setFieldValue('unitId', undefined);
-          }}
         />
       </Form.Item>
       <Form.Item className={ITEM} label={t('employee.fields.unit')} name="unitId" rules={[pick]}>

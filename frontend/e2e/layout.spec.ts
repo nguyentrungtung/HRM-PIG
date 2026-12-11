@@ -13,11 +13,45 @@ test.beforeEach(async ({ page }) => {
         id: '0190f0d6-0000-7000-8000-000000000001',
         email: 'admin@example.com',
         systemAdmin: true,
-        permissions: [],
+        companies: [],
         scope: { wholeGroup: true, companies: {} },
       }),
     }),
   );
+  // two companies: the header shows the working-company picker (TASK-057), part of every axe check below
+  await page.route('**/api/v1/companies', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(COMPANIES),
+    }),
+  );
+});
+
+const COMPANIES = [
+  { id: 'c-feed', code: 'FEED', name: 'Công ty Thức ăn chăn nuôi FEED' },
+  { id: 'c-pig', code: 'PIG', name: 'Công ty Chăn nuôi PIG' },
+].map((c) => ({
+  ...c,
+  employeeCodePrefix: c.code,
+  weeklyDaysOff: [7],
+  approvalReminderHours: 24,
+  version: 0,
+}));
+
+test('shows the working company in the header', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const picker = page.getByRole('combobox', { name: 'Công ty đang làm việc' });
+  await expect(page.getByRole('banner')).toContainText('Công ty Thức ăn chăn nuôi FEED');
+
+  await picker.click();
+  await page.getByRole('option', { name: 'Công ty Chăn nuôi PIG' }).click();
+  await expect(page.getByRole('banner')).toContainText('Công ty Chăn nuôi PIG');
+
+  // remembered after a reload (AC8)
+  await page.reload();
+  await expect(page.getByRole('banner')).toContainText('Công ty Chăn nuôi PIG');
 });
 
 async function expectNoViolations(page: Page): Promise<void> {

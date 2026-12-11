@@ -1,6 +1,7 @@
 package vn.hrmpig.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
@@ -24,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mail.MailSendException;
@@ -35,6 +37,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.NullNode;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
@@ -80,12 +83,12 @@ class AccountIntegrationTest extends IntegrationTestSupport {
   @Test
   void invitedAccountActivatesOnceAndLogsIn() {
     String email = "x-" + UUID.randomUUID() + "@congty.vn";
-    HttpResponse<String> created = admin.post("/api/v1/accounts", account(email, employeeRole()));
+    HttpResponse<String> created = invite(email);
 
     assertThat(created.statusCode()).isEqualTo(201);
     JsonNode body = json.readTree(created.body());
     assertThat(body.get("status").asString()).isEqualTo("PENDING");
-    assertThat(body.get("assignments").get(0).get("roleName").asString()).isEqualTo("Nhân viên");
+    assertThat(body.get("role").get("roleName").asString()).isEqualTo("Nhân viên");
     String token = tokenSentTo(email);
 
     try (ApiClient owner = new ApiClient(port)) {
@@ -113,7 +116,7 @@ class AccountIntegrationTest extends IntegrationTestSupport {
   @Test
   void expiredOrShortActivationIsRejected() throws Exception {
     String email = "late-" + UUID.randomUUID() + "@congty.vn";
-    admin.post("/api/v1/accounts", account(email, employeeRole()));
+    invite(email);
     String token = tokenSentTo(email);
     owner()
         .update(
@@ -143,7 +146,7 @@ class AccountIntegrationTest extends IntegrationTestSupport {
         .send(any(SimpleMailMessage.class));
     String email = "retry-" + UUID.randomUUID() + "@congty.vn";
 
-    HttpResponse<String> created = admin.post("/api/v1/accounts", account(email, employeeRole()));
+    HttpResponse<String> created = invite(email);
     assertThat(created.statusCode()).isEqualTo(201);
     String id = json.readTree(created.body()).get("id").asString();
     await()
@@ -163,13 +166,8 @@ class AccountIntegrationTest extends IntegrationTestSupport {
   void lockedAccountIsLoggedOutOnNextRequest() {
     String email = activeAccount(false);
     String id = accounts.findByEmailIgnoreCase(email).orElseThrow().getId().toString();
-    assertThat(
-            admin
-                .put(
-                    "/api/v1/accounts/" + id + "/assignments",
-                    "{\"assignments\":[{\"roleId\":\"%s\"}]}".formatted(employeeRole()))
-                .statusCode())
-        .isEqualTo(200);
+    String company = newCompany();
+    assertThat(setRole(id, company, roleId(company, "Nhân viên")).statusCode()).isEqualTo(200);
 
     try (ApiClient x = new ApiClient(port).login(email, PASSWORD)) {
       assertThat(x.get("/api/v1/auth/me").statusCode()).isEqualTo(200);
@@ -192,10 +190,12 @@ class AccountIntegrationTest extends IntegrationTestSupport {
   @Test
   void duplicateEmailIsRejected() {
     String email = "dup-" + UUID.randomUUID() + "@congty.vn";
-    admin.post("/api/v1/accounts", account(email, employeeRole()));
+    String company = newCompany();
+    String role = roleId(company, "Nhân viên");
+    admin.post(accountsPath(company), account(email, role));
 
     HttpResponse<String> duplicate =
-        admin.post("/api/v1/accounts", account(email.toUpperCase(), employeeRole()));
+        admin.post(accountsPath(company), account(email.toUpperCase(), role));
 
     assertThat(duplicate.statusCode()).isEqualTo(409);
     assertThat(duplicate.body()).contains("IDENTITY_EMAIL_EXISTS");
@@ -207,10 +207,159 @@ class AccountIntegrationTest extends IntegrationTestSupport {
     String manager = roleId(company, "Quản lý");
 
     HttpResponse<String> refused =
-        admin.post("/api/v1/accounts", account("m-" + UUID.randomUUID() + "@congty.vn", manager));
+        admin.post(
+            accountsPath(company), account("m-" + UUID.randomUUID() + "@congty.vn", manager));
 
     assertThat(refused.statusCode()).isEqualTo(422);
     assertThat(refused.body()).contains("IDENTITY_INVALID_ASSIGNMENT");
+  }
+
+  @Test
+  void refusesRoleOfAnotherCompany() {
+    String id = accountIdOf(activeAccount(false));
+    String company = newCompany();
+    String other = newCompany();
+    String hr = roleId(company, "HR");
+    setRole(id, company, hr);
+
+    HttpResponse<String> refused = setRole(id, company, roleId(other, "HR"));
+    HttpResponse<String> legacyTwoRolesSameCompany =
+        admin.put(
+            "/api/v1/accounts/" + id + "/assignments",
+            "{\"assignments\":[{\"roleId\":\"%s\"},{\"roleId\":\"%s\"}]}"
+                .formatted(hr, roleId(company, "Nhân viên")));
+
+    assertThat(refused.statusCode()).isEqualTo(422);
+    assertThat(refused.body()).contains("IDENTITY_INVALID_ASSIGNMENT");
+    assertThat(legacyTwoRolesSameCompany.statusCode()).isEqualTo(422);
+    assertThat(legacyTwoRolesSameCompany.body()).contains("IDENTITY_INVALID_ASSIGNMENT");
+    assertThat(roleIn(company, id).get("roleId").asString()).isEqualTo(hr);
+  }
+
+  @Test
+  void databaseKeepsOneRolePerCompany() {
+    String id = accountIdOf(activeAccount(false));
+    String company = newCompany();
+    setRole(id, company, roleId(company, "HR"));
+
+    assertThatThrownBy(() ->
+            owner()
+                .update(
+                    "insert into iam_role_assignment (id, group_id, company_id, account_id,"
+                        + " role_id, created_at, updated_at, version) select ?::uuid,"
+                        + " group_id, company_id, account_id, ?::uuid, now(), now(), 0 from"
+                        + " iam_role_assignment where account_id = ?::uuid",
+                    UUID.randomUUID().toString(),
+                    roleId(company, "Nhân viên"),
+                    id))
+        .isInstanceOf(DataIntegrityViolationException.class)
+        .hasMessageContaining("uq_iam_role_assignment_company");
+  }
+
+  @Test
+  void replacesRoleInOneCompanyOnly() {
+    String id = accountIdOf(activeAccount(false));
+    String first = newCompany();
+    String second = newCompany();
+    setRole(id, first, roleId(first, "HR"));
+    setRole(id, second, roleId(second, "HR"));
+
+    HttpResponse<String> changed = setRole(id, first, roleId(first, "Nhân viên"));
+
+    assertThat(changed.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(changed.body()).get("role").get("roleName").asString())
+        .isEqualTo("Nhân viên");
+    assertThat(roleIn(first, id).get("roleName").asString()).isEqualTo("Nhân viên");
+    assertThat(roleIn(second, id).get("roleName").asString()).isEqualTo("HR");
+  }
+
+  @Test
+  void removesAccountFromCompany() {
+    String email = activeAccount(false);
+    String id = accountIdOf(email);
+    String company = newCompany();
+    String other = newCompany();
+    setRole(id, company, roleId(company, "Nhân viên"));
+    setRole(id, other, roleId(other, "Nhân viên"));
+    String manager = activeAccount(false);
+    setRole(accountIdOf(manager), company, roleId(company, "Quản trị"));
+
+    assertThat(admin.delete(rolePath(id, company)).statusCode()).isEqualTo(204);
+
+    assertThat(roleIn(company, id).isNull()).isTrue();
+    assertThat(roleIn(other, id).get("roleName").asString()).isEqualTo("Nhân viên");
+    try (ApiClient client = new ApiClient(port).login(manager, PASSWORD)) {
+      HttpResponse<String> listed = client.get(accountsPath(company));
+      assertThat(listed.statusCode()).isEqualTo(200);
+      assertThat(listed.body()).doesNotContain(email);
+    }
+  }
+
+  @Test
+  void refusesRemovalWithoutRight() {
+    String id = accountIdOf(activeAccount(false));
+    String company = newCompany();
+    setRole(id, company, roleId(company, "HR"));
+    String employee = activeAccount(false);
+    setRole(accountIdOf(employee), company, roleId(company, "Nhân viên"));
+
+    try (ApiClient client = new ApiClient(port).login(employee, PASSWORD)) {
+      assertThat(client.delete(rolePath(id, company)).statusCode()).isEqualTo(403);
+    }
+    assertThat(roleIn(company, id).get("roleName").asString()).isEqualTo("HR");
+  }
+
+  @Test
+  void listsAccountsOfTheCompanyWithTheirRoleThere() {
+    String email = activeAccount(false);
+    String id = accountIdOf(email);
+    String company = newCompany();
+    String other = newCompany();
+    setRole(id, company, roleId(company, "HR"));
+
+    assertThat(
+            admin
+                .post(
+                    accountsPath(company),
+                    account("c-" + UUID.randomUUID() + "@x.vn", roleId(other, "HR")))
+                .statusCode())
+        .isEqualTo(422);
+    assertThat(roleIn(company, id).get("roleName").asString()).isEqualTo("HR");
+    assertThat(roleIn(other, id).isNull()).isTrue();
+    assertThat(admin.get("/api/v1/accounts").statusCode()).isEqualTo(200);
+  }
+
+  private static String accountsPath(String company) {
+    return "/api/v1/companies/" + company + "/accounts";
+  }
+
+  private HttpResponse<String> invite(String email) {
+    String company = newCompany();
+    return admin.post(accountsPath(company), account(email, roleId(company, "Nhân viên")));
+  }
+
+  private HttpResponse<String> setRole(String accountId, String company, String roleId) {
+    return admin.put(rolePath(accountId, company), "{\"roleId\":\"%s\"}".formatted(roleId));
+  }
+
+  private static String rolePath(String accountId, String company) {
+    return "/api/v1/accounts/" + accountId + "/companies/" + company + "/role";
+  }
+
+  /** The account's role in the company, as the system administrator lists it (null node: none). */
+  private JsonNode roleIn(String company, String accountId) {
+    HttpResponse<String> listed = admin.get(accountsPath(company));
+    assertThat(listed.statusCode()).isEqualTo(200);
+    for (JsonNode account : json.readTree(listed.body())) {
+      if (account.get("id").asString().equals(accountId)) {
+        return account.hasNonNull("role") ? account.get("role") : NullNode.getInstance();
+      }
+    }
+    throw new AssertionError("account not listed " + accountId);
+  }
+
+  private String accountIdOf(String email) {
+    return accounts.findByEmailIgnoreCase(email).orElseThrow().getId().toString();
   }
 
   private String tokenSentTo(String email) {
@@ -242,10 +391,6 @@ class AccountIntegrationTest extends IntegrationTestSupport {
                 + " and serialized_event like ?",
             Integer.class,
             "%" + accountId + "%");
-  }
-
-  private String employeeRole() {
-    return roleId(newCompany(), "Nhân viên");
   }
 
   private String roleId(String company, String name) {
@@ -280,7 +425,7 @@ class AccountIntegrationTest extends IntegrationTestSupport {
   }
 
   private static String account(String email, String roleId) {
-    return "{\"email\":\"%s\",\"assignments\":[{\"roleId\":\"%s\"}]}".formatted(email, roleId);
+    return "{\"email\":\"%s\",\"roleId\":\"%s\"}".formatted(email, roleId);
   }
 
   private static String activation(String token, String password) {

@@ -20,8 +20,8 @@ Chưa làm: đổi/quên mật khẩu, quản lý phiên, cảnh báo đăng nh�
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/identity/` (API công khai ở gốc package; `internal/{config,controller,service,repository,entity,dto}`) |
 | Frontend | `frontend/src/features/identity/` (`/login`, `/activate`); `frontend/src/features/access/` (`/roles`, `/accounts`) |
-| Migration | `V202612092200__identity_account.sql`, `V202612101500__iam_roles.sql` |
-| Test | `AuthIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`; ca kiểm thử `docs/qa/TASK-012.md`, `TASK-015.md`, `TASK-049.md` |
+| Migration | `V202612092200__identity_account.sql`, `V202612101500__iam_roles.sql`, `V202612111500__iam_one_role_per_company.sql` |
+| Test | `AuthIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`; ca kiểm thử `docs/qa/TASK-012.md`, `TASK-015.md`, `TASK-049.md`, `TASK-057.md` |
 
 ## Dữ liệu
 Bảng `iam_account`, `iam_role`, `iam_role_permission`, `iam_role_assignment`, `iam_one_time_token` — chi tiết cột, ERD:
@@ -47,12 +47,15 @@ và bổ sung khi khởi động cho công ty có trước:
 | Quản lý | UNIT | không |
 | Nhân viên | SELF | không |
 
-Người dùng sửa hoặc nhân bản các vai trò này; không có vai trò "cứng" nào khác ngoài quản trị hệ thống.
+Người dùng sửa các vai trò này hoặc tạo vai trò mới (không có "Nhân bản" — TASK-057); không có vai trò "cứng" nào khác ngoài quản trị hệ thống.
 
 ## Quyền và phạm vi dữ liệu (BR-02)
 - **Quyền** = `FEATURE:ACTION` (`Feature` × `Action`: VIEW, CREATE, UPDATE, DELETE, APPROVE), cộng `SENSITIVE:VIEW` khi vai trò
   có cờ xem nhạy cảm (BR-03). Quyền **luôn tính theo từng công ty**: `CallerAccess.can(companyId, feature, action)`.
-- **Phạm vi dữ liệu** = SELF < UNIT (đơn vị gán và mọi đơn vị con) < COMPANY < GROUP; nhiều vai trò → hợp các phạm vi
+- **Một vai trò mỗi công ty** (BR-02, TASK-057): unique index `uq_iam_role_assignment_company (account_id, company_id)`.
+  Người làm cho nhiều công ty có một vai trò ở từng công ty; giao diện đọc quyền của **công ty đang làm việc** (header,
+  `features/workspace`), `/auth/me` trả `companies[].permissions` theo từng công ty.
+- **Phạm vi dữ liệu** = SELF < UNIT (đơn vị gán và mọi đơn vị con) < COMPANY < GROUP; vai trò ở nhiều công ty → hợp các phạm vi
   (`DataScopes.union`). Kiểm bằng `CallerAccess.reaches(companyId, unitId, ownerAccountId)`.
 - **Quyền và phạm vi là hai trục riêng**: vai trò GROUP mở rộng phạm vi đọc ra mọi công ty, nhưng **không** mang quyền sang
   công ty chưa được giao quyền (LESSONS 2026-12-10).
@@ -91,10 +94,12 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
 | Endpoint | Quyền |
 |---|---|
 | `GET /api/v1/auth/csrf`, `POST /api/v1/auth/login`, `POST /api/v1/auth/activate` | không cần đăng nhập |
-| `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` (id, email, quản trị hệ thống, quyền, phạm vi) | đã đăng nhập |
-| `GET /api/v1/accounts` | `USERS:VIEW`; chỉ tài khoản có vai trò ở công ty người gọi thấy |
-| `POST /api/v1/accounts` | `USERS:CREATE` + quy tắc không leo thang |
-| `PUT /api/v1/accounts/{id}/assignments`, `POST …/{id}/lock`, `…/unlock`, `…/invitation` | `USERS:UPDATE` + `RoleGuard.checkCovers` |
+| `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` (id, email, quản trị hệ thống, quyền theo từng công ty `companies[]`; trường `permissions` giữ deprecated tới 2027-03-31, phạm vi) | đã đăng nhập |
+| `GET /api/v1/companies/{companyId}/accounts` | `USERS:VIEW` ở công ty đó; mỗi dòng kèm vai trò ở công ty đó (quản trị hệ thống: mọi tài khoản, `role` null nếu chưa có) |
+| `POST /api/v1/companies/{companyId}/accounts` | `USERS:CREATE` ở công ty đó + quy tắc không leo thang; đúng một vai trò thuộc công ty đó (422 `IDENTITY_INVALID_ASSIGNMENT` nếu khác công ty) |
+| `PUT`/`DELETE /api/v1/accounts/{id}/companies/{companyId}/role` | `USERS:UPDATE` + `RoleGuard.checkCovers`; vai trò phải thuộc `companyId` (422 `IDENTITY_INVALID_ASSIGNMENT`); vai trò ở công ty khác giữ nguyên |
+| `GET`/`POST /api/v1/accounts`, `PUT /api/v1/accounts/{id}/assignments` *(deprecated, sunset 2027-03-31)* | giữ tương thích ngược cho phiên cũ (`oasdiff`), vẫn bắt buộc tối đa 1 vai trò mỗi công ty (`RoleAssigner`) |
+| `POST …/{id}/lock`, `…/unlock`, `…/invitation` | `USERS:UPDATE` + `RoleGuard.checkCovers` |
 | `GET /api/v1/companies/{companyId}/roles` | `USERS:VIEW`; công ty không thấy → 404 |
 | `POST /api/v1/companies/{companyId}/roles` | `USERS:CREATE` ở công ty đó + không leo thang |
 | `PUT /api/v1/roles/{id}` | `USERS:UPDATE` + không leo thang + `version` |

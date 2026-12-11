@@ -14,12 +14,28 @@ const api = `${window.location.origin}/api/v1`;
 const FLOW_TIMEOUT = 20_000;
 const DESKTOP = 1280;
 
+const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
+const COMPANY = {
+  id: COMPANY_ID,
+  code: 'PIG',
+  name: 'Công ty PIG',
+  employeeCodePrefix: 'PIG',
+  weeklyDaysOff: [7],
+  approvalReminderHours: 24,
+  version: 0,
+};
+
+/** The rights in the one company of these tests. */
+function rights(permissions: string[]): CurrentAccount['companies'] {
+  return [{ companyId: COMPANY_ID, permissions }];
+}
+
 function account(overrides: Partial<CurrentAccount> = {}): CurrentAccount {
   return {
     id: '0190f0d6-0000-7000-8000-000000000001',
     email: 'hr@example.com',
     systemAdmin: false,
-    permissions: ['EMPLOYEES:VIEW'],
+    companies: rights(['EMPLOYEES:VIEW']),
     scope: { wholeGroup: false, companies: {} },
     ...overrides,
   };
@@ -34,7 +50,8 @@ const server = setupServer(
     HttpResponse.json({ items: [], page: 0, size: 20, totalItems: 0, totalPages: 0 }),
   ),
   http.get(`${api}/employees/:id`, () => new HttpResponse(null, { status: 404 })),
-  http.get(`${api}/companies`, () => HttpResponse.json([])),
+  http.get(`${api}/companies`, () => HttpResponse.json([COMPANY])),
+  http.get(`${api}/companies/:id/units`, () => HttpResponse.json([])),
 );
 
 beforeAll(() => {
@@ -119,7 +136,7 @@ describe('master layout', () => {
     server.use(
       http.get(`${api}/auth/me`, async () => {
         await delay(200);
-        return HttpResponse.json(account({ permissions: [] }));
+        return HttpResponse.json(account({ companies: rights([]) }));
       }),
     );
     renderAt('/');
@@ -237,7 +254,7 @@ describe('master layout', () => {
     );
     lost.view.unmount();
 
-    me = account({ permissions: ['EMPLOYEES:VIEW', 'EMPLOYEES:CREATE'] });
+    me = account({ companies: rights(['EMPLOYEES:VIEW', 'EMPLOYEES:CREATE']) });
     renderAt('/employees/new');
     await sidebar();
     expect(within(breadcrumb()).getByText('Thêm hồ sơ')).toHaveAttribute('aria-current', 'page');
@@ -324,23 +341,23 @@ describe('master layout', () => {
 
 describe('visibleMenu', () => {
   const labels = (forMe: CurrentAccount | null): string[] =>
-    visibleMenu(forMe).flatMap((entry) =>
+    visibleMenu(forMe, COMPANY_ID).flatMap((entry) =>
       'items' in entry ? entry.items.map((item) => item.to) : [entry.to],
     );
 
   it('filters menu items by authority and drops empty groups', () => {
-    const none = account({ permissions: [] });
+    const none = account({ companies: rights([]) });
     expect(labels(none)).toEqual(['/', '/me']);
-    expect(visibleMenu(none).map((entry) => entry.key)).toEqual(['home', 'personal']);
+    expect(visibleMenu(none, COMPANY_ID).map((entry) => entry.key)).toEqual(['home', 'personal']);
 
-    expect(labels(account({ permissions: ['USERS:VIEW'] }))).toEqual([
+    expect(labels(account({ companies: rights(['USERS:VIEW']) }))).toEqual([
       '/',
       '/me',
       '/roles',
       '/accounts',
     ]);
 
-    expect(labels(account({ systemAdmin: true, permissions: [] }))).toEqual([
+    expect(labels(account({ systemAdmin: true, companies: [] }))).toEqual([
       '/',
       '/me',
       '/employees',
@@ -350,6 +367,11 @@ describe('visibleMenu', () => {
       '/accounts',
       '/system-status',
     ]);
+  });
+
+  it('ignores rights held in another company', () => {
+    const elsewhere = account({ companies: [{ companyId: 'other', permissions: ['USERS:VIEW'] }] });
+    expect(labels(elsewhere)).toEqual(['/', '/me']);
   });
 
   it('shows only public entries without a session', () => {

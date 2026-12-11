@@ -245,9 +245,8 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
 
     HttpResponse<String> account =
         admin.post(
-            "/api/v1/accounts",
-            "{\"email\":\"%s\",\"assignments\":[{\"roleId\":\"%s\"}]}"
-                .formatted(email, roleId(company, "Nhân viên")));
+            "/api/v1/companies/" + company + "/accounts",
+            "{\"email\":\"%s\",\"roleId\":\"%s\"}".formatted(email, roleId(company, "Nhân viên")));
 
     assertThat(account.statusCode()).isEqualTo(201);
     String accountId = read(account).get("id").asString();
@@ -358,8 +357,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
     final String foreign = created(admin, elsewhere);
     final String own = created(admin, profile(sales, nationalId(), email()));
     String email = newAccount(false);
-    assign(email, company, roleId(company, "HR"), null);
-    assign(email, company, newRole(company, "GROUP", List.of("ORGANIZATION:VIEW")), null);
+    assign(email, company, newRole(company, "GROUP", List.of("EMPLOYEES:VIEW")), null);
     ApiClient user = login(email);
 
     JsonNode page = read(user.get(EMPLOYEES + "?size=100"));

@@ -1,6 +1,7 @@
 package vn.hrmpig.identity.internal.service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,12 +55,16 @@ class RoleAssigner {
    */
   List<RoleAssignment> assign(UUID accountId, List<AssignmentDto> requested, Action action) {
     UUID groupId = organization.groupId();
+    Set<UUID> seenCompanies = new HashSet<>();
     List<RoleAssignment> created = new ArrayList<>();
     for (AssignmentDto wanted : Set.copyOf(requested)) {
       Role role =
           roles
               .findById(wanted.roleId())
               .orElseThrow(() -> invalid("Role not found in a visible company"));
+      if (!seenCompanies.add(role.getCompanyId())) {
+        throw invalid("At most one role per company");
+      }
       UUID unitId = role.getScope() == RoleScope.UNIT ? wanted.unitId() : null;
       RoleGuard.checkManages(role.getCompanyId(), action);
       if (role.getScope() == RoleScope.UNIT && !unitOf(unitId, role.getCompanyId())) {
@@ -70,6 +75,14 @@ class RoleAssigner {
           new RoleAssignment(groupId, role.getCompanyId(), accountId, role.getId(), unitId));
     }
     return assignments.saveAll(created);
+  }
+
+  /** Refuses (422) a role that is not a visible role of {@code companyId}. */
+  void checkRoleOf(UUID roleId, UUID companyId) {
+    roles
+        .findById(roleId)
+        .filter(role -> role.getCompanyId().equals(companyId))
+        .orElseThrow(() -> invalid("The role belongs to another company"));
   }
 
   /** The visible roles behind the assignments, by id. */

@@ -3,7 +3,8 @@ import dayjs from 'dayjs';
 import type { TFunction } from 'i18next';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useCompanies, useUnits } from '../../organization';
+import { useUnits } from '../../organization';
+import { useCompanies } from '../../workspace';
 import type { Employee } from '../api/useEmployees';
 
 const DATE_FORMAT = 'DD/MM/YYYY';

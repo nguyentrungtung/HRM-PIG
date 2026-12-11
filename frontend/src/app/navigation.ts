@@ -14,7 +14,7 @@ export interface MenuLink {
   to: string;
   /** i18n key */
   label: string;
-  /** Authority needed to see the link (none: everyone); the system administrator sees everything. */
+  /** Authority needed in the working company (none: everyone); the system administrator sees everything. */
   authority?: string;
 }
 
@@ -84,17 +84,21 @@ const MENU: readonly MenuEntry[] = [
   },
 ];
 
-function allowed(me: CurrentAccount | null | undefined, link: MenuLink): boolean {
-  return link.authority === undefined || can(me, link.authority);
-}
-
-/** The menu entries the caller may see; a group without a visible link is dropped (AC6). */
-export function visibleMenu(me: CurrentAccount | null | undefined): MenuEntry[] {
+/**
+ * The menu entries the caller may see in the working company (TASK-057 AC7); a group without a visible link is
+ * dropped (AC6).
+ */
+export function visibleMenu(
+  me: CurrentAccount | null | undefined,
+  companyId: string | undefined,
+): MenuEntry[] {
+  const allowed = (link: MenuLink): boolean =>
+    link.authority === undefined || can(me, companyId, link.authority);
   return MENU.flatMap((entry): MenuEntry[] => {
     if (!('items' in entry)) {
-      return allowed(me, entry) ? [entry] : [];
+      return allowed(entry) ? [entry] : [];
     }
-    const items = entry.items.filter((item) => allowed(me, item));
+    const items = entry.items.filter(allowed);
     return items.length > 0 ? [{ ...entry, items }] : [];
   });
 }

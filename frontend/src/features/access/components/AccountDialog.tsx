@@ -1,76 +1,70 @@
-import { Button, Form, Input, Modal } from 'antd';
+import { Form, Input, Modal, Select, TreeSelect } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../shared/ui/useNotify';
-import {
-  useChangeAccount,
-  type Account,
-  type AccountChange,
-  type AssignmentRequest,
-} from '../api/useAccess';
-import { AssignmentRow, type AssignmentForm } from './AssignmentRow';
+import { buildTree, useUnits } from '../../organization';
+import { useChangeAccount, useRoles, type Account, type AccountChange } from '../api/useAccess';
 import { ErrorAlert } from './ErrorAlert';
 
 interface AccountForm {
   email: string;
-  assignments: AssignmentForm[];
+  roleId?: string;
+  unitId?: string;
 }
 
 interface AccountDialogProps {
-  /** The account whose roles change, or undefined to create (and invite) one. */
+  /** The working company: the role is given there (TASK-057). */
+  companyId: string;
+  /** The account whose role changes, or undefined to create (and invite) one. */
   account?: Account;
   onClose: () => void;
 }
 
-function toRequest(rows: AssignmentForm[]): AssignmentRequest[] {
-  return rows.map((row) => ({ roleId: row.roleId ?? '', unitId: row.unitId ?? null }));
-}
-
-function initialValues(account: Account | undefined): AccountForm {
-  return {
-    email: account?.email ?? '',
-    assignments: account
-      ? account.assignments.map((a) => ({
-          companyId: a.companyId,
-          roleId: a.roleId,
-          unitId: a.unitId ?? undefined,
-        }))
-      : [{}],
-  };
-}
-
-/** The roles being given: one row per role. */
-function AssignmentList(): ReactElement {
+/** The one role in the company, and its root unit for a UNIT-scoped role (US-09 AC2). */
+function RoleFields({ companyId }: { companyId: string }): ReactElement {
   const { t } = useTranslation();
+  const form = Form.useFormInstance<AccountForm>();
+  const roleId = Form.useWatch('roleId', form);
+  const roles = useRoles(companyId);
+  const units = useUnits(companyId);
+  const role = roles.data?.find((r) => r.id === roleId);
   return (
-    <Form.List name="assignments">
-      {(fields, { add, remove }) => (
-        <>
-          <div className="mb-2 font-medium">{t('access.accounts.roles')}</div>
-          {fields.map((field) => (
-            <AssignmentRow
-              key={field.key}
-              name={field.name}
-              onRemove={() => {
-                remove(field.name);
-              }}
-            />
-          ))}
-          <Button
-            onClick={() => {
-              add({});
-            }}
-          >
-            {t('access.accounts.addRole')}
-          </Button>
-        </>
+    <>
+      <Form.Item
+        label={t('access.accounts.role')}
+        name="roleId"
+        rules={[{ required: true, message: t('access.required') }]}
+      >
+        <Select
+          loading={roles.isLoading}
+          options={(roles.data ?? []).map((r) => ({ value: r.id, label: r.name }))}
+          onChange={() => {
+            form.setFieldValue('unitId', undefined);
+          }}
+        />
+      </Form.Item>
+      {role?.scope === 'UNIT' && (
+        <Form.Item
+          label={t('access.accounts.unit')}
+          name="unitId"
+          rules={[{ required: true, message: t('access.accounts.unitRequired') }]}
+        >
+          <TreeSelect
+            treeDefaultExpandAll
+            fieldNames={{ value: 'key', label: 'title' }}
+            treeData={buildTree(units.data ?? [])}
+          />
+        </Form.Item>
       )}
-    </Form.List>
+    </>
   );
 }
 
-/** Create an account with its roles (sends the activation e-mail), or change the roles (US-09). */
-export function AccountDialog({ account, onClose }: AccountDialogProps): ReactElement {
+/**
+ * Create an account with its role in the working company (sends the activation e-mail), or change its role there
+ * (US-09, TASK-057: one role per company).
+ */
+export function AccountDialog({ companyId, account, onClose }: AccountDialogProps): ReactElement {
   const { t } = useTranslation();
   const notify = useNotify();
   const change = useChangeAccount();
@@ -78,7 +72,6 @@ export function AccountDialog({ account, onClose }: AccountDialogProps): ReactEl
   return (
     <Modal
       open
-      width={720}
       title={account ? t('access.accounts.editRoles') : t('access.accounts.add')}
       okText={account ? t('access.save') : t('access.accounts.invite')}
       cancelText={t('access.cancel')}
@@ -92,12 +85,16 @@ export function AccountDialog({ account, onClose }: AccountDialogProps): ReactEl
       <Form<AccountForm>
         form={form}
         layout="vertical"
-        initialValues={initialValues(account)}
-        onFinish={({ email, assignments }) => {
-          const rows = toRequest(assignments);
+        initialValues={{
+          email: account?.email ?? '',
+          roleId: account?.role?.roleId,
+          unitId: account?.role?.unitId ?? undefined,
+        }}
+        onFinish={({ email, roleId, unitId }) => {
+          const body = { roleId: roleId ?? '', unitId: unitId ?? null };
           const next: AccountChange = account
-            ? { kind: 'assign', id: account.id, assignments: rows }
-            : { kind: 'create', body: { email: email.trim(), assignments: rows } };
+            ? { kind: 'assign', id: account.id, companyId, body }
+            : { kind: 'create', companyId, body: { email: email.trim(), ...body } };
           // the toast follows the request, not this component: it still shows if the user leaves before the server answers
           void change.mutateAsync(next, { onSuccess: onClose }).then(
             () => {
@@ -116,7 +113,7 @@ export function AccountDialog({ account, onClose }: AccountDialogProps): ReactEl
         >
           <Input type="email" disabled={account !== undefined} />
         </Form.Item>
-        <AssignmentList />
+        <RoleFields companyId={companyId} />
       </Form>
     </Modal>
   );

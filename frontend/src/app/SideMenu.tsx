@@ -1,8 +1,9 @@
-import { Menu, type MenuProps } from 'antd';
+import { Menu, Skeleton, type MenuProps } from 'antd';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { useMe } from '../features/identity';
+import { useWorkingCompany } from '../features/workspace';
 import { groupOf, selectedLink, visibleMenu } from './navigation';
 
 interface SideMenuProps {
@@ -36,7 +37,8 @@ export function SideMenu({ onNavigate, collapsed }: SideMenuProps): ReactElement
   const { t } = useTranslation();
   const me = useMe();
   const { pathname } = useLocation();
-  const entries = visibleMenu(me.data);
+  const working = useWorkingCompany();
+  const entries = visibleMenu(me.data, working.companyId);
   const selected = selectedLink(entries, pathname);
   const [openGroups, setOpenGroups] = useOpenGroups(groupOf(entries, selected), collapsed);
 
@@ -58,6 +60,10 @@ export function SideMenu({ onNavigate, collapsed }: SideMenuProps): ReactElement
     return { key: entry.to, icon: <Icon />, label: link(entry.to, entry.label) };
   });
 
+  if (working.isPending) {
+    // the links follow the rights in the working company: none may flash in or out while it loads
+    return <Skeleton active title={false} paragraph={{ rows: 5 }} className="p-4" />;
+  }
   return (
     <nav aria-label={t('layout.menu')}>
       <Menu

@@ -9,10 +9,11 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
- * Create an account and send its activation e-mail (US-09 AC1).
+ * Deprecated in TASK-057 (sunset 2027-03-31): use {@link CompanyAccountRequest} on {@code POST
+ * /api/v1/companies/{companyId}/accounts}.
  *
  * @param email login e-mail, unique in the whole system (BR-04)
- * @param assignments at least one role
+ * @param assignments at least one role (at most one per company)
  */
 public record AccountRequest(
     @NotBlank @Email @Size(max = 254) String email,

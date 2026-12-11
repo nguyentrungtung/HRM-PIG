@@ -47,6 +47,8 @@ function fail(response: Response, error: Problem | undefined): never {
 export function useEmployees(query: EmployeeQuery): UseQueryResult<EmployeePage> {
   return useQuery({
     queryKey: employeeKeys.list(query),
+    // the list belongs to the working company (TASK-057): wait until it is known
+    enabled: query.companyId !== undefined,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const q = query.q?.trim();

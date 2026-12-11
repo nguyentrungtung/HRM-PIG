@@ -13,8 +13,8 @@ export type RoleRequest = components['schemas']['RoleRequest'];
 export type RoleScope = components['schemas']['RoleScope'];
 export type Feature = components['schemas']['Feature'];
 export type PermissionAction = components['schemas']['PermissionAction'];
-export type Account = components['schemas']['Account'];
-export type AccountRequest = components['schemas']['AccountRequest'];
+export type Account = components['schemas']['CompanyAccount'];
+export type AccountRequest = components['schemas']['CompanyAccountRequest'];
 export type AssignmentRequest = components['schemas']['AssignmentRequest'];
 type Problem = components['schemas']['Problem'];
 
@@ -43,6 +43,7 @@ export const accessKeys = {
   all: ['access'] as const,
   roles: (companyId: string) => [...accessKeys.all, 'roles', companyId] as const,
   accounts: () => [...accessKeys.all, 'accounts'] as const,
+  companyAccounts: (companyId: string) => [...accessKeys.accounts(), companyId] as const,
 };
 
 function fail(response: Response, error: Problem | undefined): never {
@@ -105,19 +106,24 @@ export function useChangeRole(companyId: string): UseMutationResult<void, Error,
   });
 }
 
-export function useAccounts(): UseQueryResult<Account[]> {
+/** Accounts of the company, each with its one role there (TASK-057). */
+export function useAccounts(companyId: string | undefined): UseQueryResult<Account[]> {
   return useQuery({
-    queryKey: accessKeys.accounts(),
+    queryKey: accessKeys.companyAccounts(companyId ?? ''),
+    enabled: companyId !== undefined,
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/accounts');
+      const { data, error, response } = await api.GET('/companies/{companyId}/accounts', {
+        params: { path: { companyId: companyId ?? '' } },
+      });
       return data ?? fail(response, error);
     },
   });
 }
 
 export type AccountChange =
-  | { kind: 'create'; body: AccountRequest }
-  | { kind: 'assign'; id: string; assignments: AssignmentRequest[] }
+  | { kind: 'create'; companyId: string; body: AccountRequest }
+  | { kind: 'assign'; id: string; companyId: string; body: AssignmentRequest }
+  | { kind: 'remove'; id: string; companyId: string }
   | { kind: 'lock' | 'unlock' | 'invite'; id: string };
 
 /** Every change of an account (US-09); the list reloads afterwards, also after errors. */
@@ -140,11 +146,18 @@ export function useChangeAccount(): UseMutationResult<void, Error, AccountChange
 function sendAccount(change: AccountChange): Promise<{ response: Response; error?: Problem }> {
   switch (change.kind) {
     case 'create':
-      return api.POST('/accounts', { body: change.body });
+      return api.POST('/companies/{companyId}/accounts', {
+        params: { path: { companyId: change.companyId } },
+        body: change.body,
+      });
     case 'assign':
-      return api.PUT('/accounts/{id}/assignments', {
-        params: { path: { id: change.id } },
-        body: { assignments: change.assignments },
+      return api.PUT('/accounts/{id}/companies/{companyId}/role', {
+        params: { path: { id: change.id, companyId: change.companyId } },
+        body: change.body,
+      });
+    case 'remove':
+      return api.DELETE('/accounts/{id}/companies/{companyId}/role', {
+        params: { path: { id: change.id, companyId: change.companyId } },
       });
     case 'lock':
       return api.POST('/accounts/{id}/lock', { params: { path: { id: change.id } } });
