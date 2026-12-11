@@ -39,6 +39,9 @@ controller → service → repository (entity, dto, mapper MapStruct) dưới `i
 - AuthN/AuthZ: phiên Spring Session trên Redis, cookie HttpOnly, CSRF; RBAC vai trò + phạm vi đơn vị (module identity).
 - Errors: RFC 9457 problem+json · Async: outbox Spring Modulith + Redis Streams · Time: UTC lưu, Asia/Ho_Chi_Minh hiển thị · i18n: vi (sẵn en).
 - Config: biến môi trường trong `.env.example`; cấu hình nghiệp vụ theo công ty trong DB.
+- Dữ liệu mẫu dev (TASK-050): mỗi module cài `shared.devseed.DevSeedStep` trong `internal/service` của mình, gắn `@DevSeedOnly`
+  (chỉ khi `app.seed.demo=true` và cookie không Secure);
+  `identity` `DevSeedRunner` chạy chúng theo `order()` trong một transaction, dưới quyền quản trị hệ thống, khi DB chưa có công ty.
 
 ## Architectural rules (enforce with tests where possible, e.g. ArchUnit / dependency-cruiser / import-linter)
 - Module chỉ dùng package gốc (public API) của module khác, không chạm `internal/` hay bảng của module khác — `ModularityTest` (Spring Modulith).

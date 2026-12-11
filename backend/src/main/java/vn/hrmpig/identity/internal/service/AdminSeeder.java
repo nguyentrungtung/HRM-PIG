@@ -6,6 +6,8 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import vn.hrmpig.identity.internal.repository.AccountRepository;
  */
 @Component
 @EnableConfigurationProperties(AdminSeeder.AdminProperties.class)
+@Order(Ordered.HIGHEST_PRECEDENCE + 20) // before DevSeedRunner, which acts as this account
 public class AdminSeeder implements ApplicationRunner {
 
   private static final Logger LOG = LoggerFactory.getLogger(AdminSeeder.class);
