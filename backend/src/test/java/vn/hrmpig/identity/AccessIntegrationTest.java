@@ -9,7 +9,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -204,6 +206,27 @@ class AccessIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void meListsRightsPerCompany() {
+    String first = newCompany();
+    String second = newCompany();
+    String user = newAccount(false);
+    assign(user, first, newRole(first, "Xem NS", "COMPANY", List.of("EMPLOYEES:VIEW")));
+    assign(user, second, newRole(second, "Xem CC", "COMPANY", List.of("ORGANIZATION:VIEW")));
+
+    try (ApiClient u = new ApiClient(port).login(user, PASSWORD)) {
+      JsonNode me = json.readTree(u.get("/api/v1/auth/me").body());
+
+      Map<String, String> rights = new HashMap<>();
+      me.get("companies")
+          .forEach(c -> rights.put(c.get("companyId").asString(), c.get("permissions").toString()));
+      assertThat(rights)
+          .containsOnly(
+              Map.entry(first, "[\"EMPLOYEES:VIEW\"]"),
+              Map.entry(second, "[\"ORGANIZATION:VIEW\"]"));
+    }
+  }
+
+  @Test
   void unitScopeCoversTheUnitAndItsChildrenOnly() {
     String company = newCompany();
     String other = newCompany();
@@ -217,7 +240,11 @@ class AccessIntegrationTest extends IntegrationTestSupport {
     try (ApiClient u = new ApiClient(port).login(user, PASSWORD)) {
       JsonNode me = json.readTree(u.get("/api/v1/auth/me").body());
 
-      assertThat(me.get("permissions").toString()).isEqualTo("[\"EMPLOYEES:VIEW\"]");
+      assertThat(me.has("permissions")).isFalse();
+      assertThat(me.get("companies").size()).isEqualTo(1);
+      assertThat(me.get("companies").get(0).get("companyId").asString()).isEqualTo(company);
+      assertThat(me.get("companies").get(0).get("permissions").toString())
+          .isEqualTo("[\"EMPLOYEES:VIEW\"]");
       JsonNode scope = me.get("scope");
       assertThat(scope.get("wholeGroup").asBoolean()).isFalse();
       assertThat(scope.get("companies").has(company)).isTrue();
@@ -344,8 +371,8 @@ class AccessIntegrationTest extends IntegrationTestSupport {
       assertThat(
               client
                   .put(
-                      "/api/v1/accounts/" + accountId(hr) + "/assignments",
-                      "{\"assignments\":[{\"roleId\":\"%s\"}]}".formatted(companyRole))
+                      "/api/v1/accounts/" + accountId(hr) + "/companies/" + company + "/role",
+                      "{\"roleId\":\"%s\"}".formatted(companyRole))
                   .statusCode())
           .isEqualTo(403);
       assertThat(client.post("/api/v1/accounts/" + accountId(wide) + "/lock", "{}").statusCode())
@@ -463,11 +490,11 @@ class AccessIntegrationTest extends IntegrationTestSupport {
   }
 
   private static String accountBody(String email, String roleId) {
-    return "{\"email\":\"%s\",\"assignments\":[{\"roleId\":\"%s\"}]}".formatted(email, roleId);
+    return "{\"email\":\"%s\",\"roleId\":\"%s\"}".formatted(email, roleId);
   }
 
   private static String accountBody(String email, String roleId, String unitId) {
-    return "{\"email\":\"%s\",\"assignments\":[{\"roleId\":\"%s\",\"unitId\":\"%s\"}]}"
+    return "{\"email\":\"%s\",\"roleId\":\"%s\",\"unitId\":\"%s\"}"
         .formatted(email, roleId, unitId);
   }
 

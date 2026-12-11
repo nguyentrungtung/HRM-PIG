@@ -1,13 +1,13 @@
 ---
 id: TASK-057
-title: Cong ty dang lam viec tren header, mot vai tro moi cong ty, bo nhan ban vai tro
+title: Công ty đang làm việc trên header, một vai trò mỗi công ty, bỏ nhân bản vai trò
 status: in-progress
 type: feature
 priority: P1
 tags: []
 size: M
 template: 4
-goal_ref: G?
+goal_ref: G6
 change: 
 depends_on: []
 assignee:
@@ -15,11 +15,11 @@ branch: feature/TASK-057-cong-ty-dang-lam-viec-tren-header-mot-va
 worktree: ../HRM-TASK-057
 issue:
 created: 2026-12-11
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-11 15:19
 started: 2026-12-11
 done:
 ---
-# TASK-057 — Cong ty dang lam viec tren header, mot vai tro moi cong ty, bo nhan ban vai tro
+# TASK-057 — Công ty đang làm việc trên header, một vai trò mỗi công ty, bỏ nhân bản vai trò
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ size_loc_s changed lines, one obvious approach) · M (one vertical slice, ≤ size_loc_m) · L (too big: kit-plan splits it
@@ -31,58 +31,118 @@ done:
      unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
 
 ## 1. Understand
-<!-- In your own words: the problem, who is affected, expected outcome. Link the source: issue / request / doc / plugin spec
-     (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
-     Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
-     from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Source: yêu cầu của người dùng trong chat, 2026-12-11 (3 ảnh: trang Vai trò, hộp "Đổi vai trò", ô chọn công ty).
+
+Bốn điểm người dùng nêu:
+1. **Bỏ nút "Nhân bản"** ở trang Vai trò, vì nó gần giống nút "Sửa".
+   Hiện nút này điền sẵn form tạo vai trò từ một vai trò có sẵn (`RoleDialog` mode `copy`, US-08 AC1, BR-02 "sửa hoặc nhân bản").
+2. **Một tài khoản chỉ có một vai trò.** Hiện hộp "Đổi vai trò" (`AccountDialog` + `AssignmentRow`) cho thêm nhiều dòng công ty × vai trò, và `PUT /accounts/{id}/assignments` nhận tối đa 20 vai trò. BR-02 hiện ghi "nhiều vai trò thì quyền là hợp".
+   Ràng buộc DB hiện tại chỉ là `uq_iam_role_assignment (account_id, role_id, unit_id)`, nên cùng một công ty vẫn có thể có nhiều vai trò. Đã đo trên DB dev: 8 dòng gán, không tài khoản nào có 2 vai trò trong cùng một công ty.
+3. **Chọn "công ty đang làm việc" một lần trên header**, thay vì mỗi trang có một ô chọn công ty riêng.
+   Hiện các ô chọn riêng nằm ở `OrgTreePage`, `RolesPage`, `EmployeesPage` (có cả "tất cả công ty") và ô công ty trong `ProfileFields`. `AccountsPage` thì liệt kê tài khoản của mọi công ty.
+   Menu và nút đang dựa trên `me.permissions`, tức tập quyền gộp của mọi công ty, trong khi backend kiểm quyền theo từng công ty (`CallerAccess.can(companyId, …)`). Vì vậy có thể hiện ra nút mà bấm vào lại bị từ chối.
+4. **Đăng nhập đúng lần đầu không vào được, lần hai mới vào.**
+   - Nguyên nhân (đã sửa ở TASK-056, merge e57c5bf): sau khi đăng xuất hoặc gặp một 401, cache `me` của TanStack Query giữ giá trị `null`. Đăng nhập thành công rồi chuyển về trang chủ, nhưng `RequireAuth` vẫn đọc `null` cũ nên đẩy về `/login`. Lần thử thứ hai thì `me` đã được tải lại.
+   - App không dùng JWT hay refresh token mà dùng session cookie (Spring Session/Redis) + cookie CSRF. Đã thử bằng curl với cookie trống: `GET /auth/csrf` → 204 có `XSRF-TOKEN`; `POST /auth/login` mang header → 401 `IDENTITY_BAD_CREDENTIALS` (không phải 403 CSRF). Như vậy CSRF và 401/403 không gây lỗi này.
+   - Ảnh của người dùng vẫn mở `/phan-quyen/vai-tro` (URL cũ) mà trang vẫn hiện, nghĩa là tab đang chạy bundle cũ trước e57c5bf.
+   - nginx trả `index.html` mà không có `Cache-Control` (chỉ có `Last-Modified`/`ETag`), nên Chrome được phép cache theo heuristic và có thể giữ bundle cũ sau khi build lại. Task này thêm header để mỗi lần tải trang luôn lấy bản mới.
 
 ## 2. Clarifications
-<!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
-     then tick it too and add "n/a: <why>" after it (e.g. "- [x] Integrations — n/a: no external calls"). An unticked box blocks verify. Add task-specific items as needed;
-     removing a standard one only warns.
-     Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
-     raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
-     only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — quản trị hệ thống thấy mọi công ty. Người khác thấy các công ty mình có vai trò. Quyền xét theo công ty đang làm việc; backend vẫn kiểm theo công ty như hiện tại (`RoleGuard`).
+- [x] Data & validation — mỗi (tài khoản, công ty) có tối đa 1 vai trò, ràng buộc bằng unique index. Vai trò phạm vi UNIT vẫn cần đơn vị gốc của công ty đó.
+- [x] Edge cases — người chỉ có 1 công ty: header hiện tên công ty, không có dropdown. Công ty đã lưu mà không còn quyền: tự chuyển sang công ty đầu tiên. Không có công ty nào (quản trị hệ thống trên DB trống): trang hiện trạng thái trống như cũ.
+- [x] Errors — gán vai trò của công ty khác với công ty trên đường dẫn → 400 `IDENTITY_INVALID_ASSIGNMENT`. Không có quyền → 403 như cũ.
+- [x] Numbers — n/a: mỗi người chỉ vài công ty, không có số liệu mới.
+- [x] State — n/a: không đổi trạng thái tài khoản (PENDING/ACTIVE/DISABLED).
+- [x] Integrations — n/a: chỉ SPA gọi các endpoint này, nên đổi hợp đồng API cùng lúc với frontend.
+- [x] Scope — xem "Out of scope".
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| 1 | Một tài khoản có bao nhiêu vai trò? | Một vai trò mỗi công ty. Người làm cho cả PIG và FEED có một vai trò ở mỗi công ty. Hộp sửa chỉ còn một ô chọn vai trò của công ty đang làm việc. | Tùng Nguyễn, 2026-12-11 |
+| 2 | Ô chọn công ty trên header áp dụng tới đâu? | Mọi trang theo công ty (Cơ cấu, Nhân sự, Vai trò, Tài khoản); bỏ ô chọn công ty trong từng trang. Menu và nút theo quyền ở công ty đó. Danh sách công ty là các công ty mình có vai trò (quản trị hệ thống thấy tất cả). Lựa chọn được nhớ sau khi tải lại. | Tùng Nguyễn, 2026-12-11 |
+| 3 | Bỏ nút "Nhân bản"? | Bỏ, vì nó giống nút "Sửa". | Tùng Nguyễn, 2026-12-11 (chat) |
+
+- CONFIRMED: migration xoá dòng gán thừa nếu một (tài khoản, công ty) có hơn 1 vai trò, giữ dòng tạo sớm nhất. Dev hiện có 0 dòng như vậy; staging/prod chưa có dữ liệu. (Tùng Nguyễn, 2026-12-11)
+- CONFIRMED: cấp vai trò cho một tài khoản đã có ở công ty khác: quản trị hệ thống làm được vì danh sách của họ có mọi tài khoản. Người khác thì chưa — đây vẫn là câu hỏi còn treo ở TASK-023. (Tùng Nguyễn, 2026-12-11)
 
 ## Acceptance criteria
-<!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
-     Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [ ] AC1 — Given trang Vai trò When người dùng xem cột Thao tác Then chỉ có "Sửa" và "Xoá", không còn "Nhân bản" (US-08, BR-02).
+- [ ] AC2 — Given một tài khoản đã có vai trò ở công ty A When gán thêm vai trò thứ hai cũng của công ty A (qua API hoặc DB) Then bị từ chối (400 `IDENTITY_INVALID_ASSIGNMENT` / unique index) và tài khoản vẫn chỉ có 1 vai trò ở A.
+- [ ] AC3 — Given hộp "Đổi vai trò" ở công ty đang làm việc A When mở cho một tài khoản Then chỉ có một ô chọn vai trò của A (thêm ô đơn vị nếu vai trò phạm vi đơn vị). Lưu thì đổi vai trò ở A, vai trò ở công ty khác giữ nguyên.
+- [ ] AC4 — Given tài khoản có vai trò ở A When người quản lý ở A bấm "Gỡ khỏi công ty" và xác nhận Then tài khoản không còn vai trò ở A và biến khỏi danh sách tài khoản của A (với người không phải quản trị hệ thống).
+- [ ] AC5 — Given người dùng có vai trò ở PIG và FEED When đăng nhập Then header có ô "Công ty đang làm việc" liệt kê đúng PIG và FEED (quản trị hệ thống: mọi công ty). Nếu chỉ có 1 công ty thì hiện tên công ty, không có dropdown.
+- [ ] AC6 — Given công ty đang làm việc là FEED When mở Cơ cấu tổ chức, Nhân sự, Vai trò, Tài khoản Then mỗi trang chỉ hiện dữ liệu của FEED và không còn ô chọn công ty riêng. Thêm nhân viên mới thì nhân viên thuộc FEED.
+- [ ] AC7 — Given người dùng có quyền EMPLOYEES:CREATE ở PIG nhưng không có ở FEED When chuyển sang FEED Then menu và nút "Thêm nhân viên" ẩn đi. Chuyển về PIG thì hiện lại.
+- [ ] AC8 — Given đã chọn FEED When tải lại trang hoặc đăng nhập lại Then vẫn làm việc với FEED. Nếu công ty đã lưu không còn trong danh sách thì tự chọn công ty đầu tiên.
+- [ ] AC9 — Given `GET /auth/me` When gọi Then trả quyền theo từng công ty (`companies[].companyId/permissions`) thay cho tập gộp `permissions`.
+- [ ] AC10 — Given frontend nginx When tải `index.html` (hoặc một URL trang) Then có `Cache-Control: no-cache`. Khi tải `/assets/*` Then có cache dài hạn `immutable`. Header bảo mật vẫn còn trên cả hai.
 
 ## Out of scope
+- Cho người không phải quản trị hệ thống thêm một tài khoản đã có (của công ty khác) vào công ty mình → TASK-023 (câu hỏi đã ghi ở TASK-015 §7).
+- Trang Công ty (quản trị hệ thống quản lý mọi công ty) vẫn ở cấp tập đoàn, không lọc theo công ty đang làm việc.
+- Báo cáo hợp nhất nhiều công ty → TASK-025.
+- Không đổi cách backend tính phạm vi dữ liệu (`DataScopes`, RLS).
 
 ## 3. Solution
-<!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
-     one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+**Backend (contract-first: `docs/api/openapi.yaml` → `kit-run apigen`)**
+1. Migration `V2026121115xx__iam_one_role_per_company.sql`:
+   - Xoá dòng gán thừa, giữ dòng có `created_at` sớm nhất.
+   - `create unique index uq_iam_role_assignment_company on iam_role_assignment (account_id, company_id)`.
+2. API tài khoản theo công ty:
+   - `GET /accounts?companyId=` (bắt buộc): quản trị hệ thống thấy mọi tài khoản, người khác thấy tài khoản có vai trò ở công ty đó mà mình được xem. Mỗi dòng có `role` (nullable) ở công ty đó.
+   - `POST /accounts` nhận `{email, roleId, unitId}`, một vai trò; công ty suy ra từ vai trò.
+   - `PUT /accounts/{id}/companies/{companyId}/role` nhận `{roleId, unitId}` → đặt hoặc thay vai trò ở công ty đó. Vai trò thuộc công ty khác → 400.
+   - `DELETE /accounts/{id}/companies/{companyId}/role` → 204 (gỡ khỏi công ty).
+   - Bỏ `PUT /accounts/{id}/assignments`.
+   - Dùng lại `RoleAssigner.assign` (kiểm `checkManages`/`checkGrantable`) và `loadManaged`/`checkCovers`. Phát `AccessChanged` như cũ.
+3. `MeResponse`: thay `permissions` bằng `companies: [{companyId, permissions[]}]`, lấy từ `AccountAccess.companyAuthorities` đã có sẵn.
+
+**Frontend**
+4. `shared/company` (hoặc `features/organization`): `WorkingCompanyProvider` + `useWorkingCompany()` → `{companyId, companies, setCompanyId}`.
+   - Lưu vào `localStorage` theo từng tài khoản.
+   - Danh sách: quản trị hệ thống → `useCompanies()`; người khác → các công ty trong `me.companies` (tên lấy từ `useCompanies()`).
+   - `CompanySwitcher` trên header, cạnh nút sáng/tối. Chỉ 1 công ty → hiện tên; nhiều công ty → `Select` có nhãn truy cập "Công ty đang làm việc".
+5. `can(me, authority)` → `can(me, companyId, authority)` và hook `useCan()` đọc công ty đang làm việc. Áp vào `navigation.ts` và các trang.
+6. Bỏ ô chọn công ty trong `OrgTreePage`, `RolesPage`, `EmployeesPage`, `ProfileFields` (nhân viên mới thuộc công ty đang làm việc). `AccountsPage` lọc theo công ty.
+   - `AccountDialog`: tạo mới = email + 1 vai trò (+ đơn vị). Đổi vai trò = 1 vai trò. Thêm nút "Gỡ khỏi công ty" có `useConfirm`.
+   - Xoá `AssignmentRow` nếu không còn dùng.
+7. Bỏ mode `copy` của `RoleDialog` và nút "Nhân bản", cùng chuỗi i18n tương ứng.
+8. `frontend/nginx.conf`:
+   - `location = /index.html` và fallback SPA trả `Cache-Control: no-cache`; `location /assets/` trả `public, max-age=31536000, immutable`.
+   - Lặp lại các `add_header` bảo mật trong từng location, vì nginx không kế thừa `add_header` của `server` khi location có `add_header` riêng.
+
+**Docs**
+- BR-02 trong `docs/ba/REQUIREMENTS.md`: một vai trò mỗi công ty, quyền theo công ty đang làm việc, bỏ "nhân bản". Cập nhật US-08 AC1 và wireframe, `docs/ba/RTM.md` nếu cần.
+- `docs/modules/identity.md`, `docs/architecture/ui-design-system.md` (header + công ty đang làm việc), `docs/GLOSSARY.md` ("Công ty đang làm việc").
+- ADR "Công ty đang làm việc + một vai trò mỗi công ty" (proposed, người dùng quyết định).
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- **Giữ `PUT /accounts/{id}/assignments` (thay cả danh sách) và chỉ thêm luật 1 vai trò/công ty.** Bị loại: hộp sửa giờ chỉ biết một công ty, gửi cả danh sách thì phải giữ hộ vai trò ở các công ty khác, dễ xoá nhầm. Sub-resource theo công ty nói đúng ý "vai trò của tài khoản ở công ty X".
+- **Gửi công ty đang làm việc trong header `X-Company-Id` và để backend giới hạn mọi API theo đó.** Bị loại: các API đã nhận `companyId` trên đường dẫn hoặc query và kiểm quyền theo công ty; thêm header là thêm một nguồn sự thật thứ hai mà không thêm an toàn.
+- **Một vai trò duy nhất cho mỗi tài khoản.** Người dùng đã chọn "mỗi công ty", để người làm cho nhiều công ty vẫn có vai trò riêng ở từng nơi.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- Backend identity: `AccountController`, `AccountService`, `RoleAssigner`, DTO (`AccountRequest`, `AccountResponse`, `AssignmentsRequest` → mới, `MeResponse`), `AuthController.me`, `IdentityErrorCode`, migration mới. Seed dev (`IdentityDevSeed`) vẫn 1 vai trò/công ty.
+- `docs/api/openapi.yaml`, `frontend/src/shared/api/schema.d.ts` (sinh lại).
+- Frontend: `app/router.tsx` (header), `app/navigation.ts`, `app/SideMenu.tsx`, `features/identity/api/useAuth.ts`, `features/access/*`, `features/organization/pages/OrgTreePage.tsx`, `features/employee/pages/EmployeesPage.tsx`, `features/employee/components/ProfileFields.tsx`, i18n `vi`, `frontend/nginx.conf`.
+- Test: `AccountIntegrationTest`, `AuthIntegrationTest`, `AccessIntegrationTest`, test frontend `access`, `employee`, `organization`, `layout`, e2e `layout`/`org-tree`/`feedback` (mock `/auth/me` có dạng mới).
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- **Đổi hợp đồng `/auth/me` và `/accounts` làm vỡ client cũ.** Chỉ SPA dùng các API này và được build cùng lúc; header `no-cache` (AC10) giúp tab nạp bundle mới.
+- **Unique index lỗi nếu staging có dữ liệu trùng.** Migration xoá trùng trước khi tạo index; staging/prod chưa có dữ liệu.
+- **Ẩn nhầm nút vì đọc quyền sai công ty.** Có test cho AC7; backend vẫn là chốt chặn cuối.
+- Rollback: `kit-task revert TASK-057`. Unique index là migration mới, gỡ bằng một migration ngược nếu cần.
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. Test đỏ backend (AC2, AC3, AC4, AC9) → migration + API + `/auth/me` → xanh, `apigen`, checkpoint.
+2. Test đỏ frontend cho công ty đang làm việc (AC5, AC7, AC8) → provider + switcher + `can` theo công ty → xanh, checkpoint.
+3. Các trang theo công ty đang làm việc, bỏ ô chọn riêng (AC6), hộp tài khoản 1 vai trò + gỡ (AC3, AC4), bỏ Nhân bản (AC1) → checkpoint.
+4. nginx cache (AC10), e2e, docs (BR-02, US-08, module, UI, glossary, ADR) → verify.
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-057.md (create: .agent/scripts/kit-new testplan TASK-057) — part of the plan the human approves (size S: before verify).
-     Tests are written and seen failing BEFORE the code. -->
+Xem `docs/qa/TASK-057.md`.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -110,6 +170,8 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 15:25 — checkpoint cp-1: Backend: one role per company, account role per company API, per-company rights in /auth/me
+- 2026-12-11 15:19 — Plan approved by Tùng Nguyễn
 - 2026-12-11 15:17 — started in worktree ../HRM-TASK-057 on feature/TASK-057-cong-ty-dang-lam-viec-tren-header-mot-va (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-11 — created

@@ -72,6 +72,14 @@ class RoleAssigner {
     return assignments.saveAll(created);
   }
 
+  /** Refuses (422) a role that is not a visible role of {@code companyId}. */
+  void checkRoleOf(UUID roleId, UUID companyId) {
+    roles
+        .findById(roleId)
+        .filter(role -> role.getCompanyId().equals(companyId))
+        .orElseThrow(() -> invalid("The role belongs to another company"));
+  }
+
   /** The visible roles behind the assignments, by id. */
   Map<UUID, Role> rolesById(List<RoleAssignment> held) {
     return roles.findAllById(held.stream().map(RoleAssignment::getRoleId).toList()).stream()

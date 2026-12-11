@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import java.util.Comparator;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.hrmpig.identity.internal.dto.ActivateRequest;
+import vn.hrmpig.identity.internal.dto.CompanyPermissionsDto;
 import vn.hrmpig.identity.internal.dto.LoginRequest;
 import vn.hrmpig.identity.internal.dto.MeResponse;
 import vn.hrmpig.identity.internal.service.AccountAccess;
@@ -93,12 +95,14 @@ class AuthController {
         authentication.getDetails() instanceof AccountAccess current
             ? current
             : AccountAccess.inactive(account.id());
+    List<CompanyPermissionsDto> companies =
+        access.companyAuthorities().entrySet().stream()
+            .map(
+                e -> new CompanyPermissionsDto(e.getKey(), e.getValue().stream().sorted().toList()))
+            .sorted(Comparator.comparing(c -> c.companyId().toString()))
+            .toList();
     return new MeResponse(
-        account.id(),
-        account.email(),
-        account.systemAdmin(),
-        access.authorities().stream().sorted().toList(),
-        access.scope());
+        account.id(), account.email(), account.systemAdmin(), companies, access.scope());
   }
 
   private static List<GrantedAuthority> authorities(AuthenticatedAccount account) {

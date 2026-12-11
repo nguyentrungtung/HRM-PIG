@@ -400,7 +400,7 @@ paths:
       operationId: createRole
       summary: Create a role
       description: >-
-        "Nhân bản" = the client fills this request from the source role. Name unique in the company (409
+        Name unique in the company (409
         IDENTITY_ROLE_NAME_EXISTS). Someone who is not the system administrator needs USERS:CREATE in this company
         (403 COMMON_FORBIDDEN) and cannot grant permissions they do not hold in this company, the sensitive flag
         without holding it, a scope wider than their own there, nor the GROUP scope (403
@@ -491,10 +491,12 @@ paths:
     get:
       tags: [access]
       operationId: listAccounts
-      summary: Accounts the caller manages
+      summary: Accounts of a company
       description: >-
-        Sorted by e-mail. The system administrator sees every account; others see accounts holding a role in a
-        company they see, with only those roles (USERS:VIEW).
+        Sorted by e-mail, each with its role in this company (null when it has none). The system administrator sees
+        every account; others need USERS:VIEW in the company and see the accounts holding a role there (TASK-057).
+      parameters:
+        - { name: companyId, in: query, required: true, schema: { type: string, format: uuid } }
       responses:
         "200":
           description: Accounts
@@ -503,6 +505,8 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/Account" }
+        "400":
+          $ref: "#/components/responses/Problem"
         "401":
           $ref: "#/components/responses/Problem"
         "403":
@@ -512,7 +516,7 @@ paths:
       operationId: createAccount
       summary: Create an account and e-mail its activation link
       description: >-
-        E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). At least one role; a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); Someone who is not the system administrator needs USERS:CREATE in the company of each role (403 COMMON_FORBIDDEN) and may only grant roles within their own rights and scope there (UNIT roles at one of their units), else 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
+        E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). One role, in the company of that role (TASK-057); a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); Someone who is not the system administrator needs USERS:CREATE in the company of the role (403 COMMON_FORBIDDEN) and may only grant roles within their own rights and scope there (UNIT roles at one of their units), else 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
       security:
         - sessionCookie: []
           csrfHeader: []
@@ -539,15 +543,18 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
-  /accounts/{id}/assignments:
+  /accounts/{id}/companies/{companyId}/role:
     put:
       tags: [access]
-      operationId: replaceAccountAssignments
-      summary: Replace the roles of an account
+      operationId: setAccountRole
+      summary: Set the role of an account in a company
       description: >-
-        Replaces the roles in the companies the caller sees; the holder gets them on the next request. Same rules as create.
+        An account holds at most one role per company (BR-02, TASK-057): this gives or replaces it; roles in other
+        companies stay. The role must belong to this company and a UNIT-scoped role needs a unit of it (422
+        IDENTITY_INVALID_ASSIGNMENT). Same rights as create, with USERS:UPDATE; the holder gets it on the next request.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
       security:
         - sessionCookie: []
           csrfHeader: []
@@ -555,10 +562,10 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/AssignmentsRequest" }
+            schema: { $ref: "#/components/schemas/AssignmentRequest" }
       responses:
         "200":
-          description: The account
+          description: The account with its role in this company
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Account" }
@@ -570,9 +577,29 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
-        "409":
-          $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [access]
+      operationId: removeAccountRole
+      summary: Remove an account from a company
+      description: >-
+        Takes away the account's role in this company (USERS:UPDATE there, and the account lies within the caller's
+        rights); roles in other companies stay. No role there → 204 as well.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Removed
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /accounts/{id}/lock:
     post:
@@ -817,16 +844,27 @@ components:
         password: { type: string, maxLength: 128, format: password }
     CurrentAccount:
       type: object
-      required: [id, email, systemAdmin, permissions, scope]
+      required: [id, email, systemAdmin, companies, scope]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         systemAdmin: { type: boolean, description: May manage the organization (TASK-013) }
+        companies:
+          type: array
+          items: { $ref: "#/components/schemas/CompanyPermissions" }
+          description: >-
+            Companies where the caller holds a role, with the rights there (TASK-057): menus and buttons follow the
+            working company. Empty for the system administrator, who may do everything.
+        scope: { $ref: "#/components/schemas/DataScope" }
+    CompanyPermissions:
+      type: object
+      required: [companyId, permissions]
+      properties:
+        companyId: { type: string, format: uuid }
         permissions:
           type: array
           items: { type: string }
-          description: FEATURE:ACTION authorities of the caller's roles, sorted (menus)
-        scope: { $ref: "#/components/schemas/DataScope" }
+          description: FEATURE:ACTION authorities in this company, sorted
     CompanyRequest:
       type: object
       required: [code, name, employeeCodePrefix]
@@ -949,22 +987,14 @@ components:
           description: Required for UNIT-scoped roles (a unit of the role's company); ignored otherwise
     AccountRequest:
       type: object
-      required: [email, assignments]
+      required: [email, roleId]
       properties:
         email: { type: string, format: email, maxLength: 254 }
-        assignments:
-          type: array
-          minItems: 1
-          maxItems: 20
-          items: { $ref: "#/components/schemas/AssignmentRequest" }
-    AssignmentsRequest:
-      type: object
-      required: [assignments]
-      properties:
-        assignments:
-          type: array
-          maxItems: 20
-          items: { $ref: "#/components/schemas/AssignmentRequest" }
+        roleId: { type: string, format: uuid, description: The one role; the account joins its company }
+        unitId:
+          type: [string, "null"]
+          format: uuid
+          description: Required for UNIT-scoped roles (a unit of the role's company); ignored otherwise
     Assignment:
       type: object
       required: [roleId, roleName, companyId]
@@ -975,15 +1005,17 @@ components:
         unitId: { type: [string, "null"], format: uuid }
     Account:
       type: object
-      required: [id, email, status, systemAdmin, assignments]
+      required: [id, email, status, systemAdmin, role]
       properties:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         status: { type: string, enum: [PENDING, ACTIVE, DISABLED], description: "PENDING invited, DISABLED locked" }
         systemAdmin: { type: boolean }
-        assignments:
-          type: array
-          items: { $ref: "#/components/schemas/Assignment" }
+        role:
+          description: The role in the company asked for (null when the account has none there)
+          oneOf:
+            - { $ref: "#/components/schemas/Assignment" }
+            - { type: "null" }
     ActivateRequest:
       type: object
       required: [token, password]

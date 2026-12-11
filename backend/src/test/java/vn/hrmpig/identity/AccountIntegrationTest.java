@@ -1,6 +1,7 @@
 package vn.hrmpig.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
@@ -24,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mail.MailSendException;
@@ -35,6 +37,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.NullNode;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
@@ -85,7 +88,7 @@ class AccountIntegrationTest extends IntegrationTestSupport {
     assertThat(created.statusCode()).isEqualTo(201);
     JsonNode body = json.readTree(created.body());
     assertThat(body.get("status").asString()).isEqualTo("PENDING");
-    assertThat(body.get("assignments").get(0).get("roleName").asString()).isEqualTo("Nhân viên");
+    assertThat(body.get("role").get("roleName").asString()).isEqualTo("Nhân viên");
     String token = tokenSentTo(email);
 
     try (ApiClient owner = new ApiClient(port)) {
@@ -163,13 +166,8 @@ class AccountIntegrationTest extends IntegrationTestSupport {
   void lockedAccountIsLoggedOutOnNextRequest() {
     String email = activeAccount(false);
     String id = accounts.findByEmailIgnoreCase(email).orElseThrow().getId().toString();
-    assertThat(
-            admin
-                .put(
-                    "/api/v1/accounts/" + id + "/assignments",
-                    "{\"assignments\":[{\"roleId\":\"%s\"}]}".formatted(employeeRole()))
-                .statusCode())
-        .isEqualTo(200);
+    String company = newCompany();
+    assertThat(setRole(id, company, roleId(company, "Nhân viên")).statusCode()).isEqualTo(200);
 
     try (ApiClient x = new ApiClient(port).login(email, PASSWORD)) {
       assertThat(x.get("/api/v1/auth/me").statusCode()).isEqualTo(200);
@@ -211,6 +209,130 @@ class AccountIntegrationTest extends IntegrationTestSupport {
 
     assertThat(refused.statusCode()).isEqualTo(422);
     assertThat(refused.body()).contains("IDENTITY_INVALID_ASSIGNMENT");
+  }
+
+  @Test
+  void refusesRoleOfAnotherCompany() {
+    String id = accountIdOf(activeAccount(false));
+    String company = newCompany();
+    String other = newCompany();
+    String hr = roleId(company, "HR");
+    setRole(id, company, hr);
+
+    HttpResponse<String> refused = setRole(id, company, roleId(other, "HR"));
+
+    assertThat(refused.statusCode()).isEqualTo(422);
+    assertThat(refused.body()).contains("IDENTITY_INVALID_ASSIGNMENT");
+    assertThat(roleIn(company, id).get("roleId").asString()).isEqualTo(hr);
+  }
+
+  @Test
+  void databaseKeepsOneRolePerCompany() {
+    String id = accountIdOf(activeAccount(false));
+    String company = newCompany();
+    setRole(id, company, roleId(company, "HR"));
+
+    assertThatThrownBy(() ->
+            owner()
+                .update(
+                    "insert into iam_role_assignment (id, group_id, company_id, account_id,"
+                        + " role_id, created_at, updated_at, version) select ?::uuid,"
+                        + " group_id, company_id, account_id, ?::uuid, now(), now(), 0 from"
+                        + " iam_role_assignment where account_id = ?::uuid",
+                    UUID.randomUUID().toString(),
+                    roleId(company, "Nhân viên"),
+                    id))
+        .isInstanceOf(DataIntegrityViolationException.class)
+        .hasMessageContaining("uq_iam_role_assignment_company");
+  }
+
+  @Test
+  void replacesRoleInOneCompanyOnly() {
+    String id = accountIdOf(activeAccount(false));
+    String first = newCompany();
+    String second = newCompany();
+    setRole(id, first, roleId(first, "HR"));
+    setRole(id, second, roleId(second, "HR"));
+
+    HttpResponse<String> changed = setRole(id, first, roleId(first, "Nhân viên"));
+
+    assertThat(changed.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(changed.body()).get("role").get("roleName").asString())
+        .isEqualTo("Nhân viên");
+    assertThat(roleIn(first, id).get("roleName").asString()).isEqualTo("Nhân viên");
+    assertThat(roleIn(second, id).get("roleName").asString()).isEqualTo("HR");
+  }
+
+  @Test
+  void removesAccountFromCompany() {
+    String email = activeAccount(false);
+    String id = accountIdOf(email);
+    String company = newCompany();
+    String other = newCompany();
+    setRole(id, company, roleId(company, "Nhân viên"));
+    setRole(id, other, roleId(other, "Nhân viên"));
+    String manager = activeAccount(false);
+    setRole(accountIdOf(manager), company, roleId(company, "Quản trị"));
+
+    assertThat(admin.delete(rolePath(id, company)).statusCode()).isEqualTo(204);
+
+    assertThat(roleIn(company, id).isNull()).isTrue();
+    assertThat(roleIn(other, id).get("roleName").asString()).isEqualTo("Nhân viên");
+    try (ApiClient client = new ApiClient(port).login(manager, PASSWORD)) {
+      HttpResponse<String> listed = client.get("/api/v1/accounts?companyId=" + company);
+      assertThat(listed.statusCode()).isEqualTo(200);
+      assertThat(listed.body()).doesNotContain(email);
+    }
+  }
+
+  @Test
+  void refusesRemovalWithoutRight() {
+    String id = accountIdOf(activeAccount(false));
+    String company = newCompany();
+    setRole(id, company, roleId(company, "HR"));
+    String employee = activeAccount(false);
+    setRole(accountIdOf(employee), company, roleId(company, "Nhân viên"));
+
+    try (ApiClient client = new ApiClient(port).login(employee, PASSWORD)) {
+      assertThat(client.delete(rolePath(id, company)).statusCode()).isEqualTo(403);
+    }
+    assertThat(roleIn(company, id).get("roleName").asString()).isEqualTo("HR");
+  }
+
+  @Test
+  void listsAccountsOfTheCompanyWithTheirRoleThere() {
+    String email = activeAccount(false);
+    String id = accountIdOf(email);
+    String company = newCompany();
+    setRole(id, company, roleId(company, "HR"));
+
+    assertThat(admin.get("/api/v1/accounts").statusCode()).isEqualTo(400);
+    assertThat(roleIn(company, id).get("roleName").asString()).isEqualTo("HR");
+    assertThat(roleIn(newCompany(), id).isNull()).isTrue();
+  }
+
+  private HttpResponse<String> setRole(String accountId, String company, String roleId) {
+    return admin.put(rolePath(accountId, company), "{\"roleId\":\"%s\"}".formatted(roleId));
+  }
+
+  private static String rolePath(String accountId, String company) {
+    return "/api/v1/accounts/" + accountId + "/companies/" + company + "/role";
+  }
+
+  /** The account's role in the company, as the system administrator lists it (null node: none). */
+  private JsonNode roleIn(String company, String accountId) {
+    HttpResponse<String> listed = admin.get("/api/v1/accounts?companyId=" + company);
+    assertThat(listed.statusCode()).isEqualTo(200);
+    for (JsonNode account : json.readTree(listed.body())) {
+      if (account.get("id").asString().equals(accountId)) {
+        return account.hasNonNull("role") ? account.get("role") : NullNode.getInstance();
+      }
+    }
+    throw new AssertionError("account not listed " + accountId);
+  }
+
+  private String accountIdOf(String email) {
+    return accounts.findByEmailIgnoreCase(email).orElseThrow().getId().toString();
   }
 
   private String tokenSentTo(String email) {
@@ -280,7 +402,7 @@ class AccountIntegrationTest extends IntegrationTestSupport {
   }
 
   private static String account(String email, String roleId) {
-    return "{\"email\":\"%s\",\"assignments\":[{\"roleId\":\"%s\"}]}".formatted(email, roleId);
+    return "{\"email\":\"%s\",\"roleId\":\"%s\"}".formatted(email, roleId);
   }
 
   private static String activation(String token, String password) {

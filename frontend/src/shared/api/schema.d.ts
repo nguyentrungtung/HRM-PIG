@@ -255,7 +255,7 @@ export interface paths {
         put?: never;
         /**
          * Create a role
-         * @description "Nhân bản" = the client fills this request from the source role. Name unique in the company (409 IDENTITY_ROLE_NAME_EXISTS). Someone who is not the system administrator needs USERS:CREATE in this company (403 COMMON_FORBIDDEN) and cannot grant permissions they do not hold in this company, the sensitive flag without holding it, a scope wider than their own there, nor the GROUP scope (403 IDENTITY_PRIVILEGE_ESCALATION).
+         * @description Name unique in the company (409 IDENTITY_ROLE_NAME_EXISTS). Someone who is not the system administrator needs USERS:CREATE in this company (403 COMMON_FORBIDDEN) and cannot grant permissions they do not hold in this company, the sensitive flag without holding it, a scope wider than their own there, nor the GROUP scope (403 IDENTITY_PRIVILEGE_ESCALATION).
          */
         post: operations["createRole"];
         delete?: never;
@@ -296,14 +296,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Accounts the caller manages
-         * @description Sorted by e-mail. The system administrator sees every account; others see accounts holding a role in a company they see, with only those roles (USERS:VIEW).
+         * Accounts of a company
+         * @description Sorted by e-mail, each with its role in this company (null when it has none). The system administrator sees every account; others need USERS:VIEW in the company and see the accounts holding a role there (TASK-057).
          */
         get: operations["listAccounts"];
         put?: never;
         /**
          * Create an account and e-mail its activation link
-         * @description E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). At least one role; a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); Someone who is not the system administrator needs USERS:CREATE in the company of each role (403 COMMON_FORBIDDEN) and may only grant roles within their own rights and scope there (UNIT roles at one of their units), else 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
+         * @description E-mail unique in the system, case ignored (409 IDENTITY_EMAIL_EXISTS). One role, in the company of that role (TASK-057); a UNIT-scoped role needs a unit of its company (422 IDENTITY_INVALID_ASSIGNMENT); Someone who is not the system administrator needs USERS:CREATE in the company of the role (403 COMMON_FORBIDDEN) and may only grant roles within their own rights and scope there (UNIT roles at one of their units), else 403 IDENTITY_PRIVILEGE_ESCALATION. The e-mail leaves through the outbox after commit and is retried when SMTP fails (US-09 AC1, AC4).
          */
         post: operations["createAccount"];
         delete?: never;
@@ -312,7 +312,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/accounts/{id}/assignments": {
+    "/accounts/{id}/companies/{companyId}/role": {
         parameters: {
             query?: never;
             header?: never;
@@ -321,12 +321,16 @@ export interface paths {
         };
         get?: never;
         /**
-         * Replace the roles of an account
-         * @description Replaces the roles in the companies the caller sees; the holder gets them on the next request. Same rules as create.
+         * Set the role of an account in a company
+         * @description An account holds at most one role per company (BR-02, TASK-057): this gives or replaces it; roles in other companies stay. The role must belong to this company and a UNIT-scoped role needs a unit of it (422 IDENTITY_INVALID_ASSIGNMENT). Same rights as create, with USERS:UPDATE; the holder gets it on the next request.
          */
-        put: operations["replaceAccountAssignments"];
+        put: operations["setAccountRole"];
         post?: never;
-        delete?: never;
+        /**
+         * Remove an account from a company
+         * @description Takes away the account's role in this company (USERS:UPDATE there, and the account lies within the caller's rights); roles in other companies stay. No role there → 204 as well.
+         */
+        delete: operations["removeAccountRole"];
         options?: never;
         head?: never;
         patch?: never;
@@ -479,9 +483,15 @@ export interface components {
             email: string;
             /** @description May manage the organization (TASK-013) */
             systemAdmin: boolean;
-            /** @description FEATURE:ACTION authorities of the caller's roles, sorted (menus) */
-            permissions: string[];
+            /** @description Companies where the caller holds a role, with the rights there (TASK-057): menus and buttons follow the working company. Empty for the system administrator, who may do everything. */
+            companies: components["schemas"]["CompanyPermissions"][];
             scope: components["schemas"]["DataScope"];
+        };
+        CompanyPermissions: {
+            /** Format: uuid */
+            companyId: string;
+            /** @description FEATURE:ACTION authorities in this company, sorted */
+            permissions: string[];
         };
         CompanyRequest: {
             code: string;
@@ -602,10 +612,16 @@ export interface components {
         AccountRequest: {
             /** Format: email */
             email: string;
-            assignments: components["schemas"]["AssignmentRequest"][];
-        };
-        AssignmentsRequest: {
-            assignments: components["schemas"]["AssignmentRequest"][];
+            /**
+             * Format: uuid
+             * @description The one role; the account joins its company
+             */
+            roleId: string;
+            /**
+             * Format: uuid
+             * @description Required for UNIT-scoped roles (a unit of the role's company); ignored otherwise
+             */
+            unitId?: string | null;
         };
         Assignment: {
             /** Format: uuid */
@@ -627,7 +643,8 @@ export interface components {
              */
             status: "PENDING" | "ACTIVE" | "DISABLED";
             systemAdmin: boolean;
-            assignments: components["schemas"]["Assignment"][];
+            /** @description The role in the company asked for (null when the account has none there) */
+            role: components["schemas"]["Assignment"] | null;
         };
         ActivateRequest: {
             token: string;
@@ -1342,7 +1359,9 @@ export interface operations {
     };
     listAccounts: {
         parameters: {
-            query?: never;
+            query: {
+                companyId: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1358,6 +1377,7 @@ export interface operations {
                     "application/json": components["schemas"]["Account"][];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
         };
@@ -1392,22 +1412,23 @@ export interface operations {
             422: components["responses"]["Problem"];
         };
     };
-    replaceAccountAssignments: {
+    setAccountRole: {
         parameters: {
             query?: never;
             header?: never;
             path: {
                 id: string;
+                companyId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AssignmentsRequest"];
+                "application/json": components["schemas"]["AssignmentRequest"];
             };
         };
         responses: {
-            /** @description The account */
+            /** @description The account with its role in this company */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1420,8 +1441,31 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
-            409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    removeAccountRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     lockAccount: {
