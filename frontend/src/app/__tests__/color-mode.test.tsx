@@ -79,4 +79,20 @@ describe('colour mode', () => {
       'true',
     );
   });
+
+  it('keeps working when the browser blocks storage', async () => {
+    osPrefers(true);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    renderApp();
+
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Chế độ tối' }));
+    // the choice still applies until the page is reloaded
+    expect(document.documentElement.style.colorScheme).toBe('light');
+  });
 });

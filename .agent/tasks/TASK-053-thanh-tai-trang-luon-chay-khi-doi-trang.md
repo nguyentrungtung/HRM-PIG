@@ -87,24 +87,26 @@ Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ
 | Q6 | Màu menu trái? | CONFIRMED: menu sáng; mục đang chọn nền xanh đậm chữ trắng + vạch 3 px bên trái; hover nền xám nhạt | Tùng Nguyễn 2026-12-11 |
 | Q7 | Sáng/tối mặc định? | CONFIRMED: theo hệ điều hành; nút mặt trời/mặt trăng trên header đổi và nhớ lựa chọn | Tùng Nguyễn 2026-12-11 |
 | Q8 | Thả "giữa hai đơn vị" nghĩa là gì khi anh em sắp theo tên? | Thành đơn vị cùng cấp (cùng cha với đơn vị bên cạnh); vị trí trong cấp vẫn theo tên | agent, theo API (không có thứ tự tự đặt) |
+| Q9 | Người "chỉ xem" cây tổ chức? | Không có: trang Tổ chức chỉ quản trị hệ thống thấy (`navigation.ts` authority `ROLE_SYSTEM_ADMIN`), các nút sửa hiện cho mọi người vào trang; kéo-thả và "+" theo đúng quy tắc đó, backend vẫn kiểm quyền. AC10 bỏ vế "không quyền" | agent, đọc code khi làm (2026-12-11) |
+| Q10 | Tên khoá localStorage | `layout:color-mode`, theo quy ước có sẵn (`layout:sider-collapsed`), thay cho `hrm.colorMode` ghi trong plan | agent 2026-12-11 |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — When người dùng bấm sang một trang khác (đường dẫn đổi) Then thanh mỏng ở mép trên hiện ngay và chạy hiệu ứng.
-- [ ] AC2 — When trang mới đang tải dữ liệu lần đầu Then thanh vẫn chạy cho tới khi mọi truy vấn chưa có dữ liệu của trang xong (thành công hoặc lỗi).
-- [ ] AC3 — When code và dữ liệu đã có sẵn (cache) Then thanh vẫn hiện ít nhất 300 ms rồi tắt.
-- [ ] AC4 — When dữ liệu đã có được tải lại nền, hoặc chỉ query string đổi, hoặc lần mở app đầu tiên Then không hiện thanh.
-- [ ] AC5 — When bật "giảm chuyển động" Then thanh đứng yên (giữ AC7 của TASK-052).
-- [ ] AC6 — When bấm "Mở khoá" hoặc "Gửi lại thư mời" ở một dòng tài khoản Then đúng nút đó bận (vòng xoay, không bấm lại được) tới khi server trả lời; bấm 2 lần chỉ gửi 1 request; các dòng khác vẫn bấm được.
-- [ ] AC7 — When một agent thêm nút gửi dữ liệu mới Then luật `frontend.md` §1 bắt nút đó bận trong lúc gửi, và thanh tải là việc của khung trang (không tự làm trong trang).
-- [ ] AC8 — When người có quyền sửa kéo một đơn vị thả lên đơn vị khác (hoặc vào giữa hai đơn vị cùng cấp) Then hiện hộp thoại "Chuyển … vào …?"; xác nhận → gọi move với cha mới, toast "Đã chuyển …"; huỷ → không gửi gì, cây giữ nguyên.
-- [ ] AC9 — When thả vào chính nó hoặc vào nhánh con của nó Then không cho thả (không hỏi, không gửi); nếu server vẫn trả 422 thì hiện lỗi, không toast.
-- [ ] AC10 — When người không có quyền sửa xem cây Then không kéo được và không có nút "+"; When người có quyền bấm "+" trên một dòng Then mở hộp thoại thêm đơn vị con của đúng đơn vị đó.
-- [ ] AC11 — When xem hồ sơ nhân viên Then không còn link "Danh sách nhân sự" trên đầu trang (breadcrumb "Nhân sự" đã dẫn về danh sách).
-- [ ] AC12 — When lần đầu mở app Then chế độ sáng/tối theo cài đặt của máy; When bấm nút đổi trên header Then đổi ngay toàn app (Ant + Tailwind) và lần sau mở vẫn giữ lựa chọn.
-- [ ] AC13 — When ở chế độ tối Then chữ thường và chữ phụ đạt tương phản ≥ 4,5:1 (quét axe WCAG 2.1 AA ở cả hai chế độ).
-- [ ] AC14 — When một mục menu đang được chọn Then mục đó có nền xanh đậm, chữ trắng (≥ 4,5:1) và vạch 3 px bên trái, ở cả chế độ sáng và tối.
+- [x] AC1 — When người dùng bấm sang một trang khác (đường dẫn đổi) Then thanh mỏng ở mép trên hiện ngay và chạy hiệu ứng.
+- [x] AC2 — When trang mới đang tải dữ liệu lần đầu Then thanh vẫn chạy cho tới khi mọi truy vấn chưa có dữ liệu của trang xong (thành công hoặc lỗi).
+- [x] AC3 — When code và dữ liệu đã có sẵn (cache) Then thanh vẫn hiện ít nhất 300 ms rồi tắt.
+- [x] AC4 — When dữ liệu đã có được tải lại nền, hoặc chỉ query string đổi, hoặc lần mở app đầu tiên Then không hiện thanh.
+- [x] AC5 — When bật "giảm chuyển động" Then thanh đứng yên (giữ AC7 của TASK-052).
+- [x] AC6 — When bấm "Mở khoá" hoặc "Gửi lại thư mời" ở một dòng tài khoản Then đúng nút đó bận (vòng xoay, không bấm lại được) tới khi server trả lời; bấm 2 lần chỉ gửi 1 request; các dòng khác vẫn bấm được.
+- [x] AC7 — When một agent thêm nút gửi dữ liệu mới Then luật `frontend.md` §1 bắt nút đó bận trong lúc gửi, và thanh tải là việc của khung trang (không tự làm trong trang).
+- [x] AC8 — When người có quyền sửa kéo một đơn vị thả lên đơn vị khác (hoặc vào giữa hai đơn vị cùng cấp) Then hiện hộp thoại "Chuyển … vào …?"; xác nhận → gọi move với cha mới, toast "Đã chuyển …"; huỷ → không gửi gì, cây giữ nguyên.
+- [x] AC9 — When thả vào chính nó hoặc vào nhánh con của nó Then không cho thả (không hỏi, không gửi); nếu server vẫn trả 422 thì hiện lỗi, không toast.
+- [x] AC10 — When bấm "+" trên một dòng của cây Then mở hộp thoại thêm đơn vị con của đúng đơn vị đó (kéo-thả và "+" có cùng chỗ với các nút sửa hiện có — Q9).
+- [x] AC11 — When xem hồ sơ nhân viên Then không còn link "Danh sách nhân sự" trên đầu trang (breadcrumb "Nhân sự" đã dẫn về danh sách).
+- [x] AC12 — When lần đầu mở app Then chế độ sáng/tối theo cài đặt của máy; When bấm nút đổi trên header Then đổi ngay toàn app (Ant + Tailwind) và lần sau mở vẫn giữ lựa chọn.
+- [x] AC13 — When ở chế độ tối Then chữ thường và chữ phụ đạt tương phản ≥ 4,5:1 (quét axe WCAG 2.1 AA ở cả hai chế độ).
+- [x] AC14 — When một mục menu đang được chọn Then mục đó có nền xanh đậm, chữ trắng (≥ 4,5:1) và vạch 3 px bên trái, ở cả chế độ sáng và tối.
 
 ## Out of scope
 - Khoá cả trang khi đang gửi (người dùng chọn khoá đúng nút — Q2).
@@ -194,10 +196,36 @@ Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Hành vi mới**
+- Thanh tải mép trên chạy **mỗi lần đổi trang**, tới khi code và dữ liệu đầu tiên của trang về (hoặc lỗi), tối thiểu 300 ms;
+  không chạy khi tải lại nền, đổi query string, lần mở app đầu (`NavigationProgress` + `useIsFetching`).
+- Tài khoản: "Mở khoá" / "Gửi lại email" bận đúng nút được bấm tới khi server trả lời, bấm 2 lần chỉ 1 request.
+- Cây tổ chức: kéo-thả (thả lên = thành con, thả vào khe = cùng cấp), không thả được vào chính nó / nhánh con / chỗ cũ;
+  hỏi "Chuyển … vào …?" (nút xanh), xong có toast, lỗi 422 hiện ở trang. Nút "+" trên mỗi dòng thêm đơn vị con.
+  Giữ nút "Chuyển đơn vị" cho bàn phím.
+- Hồ sơ nhân viên: bỏ link "Danh sách nhân sự" (breadcrumb "Nhân sự" đã dẫn về).
+- Chế độ sáng/tối: theo OS lần đầu, nút mặt trời/mặt trăng trên header đổi và nhớ (`layout:color-mode`); `color-scheme` trên `<html>`.
+- Menu: mục đang chọn nền #1F6FEB chữ trắng (4,6:1) + vạch 3 px bên trái, ở cả hai chế độ.
+- Màu tối đo lại theo thuật toán tối của Ant (nó dịch màu gốc): primary #2F81F7 (→ #2B71D5, chữ trắng 4,75:1), thêm token
+  `link` cho chữ màu thương hiệu (tên app dùng `text-link`), nút đỏ chữ tối ở chế độ tối (chữ trắng chỉ 3,6:1).
+
+**Kiểm chứng**
+- `npx vitest run`: 17 file, 91 test pass (develop trước task: 16 file, 73). `kit-run format_check lint typecheck build` xanh.
+- `npx playwright test` (Chromium, API giả, chạy ở máy): 9 pass — thanh chạy/đứng yên, axe WCAG 2.1 AA chế độ tối cho khung
+  và cho trang Vai trò + hộp thoại, mục menu chọn ở hai chế độ, hành trình xoá có xác nhận.
+- Chưa kiểm bằng mắt trong container — làm sau khi merge và build lại.
+
+**Docs**: `.agent/rules/project/frontend.md` §1 (Page loading, No double submits, kéo-thả có lối thay thế) và §2 (sáng/tối, `text-link`);
+`docs/architecture/ui-design-system.md` §2 (token tối đo lại, `link`, `selected`, `onDanger`), §5 (sáng/tối), §6 (NavigationProgress,
+ColorModeButton, useConfirm `tone`, menu).
+
+**Lệch so với plan**: AC10 bỏ vế "người không có quyền" (Q9); khoá localStorage `layout:color-mode` (Q10); thêm token `link`, `onDanger`
+và đổi primary tối (axe phát hiện #4C8DFF trong bảng §2 không đạt sau thuật toán tối).
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:23 — checkpoint cp-6: guard colour-mode storage; rules and design-system docs
 - 2026-12-11 12:20 — checkpoint cp-5: dark mode, link and danger colours, selected menu bar
 - 2026-12-11 12:13 — checkpoint cp-4: org tree drag-drop and plus button; no back link
 - 2026-12-11 12:13 — checkpoint cp-4: org tree drag-drop with confirm, plus button; drop duplicate back link

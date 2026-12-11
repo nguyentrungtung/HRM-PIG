@@ -1,4 +1,11 @@
-import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 export type ColorMode = 'light' | 'dark';
 
@@ -15,8 +22,20 @@ function watchOsScheme(onChange: () => void): () => void {
 }
 
 function stored(): ColorMode | undefined {
-  const value = window.localStorage.getItem(KEY);
-  return value === 'light' || value === 'dark' ? value : undefined;
+  try {
+    const value = window.localStorage.getItem(KEY);
+    return value === 'light' || value === 'dark' ? value : undefined;
+  } catch {
+    return undefined; // storage blocked: follow the OS
+  }
+}
+
+function remember(mode: ColorMode): void {
+  try {
+    window.localStorage.setItem(KEY, mode);
+  } catch {
+    // storage blocked: the choice lasts until the page is reloaded
+  }
 }
 
 export interface ColorModeState {
@@ -35,14 +54,18 @@ export function useColorModeState(): ColorModeState {
   useEffect(() => {
     document.documentElement.style.colorScheme = mode;
   }, [mode]);
-  return {
-    mode,
-    toggle: () => {
-      const next = mode === 'dark' ? 'light' : 'dark';
-      window.localStorage.setItem(KEY, next);
-      setChosen(next);
-    },
-  };
+  // one object per mode: the whole app reads it through context
+  return useMemo(
+    () => ({
+      mode,
+      toggle: () => {
+        const next = mode === 'dark' ? 'light' : 'dark';
+        remember(next);
+        setChosen(next);
+      },
+    }),
+    [mode],
+  );
 }
 
 export const ColorModeContext = createContext<ColorModeState>({

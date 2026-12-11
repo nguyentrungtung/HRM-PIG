@@ -26,8 +26,11 @@ updated: 2026-12-10
 ## 2. Design tokens
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| color.primary | #1F6FEB | #4C8DFF | primary actions, links |
-| color.danger | #D1242F | #FF6B6B | destructive actions, errors |
+| color.primary | #1F6FEB | #2F81F7 (Ant dark → #2B71D5) | primary actions (chữ trắng ≥ 4.5:1) |
+| color.link | #0969DA | #58A6FF (Ant dark → #4E90DC) | chữ màu thương hiệu: link, tên app (`text-link`) |
+| color.selected / onPrimary | #1F6FEB / #FFFFFF | #1F6FEB / #FFFFFF | mục menu đang chọn (4.6:1), chữ trên nút primary |
+| color.onDanger | #FFFFFF | #0D1117 | chữ trên nút đỏ (Ant dark dùng cùng màu đỏ cho chữ và nền nút) |
+| color.danger | #D1242F | #FF6B6B (Ant dark → #DC5E5E) | destructive actions, errors |
 | color.success / warning / info | #1A7F37 / #9A6700 / #0969DA | #3FB950 / #D29922 / #58A6FF | feedback |
 | color.bg / surface / border | #F6F8FA / #FFFFFF / #D0D7DE | #0D1117 / #161B22 / #30363D | layout |
 | color.text / text-muted | #1F2328 / #59636E | #E6EDF3 / #9198A1 | text (contrast ≥ 4.5:1 on bg) |
@@ -52,16 +55,19 @@ Tương phản chữ ≥ 4.5:1 (token trên); mọi thao tác dùng được b�
 truyền bằng màu (thêm chữ/biểu tượng cho trạng thái đơn, bảng công); kiểm bằng quét axe trong Playwright (ESLint jsx-a11y bật lại khi plugin hỗ trợ ESLint 10 — quyết định 2026-12-09, TASK-010).
 Người dùng bật "giảm chuyển động" ở hệ điều hành (`prefers-reduced-motion: reduce`) → tắt hiệu ứng của Ant Design (token `motion`) và
 các hiệu ứng Tailwind dùng `motion-reduce:` (TASK-052).
+Chế độ sáng/tối (TASK-053): lần đầu theo `prefers-color-scheme` của máy, nút trên header đổi và nhớ (`layout:color-mode`);
+Ant dùng `theme.darkAlgorithm` + `darkTokens`. Thuật toán tối dịch màu gốc → mọi màu kiểm bằng axe ở cả hai chế độ.
 
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |
 |---|---|---|---|
-| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn dùng chữ `color.text` trên nền nhạt — chữ `color.primary` chỉ đạt 4,26:1, axe báo lỗi, sửa ở TASK-052), Header (nút menu, tên app, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
+| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn: nền `color.selected`, chữ trắng, vạch 3 px bên trái — TASK-053; nút sáng/tối trên header), Header (nút menu, tên app, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
 | AppBreadcrumb (từ `handle.crumb` của route, cấp cuối `aria-current="page"`) | — | built (TASK-051) | shared/ui |
 | IconButton (nút chỉ có icon: `label` bắt buộc → tooltip + `aria-label`) | — | built (TASK-051) | shared/ui |
 | useNotify (toast theo khoá i18n: success / error / info) — mọi thao tác lưu/xoá thành công đều toast (TASK-052) | — | built (TASK-051) | shared/ui |
-| useConfirm (hộp thoại xác nhận giữa màn hình trước thao tác nguy hiểm: tiêu đề nêu đối tượng, câu hậu quả, nút đỏ, focus "Huỷ", nút xác nhận bận tới khi xong; trang mở nó bị gỡ → hộp thoại tự đóng, không gửi gì) | — | built (TASK-052) | shared/ui |
-| NavigationProgress (thanh mỏng mép trên khi tải trang > 200 ms; đứng yên khi "giảm chuyển động") | — | built (TASK-052) | shared/ui, gắn trong AppLayout |
+| useConfirm (hộp thoại xác nhận giữa màn hình trước thao tác nguy hiểm: tiêu đề nêu đối tượng, câu hậu quả, nút đỏ (hoặc `tone: 'primary'` cho thay đổi hoàn tác được như kéo-thả), focus "Huỷ", nút xác nhận bận tới khi xong; trang mở nó bị gỡ → hộp thoại tự đóng, không gửi gì) | — | built (TASK-052) | shared/ui |
+| NavigationProgress (thanh mỏng mép trên mỗi lần đổi đường dẫn, tới khi code + dữ liệu đầu tiên của trang xong, tối thiểu 300 ms; không chạy khi tải lại nền / đổi query string; đứng yên khi "giảm chuyển động") | — | built (TASK-052, TASK-053) | shared/ui, gắn trong AppLayout |
+| ColorModeButton (nút mặt trời/mặt trăng, `aria-pressed`) + `useColorMode` | — | built (TASK-053) | app/ (truyền vào AppLayout `actions`) |
 | DataTable (lọc, phân trang máy chủ, xuất Excel) | — | planned | shared/ui |
 | OrgTreeSelect (chọn đơn vị theo phạm vi) | single / multi | planned | features/organization |
 | FileUpload + FilePreview (PDF/ảnh, ≤ 20 MB) | — | planned | features/document |
