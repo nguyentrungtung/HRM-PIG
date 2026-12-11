@@ -21,6 +21,6 @@ export const paths = {
   requests: '/requests',
   newRequest: '/requests/new',
   request: (id: string): string => `/requests/${encodeURIComponent(id)}`,
-  approvals: '/approvals',
+  approvals: '/requests/pending-approval',
   systemStatus: '/system-status',
 } as const;

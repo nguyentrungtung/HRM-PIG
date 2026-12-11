@@ -330,7 +330,7 @@ describe('workflow requests', () => {
       await screen.findByText('Nghỉ phép năm', {}, FIRST_LOAD);
       await user.click(screen.getByRole('button', { name: 'Huỷ đơn' }));
       const dialog = await screen.findByRole('dialog');
-      await user.click(within(dialog).getByRole('button', { name: 'Đồng ý' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Huỷ đơn' }));
 
       await waitFor(() => {
         expect(backend.cancelledId).toBe('r-open');
@@ -397,7 +397,7 @@ describe('workflow requests', () => {
       const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:APPROVE'], [r1, r2]);
       server.use(...backend.handlers);
       const user = userEvent.setup();
-      renderAt('/approvals');
+      renderAt('/requests/pending-approval');
 
       await screen.findByText('Nguyễn Nhân Viên', {}, FIRST_LOAD);
       const row1 = screen.getByText('Nguyễn Nhân Viên').closest('tr');

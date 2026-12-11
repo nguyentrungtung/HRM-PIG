@@ -361,6 +361,8 @@ describe('visibleMenu', () => {
       '/',
       '/me',
       '/employees',
+      '/requests',
+      '/requests/pending-approval',
       '/request-types',
       '/units',
       '/companies',

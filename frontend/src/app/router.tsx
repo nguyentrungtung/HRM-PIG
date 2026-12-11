@@ -122,13 +122,13 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, lazy: page.requests },
           { path: 'new', lazy: page.newRequest, handle: { crumb: 'workflow.requests.create' } },
+          {
+            path: 'pending-approval',
+            lazy: page.approvals,
+            handle: { crumb: 'workflow.nav.approvals' },
+          },
           { path: ':id', lazy: page.request, handle: { crumb: 'layout.crumbs.request' } },
         ],
-      },
-      {
-        path: paths.approvals,
-        lazy: page.approvals,
-        handle: { crumb: 'workflow.nav.approvals' },
       },
       {
         path: paths.systemStatus,
