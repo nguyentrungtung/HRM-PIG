@@ -1,7 +1,7 @@
 ---
 id: TASK-028
 title: Gửi đơn và theo dõi trạng thái + Duyệt hoặc từ chối đơn
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -182,6 +182,7 @@ Tiếp tục trong module `workflow` (không thêm module mới; `package-info` 
 - Rollback: migration `V202612112300__workflow_create_requests.sql` chỉ thêm 5 bảng mới; revert PR là đủ.
 
 ## Progress log
+- 2026-12-12 00:40 — finished, PR to develop
 - 2026-12-12 00:37 — checkpoint cp-10: Record TASK-028 sharded code review
 - 2026-12-12 00:37 — Review: BLOCKER 0 · MAJOR 1 fixed (PendingApprovalsPage busyId double-submit guard) · MINOR 5 (3 fixed; 2 deferred) — by sharded code-reviewer [code 6c9112ea55c5]
 - 2026-12-12 00:36 — checkpoint cp-9: Fix PMD cyclomatic complexity, Spotless, and ESLint max-params
