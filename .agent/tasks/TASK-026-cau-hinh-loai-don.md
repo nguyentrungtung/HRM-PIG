@@ -102,19 +102,19 @@ luồng được kiểm bằng một hàm **xác định chuỗi người duyệ
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
 <!-- AC4–AC10 "gửi đơn" được kiểm qua hàm xác định chuỗi người duyệt và API xem trước luồng; TASK-028 gọi đúng hàm này khi gửi thật. -->
-- [ ] AC1 — Given công ty mới tạo When tôi mở Loại đơn Then thấy bộ mẫu: nghỉ phép năm, nghỉ không lương, nghỉ chế độ, đi muộn/về sớm, giải trình chấm công, làm thêm giờ, công tác
-- [ ] AC2 — Given tôi tạo loại đơn "Đề nghị cấp thiết bị" với trường "Mô tả" (chữ, bắt buộc) và "Đính kèm" (file) When tôi kích hoạt Then nhân viên công ty thấy loại đơn này khi tạo đơn
-- [ ] AC3 — Given loại đơn "Công tác" đã có đơn phát sinh When tôi xoá Then hệ thống chỉ cho ngừng dùng (negative)
-- [ ] AC4 — Given loại đơn "Nghỉ phép năm" có bước 1 = quản lý trực tiếp, bước 2 = trưởng đơn vị cấp trên với điều kiện số ngày > 3 When nhân viên gửi đơn 2 ngày Then đơn chỉ đi qua bước 1
-- [ ] AC5 — Given cùng luồng When nhân viên gửi đơn 5 ngày Then đơn đi bước 1 rồi bước 2
-- [ ] AC6 — Given nhân viên là chính trưởng đơn vị của bước 2 When gửi đơn 5 ngày Then bước 2 chuyển cho người duyệt của cấp kế, không giao cho chính người gửi (negative)
-- [ ] AC7 — Given nhân viên không có quản lý trực tiếp và đơn vị chưa có trưởng đơn vị When gửi đơn Then bước 1 giao cho HR công ty (negative)
-- [ ] AC8 — Given nhân viên không có quản lý trực tiếp nhưng đơn vị có trưởng đơn vị When gửi đơn Then bước 1 giao cho trưởng đơn vị (Q1)
-- [ ] AC9 — Given HR mở đơn vị "Phòng Kỹ thuật" When chọn trưởng đơn vị là nhân viên đang làm của công ty Then lưu được; chọn nhân viên công ty khác hoặc đã nghỉ việc Then báo lỗi 422 (negative)
-- [ ] AC10 — Given HR mở hồ sơ nhân viên When chọn quản lý trực tiếp Then lưu được; chọn chính nhân viên đó hoặc người công ty khác Then báo lỗi 422 (negative)
-- [ ] AC11 — Given tài khoản Nhân viên (không có quyền cấu hình loại đơn) When tạo, sửa hoặc xoá loại đơn Then nhận 403 và chỉ đọc được loại đơn đang dùng (negative)
-- [ ] AC12 — Given loại đơn mẫu "Nghỉ phép năm" When HR xoá hoặc đổi kiểu trường hệ thống "Số ngày nghỉ" Then báo lỗi 422; thêm trường mới thì lưu được (negative)
-- [ ] AC13 — Given HR đặt điều kiện trên trường chữ hoặc giá trị không phải số cho trường số When lưu Then báo lỗi 422 theo bước (negative)
+- [x] AC1 — Given công ty mới tạo When tôi mở Loại đơn Then thấy bộ mẫu: nghỉ phép năm, nghỉ không lương, nghỉ chế độ, đi muộn/về sớm, giải trình chấm công, làm thêm giờ, công tác
+- [x] AC2 — Given tôi tạo loại đơn "Đề nghị cấp thiết bị" với trường "Mô tả" (chữ, bắt buộc) và "Đính kèm" (file) When tôi kích hoạt Then nhân viên công ty thấy loại đơn này khi tạo đơn
+- [x] AC3 — Given loại đơn "Công tác" đã có đơn phát sinh When tôi xoá Then hệ thống chỉ cho ngừng dùng (negative)
+- [x] AC4 — Given loại đơn "Nghỉ phép năm" có bước 1 = quản lý trực tiếp, bước 2 = trưởng đơn vị cấp trên với điều kiện số ngày > 3 When nhân viên gửi đơn 2 ngày Then đơn chỉ đi qua bước 1
+- [x] AC5 — Given cùng luồng When nhân viên gửi đơn 5 ngày Then đơn đi bước 1 rồi bước 2
+- [x] AC6 — Given nhân viên là chính trưởng đơn vị của bước 2 When gửi đơn 5 ngày Then bước 2 chuyển cho người duyệt của cấp kế, không giao cho chính người gửi (negative)
+- [x] AC7 — Given nhân viên không có quản lý trực tiếp và đơn vị chưa có trưởng đơn vị When gửi đơn Then bước 1 giao cho HR công ty (negative)
+- [x] AC8 — Given nhân viên không có quản lý trực tiếp nhưng đơn vị có trưởng đơn vị When gửi đơn Then bước 1 giao cho trưởng đơn vị (Q1)
+- [x] AC9 — Given HR mở đơn vị "Phòng Kỹ thuật" When chọn trưởng đơn vị là nhân viên đang làm của công ty Then lưu được; chọn nhân viên công ty khác hoặc đã nghỉ việc Then báo lỗi 422 (negative)
+- [x] AC10 — Given HR mở hồ sơ nhân viên When chọn quản lý trực tiếp Then lưu được; chọn chính nhân viên đó hoặc người công ty khác Then báo lỗi 422 (negative)
+- [x] AC11 — Given tài khoản Nhân viên (không có quyền cấu hình loại đơn) When tạo, sửa hoặc xoá loại đơn Then nhận 403 và chỉ đọc được loại đơn đang dùng (negative)
+- [x] AC12 — Given loại đơn mẫu "Nghỉ phép năm" When HR xoá hoặc đổi kiểu trường hệ thống "Số ngày nghỉ" Then báo lỗi 422; thêm trường mới thì lưu được (negative)
+- [x] AC13 — Given HR đặt điều kiện trên trường chữ hoặc giá trị không phải số cho trường số When lưu Then báo lỗi 422 theo bước (negative)
 
 ## Out of scope
 Gửi, duyệt, từ chối, huỷ đơn và màn tạo đơn của nhân viên (TASK-028); tải file đính kèm (TASK-038); uỷ quyền, nhắc đơn quá hạn
@@ -204,20 +204,48 @@ hiển thị người duyệt từng bước). Toast qua `useNotify`, xác nhậ
 ## 4. Test plan
 <!-- Link docs/qa/TASK-026.md (create: .agent/scripts/kit-new testplan TASK-026) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-[docs/qa/TASK-026.md](../../docs/qa/TASK-026.md) — 37 ca (TC-01…TC-37) phủ AC1–AC13: tích hợp API trên Postgres thật (Testcontainers), unit cho `ApproverResolver`, component Vitest cho UI.
+[docs/qa/TASK-026.md](../../docs/qa/TASK-026.md) — 39 ca (TC-01…TC-39) phủ AC1–AC13: tích hợp API trên Postgres thật (Testcontainers), unit cho `ApproverResolver`, component Vitest cho UI.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Trưởng đơn vị + quản lý trực tiếp, `EmployeeFacade`, SPI `UnitHeadDirectory`, ô chọn nhân viên (cp-1).
+2. Module workflow: bảng, bộ mẫu theo công ty, quyền `REQUEST_TYPES`, API CRUD / dùng / ngừng (cp-2).
+3. `ApproverResolver` + API xem trước luồng (cp-3).
+4. Giao diện `features/workflow` + tên người được chỉ định trong bước (cp-4).
+5. Dữ liệu mẫu dev (trưởng đơn vị, quản lý), tài liệu sống, ADR-0021 (đề xuất).
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Hành vi mới.**
+- Đơn vị có *trưởng đơn vị*, hồ sơ có *quản lý trực tiếp*; cả hai phải là nhân viên đang làm của cùng công ty (422 nếu không).
+- Module `workflow` mới: mỗi công ty có 7 loại đơn mẫu (BR-09, tạo khi có công ty mới và bù khi khởi động); HR tạo loại đơn
+  riêng với trường tự chọn; luồng duyệt tuần tự ≤ 10 bước, mỗi bước có thể kèm điều kiện trên trường số / lựa chọn.
+- `ApproverResolver` xác định người duyệt theo BR-10 + Q1–Q4; API `POST /request-types/{id}/route-preview` và tab "Xem trước luồng".
+- Quyền mới `REQUEST_TYPES` (Quản trị: đủ; HR: VIEW/CREATE/UPDATE/DELETE; migration bổ sung cho vai trò đã có).
+- Giao diện: menu "Đơn từ › Loại đơn" (`/request-types`, `/request-types/:id`), chọn trưởng đơn vị và quản lý trực tiếp.
+- Dữ liệu mẫu dev: "quanly" là trưởng đơn vị mình và quản lý nhân viên cùng đơn vị; "admin" là trưởng đơn vị gốc.
+
+**Kiểm chứng.** 39 ca trong `docs/qa/TASK-026.md` đều pass: `RequestTypeIntegrationTest` (18), `RoutePreviewIntegrationTest` (2),
+`ApproverResolverTest` (13), `EmployeeIntegrationTest` (thêm 4), `DevSeedIntegrationTest::seededApproversResolveRoutes`,
+`workflow.test.tsx` (3), `organization.test.tsx` / `employee.test.tsx` (chọn trưởng đơn vị, quản lý). `kit-run format_check lint
+typecheck arch` sạch; `kit-run test` qua ở mỗi checkpoint (backend toàn bộ, frontend 135 test).
+
+**Tài liệu.** `docs/modules/workflow.md` (mới), `employee.md`, `identity.md`, `organization.md`, `docs/modules/README.md`,
+`docs/api/openapi.yaml` (+ `schema.d.ts`), `docs/architecture/data-model.md`, `.agent/rules/project/modules.md`, `docs/GLOSSARY.md`,
+`docs/ba/REQUIREMENTS.md` (BR-10 + Q1–Q4), `docs/ba/RTM.md`, ADR-0021 (proposed — chờ người quyết).
+
+**Theo sau.** TASK-028 gửi / duyệt đơn: gọi `ApproverResolver`, lưu luồng đã xác định vào đơn; AC3 "loại đơn đã có đơn chỉ
+ngừng dùng" cho loại tự tạo cần bảng đơn (`wf_request`) — hiện chặn xoá loại mẫu, loại tự tạo xoá được vì chưa có đơn.
 
 ## Risks / rollback notes
+- `org_unit.head_employee_id` và `wf_route_step.approver_employee_id` không có khoá ngoại (khác module): nhân viên nghỉ việc
+  vẫn có thể còn được ghi, resolver coi là không dùng được và chuyển HR công ty.
+- Rollback: migration chỉ thêm cột / bảng / quyền; revert PR là đủ (cột mới để trống không ảnh hưởng code cũ).
 
 ## Progress log
+- 2026-12-11 22:11 — checkpoint cp-5: Demo unit heads and managers, workflow module docs, ADR-0021 proposed
 - 2026-12-11 22:04 — checkpoint cp-4: Workflow UI: request type list, field and route editors, route preview; approver names on steps
 - 2026-12-11 21:51 — checkpoint cp-3: Approver resolver and route preview API with unit and integration tests (AC4-AC8)
 - 2026-12-11 21:43 — checkpoint cp-2: Workflow module: request types, templates per company, REQUEST_TYPES permission, API (AC1-AC3, AC11-AC13)

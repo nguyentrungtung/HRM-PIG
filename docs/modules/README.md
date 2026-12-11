@@ -17,3 +17,4 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 | identity | [identity.md](identity.md) | có (TASK-055) |
 | organization | [organization.md](organization.md) | có (TASK-055) |
 | shared | [shared.md](shared.md) | có (TASK-055) |
+| workflow | [workflow.md](workflow.md) | có (TASK-026) |

@@ -50,6 +50,7 @@ và bổ sung khi khởi động cho công ty có trước:
 Người dùng sửa các vai trò này hoặc tạo vai trò mới (không có "Nhân bản" — TASK-057); không có vai trò "cứng" nào khác ngoài quản trị hệ thống.
 
 ## Quyền và phạm vi dữ liệu (BR-02)
+- `REQUESTS` = gửi / xem / duyệt đơn; `REQUEST_TYPES` = cấu hình loại đơn và luồng duyệt (TASK-026; mẫu HR có VIEW/CREATE/UPDATE/DELETE).
 - **Quyền** = `FEATURE:ACTION` (`Feature` × `Action`: VIEW, CREATE, UPDATE, DELETE, APPROVE), cộng `SENSITIVE:VIEW` khi vai trò
   có cờ xem nhạy cảm (BR-03). Quyền **luôn tính theo từng công ty**: `CallerAccess.can(companyId, feature, action)`.
 - **Một vai trò mỗi công ty** (BR-02, TASK-057): unique index `uq_iam_role_assignment_company (account_id, company_id)`.
@@ -111,6 +112,8 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
 - `CurrentAccess.get()` → `CallerAccess` (quyền theo công ty, phạm vi, `systemAdmin`): module nghiệp vụ dùng cái này để kiểm
   quyền, không đọc `SecurityContext` trực tiếp.
 - `IdentityFacade.accountIdByEmail(email)`.
+- `IdentityFacade.companyApprovers(companyId)`: tài khoản đang hoạt động có `REQUESTS:APPROVE` với vai trò phạm vi
+  COMPANY hoặc GROUP trong công ty — "HR công ty" của luồng duyệt (TASK-026 Q3, [workflow](workflow.md)).
 - Sự kiện `AccountCreated(accountId, email)`: employee gắn hồ sơ cùng email ([employee](employee.md)).
 - `SessionTenantResolver` cài `TenantResolver` của shared: ngữ cảnh công ty lấy từ phiên, không truy vấn DB.
 

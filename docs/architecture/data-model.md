@@ -25,7 +25,7 @@ updated: 2026-12-08
 | iam_account, iam_role, iam_role_permission, iam_role_assignment | identity | Account, Role | mọi module qua `CurrentUser`/`AccessPolicy` |
 | doc_file, doc_type, doc_folder, doc_document, doc_version | document | Document, Folder | employee, correspondence qua `DocumentFacade` |
 | emp_employee, emp_custom_field, emp_assignment, emp_contract | employee | Employee | workflow, leave, attendance, payroll, asset, calendar, reporting |
-| wf_request_type, wf_route_step, wf_request, wf_approval, wf_delegation | workflow | RequestType, Request | leave, attendance, payroll, calendar, correspondence (sự kiện) |
+| wf_request_type, wf_request_field, wf_route_step, wf_request, wf_approval, wf_delegation | workflow | RequestType, Request | leave, attendance, payroll, calendar, correspondence (sự kiện) |
 | lv_policy, lv_balance, lv_adjustment | leave | LeaveBalance | attendance, reporting |
 | att_shift, att_shift_assignment, att_holiday, att_punch, att_timesheet, att_timesheet_day | attendance | Timesheet | payroll |
 | pay_formula_set, pay_tax_table, pay_employee_salary, pay_run, pay_payslip | payroll | PayrollRun | notification (sự kiện) |
@@ -83,6 +83,7 @@ erDiagram
     org_company ||--o{ emp_employee : "có"
     org_unit ||--o{ emp_employee : "thuộc"
     iam_account |o--o| emp_employee : "liên kết (cùng email)"
+    emp_employee |o--o{ emp_employee : "quản lý trực tiếp (manager_id, TASK-026)"
     emp_employee ||--o{ emp_dependent : "có"
     emp_employee ||--o{ emp_education : "có"
     org_company ||--|| emp_code_counter : "đếm mã"
@@ -103,6 +104,7 @@ erDiagram
         bytea bank_account "AES-256-GCM"
         varchar status
         uuid account_id FK
+        uuid manager_id FK "TASK-026"
     }
     emp_dependent {
         uuid employee_id FK
@@ -136,6 +138,46 @@ Trường nhạy cảm (BR-03) mã hoá ở tầng ứng dụng (ADR-0013): `byt
 `APP_FIELD_ENC_KEY`; `national_id_hash` = HMAC-SHA256 (khoá `APP_FIELD_HMAC_KEY`) để kiểm trùng CCCD toàn tập đoàn mà không giải mã.
 RLS: `emp_employee`, `emp_code_counter`, `audit_log` theo `app_company_visible`; `emp_dependent`/`emp_education` theo hồ sơ cha.
 `audit_log` chỉ thêm: `hrm_app` có `INSERT, SELECT`, không có `UPDATE/DELETE/TRUNCATE` (BR-20); chỉ ghi tên trường, không ghi giá trị.
+
+### workflow (TASK-026, `V202612112130__workflow_create_request_types.sql`)
+```mermaid
+erDiagram
+    org_company ||--o{ wf_request_type : "có"
+    wf_request_type ||--o{ wf_request_field : "trường (position)"
+    wf_request_type ||--o{ wf_route_step : "bước duyệt (position)"
+    wf_request_type {
+        uuid id PK
+        uuid group_id FK
+        uuid company_id FK
+        varchar template_code "BR-09, null = HR tự tạo"
+        varchar name "duy nhất trong công ty, lower()"
+        varchar description
+        varchar status "ACTIVE | INACTIVE"
+        bigint version
+    }
+    wf_request_field {
+        uuid request_type_id PK
+        int position PK
+        uuid field_id "id ổn định, điều kiện trỏ tới"
+        varchar label
+        varchar type "TEXT | NUMBER | DATE | DATE_RANGE | SELECT | FILE"
+        boolean required
+        text_array options
+        varchar system_key "trường hệ thống của loại mẫu"
+    }
+    wf_route_step {
+        uuid request_type_id PK
+        int position PK
+        varchar approver_kind
+        uuid approver_employee_id "bước EMPLOYEE"
+        uuid condition_field_id
+        varchar condition_operator
+        varchar condition_value
+    }
+```
+`org_unit.head_employee_id` (TASK-026) trỏ tới `emp_employee` nhưng **không** có khoá ngoại (khác module): organization kiểm qua
+SPI `UnitHeadDirectory`. `wf_route_step.approver_employee_id` cũng vậy (kiểm qua `EmployeeFacade` khi lưu). RLS: `wf_request_type`
+theo `app_company_visible`; `wf_request_field`, `wf_route_step` theo loại đơn cha.
 
 ## Data dictionary
 Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp vụ:

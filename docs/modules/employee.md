@@ -3,7 +3,7 @@ title: Module employee — hồ sơ nhân sự
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 # Module employee — hồ sơ nhân sự
 
@@ -32,6 +32,7 @@ Mọi bảng có RLS theo `group_id`/`company_id` (ADR-0003).
 | Email duy nhất trong tập đoàn | unique `(group_id, lower(email))` | 409 `EMAIL_EXISTS` |
 | Một tài khoản ↔ một hồ sơ | unique `account_id` | 409 `ACCOUNT_LINKED` |
 | Đơn vị thuộc công ty của hồ sơ | `EmployeeGuard.checkUnit` | 422 `INVALID_UNIT` |
+| Quản lý trực tiếp (`manager_id`, TASK-026 Q1): nhân viên **đang làm** của **cùng công ty**, không phải chính hồ sơ; bỏ trống = trưởng đơn vị duyệt. Chỉ kiểm khi tạo hoặc khi đổi quản lý | `EmployeeService.checkManager` | 422 `EMPLOYEE_INVALID_MANAGER` |
 | Không đổi công ty bằng sửa hồ sơ (đó là điều chuyển) | `EmployeeService.update` | 422 `COMPANY_CHANGE` |
 | Sửa trên bản cũ | `version` khoá lạc quan (`StaleEdits.check`) | 409 |
 
@@ -73,6 +74,10 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
 - organization: tiền tố mã (`employeeCodePrefix`), kiểm đơn vị; module này cài `UnitMembershipCounter`
   (`EmployeeMembershipCounter`) để chặn xoá đơn vị còn nhân viên đang làm (US-01 AC6).
 - identity: `CallerAccess`, `IdentityFacade`, sự kiện `AccountCreated`.
+- organization: module này cài SPI `UnitHeadDirectory` (`EmployeeFacadeImpl`) — kiểm người được chọn làm trưởng đơn vị
+  (đang làm, cùng công ty) và trả tên trưởng đơn vị cho danh sách đơn vị (TASK-026).
+- workflow: `EmployeeFacade.profile(id)` / `profileByAccount(accountId)` → `EmployeeProfile` (công ty, đơn vị, tên,
+  tài khoản, quản lý trực tiếp, đang làm) để xác định người duyệt ([workflow](workflow.md)).
 
 ## Điểm dễ sai
 - Kiểm quyền theo công ty của **hồ sơ**, không theo công ty "đang chọn" của người dùng (LESSONS 2026-12-10).

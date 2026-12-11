@@ -2,7 +2,7 @@
 <!-- kit-ba điền Goal→AC; kit-plan điền Task; kit-testcases điền Test. Không còn ô trống khi phát hành. -->
 | Goal | Requirement | Story | AC | Task | Test case | Status |
 |---|---|---|---|---|---|---|
-| G1 | FR-01 | US-01 | AC1–AC3 | TASK-013 | docs/qa/TASK-013.md TC-01…TC-14 | done (trưởng đơn vị → TASK-017) |
+| G1 | FR-01 | US-01 | AC1–AC3 | TASK-013 | docs/qa/TASK-013.md TC-01…TC-14 | done (trưởng đơn vị: TASK-026, docs/qa/TASK-026.md TC-16…TC-17) |
 | G1 | FR-02 | US-01 | AC1–AC3 | TASK-013, TASK-049 | docs/qa/TASK-013.md TC-01…TC-14, docs/qa/TASK-049.md | done (số nhân viên khi xoá đơn vị → TASK-017) |
 | G1 | FR-03 | US-02 | AC1–AC4 | TASK-017 | docs/qa/TASK-017.md TC-01…TC-05, TC-08…TC-15 | done |
 | G1 | FR-04 | US-03 | AC1–AC3 | TASK-018 | — | planned |
@@ -21,11 +21,11 @@
 | G6 | FR-14 | US-02 | AC1–AC4 | TASK-017 | — | planned |
 | G6 | FR-15 | US-09 | AC1–AC3 | TASK-015 | — | planned |
 | G6 | FR-16 | US-10 | AC1–AC3 | TASK-012 | docs/qa/TASK-012.md TC-01…TC-10 | done (quên mật khẩu → TASK-023) |
-| G2 | FR-17 | US-11 | AC1–AC3 | TASK-026 | — | planned |
-| G2 | FR-17 | US-12 | AC1–AC4 | TASK-026 | — | planned |
-| G2 | FR-18 | US-12 | AC1–AC4 | TASK-026 | — | planned |
+| G2 | FR-17 | US-11 | AC1–AC3 | TASK-026 | docs/qa/TASK-026.md TC-01…TC-06, TC-20…TC-29 | done |
+| G2 | FR-17 | US-12 | AC1–AC4 | TASK-026 | docs/qa/TASK-026.md TC-07…TC-15, TC-30 | done |
+| G2 | FR-18 | US-12 | AC1–AC4 | TASK-026 | docs/qa/TASK-026.md TC-07…TC-11, TC-15, TC-33…TC-37 (xác định người duyệt; gửi đơn thật ở TASK-028) | done |
 | G2 | FR-18 | US-13 | AC1–AC4 | TASK-028 | — | planned |
-| G2 | FR-19 | US-12 | AC1–AC4 | TASK-026 | — | planned |
+| G2 | FR-19 | US-12 | AC1–AC4 | TASK-026 | docs/qa/TASK-026.md TC-11…TC-13, TC-35 | done |
 | G2 | FR-20 | US-14 | AC1–AC3 | TASK-028 | — | planned |
 | G2 | FR-21 | US-15 | AC1–AC2 | TASK-030 | — | planned |
 | G2 | FR-22 | US-16 | AC1–AC2 | TASK-030 | — | planned |

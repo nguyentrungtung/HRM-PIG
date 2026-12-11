@@ -63,7 +63,7 @@ class DemoPeopleTest {
   private static List<EmployeeRequest> people(DemoPeople generator) {
     List<EmployeeRequest> people = new ArrayList<>();
     for (int i = 0; i < 40; i++) {
-      people.add(generator.next(COMPANY, UNIT, "nv" + i + "@hrm.local", "Nhân viên"));
+      people.add(generator.next(COMPANY, UNIT, "nv" + i + "@hrm.local", "Nhân viên", null));
     }
     return people;
   }

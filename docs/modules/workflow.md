@@ -1,0 +1,86 @@
+---
+title: Module workflow — loại đơn và luồng phê duyệt
+category: reference
+status: draft
+owner: backend
+updated: 2026-12-11
+---
+# Module workflow — loại đơn và luồng phê duyệt
+
+> [!NOTE]
+> Mô tả hệ thống **như hiện tại**. Sửa trong cùng PR với code đổi hành vi (`.agent/rules/project/documentation.md`).
+
+## Mục đích và phạm vi hiện có
+Danh mục loại đơn của từng công ty (BR-09) và luồng phê duyệt tuần tự có điều kiện của mỗi loại (BR-10). Đã làm: US-11,
+US-12 (TASK-026) — bộ loại đơn mẫu, loại đơn tự tạo, luồng duyệt, hàm xác định người duyệt và màn xem trước luồng.
+Chưa làm: gửi / duyệt đơn thật, lượt duyệt, uỷ quyền, nhắc duyệt (TASK-028 trở đi) — TASK-028 dùng lại nguyên
+`ApproverResolver`.
+
+| Thành phần | Vị trí |
+|---|---|
+| Backend | `backend/src/main/java/vn/hrmpig/workflow/` (`internal/{controller,service,repository,entity,dto}`) |
+| Frontend | `frontend/src/features/workflow/` — `/request-types` (danh sách), `/request-types/:id` (trường, luồng, xem trước) |
+| Migration | `V202612112120__iam_add_request_types_permission.sql`, `V202612112130__workflow_create_request_types.sql` |
+| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `workflow.test.tsx`; ca kiểm thử `docs/qa/TASK-026.md` |
+
+## Dữ liệu
+Bảng `wf_request_type` (loại đơn), `wf_request_field` (trường, theo `position`), `wf_route_step` (bước, theo `position`) —
+chi tiết: [data-model](../architecture/data-model.md). Cả ba có RLS: `wf_request_type` theo `app_company_visible`, hai bảng
+con qua `exists` trên bảng cha.
+
+| Ràng buộc | Cách làm | Lỗi trả về |
+|---|---|---|
+| Mỗi công ty có đủ 7 loại đơn mẫu BR-09, đang dùng, luồng mặc định 1 bước "quản lý trực tiếp" | `RequestTypeTemplateService` (nghe `CompanyCreated`; khi khởi động bù loại mẫu còn thiếu) | — |
+| Tên loại đơn ≤ 100, duy nhất trong công ty không phân biệt hoa thường; mô tả ≤ 500 | `uq_wf_request_type_name` + service | 409 `WORKFLOW_DUPLICATE_NAME` |
+| ≤ 30 trường, ≤ 10 bước | Bean Validation | 400 |
+| Tên trường duy nhất trong loại đơn; trường lựa chọn có 1–50 lựa chọn | `RequestTypeRules.fields` | 422 `WORKFLOW_INVALID_FIELD` (`field` = số thứ tự) |
+| Trường hệ thống của loại mẫu (vd. "Số ngày nghỉ") không xoá, không đổi tên / kiểu / bắt buộc / lựa chọn | `RequestTypeRules.fields` | 422 `WORKFLOW_SYSTEM_FIELD_LOCKED` (`field` = tên) |
+| Bước "người được chỉ định" cần nhân viên đang làm của công ty; loại khác không mang nhân viên | `RequestTypeRules.steps` | 422 `WORKFLOW_INVALID_STEP` (`step`) |
+| Điều kiện chỉ trên trường đã lưu kiểu số (= ≠ > ≥ < ≤, giá trị là số) hoặc lựa chọn (= ≠, giá trị là một lựa chọn) | `RequestTypeRules.steps` | 422 `WORKFLOW_INVALID_CONDITION` (`step`) |
+| Loại đơn đang dùng cần ít nhất 1 bước; loại mới tạo ở trạng thái ngừng dùng | `RequestTypeService` | 422 `WORKFLOW_ROUTE_REQUIRED` |
+| Loại mẫu chỉ ngừng dùng, không xoá | `RequestTypeService.delete` | 409 `WORKFLOW_TEMPLATE_NOT_DELETABLE` |
+| Sửa trên bản cũ | `version` (`StaleEdits.check`, mỗi lần lưu tăng version) | 409 |
+
+Đổi cấu hình chỉ áp dụng cho đơn gửi **sau** đó (đơn đã gửi giữ luồng lúc gửi — TASK-028 chụp lại luồng).
+
+## Xác định người duyệt (`ApproverResolver`)
+Hàm thuần, không lưu gì; xem trước luồng và gửi đơn (TASK-028) cho cùng kết quả. Với từng bước theo thứ tự:
+
+1. Bước có điều kiện mà điều kiện không thoả → **bỏ qua** (`SKIPPED`, `CONDITION_NOT_MET`). Giá trị trống hoặc không
+   đọc được thì coi là không thoả.
+2. Người duyệt theo loại bước:
+   - **Quản lý trực tiếp**: `managerId` trên hồ sơ; chưa có thì **trưởng đơn vị của người gửi** (`FROM_UNIT_HEAD`, Q1).
+   - **Trưởng đơn vị** / **trưởng đơn vị cấp trên**: theo cây đơn vị của người gửi (`OrganizationFacade.unitAncestry`).
+   - **Người được chỉ định**: nhân viên đã chọn.
+   - **HR công ty**: mọi tài khoản đang hoạt động có `REQUESTS:APPROVE` phạm vi công ty / tập đoàn trong công ty
+     (`IdentityFacade.companyApprovers`, Q3); một người duyệt là đủ.
+3. Người duyệt "dùng được" = nhân viên **đang làm** của **cùng công ty** **có tài khoản**. Không dùng được → HR công ty
+   (`NO_APPROVER`, BR-10).
+4. Người duyệt chính là người gửi → **lên một cấp** trong cây đơn vị tới trưởng đơn vị đầu tiên dùng được khác người gửi
+   (`ESCALATED`, Q2); hết cây → HR công ty.
+5. HR công ty không bao giờ gồm người gửi; không còn ai → `UNASSIGNED`.
+
+## API
+Hợp đồng: tag `workflow` trong [openapi.yaml](../api/openapi.yaml).
+
+| Endpoint | Quyền (trong công ty của loại đơn) |
+|---|---|
+| `GET /api/v1/companies/{companyId}/request-types` | `REQUEST_TYPES:VIEW` thấy tất cả (lọc `status`); có `REQUESTS:CREATE` chỉ thấy loại đang dùng |
+| `GET /api/v1/request-types/{id}` | như trên |
+| `POST /api/v1/companies/{companyId}/request-types` | `REQUEST_TYPES:CREATE` |
+| `PUT /api/v1/request-types/{id}`, `POST …/activate`, `POST …/deactivate` | `REQUEST_TYPES:UPDATE` |
+| `DELETE /api/v1/request-types/{id}` | `REQUEST_TYPES:DELETE` |
+| `POST /api/v1/request-types/{id}/route-preview` | `REQUEST_TYPES:VIEW`; người gửi phải là nhân viên đang làm của công ty, else 422 `WORKFLOW_INVALID_EMPLOYEE` |
+
+Vai trò mẫu: Quản trị có đủ `REQUEST_TYPES:*`; HR có VIEW/CREATE/UPDATE/DELETE (migration
+`V202612112120__iam_add_request_types_permission.sql` bổ sung cho vai trò đã có).
+
+## Liên quan module khác
+- organization: `unitAncestry` (đơn vị → gốc, kèm trưởng đơn vị), sự kiện `CompanyCreated` (tạo bộ mẫu).
+- employee: `EmployeeFacade.profile` / `profileByAccount` (đơn vị, quản lý, đang làm, tài khoản, tên).
+- identity: `CallerAccess` (quyền theo công ty), `companyApprovers` (HR công ty).
+
+## Điểm dễ sai
+- Điều kiện trỏ tới **id** trường: trường mới chưa có id tới khi lưu, nên chỉ đặt điều kiện trên trường đã lưu.
+- Không đọc `wf_*` từ module khác; TASK-028 thêm `WorkflowFacade` khi có module cần.
+- Thêm loại bước mới → sửa `ApproverKind`, check constraint `wf_route_step`, `ApproverResolver`, OpenAPI và giao diện.

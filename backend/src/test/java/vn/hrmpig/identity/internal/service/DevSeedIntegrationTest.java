@@ -116,6 +116,40 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
     managerSeesExactlyTheUnit("FEED", "BN-SX");
   }
 
+  @Test
+  void seededApproversResolveRoutes() {
+    for (String code : DEMO_COMPANIES) {
+      String suffix = "." + code.toLowerCase(java.util.Locale.ROOT) + "@hrm.local";
+      String company = companyId(code);
+      // TASK-026: the demo manager heads his unit and manages its staff; the director heads the top
+      // unit
+      assertThat(
+              count(
+                  "select count(*) from org_unit u join emp_employee e on e.id = u.head_employee_id"
+                      + " where u.company_id = ?::uuid and e.email = ? and u.id = e.unit_id",
+                  company,
+                  "quanly" + suffix))
+          .as(code)
+          .isEqualTo(1);
+      assertThat(
+              count(
+                  "select count(*) from org_unit u join emp_employee e on e.id = u.head_employee_id"
+                      + " where u.company_id = ?::uuid and e.email = ? and u.parent_id is null",
+                  company,
+                  "admin" + suffix))
+          .as(code)
+          .isEqualTo(1);
+      assertThat(
+              count(
+                  "select count(*) from emp_employee s join emp_employee m on m.id = s.manager_id"
+                      + " where s.company_id = ?::uuid and m.email = ? and s.unit_id = m.unit_id",
+                  company,
+                  "quanly" + suffix))
+          .as(code)
+          .isPositive();
+    }
+  }
+
   private void managerSeesExactlyTheUnit(String company, String unitCode) {
     Set<String> expected =
         new HashSet<>(
