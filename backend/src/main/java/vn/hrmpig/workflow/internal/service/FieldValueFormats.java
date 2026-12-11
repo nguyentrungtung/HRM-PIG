@@ -68,6 +68,7 @@ final class FieldValueFormats {
   }
 
   static BusinessException invalid(String field, String detail) {
-    return new BusinessException(WorkflowErrorCode.INVALID_VALUE, detail, Map.of("field", field));
+    return new BusinessException(
+        WorkflowErrorCode.INVALID_VALUE, detail, Map.of("field", field));
   }
 }
