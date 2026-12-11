@@ -8,7 +8,8 @@
   breadcrumb, footer, `IconButton`, `useNotify`, Swagger UI ở cổng 8082). Container dev đã build lại từ `develop` (0c0f873).
 - Đã merge TASK-052 (#20, #21): `useConfirm`, toast sau lưu/xoá, `NavigationProgress`, tooltip; container build lại @ 479fb23.
 - Đang lập kế hoạch: TASK-053 (worktree `../HRM-TASK-053`) — thanh tải luôn chạy khi đổi trang (tính cả dữ liệu đầu, tối
-  thiểu 300 ms), khoá đúng nút đang gửi (Mở khoá / Gửi lại thư mời), luật chống bấm lặp. Chờ người chạy `plan-ok`.
+  thiểu 300 ms), khoá đúng nút đang gửi, luật chống bấm lặp, kéo-thả cây tổ chức (Ant Tree), bỏ link trùng breadcrumb,
+  chế độ sáng/tối (theo OS + nút đổi), mục menu chọn nền xanh chữ trắng. Chờ người chạy `plan-ok`.
 - Người dùng muốn giữ một task cho cùng một khái niệm của module (không đề xuất tách); `size_loc_m` = 6000.
 
 ## Next up (ordered)

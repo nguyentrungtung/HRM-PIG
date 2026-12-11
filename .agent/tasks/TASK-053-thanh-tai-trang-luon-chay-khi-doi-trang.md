@@ -1,6 +1,6 @@
 ---
 id: TASK-053
-title: Thanh tải trang luôn chạy khi đổi trang và chống bấm lặp nút gửi
+title: Thanh tải trang, chống bấm lặp, kéo-thả cây tổ chức, chế độ sáng/tối và màu menu
 status: in-progress
 type: feature
 priority: P2
@@ -19,7 +19,7 @@ plan_approved:
 started: 2026-12-11
 done:
 ---
-# TASK-053 — Thanh tải trang luôn chạy khi đổi trang và chống bấm lặp nút gửi
+# TASK-053 — Thanh tải trang, chống bấm lặp, kéo-thả cây tổ chức, chế độ sáng/tối và màu menu
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ 150 changed lines, one obvious approach) · M (one vertical slice: 150–350, budget 500) · L (too big: kit-plan splits it
@@ -50,6 +50,16 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
 - Toast khi sửa đã có: công ty, đơn vị, vai trò, tài khoản (TASK-052), hồ sơ nhân viên (`employee.form.saved`, TASK-017).
 - `shared/ui` chưa dùng `@tanstack/react-query` (đã là dependency, dùng trong `app/providers.tsx`).
 
+Yêu cầu thêm cùng phiên (Tùng Nguyễn, 2026-12-11, kèm ảnh trang Tổ chức và Hồ sơ nhân viên):
+- Cây tổ chức (`OrgTreePage.tsx`, Ant `Tree`): chọn đơn vị rồi bấm nút ở khung phải mới thêm/sửa/chuyển; chuyển đơn vị chỉ
+  qua `MoveDialog` (TreeSelect). API `POST /units/{id}/move` chỉ đổi `parentId` (null = cấp cao nhất; con đi theo; cha là
+  chính nó/con của nó → 422 `ORG_UNIT_INVALID_PARENT`). Danh sách đơn vị **sắp theo tên**, không có thứ tự tự đặt giữa anh em.
+- Hồ sơ nhân viên (`EmployeePage.tsx:55`): link "Danh sách nhân sự" (`employee.view.back`) trùng với breadcrumb.
+- Chế độ tối: `ui-design-system.md` §2 **đã có** bảng màu tối (bg #0D1117, surface #161B22, border #30363D, text #E6EDF3,
+  primary #4C8DFF…), nhưng code chỉ có `tokens` sáng; chưa có nút đổi, chưa dùng `theme.darkAlgorithm`.
+- Menu: mục đang chọn hiện chỉ có nền xanh rất nhạt (Ant mặc định) + chữ thường (`theme.ts` Menu) → khó thấy.
+  Đo: chữ trắng trên #1F6FEB = 4,6:1 (đạt AA); trên #4C8DFF (primary tối) = 3,2:1 (không đạt).
+
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
      then tick it too and add "n/a: <why>" after it (e.g. "- [x] Integrations — n/a: no external calls"). An unticked box blocks verify. Add task-specific items as needed;
@@ -72,6 +82,11 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
 | Q1 | Thanh tải hiện thế nào? | CONFIRMED: luôn chạy mỗi lần đổi trang, kéo dài tới khi code **và** dữ liệu đầu tiên của trang về xong, tối thiểu ~300 ms | Tùng Nguyễn 2026-12-11 |
 | Q2 | Chống bấm lặp ở mức nào? | CONFIRMED: khoá đúng nút đang gửi (vòng xoay, không bấm lại tới khi server trả lời); nút khác vẫn dùng được; ghi thành luật | Tùng Nguyễn 2026-12-11 |
 | Q3 | "Đổi trang" gồm đổi query string (lọc, phân trang)? | Không — chỉ khi đường dẫn (pathname) đổi; lọc/phân trang dùng `loading` của bảng như hiện tại | agent, theo Q1 "mỗi lần đổi trang" |
+| Q4 | Thư viện cho cây kéo-thả? | CONFIRMED: Ant Design `Tree` có sẵn (`draggable`, `onDrop`), không thêm dependency; nút "+" trên mỗi dòng; giữ nút "Chuyển đơn vị" cho bàn phím | Tùng Nguyễn 2026-12-11 |
+| Q5 | Thả xong có hỏi lại? | CONFIRMED: hỏi lại "Chuyển … vào …?" (nút xanh, không phải đỏ), xong có toast | Tùng Nguyễn 2026-12-11 |
+| Q6 | Màu menu trái? | CONFIRMED: menu sáng; mục đang chọn nền xanh đậm chữ trắng + vạch 3 px bên trái; hover nền xám nhạt | Tùng Nguyễn 2026-12-11 |
+| Q7 | Sáng/tối mặc định? | CONFIRMED: theo hệ điều hành; nút mặt trời/mặt trăng trên header đổi và nhớ lựa chọn | Tùng Nguyễn 2026-12-11 |
+| Q8 | Thả "giữa hai đơn vị" nghĩa là gì khi anh em sắp theo tên? | Thành đơn vị cùng cấp (cùng cha với đơn vị bên cạnh); vị trí trong cấp vẫn theo tên | agent, theo API (không có thứ tự tự đặt) |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
@@ -83,11 +98,20 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
 - [ ] AC5 — When bật "giảm chuyển động" Then thanh đứng yên (giữ AC7 của TASK-052).
 - [ ] AC6 — When bấm "Mở khoá" hoặc "Gửi lại thư mời" ở một dòng tài khoản Then đúng nút đó bận (vòng xoay, không bấm lại được) tới khi server trả lời; bấm 2 lần chỉ gửi 1 request; các dòng khác vẫn bấm được.
 - [ ] AC7 — When một agent thêm nút gửi dữ liệu mới Then luật `frontend.md` §1 bắt nút đó bận trong lúc gửi, và thanh tải là việc của khung trang (không tự làm trong trang).
+- [ ] AC8 — When người có quyền sửa kéo một đơn vị thả lên đơn vị khác (hoặc vào giữa hai đơn vị cùng cấp) Then hiện hộp thoại "Chuyển … vào …?"; xác nhận → gọi move với cha mới, toast "Đã chuyển …"; huỷ → không gửi gì, cây giữ nguyên.
+- [ ] AC9 — When thả vào chính nó hoặc vào nhánh con của nó Then không cho thả (không hỏi, không gửi); nếu server vẫn trả 422 thì hiện lỗi, không toast.
+- [ ] AC10 — When người không có quyền sửa xem cây Then không kéo được và không có nút "+"; When người có quyền bấm "+" trên một dòng Then mở hộp thoại thêm đơn vị con của đúng đơn vị đó.
+- [ ] AC11 — When xem hồ sơ nhân viên Then không còn link "Danh sách nhân sự" trên đầu trang (breadcrumb "Nhân sự" đã dẫn về danh sách).
+- [ ] AC12 — When lần đầu mở app Then chế độ sáng/tối theo cài đặt của máy; When bấm nút đổi trên header Then đổi ngay toàn app (Ant + Tailwind) và lần sau mở vẫn giữ lựa chọn.
+- [ ] AC13 — When ở chế độ tối Then chữ thường và chữ phụ đạt tương phản ≥ 4,5:1 (quét axe WCAG 2.1 AA ở cả hai chế độ).
+- [ ] AC14 — When một mục menu đang được chọn Then mục đó có nền xanh đậm, chữ trắng (≥ 4,5:1) và vạch 3 px bên trái, ở cả chế độ sáng và tối.
 
 ## Out of scope
 - Khoá cả trang khi đang gửi (người dùng chọn khoá đúng nút — Q2).
 - Thay Skeleton / `Table loading` trong trang (giữ như TASK-052).
-- Đổi giao diện khung trang (sidebar, header, footer) — review layout ghi ở §7.
+- Sắp thứ tự tự đặt giữa các đơn vị cùng cấp (API không có; vẫn theo tên).
+- Sơ đồ tổ chức dạng hình (org chart) — TASK-042.
+- Đổi tên đơn vị ngay trên cây (vẫn qua hộp thoại Sửa).
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
@@ -103,6 +127,18 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
    mutation; nút trong dòng chỉ bận ở dòng đó) và sửa câu về `NavigationProgress` (luôn chạy khi đổi trang, tính cả dữ liệu đầu).
    `ui-design-system.md` §6 cập nhật dòng NavigationProgress.
 4. Lưu trữ TASK-052 (đã merge) vào `archive/2026-12`; STATE.md và báo cáo ngày.
+5. Cây tổ chức: `Tree draggable` (chỉ khi có quyền sửa) với `allowDrop` chặn thả vào chính nó / nhánh con (dùng `subtreeIds`
+   có sẵn); `onDrop` → cha mới = đơn vị đích (thả lên) hoặc cha của đơn vị đích (thả giữa) → `useConfirm` (thêm tuỳ chọn
+   `tone: 'primary'`, mặc định vẫn đỏ) → `change.mutateAsync({ kind: 'move' … })` → toast `organization.tree.done.move` có sẵn.
+   `titleRender` thêm nút "+" (`IconButton`, nhãn "Thêm đơn vị con của …") mở `UnitDialog` thêm con.
+6. `EmployeePage`: bỏ link `employee.view.back` (và khoá i18n).
+7. Sáng/tối: `tokens.ts` thêm `darkTokens` theo bảng §2; `buildTheme(t, { dark, reducedMotion })` dùng
+   `theme.darkAlgorithm` khi tối; `app/providers.tsx` thêm `useColorMode()` (localStorage `hrm.colorMode` = light|dark, chưa
+   chọn → `prefers-color-scheme`, theo dõi thay đổi của OS khi chưa chọn) và đặt `color-scheme` trên `<html>`. Nút đổi
+   (`IconButton`, mặt trời/mặt trăng, `aria-pressed`) trên header qua prop `actions` của `AppLayout` (shared không biết app).
+8. Menu: `theme.ts` Menu `itemSelectedBg = #1F6FEB` (cả hai chế độ — primary tối chỉ 3,2:1 với chữ trắng),
+   `itemSelectedColor = #FFFFFF`, `itemHoverBg` xám nhạt; vạch trái bằng class Tailwind trên mục chọn
+   (`.ant-menu-item-selected` `box-shadow: inset 3px 0 …`) trong `tailwind.css`. Bỏ ghi chú 4,26:1 cũ.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -110,12 +146,19 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
 - Chuyển dữ liệu sang `loader` của React Router để `useNavigation` tự bao cả dữ liệu: phải viết lại mọi trang và cách
   cache — quá lớn so với lợi ích.
 - Khoá cả trang khi đang gửi: người dùng không chọn (Q2).
+- react-arborist / dnd-kit cho cây: thêm dependency, phải tự làm giao diện; cây ≤ 500 đơn vị nên Ant Tree đủ (Q4).
+- Sidebar tối: người dùng chọn menu sáng (Q6).
+- Chỉ chế độ sáng mặc định: người dùng chọn theo OS (Q7).
 
 ### Touches
 <!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
 - `frontend/src/shared/ui/NavigationProgress.tsx` (+ test), gắn sẵn trong `AppLayout` — mọi trang trong khung.
 - `frontend/src/features/access/pages/AccountsPage.tsx` (+ `access.test.tsx`).
 - `frontend/e2e/feedback.spec.ts` (thanh hiện khi đổi trang dù chunk nhanh).
+- `frontend/src/features/organization/pages/OrgTreePage.tsx` (+ `organization.test.tsx`); `MoveDialog` giữ nguyên.
+- `frontend/src/shared/ui/useConfirm.ts` (tuỳ chọn `tone`), `tokens.ts`, `theme.ts`, `tailwind.css`, `AppLayout.tsx` (prop `actions`).
+- `frontend/src/app/providers.tsx` (chế độ màu), `app/` nút đổi chế độ; `features/employee/pages/EmployeePage.tsx`; i18n vi/en.
+- `frontend/e2e/layout.spec.ts` (axe ở chế độ tối, menu chọn).
 - `.agent/rules/project/frontend.md`, `docs/architecture/ui-design-system.md`, `docs/qa/TASK-053.md`.
 
 ### Risks
@@ -124,6 +167,9 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
   polling. Truy vấn `enabled: false` không tính là đang tải.
 - Thanh hiện ở trang khác cùng lúc có truy vấn chưa có dữ liệu (vd. hộp thoại mở truy vấn mới) — chỉ khi đang trong một lần
   đổi trang mới tính, nên mở hộp thoại không làm hiện thanh.
+- Kéo-thả không dùng được bằng bàn phím / màn hình cảm ứng nhỏ → giữ nút "Chuyển đơn vị" (WCAG 2.5.7).
+- Chế độ tối: màu Ant sinh bởi `darkAlgorithm` có thể lệch token → axe quét cả hai chế độ (AC13); Tailwind đọc `--ant-*` nên
+  tự đổi theo; màu cứng trong code sẽ lộ → grep `#` trong `features/`.
 - Rollback: `kit-task revert TASK-053` (chỉ frontend).
 
 ### Slices
@@ -131,7 +177,9 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
 0. Plan + test plan; lưu trữ TASK-052; STATE/daily.
 1. Test đỏ → `NavigationProgress` mới → xanh; e2e thanh khi đổi trang.
 2. Test đỏ → nút dòng tài khoản bận → xanh.
-3. Luật + design-system doc.
+3. Test đỏ → kéo-thả + nút "+" trên cây → xanh; bỏ link "Danh sách nhân sự".
+4. Test đỏ → chế độ sáng/tối + nút đổi → xanh; màu menu chọn; e2e axe hai chế độ.
+5. Luật + design-system doc.
 
 ## 4. Test plan
 <!-- Link docs/qa/TASK-053.md (create: .agent/scripts/kit-new testplan TASK-053) — part of the plan the human approves (size S: before verify).
@@ -140,7 +188,7 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1. Theo §3 Slices 0–3.
+1. Theo §3 Slices 0–5.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
@@ -150,6 +198,7 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 12:03 — checkpoint cp-2: plan: org tree drag-drop, colour mode, menu colours
 - 2026-12-11 11:52 — checkpoint cp-1: plan TASK-053, archive TASK-052
 - 2026-12-11 11:49 — started in worktree ../HRM-TASK-053 on feature/TASK-053-thanh-tai-trang-luon-chay-khi-doi-trang (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->

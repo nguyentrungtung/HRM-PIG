@@ -1,10 +1,10 @@
 ---
 task: TASK-053
-title: Thanh tải trang luôn chạy khi đổi trang và chống bấm lặp nút gửi
+title: Thanh tải trang, chống bấm lặp, kéo-thả cây tổ chức, chế độ sáng/tối và màu menu
 change: 
 updated: 2026-12-11
 ---
-# Test cases — TASK-053 Thanh tải trang luôn chạy khi đổi trang và chống bấm lặp nút gửi
+# Test cases — TASK-053 Thanh tải trang, chống bấm lặp, kéo-thả cây tổ chức, chế độ sáng/tối và màu menu
 <!-- 
 Written BEFORE writing code (TDD Red-to-Green, kit-testcases).
 Tiêu chuẩn Bộ 6 Ca Kiểm Thử (Core 6 Test Matrix):
@@ -31,15 +31,28 @@ Mỗi AC phải có ít nhất 1 dòng; mỗi dòng phải trỏ tới file test
 | TC-09 | AC6 — mở khoá: nút bận, 1 request | resilience | component | msw: POST unlock chậm 300 ms | bấm "Mở khoá" 2 lần | nút ở trạng thái loading; chỉ 1 POST; toast sau khi xong | frontend/src/features/access/__tests__/access.test.tsx::keeps the unlock button busy and sends once | todo |
 | TC-10 | AC6 — gửi lại thư: chỉ nút dòng đó bận | resilience | component | 2 tài khoản PENDING, POST invite chậm | bấm "Gửi lại thư mời" dòng 1 | nút dòng 1 bận; nút dòng 2 vẫn bật; 1 POST | frontend/src/features/access/__tests__/access.test.tsx::keeps only the clicked resend button busy | todo |
 | TC-11 | AC7 — luật được ghi | positive | manual | — | đọc `frontend.md` §1 | có luật "Chống bấm lặp" và câu NavigationProgress mới | manual: luật là tài liệu, kiểm khi review | todo |
+| TC-12 | AC8 — kéo-thả có hỏi, xác nhận thì chuyển | positive | component | msw: POST move 200; quyền sửa | thả "Phòng Kế toán" lên "Phòng Kinh doanh" → xác nhận | hộp thoại "Chuyển … vào …?"; 1 POST move với parentId mới; toast "Đã chuyển …" | frontend/src/features/organization/__tests__/organization.test.tsx::moves a unit by drag and drop after confirming | todo |
+| TC-13 | AC8 — huỷ thì không gửi | negative | component | như TC-12 | thả → Huỷ | 0 POST; cây giữ nguyên | frontend/src/features/organization/__tests__/organization.test.tsx::does not move a unit when the drop is cancelled | todo |
+| TC-14 | AC8 — thả giữa = cùng cấp | positive | unit | cây 2 cấp | thả vào khe giữa hai con của A | parentId mới = A | frontend/src/features/organization/__tests__/organization.test.tsx::a drop between two units makes a sibling | todo |
+| TC-15 | AC9 — không thả vào chính nó/nhánh con | negative | unit | cây 3 cấp | `allowDrop` với đích là con của đơn vị kéo | false; không hỏi, không gửi | frontend/src/features/organization/__tests__/organization.test.tsx::refuses a drop into the unit itself or its sub-units | todo |
+| TC-16 | AC9 — server trả 422 | negative | component | msw: move 422 ORG_UNIT_INVALID_PARENT | thả → xác nhận | lỗi hiện ở trang, không toast | frontend/src/features/organization/__tests__/organization.test.tsx::shows the error and no toast when a drop is refused | todo |
+| TC-17 | AC10 — không quyền: không kéo, không "+" | security | component | người chỉ có quyền xem | mở cây | không có nút "+", cây không draggable | frontend/src/features/organization/__tests__/organization.test.tsx::read-only users cannot drag or add from the tree | todo |
+| TC-18 | AC10 — nút "+" thêm con đúng đơn vị | positive | component | msw: POST unit 201 | bấm "+" ở "Phòng Kinh doanh" → nhập → lưu | POST với parentId = Phòng Kinh doanh; toast | frontend/src/features/organization/__tests__/organization.test.tsx::adds a sub-unit from the plus button on a row | todo |
+| TC-19 | AC11 — bỏ link trùng breadcrumb | regression | component | hồ sơ nhân viên | mở trang | không có link "Danh sách nhân sự" trong phần đầu trang; breadcrumb "Nhân sự" có | frontend/src/features/employee/__tests__/employee.test.tsx::the profile header has no back link beside the breadcrumb | todo |
+| TC-20 | AC12 — theo OS lần đầu | positive | unit | localStorage trống, OS tối | mở app | chế độ tối; `<html>` có `color-scheme: dark` | frontend/src/app/__tests__/color-mode.test.tsx::follows the OS colour scheme until the user chooses | todo |
+| TC-21 | AC12 — nút đổi và nhớ | positive | unit | OS sáng | bấm nút đổi → render lại app | chế độ tối ngay; localStorage `hrm.colorMode` = dark; lần sau vẫn tối; nút có `aria-pressed` | frontend/src/app/__tests__/color-mode.test.tsx::the header button switches and remembers the colour mode | todo |
+| TC-22 | AC13 — axe ở chế độ tối | a11y | e2e | Chromium, `colorScheme: 'dark'`, API giả | mở trang chính | không vi phạm WCAG 2.1 AA | frontend/e2e/layout.spec.ts::the frame passes axe in dark mode | todo |
+| TC-23 | AC14 — mục menu chọn rõ | a11y | unit + e2e | theme sáng và tối | buildTheme | Menu itemSelectedBg #1F6FEB, itemSelectedColor #FFFFFF ở cả hai | frontend/src/shared/ui/__tests__/theme.test.ts::the selected menu item is white on primary in both modes | todo |
+| TC-24 | AC14 — vạch trái ở mục chọn | a11y | e2e | Chromium | mở trang Tổ chức | mục "Tổ chức" có nền #1F6FEB, chữ trắng, vạch trái 3 px; axe sạch | frontend/e2e/layout.spec.ts::the selected menu item stands out | todo |
 
 ## Edge & negative cases checklist
 - [ ] **Boundaries (BVA):** tối thiểu 300 ms (TC-04); dữ liệu về sau 800 ms (TC-02).
 - [ ] **Validation (Negative):** n/a — không có dữ liệu nhập.
-- [ ] **Security & Authorization:** n/a — không đổi quyền; nút ẩn theo quyền như cũ.
-- [ ] **State & Business Rules:** thanh không hiện ở lần đầu, refetch, đổi query string (TC-05, TC-06).
+- [ ] **Security & Authorization:** người chỉ xem không kéo được, không có "+" (TC-17).
+- [ ] **State & Business Rules:** thanh không hiện ở lần đầu, refetch, đổi query string (TC-05, TC-06); không thả vào nhánh con (TC-15).
 - [ ] **Concurrency & Idempotency:** bấm 2 lần chỉ 1 request (TC-09); chỉ nút dòng được bấm bận (TC-10).
-- [ ] **External Failures:** truy vấn lỗi → thanh tắt (TC-03).
+- [ ] **External Failures:** truy vấn lỗi → thanh tắt (TC-03); move 422 → lỗi, không toast (TC-16).
 
 ## Run
 <!-- Command(s) that run exactly these tests, e.g. .agent/scripts/kit-run test -->
-`cd frontend && npx vitest run src/shared/ui src/features/access` · `npx playwright test e2e/feedback.spec.ts` (chạy ở máy, không chạy trong CI)
+`cd frontend && npx vitest run src/shared/ui src/app src/features/access src/features/organization src/features/employee` · `npx playwright test e2e/feedback.spec.ts e2e/layout.spec.ts` (chạy ở máy, không chạy trong CI)
