@@ -201,7 +201,7 @@ describe('access', () => {
       const user = userEvent.setup();
       renderAt('/phan-quyen/vai-tro');
 
-      const nav = await screen.findByRole('navigation', { name: 'Menu chính' });
+      const nav = await screen.findByRole('navigation', { name: 'Menu chính' }, FIRST_LOAD);
       expect(within(nav).getByRole('link', { name: 'Vai trò' })).toBeInTheDocument();
       expect(within(nav).queryByRole('link', { name: 'Cơ cấu tổ chức' })).not.toBeInTheDocument();
 

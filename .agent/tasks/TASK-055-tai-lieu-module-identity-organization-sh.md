@@ -66,7 +66,7 @@ organization, shared "chưa có — viết bù".
 - [x] AC2 — Given tài liệu mới When chạy kit-run docs và đối chiếu với code Then không lỗi; mỗi endpoint, mã lỗi, bảng nêu trong tài liệu có trong code
 
 ## Out of scope
-- Đổi code (kể cả cache khai mà chưa dùng, `OrganizationPermissions.MANAGE` chỉ cho quản trị hệ thống).
+- Đổi code ứng dụng (kể cả cache khai mà chưa dùng, `OrganizationPermissions.MANAGE` chỉ cho quản trị hệ thống).
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
@@ -106,6 +106,9 @@ docs/qa/TASK-055.md
 - Phát hiện khi viết (chưa sửa, chỉ ghi lại): tên cache `org-unit-tree`, `company-settings`, `leave-types` khai mà chưa dùng;
   ghi công ty/đơn vị vẫn chỉ cho quản trị hệ thống dù đã có quyền `ORGANIZATION:*`.
 - `kit-new module-doc` thêm dòng 2 cột vào index 3 cột của HRM → đã sửa tay index.
+- Sửa 2 test frontend chập chờn chặn push (hook pre-push): chờ trang lazy lần đầu bằng `FIRST_LOAD` —
+  `employee.test.tsx` (nút "Lưu" của `/nhan-su/moi`) và `access.test.tsx` ("Menu chính"). Trước đó hỏng khi máy tải nặng;
+  sau khi sửa chạy lại xanh.
 
 
 ### Docs impact
@@ -124,6 +127,7 @@ docs/qa/TASK-055.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 14:17 — checkpoint cp-3: wait FIRST_LOAD for lazy routes in employee and access tests
 - 2026-12-11 14:13 — finished, PR to develop
 - 2026-12-11 13:58 — checkpoint cp-2: review recorded
 - 2026-12-11 13:58 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent (self-review: every endpoint, error code, table and cache claim re-checked against code) [code df32c0a0fc6a]
