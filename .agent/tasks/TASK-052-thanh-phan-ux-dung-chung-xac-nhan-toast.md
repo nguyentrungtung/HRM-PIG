@@ -1,7 +1,7 @@
 ---
 id: TASK-052
 title: Thành phần UX dùng chung — hộp thoại xác nhận, toast, tooltip, thanh tiến trình chuyển trang
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: [frontend, ux, a11y]
@@ -203,6 +203,7 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 11:05 — finished, PR to develop
 - 2026-12-11 11:03 — checkpoint cp-6: test plan: TC-17 evidence
 - 2026-12-11 11:02 — Review: BLOCKER 0 · MAJOR 1 fixed (AccountDialog lưu không toast) · MINOR 0 — by agent self-review of the diff [code 1db84fee823d]
 - 2026-12-11 11:02 — checkpoint cp-5: toast on account form saves, feedback rules and design-system docs
