@@ -11,7 +11,7 @@
   as the API** (`docs/api/openapi.yaml`): plural noun, lowercase ASCII kebab-case — `/employees`, `/employees/:id`,
   `/employees/new` (create form), `/employees/:id/edit` (separate edit page, if any), `/companies`, `/units`, `/roles`,
   `/accounts`. Pages without an API resource use a short English word: `/login`, `/activate`, `/me` (the caller's own data),
-  `/system-status`. No verbs for CRUD, no menu-group prefix (`/phan-quyen/…`, `/organization/…`), no accents, no `_` or capitals;
+  `/system-status`; `new` and `edit` are the only form words. No verbs for CRUD, no menu-group prefix (`/phan-quyen/…`, `/organization/…`), no accents, no `_` or capitals;
   ids are path params, filters / search / paging / sort are query params (`?q=&page=&size=&sort=`). Menu labels and
   breadcrumbs stay Vietnamese through i18n — only the URL is English. Every URL lives in `shared/paths.ts` (`paths.employee(id)`);
   links, `navigate()` and the router use it, never a string literal. `app/__tests__/paths.test.ts` fails the build when a route

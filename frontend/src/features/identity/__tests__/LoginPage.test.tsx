@@ -173,4 +173,26 @@ describe('LoginPage', () => {
     expect(router.state.location.pathname).toBe('/');
     expect(loginCalls).toBe(2);
   });
+
+  it('says so when the login is accepted but no session is kept', async () => {
+    // e.g. a Secure cookie over plain http: the browser drops it and /auth/me still answers 401
+    useBackend(() => new HttpResponse(null, { status: 204 }));
+    const router = renderLogin();
+
+    await submit('admin@example.com', 'admin-password');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không đăng nhập được');
+    expect(router.state.location.pathname).toBe('/login');
+  });
+
+  it('says so when the account cannot be loaded after the login', async () => {
+    useBackend(() => new HttpResponse(null, { status: 204 }));
+    server.use(http.get(`${api}/auth/me`, () => new HttpResponse(null, { status: 500 })));
+    const router = renderLogin();
+
+    await submit('admin@example.com', 'admin-password');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không đăng nhập được');
+    expect(router.state.location.pathname).toBe('/login');
+  });
 });

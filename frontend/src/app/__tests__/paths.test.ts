@@ -3,8 +3,12 @@ import { describe, expect, it } from 'vitest';
 import spec from '../../../../docs/api/openapi.yaml?raw';
 import { routes } from '../router';
 
-/** Page-only words a URL may use besides the API resources (frontend.md "URLs", TASK-056). */
-const UI_WORDS = ['login', 'activate', 'me', 'new', 'system-status'];
+/**
+ * Page-only words a URL may use besides the API resources (frontend.md "URLs", TASK-056): `new` / `edit` for a create /
+ * separate edit form. The test guards the language and form of each segment; whether a page uses the right resource
+ * word for what it shows is checked in review.
+ */
+const UI_WORDS = ['login', 'activate', 'me', 'new', 'edit', 'system-status'];
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Every fixed segment of the API paths in the contract: `/companies/{companyId}/units` → companies, units. */

@@ -145,7 +145,10 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
    đổi gì), đúng như người dùng gặp; `.drag-over` của Ant cũng không khớp khi đó. Nên vùng thả do mình tính theo **chiều cao con
    trỏ** trên hàng (`dropZone` trong `unitTree.ts`: ¼ trên = trước, ½ giữa = vào trong, ¼ dưới = sau), ghi vào `data-drop` của hàng
    để tô (CSS `:has([data-drop=…])`, ngoài `@layer` vì style của Ant không nằm trong layer); `allowDrop` luôn true, chỉ chặn ở
-   `onDrop` khi thả vào chính nó / nhánh con (`dropRefused`); ẩn vạch của Ant (`dropIndicatorRender`). Cây tách ra
+   lúc thả khi thả vào chính nó / nhánh con (`dropRefused`); ẩn vạch của Ant (`dropIndicatorRender`). Lúc thả đọc từ sự kiện
+   `drop` gốc của trình duyệt (`onDropCapture` trên khung cây), không qua `onDrop` của Ant: Ant nhắm nửa trên của một hàng vào
+   hàng phía trên và bỏ qua khi đó là chính đơn vị đang kéo (review). Mép dưới của đơn vị đang mở có con = vào trong (ngay dưới
+   là con đầu của nó); rê ra ngoài cây thì bỏ tô. Cây tách ra
    `features/organization/components/UnitTree.tsx` cho trang gọn.
 7. **Luật + tài liệu:** `frontend.md` mục "URLs (TASK-056)", `backend.md` dòng "đường dẫn API = tài nguyên tiếng Anh số nhiều, SPA dùng
    cùng tên"; README, `docs/modules/employee.md`, `ui-design-system.md` (bảng route).
@@ -214,14 +217,18 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
 - URL trang tiếng Anh chuẩn REST (bảng §3), khai báo một chỗ ở `frontend/src/shared/paths.ts`; URL cũ ra trang 404; link thư mời
   `/activate?token=`. Luật mới: `.agent/rules/project/frontend.md` ("URLs (TASK-056)", "Side menu"), `backend.md` §4; test
   `paths.test.ts` đỏ khi có đoạn URL tiếng Việt / không kebab / không phải tài nguyên trong `openapi.yaml`.
-- Đăng nhập một lần là vào: `useLogin` tải `me` vào cache trước khi điều hướng.
+- Đăng nhập một lần là vào: `useLogin` tải `me` vào cache trước khi điều hướng; được nhận mà vẫn không có phiên (cookie bị bỏ)
+  hoặc không tải được tài khoản → báo "Không đăng nhập được", không lặng lẽ quay lại trang đăng nhập.
 - Menu: ở `/` chọn "Trang chủ", không nhóm nào mở; ở trang con chỉ nhóm của trang đó mở; thu gọn không tự mở popup.
 - Cây tổ chức: vùng thả theo chiều cao con trỏ (giữa = vào trong, mép = cùng cấp), hàng đích tô nền primary chữ trắng / vạch ở
   mép, thả không đổi gì → thông báo hướng dẫn (xem lệch plan ở §3 bước 6).
 
+**Theo dõi:** PR #24 (TASK-055) thêm `docs/modules/identity.md`, `organization.md` còn URL tiếng Việt — PR nào merge sau thì
+đổi URL trong hai file đó (nếu #24 vào trước: merge `develop` vào nhánh này và sửa).
+
 **Kiểm chứng:**
-- `npx eslint . --max-warnings=0` sạch; `npx vitest run` 18 file / 117 test pass.
-- `npx playwright test` 12/12 pass (kéo-thả bằng chuột thật, menu thu gọn, thanh tải trang — e2e `feedback` mở nhóm "Hệ thống"
+- `npx eslint . --max-warnings=0` sạch; `npx vitest run` pass.
+- `npx playwright test` pass (kéo-thả bằng chuột thật, menu thu gọn, thanh tải trang — e2e `feedback` mở nhóm "Hệ thống"
   trước vì nhóm giờ đóng sẵn).
 - `mvn -B -q -Dtest=AccountIntegrationTest test` pass.
 - Chưa thử tay trên container với nhánh này (container đang chạy `develop`): xem bằng mắt sau khi merge và build lại.
@@ -243,6 +250,7 @@ có trang riêng) không còn ở breadcrumb; nhóm menu giữ nguyên.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 14:35 — checkpoint cp-3: Native drop on the tree, login fails loudly without a session, review fixes
 - 2026-12-11 14:24 — checkpoint cp-2: English REST URLs, one-step login, menu opens current group, pointer-based tree drop
 - 2026-12-11 14:00 — Plan approved by Tùng Nguyễn
 - 2026-12-11 13:56 — checkpoint cp-1: plan TASK-056: English REST URLs, one-step login, menu groups, drop feedback

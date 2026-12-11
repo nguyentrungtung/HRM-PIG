@@ -25,6 +25,13 @@ const UNITS = [
     'Kế toán',
     '0190f0d6-0000-7000-8000-0000000000a1',
   ),
+  unit('0190f0d6-0000-7000-8000-0000000000b1', 'HCM', 'Hồ Chí Minh', null),
+  unit(
+    '0190f0d6-0000-7000-8000-0000000000b2',
+    'NS',
+    'Nhân sự',
+    '0190f0d6-0000-7000-8000-0000000000b1',
+  ),
 ];
 
 async function mockApi(page: Page, moves: unknown[]): Promise<void> {
@@ -69,6 +76,23 @@ async function mockApi(page: Page, moves: unknown[]): Promise<void> {
 
 function row(page: Page, text: string) {
   return page.locator('.ant-tree-treenode').filter({ hasText: text });
+}
+
+/** Presses on `from`, moves straight up or down to `share` of the height of `onto` (0 = top edge, 1 = bottom), returns the hovered row. */
+async function dragTo(page: Page, from: string, onto: string, share: number) {
+  const source = row(page, from).locator('.ant-tree-node-content-wrapper');
+  const target = row(page, onto).locator('.ant-tree-node-content-wrapper');
+  await expect(source).toBeVisible();
+  const start = await source.boundingBox();
+  // the zone is measured on the whole row, which is a little taller than its title
+  const box = await row(page, onto).boundingBox();
+  if (!start || !box) throw new Error('no tree rows');
+  await page.mouse.move(start.x + 40, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 40, box.y + box.height * share, { steps: 8 });
+  // Chromium reports a drag position with the next move: nudge once so the last one counts
+  await page.mouse.move(start.x + 41, box.y + box.height * share);
+  return target;
 }
 
 test.beforeEach(async ({ page }) => {
@@ -124,4 +148,67 @@ test('explains a drop that leaves the unit where it is', async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(moves).toEqual([]);
+});
+
+test('drags a unit down onto the next row', async ({ page }) => {
+  const moves: unknown[] = [];
+  await mockApi(page, moves);
+  await page.goto('/units');
+
+  // the upper half of the row just below the dragged one: Ant alone aims at the dragged row and drops nothing
+  const onto = await dragTo(page, 'Kinh doanh (KD)', 'Kế toán (KT)', 0.4);
+  await expect(onto.locator('[data-drop]')).toHaveAttribute('data-drop', 'inside');
+  await page.mouse.up();
+
+  await expect(
+    page.getByRole('dialog', { name: 'Chuyển "Kinh doanh" vào "Kế toán"?' }),
+  ).toBeVisible();
+});
+
+test('a drop on the top edge of a row puts the unit next to it', async ({ page }) => {
+  const moves: unknown[] = [];
+  await mockApi(page, moves);
+  await page.goto('/units');
+
+  const onto = await dragTo(page, 'Kế toán (KT)', 'Nhân sự (NS)', 0.1);
+  await expect(onto.locator('[data-drop]')).toHaveAttribute('data-drop', 'before');
+  await page.mouse.up();
+
+  const confirm = page.getByRole('dialog', { name: 'Chuyển "Kế toán" vào "Hồ Chí Minh"?' });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: /Chuyển/ }).click();
+  await expect(page.getByText('Đã chuyển đơn vị "Kế toán"')).toBeVisible();
+  expect(moves).toEqual([
+    {
+      url: expect.stringContaining('/units/0190f0d6-0000-7000-8000-0000000000a3/move') as unknown,
+      body: { parentId: '0190f0d6-0000-7000-8000-0000000000b1' },
+    },
+  ]);
+});
+
+test('the highlight goes away when the pointer leaves the tree', async ({ page }) => {
+  const moves: unknown[] = [];
+  await mockApi(page, moves);
+  await page.goto('/units');
+
+  const onto = await dragTo(page, 'Kế toán (KT)', 'Hồ Chí Minh (HCM)', 0.5);
+  await expect(onto.locator('[data-drop]')).toHaveAttribute('data-drop', 'inside');
+  await page.mouse.move(1200, 700, { steps: 8 });
+  await expect(page.locator('[data-drop]')).toHaveCount(0);
+  await page.mouse.up();
+  expect(moves).toEqual([]);
+});
+
+test('the bottom edge of an open parent means into it', async ({ page }) => {
+  const moves: unknown[] = [];
+  await mockApi(page, moves);
+  await page.goto('/units');
+
+  // Hồ Chí Minh is open and its first child sits right below: a line there would read "first child of Hồ Chí Minh"
+  const onto = await dragTo(page, 'Kế toán (KT)', 'Hồ Chí Minh (HCM)', 0.9);
+  await expect(onto.locator('[data-drop]')).toHaveAttribute('data-drop', 'inside');
+  await page.mouse.up();
+  await expect(
+    page.getByRole('dialog', { name: 'Chuyển "Kế toán" vào "Hồ Chí Minh"?' }),
+  ).toBeVisible();
 });

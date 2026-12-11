@@ -7,13 +7,13 @@
 - Đã merge: TASK-012, 013, 049, 015, 017, TASK-050 (#19: seed dữ liệu mẫu dev), TASK-051 (#18: master layout — sidebar, header,
   breadcrumb, footer, `IconButton`, `useNotify`, Swagger UI ở cổng 8082). Container dev đã build lại từ `develop` (0c0f873).
 - Đã merge TASK-052 (#20, #21): `useConfirm`, toast sau lưu/xoá, `NavigationProgress`, tooltip; container build lại @ 479fb23.
-- Đang review: TASK-053 (PR #22, worktree `../HRM-TASK-053`) — thanh tải luôn chạy khi đổi trang (tính cả dữ liệu đầu,
-  tối thiểu 300 ms), khoá đúng nút đang gửi, luật chống bấm lặp, kéo-thả cây tổ chức (Ant Tree) + nút "+", bỏ link trùng
-  breadcrumb, chế độ sáng/tối (theo OS + nút đổi), mục menu chọn nền xanh chữ trắng. Đã sửa 8 góp ý CodeRabbit. Chờ người merge.
+- Đã merge TASK-053 (#22: thanh tải, kéo-thả cây, sáng/tối) và TASK-054 (#23: agent-kit 0.27).
+- Đang review: TASK-056 (worktree `../HRM-TASK-056`) — URL trang tiếng Anh chuẩn REST (`shared/paths.ts`, test chặn, luật
+  `frontend.md`/`backend.md`), đăng nhập một lần là vào, menu chỉ mở nhóm của trang hiện tại, kéo-thả cây theo chiều cao con trỏ.
 - Người dùng muốn giữ một task cho cùng một khái niệm của module (không đề xuất tách); `size_loc_m` = 6000.
 
 ## Next up (ordered)
-1. Merge PR #22 → `kit-task merged TASK-053`, `kit-task cleanup TASK-053`, build lại container từ `develop`, xem bằng mắt.
+1. Merge PR TASK-056 → `kit-task merged TASK-056`, cleanup, `kit-run up` (build lại từ `develop`), xem bằng mắt.
 2. TASK-018 (trường tuỳ chỉnh, điều chuyển — có quá trình công tác cho FR-06) hoặc TASK-021 (nhập Excel, hợp đồng).
    Quyền: dùng `CallerAccess` (`can`/`reaches`) — quyền theo từng công ty, kể cả vai trò GROUP. Module mới có dữ liệu mẫu →
    thêm một `DevSeedStep` (`@DevSeedOnly`, kiểm request bằng `DevSeedValidation`).
@@ -33,7 +33,7 @@
 - RLS đặt khi lấy connection: đọc toàn tập đoàn phải chạy transaction mới (`REQUIRES_NEW`, như `AccessService.load`).
 - Đổi OpenAPI → `kit-run apigen` và commit. Biến mới trong `compose/.env.dev.example` → thêm cả vào staging/prod (CI env parity).
 - Seed chỉ chạy khi DB chưa có công ty: DB dev hiện đã có dữ liệu nên backend ghi "Demo data skipped".
-- Frontend: trang mới = route + `handle.crumb` + mục trong `app/navigation.ts`; toast chỉ qua `useNotify`; nút chỉ có icon
+- Frontend: trang mới = đường dẫn tiếng Anh trong `shared/paths.ts` + route + `handle.crumb` + mục trong `app/navigation.ts`; toast chỉ qua `useNotify`; nút chỉ có icon
   dùng `IconButton` (`.agent/rules/project/frontend.md`). Test trang lazy đầu tiên chờ `FIRST_LOAD` (CI chậm).
 - Plan → người chạy `kit-task plan-ok`; AC có "When … Then …" trên dòng đầu. Commit subject ≤ 100 ký tự.
   Hook chặn lệnh shell chứa tên file `.env*` → dùng Edit/Write.

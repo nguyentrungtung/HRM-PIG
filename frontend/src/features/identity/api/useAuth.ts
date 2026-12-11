@@ -50,11 +50,16 @@ export function useLogin(): UseMutationResult<void, LoginError, LoginRequest> {
       if (!response.ok) {
         throw new LoginError(error?.code);
       }
-    },
-    // load the account before the login counts as done: the cache may still say "no account" (a 401 or a logout), and
-    // nothing on the login page watches it, so an invalidation alone would not reload it before the app opens (TASK-056)
-    onSuccess: async () => {
-      await queryClient.query({ queryKey: identityKeys.me(), queryFn: loadMe, staleTime: 0 });
+      // load the account before the login counts as done: the cache may still say "no account" (a 401 or a logout),
+      // and nothing on the login page watches it, so an invalidation alone would not reload it before the app opens.
+      // No account even now (the browser dropped the session cookie) or no answer → a failed login, not a silent
+      // bounce back to this page (TASK-056)
+      const me = await queryClient
+        .query({ queryKey: identityKeys.me(), queryFn: loadMe, staleTime: 0, retry: false })
+        .catch(() => null);
+      if (!me) {
+        throw new LoginError(undefined);
+      }
     },
   });
 }
