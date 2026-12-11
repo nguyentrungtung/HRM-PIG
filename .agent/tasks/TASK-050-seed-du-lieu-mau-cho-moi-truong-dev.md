@@ -1,7 +1,7 @@
 ---
 id: TASK-050
 title: Seed dữ liệu mẫu cho môi trường dev
-status: in-progress
+status: review
 type: chore
 priority: P2
 tags: []
@@ -223,6 +223,7 @@ sập ứng dụng; transaction seed `REQUIRES_NEW`, `seed()` package-private; q
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 08:49 — finished, PR to develop
 - 2026-12-10 22:49 — checkpoint cp-3: fix review findings for demo seed
 - 2026-12-10 22:37 — checkpoint cp-2: seed config, env examples and docs
 - 2026-12-10 22:33 — checkpoint cp-1: backend demo seed steps and runner
