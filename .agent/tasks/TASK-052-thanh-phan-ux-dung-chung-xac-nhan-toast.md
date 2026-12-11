@@ -79,22 +79,22 @@ Source: yêu cầu của người dùng (Tùng Nguyễn, 2026-12-11, trong phiê
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given một người dùng có quyền, When họ bấm Xoá vai trò, Xoá đơn vị hoặc Khoá tài khoản, Then hộp thoại xác nhận giữa
+- [x] AC1 — Given một người dùng có quyền, When họ bấm Xoá vai trò, Xoá đơn vị hoặc Khoá tài khoản, Then hộp thoại xác nhận giữa
   màn hình mở ra với tiêu đề nêu tên đối tượng, một câu nói rõ hậu quả, nút xác nhận màu đỏ và nút "Huỷ" được focus sẵn; chưa có
   request nào được gửi.
-- [ ] AC2 — Given hộp thoại xác nhận đang mở, When người dùng bấm "Huỷ" hoặc nhấn Esc, Then hộp thoại đóng và không có request nào được gửi.
-- [ ] AC3 — Given hộp thoại xác nhận đang mở, When người dùng bấm xác nhận, Then nút xác nhận hiện trạng thái đang chạy cho tới khi server
+- [x] AC2 — Given hộp thoại xác nhận đang mở, When người dùng bấm "Huỷ" hoặc nhấn Esc, Then hộp thoại đóng và không có request nào được gửi.
+- [x] AC3 — Given hộp thoại xác nhận đang mở, When người dùng bấm xác nhận, Then nút xác nhận hiện trạng thái đang chạy cho tới khi server
   trả lời; thành công → hộp thoại đóng và toast thành công nêu tên đối tượng; lỗi → hộp thoại đóng, không có toast thành công,
   `ErrorAlert` của trang hiện lý do.
-- [ ] AC4 — Given một tài khoản bị khoá hoặc đang chờ kích hoạt, When người dùng bấm Mở khoá hoặc Gửi lại thư, Then thao tác chạy
+- [x] AC4 — Given một tài khoản bị khoá hoặc đang chờ kích hoạt, When người dùng bấm Mở khoá hoặc Gửi lại thư, Then thao tác chạy
   ngay không qua hộp thoại xác nhận và có toast thành công.
-- [ ] AC5 — Given form công ty, đơn vị hoặc vai trò, When server lưu thành công, Then một toast thành công (đã dịch) hiện đúng một lần;
-  áp dụng cho tạo, sửa, di chuyển đơn vị, sao chép vai trò. When server trả lỗi, Then không có toast thành công.
-- [ ] AC6 — Given người dùng đang ở một trang, When chuyển sang trang mất hơn 200 ms để tải (trang lazy), Then một thanh tiến trình
+- [x] AC5 — Given form công ty, đơn vị, vai trò hoặc tài khoản, When server lưu thành công, Then một toast thành công (đã dịch) hiện đúng
+  một lần; áp dụng cho tạo, sửa, di chuyển đơn vị, sao chép vai trò, tạo tài khoản/đổi vai trò. When server trả lỗi, Then không có toast thành công.
+- [x] AC6 — Given người dùng đang ở một trang, When chuyển sang trang mất hơn 200 ms để tải (trang lazy), Then một thanh tiến trình
   mỏng (`progressbar`, "Đang tải trang") hiện ở mép trên cho tới khi trang mới sẵn sàng; When trang tải xong dưới 200 ms, Then
   không có thanh nào hiện.
-- [ ] AC7 — Given người dùng bật "giảm chuyển động" ở hệ điều hành, When thanh tiến trình hiện, Then thanh đứng yên (không chạy hiệu ứng).
-- [ ] AC8 — Given dòng tài khoản quản trị hệ thống ở trang Tài khoản, When người dùng rê chuột hoặc focus vào ô thao tác, Then tooltip
+- [x] AC7 — Given người dùng bật "giảm chuyển động" ở hệ điều hành, When thanh tiến trình hiện, Then thanh đứng yên (không chạy hiệu ứng).
+- [x] AC8 — Given dòng tài khoản quản trị hệ thống ở trang Tài khoản, When người dùng rê chuột hoặc focus vào ô thao tác, Then tooltip
   giải thích "Không thể thao tác trên tài khoản quản trị hệ thống".
 
 ## Out of scope
@@ -164,16 +164,46 @@ thanh tiến trình; AC7 kiểm tay (giảm chuyển động của hệ điều 
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+0. `layout.test.tsx`: tìm sidebar với `FIRST_LOAD` (10 s) — test đầu file không còn chập chờn khi chạy cả bộ. (cp-2)
+1. `shared/ui/useConfirm.ts` + 5 test. Theo đường đi phát hiện: hiệu ứng đóng của Ant không kết thúc trong jsdom → thêm tham số
+   `reducedMotion` cho `buildTheme` (token `motion`), `providers.tsx` đọc `prefers-reduced-motion`, `vitest.setup.ts` trả lời
+   "reduce" cho truy vấn này (test chạy không hiệu ứng). Dùng `focusable.autoFocusButton` (API cũ `autoFocusButton` đã deprecated). (cp-2)
+2. Xác nhận + toast: `UnitActions`/`OrgTreePage` (`useUnitActions`), `CompanyDialog`, `RolesPage` (`useRemoveRole`), `RoleDialog`
+   (map `DONE` theo mode), `AccountsPage` (`useLockAccount`, tooltip dòng quản trị hệ thống). Bỏ hết `Popconfirm`. i18n vi + en.
+   Test tìm hộp thoại theo chữ (`dialogWith`) vì trong test Ant cấp cùng một id `test-id` cho mọi phần tử. (cp-3)
+3. `shared/ui/NavigationProgress.tsx` + keyframes `nav-progress` trong `tailwind.css`, gắn đầu `AppLayout`. (cp-4)
+4. Review tự làm trên diff → bổ sung toast cho `AccountDialog` (tạo tài khoản, đổi vai trò — khoá i18n đã có mà chưa dùng). Docs.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Hành vi mới**
+- Xoá đơn vị, xoá vai trò, khoá tài khoản: hộp thoại xác nhận giữa màn hình (tiêu đề nêu đối tượng, câu hậu quả, nút đỏ, focus
+  "Huỷ"; nút bận tới khi server trả lời). Huỷ/Esc không gửi gì. Lỗi → đóng hộp thoại, trang hiện lỗi, không toast thành công.
+- Toast thành công cho mọi thao tác lưu/xoá: công ty, đơn vị (thêm/sửa/chuyển/xoá), vai trò (thêm/sửa/sao chép/xoá), tài khoản
+  (tạo/đổi vai trò/khoá/mở khoá/gửi lại thư).
+- Thanh tiến trình mỏng ở mép trên khi tải trang > 200 ms. Bật "giảm chuyển động" → Ant tắt hiệu ứng, thanh đứng yên.
+- Dòng quản trị hệ thống ở Tài khoản: "—" kèm tooltip giải thích không thao tác được.
+
+**Kiểm chứng**
+- `npx vitest run`: 16 file, 72 test pass (trên develop trước task: 14 file, 54 test → thêm 2 file, 18 test). `kit-run format_check lint
+  typecheck build` xanh.
+- TC-17 (AC7): kiểm CSS sau build có quy tắc `@media (prefers-reduced-motion:reduce)` cho thanh; **chưa** xem bằng mắt với cài đặt
+  "Reduce motion" của macOS.
+- Chưa chạy trên trình duyệt thật (container dev) — làm sau khi merge và build lại container.
+
+**Docs**: `.agent/rules/project/frontend.md` §1 (luật phản hồi: toast, `useConfirm`, tooltip, `NavigationProgress`);
+`docs/architecture/ui-design-system.md` §5 (giảm chuyển động) và §6 (useConfirm, NavigationProgress: built).
+
+**Ngoài task, đã xử lý**: lưu trữ TASK-010/050/051 (đã merge) vào `archive/2026-12`; STATE.md và báo cáo ngày 2026-12-11.
+**Chưa gộp (cần người quyết)**: branch `chore/TASK-048-nang-agent-kit-len-0-26-0-ngan-sach-task` — nâng agent-kit 0.26.0, sửa
+`.agent/hooks/*` và `.claude/settings.json` (guardrail, agent không được sửa), plan chưa duyệt, xung đột với develop.
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 11:02 — checkpoint cp-5: toast on account form saves, feedback rules and design-system docs
 - 2026-12-11 10:59 — checkpoint cp-4: page-change progress bar in the app frame
 - 2026-12-11 10:56 — checkpoint cp-3: confirm dialogs and success toasts on org, roles and accounts
 - 2026-12-11 10:50 — checkpoint cp-2: useConfirm dialog, reduced-motion theme, layout first-load wait

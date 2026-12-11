@@ -8,6 +8,12 @@
   and, if it belongs in the menu, a link in `app/navigation.ts` (with its `authority`). Pages render only their own content.
 - Toasts only through `useNotify()` (no direct `message.*` in features); an icon-only button is always `IconButton` (label = tooltip
   + `aria-label`). API docs for humans: Swagger UI at http://127.0.0.1:8082 in dev (reads `docs/api/openapi.yaml`).
+- Feedback (TASK-052): every save / delete that succeeds shows a success toast (`useNotify`, key `<feature>.<screen>.done.<kind>`,
+  name the target); a failure shows no success toast — the page or dialog shows the error (`ErrorAlert`). A destructive action
+  (delete, lock, anything the user cannot simply undo) asks first with `useConfirm()` (centered dialog, red button, focus on
+  "Huỷ"; pass `mutateAsync` so the button stays busy) — never `Popconfirm` / `Modal.confirm` directly. Undoable actions (unlock,
+  resend) do not ask. A control with no action explains why in a `Tooltip` (focusable). Page-change loading is shown by the
+  frame (`NavigationProgress`); pages keep their own Skeleton / Table `loading`.
 
 ## 2. Styling (ADR-0012)
 - Ant Design for complex interactive components (Table, Form controls, Select/TreeSelect, DatePicker, Tree, Upload, Modal/Drawer, Menu).

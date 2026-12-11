@@ -221,6 +221,7 @@ describe('access', () => {
       await user.click(within(invite).getByRole('button', { name: 'Tạo và gửi email kích hoạt' }));
 
       expect(await screen.findByText('b@congty.vn')).toBeInTheDocument();
+      expect(await screen.findByText('Đã tạo tài khoản')).toBeInTheDocument();
       expect(backend.sentAccount).toEqual({
         email: 'b@congty.vn',
         assignments: [{ roleId: 'r-emp', unitId: null }],
