@@ -245,6 +245,8 @@ ngừng dùng" cho loại tự tạo cần bảng đơn (`wf_request`) — hiệ
 - Rollback: migration chỉ thêm cột / bảng / quyền; revert PR là đủ (cột mới để trống không ảnh hưởng code cũ).
 
 ## Progress log
+- 2026-12-11 22:26 — checkpoint cp-10: Record incremental review after field reorder fix
+- 2026-12-11 22:26 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 (sharded + incremental cp-6..HEAD) — by code-reviewer [code fcf2ffaca3e1]
 - 2026-12-11 22:23 — checkpoint cp-9: Fix Checkstyle line length in RequestTypeRepository
 - 2026-12-11 22:22 — checkpoint cp-8: Defer uq_wf_request_field_id and use PESSIMISTIC_WRITE on RequestType update
 - 2026-12-11 22:21 — checkpoint cp-7: Add removesAndReordersFields integration test
