@@ -1,7 +1,7 @@
 ---
 id: TASK-028
 title: Gửi đơn và theo dõi trạng thái + Duyệt hoặc từ chối đơn
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G2
 change: 
 depends_on: [TASK-026]
 assignee:
-branch:
+branch: feature/TASK-028-gui-don-va-theo-doi-trang-thai-duyet-hoa
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-11
 done:
 ---
 # TASK-028 — Gửi đơn và theo dõi trạng thái + Duyệt hoặc từ chối đơn
@@ -109,6 +109,7 @@ TASK-029 — Source: US-14 (Duyệt hoặc từ chối đơn, `docs/ba/stories/U
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-11 23:16 — started on feature/TASK-028-gui-don-va-theo-doi-trang-thai-duyet-hoa (base: develop @ f9c6db7)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
