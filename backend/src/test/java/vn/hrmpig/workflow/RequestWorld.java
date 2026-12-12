@@ -89,9 +89,10 @@ final class RequestWorld {
   /** Sets the leave of the employee in the year (test data, bypasses the API). */
   void setBalance(String employeeId, int year, String entitled, String used) {
     owner.update(
-        "insert into wf_leave_balance (id, group_id, company_id, employee_id, year, entitled,"
-            + " used, created_at, updated_at, version) values (?::uuid, ?, ?::uuid, ?::uuid, ?,"
-            + " ?::numeric, ?::numeric, now(), now(), 0)",
+        "insert into lv_balance (id, group_id, company_id, employee_id, year, carried_over,"
+            + " carried_over_used, adjusted, used, created_at, updated_at, version) values"
+            + " (?::uuid, ?, ?::uuid, ?::uuid, ?, 0, 0, ?::numeric - 12.0, ?::numeric, now(),"
+            + " now(), 0)",
         UUID.randomUUID().toString(),
         groupId,
         company,
@@ -105,8 +106,8 @@ final class RequestWorld {
   double used(String employeeId, int year) {
     Double used =
         owner.queryForObject(
-            "select coalesce(sum(used), 0) from wf_leave_balance where employee_id = ?::uuid"
-                + " and year = ?",
+            "select coalesce(sum(carried_over_used + used), 0) from lv_balance where employee_id ="
+                + " ?::uuid and year = ?",
             Double.class,
             employeeId,
             year);

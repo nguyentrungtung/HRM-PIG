@@ -1,6 +1,7 @@
 package vn.hrmpig.employee.internal.service;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.employee.EmployeeStatus;
+import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.employee.internal.entity.Employee;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
 import vn.hrmpig.organization.UnitHeadDirectory;
@@ -38,6 +40,22 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
 
   @Override
   @Transactional(readOnly = true)
+  public Optional<EmployeeSummary> summary(UUID employeeId) {
+    return employees.findById(employeeId).map(EmployeeFacadeImpl::toSummary);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<EmployeeSummary> activeEmployees(UUID companyId) {
+    return employees
+        .findByCompanyIdAndStatusOrderByCodeAsc(companyId, EmployeeStatus.ACTIVE)
+        .stream()
+        .map(EmployeeFacadeImpl::toSummary)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public boolean mayHead(UUID companyId, UUID employeeId) {
     return employees
         .findById(employeeId)
@@ -61,6 +79,18 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
         e.getFullName(),
         e.getAccountId(),
         e.getManagerId(),
+        e.getStatus() == EmployeeStatus.ACTIVE);
+  }
+
+  private static EmployeeSummary toSummary(Employee e) {
+    return new EmployeeSummary(
+        e.getId(),
+        e.getCompanyId(),
+        e.getUnitId(),
+        e.getCode(),
+        e.getFullName(),
+        e.getHireDate(),
+        e.getAccountId(),
         e.getStatus() == EmployeeStatus.ACTIVE);
   }
 }
