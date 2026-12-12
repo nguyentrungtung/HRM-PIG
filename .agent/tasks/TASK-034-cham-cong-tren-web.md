@@ -136,6 +136,7 @@ Xem chi tiết 9 ca kiểm thử (positive, negative, boundary, security, idempo
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 22:19 — checkpoint cp-2: Slice 2: timekeeper import mappings and batch import
 - 2026-12-12 21:55 — checkpoint cp-1: Slice 1: branch location IP/GPS, web punch, and my-calendar
 - 2026-12-12 21:46 — Plan approved by tungnt
 - 2026-12-12 21:40 — started in worktree ../HRM-TASK-034 on feature/TASK-034-cham-cong-tren-web-ip-gps-nhap-file-may (base: origin/develop)
