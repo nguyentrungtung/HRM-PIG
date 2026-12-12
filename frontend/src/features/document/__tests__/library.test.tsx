@@ -16,6 +16,8 @@ interface MockState {
   version: number;
   trashed: boolean;
   restoredFromTrash: boolean;
+  purged: boolean;
+  folderCreated: boolean;
   permissionsSaved: boolean;
 }
 
@@ -106,6 +108,9 @@ function handleMetaFetch(url: string): Response | null {
       },
     ]);
   }
+  if (url.endsWith('/document-folders')) {
+    return null;
+  }
   if (url.includes(`/companies/${COMPANY_ID}/roles`)) {
     return jsonResponse([{ id: 'r-1', name: 'Nhân viên' }]);
   }
@@ -166,12 +171,47 @@ function handleDocFetch(url: string, method: string, state: MockState): Response
   return null;
 }
 
+function handleTrashAndFolderFetch(url: string, method: string, state: MockState): Response | null {
+  if (url.includes(`/library-documents/${DOC_ID}/download-url`)) {
+    return jsonResponse({
+      url: `/api/v1/library-documents/${DOC_ID}/content`,
+      presigned: false,
+      previewable: true,
+      contentType: 'application/pdf',
+      filename: 'quy-che.pdf',
+    });
+  }
+  if (url.includes('/library-documents/search')) {
+    return jsonResponse(state.trashed ? [] : [docDto(state)]);
+  }
+  if (url.includes(`/library-documents/${DOC_ID}/permanent`) && method === 'DELETE') {
+    state.purged = true;
+    return new Response(null, { status: 204 });
+  }
+  if (url.endsWith('/document-folders') && method === 'POST') {
+    state.folderCreated = true;
+    return jsonResponse(
+      {
+        id: '00000000-0000-0000-0000-000000000042',
+        companyId: COMPANY_ID,
+        parentId: FOLDER_ID,
+        name: 'Biểu mẫu mới',
+        inheritParent: true,
+        effectivePermission: 'MANAGE',
+        children: [],
+      },
+      201,
+    );
+  }
+  return null;
+}
+
 function handleLibraryFetch(url: string, method: string, state: MockState): Response {
   const meta = handleMetaFetch(url);
   if (meta) {
     return meta;
   }
-  const doc = handleDocFetch(url, method, state);
+  const doc = handleDocFetch(url, method, state) ?? handleTrashAndFolderFetch(url, method, state);
   if (doc) {
     return doc;
   }
@@ -208,6 +248,8 @@ describe('company document library', () => {
       version: 2,
       trashed: false,
       restoredFromTrash: false,
+      purged: false,
+      folderCreated: false,
       permissionsSaved: false,
     };
 
@@ -248,7 +290,21 @@ describe('company document library', () => {
     });
     await user.click(within(verDialog).getByRole('button', { name: /Đóng|Close/i }));
 
-    // Move to trash & restore
+    // Preview PDF & search
+    await user.click(within(screen.getByRole('table')).getByRole('button', { name: /Xem/i }));
+    expect(await screen.findByTitle('quy-che.pdf')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    // Create subfolder via FolderModal
+    await user.click(screen.getByRole('button', { name: /Thêm thư mục/i }));
+    const folderDialog = await screen.findByRole('dialog');
+    await user.type(within(folderDialog).getByLabelText(/Tên thư mục/i), 'Biểu mẫu mới');
+    await user.click(within(folderDialog).getByRole('button', { name: /Lưu/i }));
+    await waitFor(() => {
+      expect(state.folderCreated).toBe(true);
+    });
+
+    // Move to trash & restore, then trash again & purge permanently
     await user.click(within(screen.getByRole('table')).getByRole('button', { name: /Xoá/i }));
     const trashConfirm = await screen.findByRole('dialog');
     await user.click(within(trashConfirm).getByRole('button', { name: /Xoá/i }));
@@ -258,9 +314,11 @@ describe('company document library', () => {
 
     await user.click(screen.getByRole('button', { name: /Thùng rác/i }));
     expect(await screen.findByText('quy-che.pdf')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Khôi phục/i }));
+    await user.click(screen.getByRole('button', { name: /Xoá vĩnh viễn/i }));
+    const purgeConfirm = await screen.findByRole('dialog');
+    await user.click(within(purgeConfirm).getByRole('button', { name: /Xoá vĩnh viễn/i }));
     await waitFor(() => {
-      expect(state.restoredFromTrash).toBe(true);
+      expect(state.purged).toBe(true);
     });
   });
 });

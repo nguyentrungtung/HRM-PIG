@@ -150,6 +150,21 @@ public class FolderAccessResolver {
     return byId;
   }
 
+  /** Ensures moving {@code folderId} under {@code targetParentId} does not create a cycle. */
+  public static boolean createsCycle(
+      UUID folderId, UUID targetParentId, Map<UUID, DocumentFolder> byId) {
+    UUID cursor = targetParentId;
+    int guard = 0;
+    while (cursor != null && guard++ <= byId.size() + 1) {
+      if (folderId.equals(cursor)) {
+        return true;
+      }
+      DocumentFolder f = byId.get(cursor);
+      cursor = f == null ? null : f.getParentId();
+    }
+    return false;
+  }
+
   /** Builds a filtered folder tree keeping only folders visible to the caller. */
   public static List<FolderTreeResponse> buildTree(
       UUID parentId, List<DocumentFolder> all, Map<UUID, FolderPermission> effectiveMap) {

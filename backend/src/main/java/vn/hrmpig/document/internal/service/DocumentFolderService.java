@@ -3,7 +3,6 @@ package vn.hrmpig.document.internal.service;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.security.access.AccessDeniedException;
@@ -17,14 +16,12 @@ import vn.hrmpig.document.internal.entity.FolderPermission;
 import vn.hrmpig.document.internal.repository.DocumentFolderAclRepository;
 import vn.hrmpig.document.internal.repository.DocumentFolderRepository;
 import vn.hrmpig.document.internal.repository.LibraryDocumentRepository;
-import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.identity.CurrentAccess;
-import vn.hrmpig.identity.Feature;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 
-/** Manages company document library folders and their ACLs (US-26, BR-24). */
+/** Manages company document library folders (US-26, BR-24). */
 @Service
 public class DocumentFolderService {
 
@@ -32,20 +29,24 @@ public class DocumentFolderService {
   private final DocumentFolderAclRepository acls;
   private final LibraryDocumentRepository libraryDocuments;
   private final FolderAccessResolver resolver;
+  private final FolderTreeValidator validator;
   private final CurrentAccess currentAccess;
   private final OrganizationFacade orgs;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   DocumentFolderService(
       DocumentFolderRepository folders,
       DocumentFolderAclRepository acls,
       LibraryDocumentRepository libraryDocuments,
       FolderAccessResolver resolver,
+      FolderTreeValidator validator,
       CurrentAccess currentAccess,
       OrganizationFacade orgs) {
     this.folders = folders;
     this.acls = acls;
     this.libraryDocuments = libraryDocuments;
     this.resolver = resolver;
+    this.validator = validator;
     this.currentAccess = currentAccess;
     this.orgs = orgs;
   }
@@ -76,31 +77,30 @@ public class DocumentFolderService {
   }
 
   /**
-   * Creates a folder; root creation requires company {@code DOCUMENTS:CREATE/UPDATE}, child
-   * requires {@code MANAGE}.
+   * Creates a folder; root creation requires {@code DOCUMENTS:CREATE}, child requires {@code
+   * MANAGE}.
    */
   @Transactional
   public FolderTreeResponse create(FolderRequest req) {
     CallerAccess caller = requireCaller();
     UUID companyId = resolveCompanyId(req);
     String name = req.name().trim();
-    DocumentFolder parent = null;
     if (req.parentId() != null) {
-      parent = requireFolder(req.parentId());
+      DocumentFolder parent = requireFolder(req.parentId());
       if (!companyId.equals(parent.getCompanyId())) {
         throw new BusinessException(
             DocumentErrorCode.DOC_FOLDER_NOT_FOUND, "Parent folder not found");
       }
       requirePermission(caller, parent, FolderPermission.MANAGE);
-    } else if (!caller.systemAdmin() && !caller.can(companyId, Feature.DOCUMENTS, Action.CREATE)) {
+    } else if (!validator.canManageRoot(caller, companyId)) {
       throw new BusinessException(
           DocumentErrorCode.DOC_FOLDER_FORBIDDEN, "Missing permission to create root folder");
     }
 
-    ensureUniqueName(companyId, req.parentId(), name, null);
+    validator.ensureUniqueName(companyId, req.parentId(), name, null);
     DocumentFolder saved =
         folders.save(new DocumentFolder(orgs.groupId(), companyId, req.parentId(), name, true));
-    FolderPermission perm = effectivePermission(caller, saved).orElse(FolderPermission.MANAGE);
+    FolderPermission perm = effectivePermission(caller, saved).orElse(FolderPermission.VIEW);
     return toFlatNode(saved, perm);
   }
 
@@ -112,25 +112,19 @@ public class DocumentFolderService {
     requirePermission(caller, folder, FolderPermission.MANAGE);
 
     UUID newParentId = req.parentId();
-    if (Objects.equals(folderId, newParentId)) {
-      throw new BusinessException(
-          DocumentErrorCode.DOC_FOLDER_CYCLE, "Folder cannot be its own parent");
-    }
-    if (newParentId != null) {
+    if (newParentId == null) {
+      validator.validateMoveToRoot(caller, folder);
+    } else {
       DocumentFolder parent = requireFolder(newParentId);
-      if (!folder.getCompanyId().equals(parent.getCompanyId())) {
-        throw new BusinessException(
-            DocumentErrorCode.DOC_FOLDER_NOT_FOUND, "Target parent not found");
-      }
       requirePermission(caller, parent, FolderPermission.MANAGE);
-      ensureNoCycle(folderId, newParentId, folder.getCompanyId());
+      validator.validateMoveToParent(folder, parent);
     }
 
     String name = req.name().trim();
-    ensureUniqueName(folder.getCompanyId(), newParentId, name, folderId);
+    validator.ensureUniqueName(folder.getCompanyId(), newParentId, name, folderId);
     folder.renameAndMove(name, newParentId);
     DocumentFolder saved = folders.save(folder);
-    FolderPermission perm = effectivePermission(caller, saved).orElse(FolderPermission.MANAGE);
+    FolderPermission perm = effectivePermission(caller, saved).orElse(FolderPermission.VIEW);
     return toFlatNode(saved, perm);
   }
 
@@ -199,42 +193,6 @@ public class DocumentFolderService {
       return requireFolder(req.parentId()).getCompanyId();
     }
     throw new BusinessException(DocumentErrorCode.DOC_FOLDER_NOT_FOUND, "Company id required");
-  }
-
-  private void ensureUniqueName(UUID companyId, UUID parentId, String name, UUID excludeFolderId) {
-    boolean exists;
-    if (excludeFolderId == null) {
-      exists =
-          parentId == null
-              ? folders.existsByCompanyIdAndParentIdIsNullAndNameIgnoreCase(companyId, name)
-              : folders.existsByCompanyIdAndParentIdAndNameIgnoreCase(companyId, parentId, name);
-    } else {
-      exists =
-          parentId == null
-              ? folders.existsByCompanyIdAndParentIdIsNullAndNameIgnoreCaseAndIdNot(
-                  companyId, name, excludeFolderId)
-              : folders.existsByCompanyIdAndParentIdAndNameIgnoreCaseAndIdNot(
-                  companyId, parentId, name, excludeFolderId);
-    }
-    if (exists) {
-      throw new BusinessException(
-          DocumentErrorCode.DOC_FOLDER_EXISTS, "Folder name already exists in parent");
-    }
-  }
-
-  private void ensureNoCycle(UUID folderId, UUID targetParentId, UUID companyId) {
-    Map<UUID, DocumentFolder> byId =
-        FolderAccessResolver.indexById(folders.findByCompanyIdOrderByNameAsc(companyId));
-    UUID cursor = targetParentId;
-    int guard = 0;
-    while (cursor != null && guard++ <= byId.size() + 1) {
-      if (folderId.equals(cursor)) {
-        throw new BusinessException(
-            DocumentErrorCode.DOC_FOLDER_CYCLE, "Cannot move folder under its own descendant");
-      }
-      DocumentFolder f = byId.get(cursor);
-      cursor = f == null ? null : f.getParentId();
-    }
   }
 
   private FolderTreeResponse toFlatNode(DocumentFolder f, FolderPermission perm) {

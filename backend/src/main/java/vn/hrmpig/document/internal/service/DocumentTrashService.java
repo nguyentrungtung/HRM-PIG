@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -99,9 +100,13 @@ public class DocumentTrashService {
       }
     }
 
-    return documents.findByCompanyIdAndDeletedAtIsNotNullOrderByDeletedAtDesc(companyId).stream()
-        .filter(d -> manageableFolders.contains(d.getFolderId()))
-        .map(d -> toTrashResponse(d, byId.get(d.getFolderId()).getName()))
+    List<LibraryDocument> trashed =
+        documents.findByCompanyIdAndDeletedAtIsNotNullOrderByDeletedAtDesc(companyId).stream()
+            .filter(d -> manageableFolders.contains(d.getFolderId()))
+            .toList();
+    Map<UUID, LibraryDocumentVersion> latestMap = latestVersionsByDoc(trashed);
+    return trashed.stream()
+        .map(d -> toTrashResponse(d, byId.get(d.getFolderId()).getName(), latestMap.get(d.getId())))
         .toList();
   }
 
@@ -138,7 +143,11 @@ public class DocumentTrashService {
     }
     doc.restoreFromTrash();
     LibraryDocument saved = documents.save(doc);
-    return toTrashResponse(saved, folder.getName());
+    LibraryDocumentVersion latest =
+        versions
+            .findByDocumentIdAndVersionNumber(saved.getId(), saved.getCurrentVersion())
+            .orElse(null);
+    return toTrashResponse(saved, folder.getName(), latest);
   }
 
   /**
@@ -219,11 +228,26 @@ public class DocumentTrashService {
             new BusinessException(DocumentErrorCode.DOC_NOT_FOUND, "Library document not found"));
   }
 
-  private LibraryDocumentResponse toTrashResponse(LibraryDocument doc, String folderName) {
-    LibraryDocumentVersion latest =
-        versions
-            .findByDocumentIdAndVersionNumber(doc.getId(), doc.getCurrentVersion())
-            .orElse(null);
+  private Map<UUID, LibraryDocumentVersion> latestVersionsByDoc(List<LibraryDocument> docs) {
+    if (docs.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, Integer> currentByDoc = new HashMap<>();
+    for (LibraryDocument d : docs) {
+      currentByDoc.put(d.getId(), d.getCurrentVersion());
+    }
+    Map<UUID, LibraryDocumentVersion> result = new HashMap<>();
+    for (LibraryDocumentVersion v : versions.findByDocumentIdIn(currentByDoc.keySet())) {
+      Integer targetVer = currentByDoc.get(v.getDocumentId());
+      if (targetVer != null && v.getVersionNumber() == targetVer) {
+        result.put(v.getDocumentId(), v);
+      }
+    }
+    return result;
+  }
+
+  private static LibraryDocumentResponse toTrashResponse(
+      LibraryDocument doc, String folderName, LibraryDocumentVersion latest) {
     return new LibraryDocumentResponse(
         doc.getId(),
         doc.getCompanyId(),

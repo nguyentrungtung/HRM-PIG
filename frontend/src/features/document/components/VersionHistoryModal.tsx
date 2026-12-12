@@ -2,7 +2,7 @@ import { DownloadOutlined, EyeOutlined, RollbackOutlined } from '@ant-design/ico
 import { Button, Modal, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
@@ -93,6 +93,25 @@ function buildVersionColumns(opts: VersionColOpts): ColumnsType<LibraryVersion> 
   ];
 }
 
+function openLibraryVersion(
+  ver: LibraryVersion,
+  preview: boolean,
+  onPreview: (target: DownloadUrl) => void,
+  onError: (err: Error) => void,
+): void {
+  void fetchLibraryDownloadUrl(ver.documentId, ver.versionNumber)
+    .then((target) => {
+      if (preview && target.previewable) {
+        onPreview(target);
+      } else {
+        window.open(target.url, '_blank', 'noopener,noreferrer');
+      }
+    })
+    .catch((err: unknown) => {
+      onError(err instanceof Error ? err : new Error('Failed'));
+    });
+}
+
 export function VersionHistoryModal({
   documentId,
   documentName,
@@ -105,25 +124,22 @@ export function VersionHistoryModal({
   const notify = useNotify();
   const versions = useDocumentVersions(documentId);
   const restore = useRestoreLibraryVersion();
+  const [openError, setOpenError] = useState<Error | null>(null);
 
   const columns = buildVersionColumns({
     t,
     canUpload,
     restoring: restore.isPending,
     onOpen: (ver, preview) => {
-      void fetchLibraryDownloadUrl(ver.documentId, ver.versionNumber).then((target) => {
-        if (preview && target.previewable) {
-          onPreview(target);
-        } else {
-          window.open(target.url, '_blank', 'noopener,noreferrer');
-        }
-      });
+      setOpenError(null);
+      openLibraryVersion(ver, preview, onPreview, setOpenError);
     },
     onRestore: (row) => {
       confirm({
         title: t('document.library.restoreVersionConfirm', { version: row.versionNumber }),
         description: documentName,
         confirmText: t('document.library.restoreVersion'),
+        tone: 'primary',
         onConfirm: async () => {
           await restore.mutateAsync({
             documentId: row.documentId,
@@ -144,7 +160,7 @@ export function VersionHistoryModal({
       onCancel={onClose}
       destroyOnHidden
     >
-      <ErrorAlert error={versions.error ?? restore.error} />
+      <ErrorAlert error={versions.error ?? restore.error ?? openError} />
       <Table
         rowKey="id"
         loading={versions.isLoading}

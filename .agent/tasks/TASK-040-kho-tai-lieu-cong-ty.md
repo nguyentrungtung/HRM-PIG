@@ -140,6 +140,7 @@ Xem [docs/qa/TASK-040.md](../../docs/qa/TASK-040.md) (`TC-01`..`TC-08` phủ `AC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 20:31 — checkpoint cp-5: Fix sharded code review findings
 - 2026-12-12 20:26 — checkpoint cp-4: Slice 4: living docs and QA plan status
 - 2026-12-12 20:24 — checkpoint cp-3: Slice 3: OpenAPI and company document library UI
 - 2026-12-12 20:08 — checkpoint cp-2: Slice 2: library documents, versioning, and 30-day trash

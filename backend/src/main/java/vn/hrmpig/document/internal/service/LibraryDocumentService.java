@@ -3,6 +3,7 @@ package vn.hrmpig.document.internal.service;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -82,9 +83,13 @@ public class LibraryDocumentService {
     DocumentFolder folder =
         folderService.requireFolderWithPermission(folderId, FolderPermission.VIEW);
     String trimmed = query == null ? "" : query.trim().toLowerCase();
-    return documents.findByFolderIdAndDeletedAtIsNullOrderByUpdatedAtDesc(folderId).stream()
-        .filter(d -> trimmed.isEmpty() || d.getName().toLowerCase().contains(trimmed))
-        .map(d -> toResponse(d, folder.getName()))
+    List<LibraryDocument> list =
+        documents.findByFolderIdAndDeletedAtIsNullOrderByUpdatedAtDesc(folderId).stream()
+            .filter(d -> trimmed.isEmpty() || d.getName().toLowerCase().contains(trimmed))
+            .toList();
+    Map<UUID, LibraryDocumentVersion> latestMap = latestVersionsByDoc(list);
+    return list.stream()
+        .map(d -> toResponse(d, folder.getName(), latestMap.get(d.getId())))
         .toList();
   }
 
@@ -109,12 +114,16 @@ public class LibraryDocumentService {
         visibleFolderIds.add(f.getId());
       }
     }
-    return documents
-        .findByCompanyIdAndDeletedAtIsNullAndNameContainingIgnoreCaseOrderByUpdatedAtDesc(
-            companyId, q)
-        .stream()
-        .filter(d -> visibleFolderIds.contains(d.getFolderId()))
-        .map(d -> toResponse(d, byId.get(d.getFolderId()).getName()))
+    List<LibraryDocument> matched =
+        documents
+            .findByCompanyIdAndDeletedAtIsNullAndNameContainingIgnoreCaseOrderByUpdatedAtDesc(
+                companyId, q)
+            .stream()
+            .filter(d -> visibleFolderIds.contains(d.getFolderId()))
+            .toList();
+    Map<UUID, LibraryDocumentVersion> latestMap = latestVersionsByDoc(matched);
+    return matched.stream()
+        .map(d -> toResponse(d, byId.get(d.getFolderId()).getName(), latestMap.get(d.getId())))
         .toList();
   }
 
@@ -232,9 +241,9 @@ public class LibraryDocumentService {
   }
 
   /** Returns presigned URL or proxy content path for a document (latest or specific version). */
-  @Transactional(readOnly = true)
   public DownloadUrlResponse downloadUrl(UUID documentId, Integer versionNumber) {
-    LibraryDocumentVersion ver = resolveReadableVersion(documentId, versionNumber);
+    LibraryDocumentVersion ver =
+        tx.execute(status -> resolveReadableVersion(documentId, versionNumber));
     String suffix = versionNumber == null ? "" : "?version=" + ver.getVersionNumber();
     var presigned =
         storage.presignedGetUrl(
@@ -283,12 +292,22 @@ public class LibraryDocumentService {
     return doc;
   }
 
-  private LibraryDocumentResponse toResponse(LibraryDocument doc, String folderName) {
-    LibraryDocumentVersion latest =
-        versions
-            .findByDocumentIdAndVersionNumber(doc.getId(), doc.getCurrentVersion())
-            .orElse(null);
-    return toResponse(doc, folderName, latest);
+  private Map<UUID, LibraryDocumentVersion> latestVersionsByDoc(List<LibraryDocument> docs) {
+    if (docs.isEmpty()) {
+      return Map.of();
+    }
+    Map<UUID, Integer> currentByDoc = new HashMap<>();
+    for (LibraryDocument d : docs) {
+      currentByDoc.put(d.getId(), d.getCurrentVersion());
+    }
+    Map<UUID, LibraryDocumentVersion> result = new HashMap<>();
+    for (LibraryDocumentVersion v : versions.findByDocumentIdIn(currentByDoc.keySet())) {
+      Integer targetVer = currentByDoc.get(v.getDocumentId());
+      if (targetVer != null && v.getVersionNumber() == targetVer) {
+        result.put(v.getDocumentId(), v);
+      }
+    }
+    return result;
   }
 
   private static LibraryDocumentResponse toResponse(

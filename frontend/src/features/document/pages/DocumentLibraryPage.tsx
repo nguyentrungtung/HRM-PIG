@@ -638,21 +638,49 @@ function useLibraryPageState() {
   const data = useLibraryData(companyId, selectedFolderId, search, showTrash);
   const act = useLibraryActions(companyId, data.activeFolderId, setSelectedFolderId);
   const columns = buildLibraryColumns(
-    { t: act.t, showTrash, canManageHere: data.canManageHere, onOpen: act.openDocument, onVersions: setVersionDoc, ...buildTrashHandlers(act) },
+    {
+      t: act.t,
+      showTrash,
+      canManageHere: data.canManageHere,
+      onOpen: act.openDocument,
+      onVersions: setVersionDoc,
+      ...buildTrashHandlers(act),
+    },
     data.hasSearch,
   );
   return {
-    setSelectedFolderId, search, setSearch, showTrash, setShowTrash,
-    setFolderModalOpen, setEditingFolder, setPermFolder, data, act, columns,
+    setSelectedFolderId,
+    search,
+    setSearch,
+    showTrash,
+    setShowTrash,
+    setFolderModalOpen,
+    setEditingFolder,
+    setPermFolder,
+    data,
+    act,
+    columns,
     modalProps: {
-      companyId, folders: data.folders,
+      companyId,
+      folders: data.folders,
       defaultParentId: data.canManageHere ? data.activeFolderId : undefined,
-      folderModalOpen, editingFolder, permFolder, versionDoc,
-      canUploadHere: data.canUploadHere, previewTarget: act.previewTarget,
-      onCloseFolder: () => { setFolderModalOpen(false); },
-      onClosePerm: () => { setPermFolder(null); },
-      onCloseVersion: () => { setVersionDoc(null); },
-      onPreview: act.setPreviewTarget, onNotify: act.notify.success,
+      folderModalOpen,
+      editingFolder,
+      permFolder,
+      versionDoc,
+      canUploadHere: data.canUploadHere,
+      previewTarget: act.previewTarget,
+      onCloseFolder: () => {
+        setFolderModalOpen(false);
+      },
+      onClosePerm: () => {
+        setPermFolder(null);
+      },
+      onCloseVersion: () => {
+        setVersionDoc(null);
+      },
+      onPreview: act.setPreviewTarget,
+      onNotify: act.notify.success,
     },
   };
 }

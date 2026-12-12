@@ -80,7 +80,12 @@ export function FolderModal({
   }, [open, editing, defaultParentId, form]);
 
   const handleOk = async (): Promise<void> => {
-    const values = await form.validateFields();
+    let values: { name: string; parentId?: string };
+    try {
+      values = await form.validateFields();
+    } catch {
+      return;
+    }
     await save
       .mutateAsync({
         id: editing?.id,

@@ -1,5 +1,6 @@
 package vn.hrmpig.document.internal.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,4 +20,7 @@ public interface LibraryDocumentVersionRepository
 
   /** Counts how many version rows still reference a given S3 object. */
   long countByStorageBucketAndStorageKey(String storageBucket, String storageKey);
+
+  /** Loads all versions across a batch of documents. */
+  List<LibraryDocumentVersion> findByDocumentIdIn(Collection<UUID> documentIds);
 }
