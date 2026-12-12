@@ -9,6 +9,12 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   ATT_SHIFT_ASSIGNMENT_OVERLAP: 'attendance.errors.overlap',
   ATT_INVALID_ASSIGNMENT_TARGET: 'attendance.errors.invalidTarget',
   ATT_INVALID_DATE_RANGE: 'attendance.errors.invalidRange',
+  ATT_OUTSIDE_ALLOWED_AREA: 'attendance.errors.outsideAllowedArea',
+  ATT_EMPLOYEE_NOT_LINKED: 'attendance.errors.employeeNotLinked',
+  ATT_INVALID_LOCATION_CONFIG: 'attendance.errors.invalidLocation',
+  ATT_DUPLICATE_MAPPING_NAME: 'attendance.errors.duplicateMappingName',
+  ATT_INVALID_IMPORT_MAPPING: 'attendance.errors.invalidImportMapping',
+  ATT_INVALID_IMPORT_FILE: 'attendance.errors.invalidImportFile',
   COMMON_CONFLICT: 'attendance.errors.conflict',
   COMMON_FORBIDDEN: 'attendance.errors.forbidden',
 };

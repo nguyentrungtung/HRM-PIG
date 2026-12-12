@@ -123,20 +123,29 @@ public class EmployeeService {
     try {
       return employees.saveAndFlush(employee);
     } catch (DataIntegrityViolationException e) {
-      String cause = String.valueOf(e.getMostSpecificCause().getMessage());
-      if (cause.contains("uq_emp_employee_national_id")) {
-        throw new BusinessException(
-            EmployeeErrorCode.NATIONAL_ID_EXISTS, "A working employee has this national id");
-      }
-      if (cause.contains("uq_emp_employee_account")) {
-        throw new BusinessException(
-            EmployeeErrorCode.ACCOUNT_LINKED, "The account with this e-mail has another record");
-      }
-      if (cause.contains("uq_emp_employee_email")) {
-        throw new BusinessException(
-            EmployeeErrorCode.EMAIL_EXISTS, "Another employee has this e-mail");
-      }
-      throw e;
+      throw translateConstraintViolation(e);
     }
+  }
+
+  private static RuntimeException translateConstraintViolation(DataIntegrityViolationException e) {
+    String cause = String.valueOf(e.getMostSpecificCause().getMessage());
+    if (cause.contains("uq_emp_employee_national_id")) {
+      return new BusinessException(
+          EmployeeErrorCode.NATIONAL_ID_EXISTS, "A working employee has this national id");
+    }
+    if (cause.contains("uq_emp_employee_account")) {
+      return new BusinessException(
+          EmployeeErrorCode.ACCOUNT_LINKED, "The account with this e-mail has another record");
+    }
+    if (cause.contains("uq_emp_employee_email")) {
+      return new BusinessException(
+          EmployeeErrorCode.EMAIL_EXISTS, "Another employee has this e-mail");
+    }
+    if (cause.contains("uq_emp_employee_attendance_code")) {
+      return new BusinessException(
+          EmployeeErrorCode.ATTENDANCE_CODE_EXISTS,
+          "Another employee in this company has this attendance code");
+    }
+    return e;
   }
 }

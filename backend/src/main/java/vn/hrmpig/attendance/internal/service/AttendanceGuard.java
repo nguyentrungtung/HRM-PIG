@@ -11,7 +11,7 @@ import vn.hrmpig.shared.CommonErrorCode;
 
 /** Per-company authorization checks for shifts, holidays and shift assignments (TASK-032 Q4). */
 @Component
-class AttendanceGuard {
+public class AttendanceGuard {
 
   private final CurrentAccess currentAccess;
 
@@ -19,26 +19,30 @@ class AttendanceGuard {
     this.currentAccess = currentAccess;
   }
 
-  CallerAccess caller() {
+  /** Returns the signed-in caller or throws 401. */
+  public CallerAccess caller() {
     return currentAccess
         .get()
         .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHENTICATED));
   }
 
-  void checkView(UUID companyId) {
+  /** Ensures the caller may view attendance config of {@code companyId}. */
+  public void checkView(UUID companyId) {
     if (!caller().can(companyId, Feature.ATTENDANCE, Action.VIEW)) {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to view attendance config");
     }
   }
 
-  void checkManage(UUID companyId) {
+  /** Ensures the caller may manage attendance config of {@code companyId}. */
+  public void checkManage(UUID companyId) {
     if (!caller().can(companyId, Feature.ATTENDANCE, Action.UPDATE)) {
       throw new BusinessException(
           CommonErrorCode.FORBIDDEN, "No right to configure attendance schedules");
     }
   }
 
-  void checkDelete(UUID companyId) {
+  /** Ensures the caller may delete attendance config of {@code companyId}. */
+  public void checkDelete(UUID companyId) {
     if (!caller().can(companyId, Feature.ATTENDANCE, Action.DELETE)) {
       throw new BusinessException(
           CommonErrorCode.FORBIDDEN, "No right to delete attendance schedules");

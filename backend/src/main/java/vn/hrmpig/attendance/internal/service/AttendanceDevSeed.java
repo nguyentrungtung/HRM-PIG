@@ -2,14 +2,20 @@ package vn.hrmpig.attendance.internal.service;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.attendance.internal.entity.AssignmentSettings;
 import vn.hrmpig.attendance.internal.entity.AssignmentTargetType;
+import vn.hrmpig.attendance.internal.entity.AttendanceImportMapping;
+import vn.hrmpig.attendance.internal.entity.AttendanceImportMapping.ImportMappingSpec;
+import vn.hrmpig.attendance.internal.entity.AttendanceLocation;
 import vn.hrmpig.attendance.internal.entity.Holiday;
 import vn.hrmpig.attendance.internal.entity.Shift;
 import vn.hrmpig.attendance.internal.entity.ShiftAssignment;
 import vn.hrmpig.attendance.internal.entity.ShiftSettings;
+import vn.hrmpig.attendance.internal.repository.AttendanceImportMappingRepository;
+import vn.hrmpig.attendance.internal.repository.AttendanceLocationRepository;
 import vn.hrmpig.attendance.internal.repository.HolidayRepository;
 import vn.hrmpig.attendance.internal.repository.ShiftAssignmentRepository;
 import vn.hrmpig.attendance.internal.repository.ShiftRepository;
@@ -30,16 +36,22 @@ class AttendanceDevSeed implements DevSeedStep {
   private final ShiftRepository shifts;
   private final HolidayRepository holidays;
   private final ShiftAssignmentRepository assignments;
+  private final AttendanceLocationRepository locations;
+  private final AttendanceImportMappingRepository importMappings;
   private final OrganizationFacade organization;
 
   AttendanceDevSeed(
       ShiftRepository shifts,
       HolidayRepository holidays,
       ShiftAssignmentRepository assignments,
+      AttendanceLocationRepository locations,
+      AttendanceImportMappingRepository importMappings,
       OrganizationFacade organization) {
     this.shifts = shifts;
     this.holidays = holidays;
     this.assignments = assignments;
+    this.locations = locations;
+    this.importMappings = importMappings;
     this.organization = organization;
   }
 
@@ -79,6 +91,29 @@ class AttendanceDevSeed implements DevSeedStep {
                   null,
                   LocalDate.of(year, 1, 1),
                   null)));
+      AttendanceLocation loc =
+          new AttendanceLocation(groupId, companyId, context.managedUnit(company));
+      loc.update(
+          List.of("127.0.0.1/32", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"),
+          21.028511,
+          105.804817,
+          200);
+      locations.save(loc);
+      importMappings.save(
+          new AttendanceImportMapping(
+              groupId,
+              companyId,
+              new ImportMappingSpec(
+                  "Máy chấm công chuẩn (ZKTeco)",
+                  "Mã CC",
+                  "SINGLE",
+                  "Thời gian",
+                  "yyyy-MM-dd HH:mm:ss",
+                  null,
+                  null,
+                  null,
+                  null,
+                  1)));
     }
   }
 }

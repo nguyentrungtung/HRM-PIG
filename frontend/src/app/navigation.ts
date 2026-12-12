@@ -40,7 +40,10 @@ const MENU: readonly MenuEntry[] = [
     key: 'personal',
     label: 'layout.groups.personal',
     icon: UserOutlined,
-    items: [{ to: paths.me, label: 'employee.nav.mine' }],
+    items: [
+      { to: paths.me, label: 'employee.nav.mine' },
+      { to: paths.myAttendance, label: 'attendance.nav.myAttendance' },
+    ],
   },
   {
     key: 'employees',
@@ -76,6 +79,11 @@ const MENU: readonly MenuEntry[] = [
     icon: ClockCircleOutlined,
     items: [
       { to: paths.shifts, label: 'attendance.nav.shifts', authority: 'ATTENDANCE:VIEW' },
+      {
+        to: paths.attendanceImports,
+        label: 'attendance.nav.imports',
+        authority: 'ATTENDANCE:VIEW',
+      },
       { to: paths.leaveBalances, label: 'leave.nav.balances', authority: 'ATTENDANCE:VIEW' },
     ],
   },

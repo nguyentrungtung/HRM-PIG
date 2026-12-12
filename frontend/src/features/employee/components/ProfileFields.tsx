@@ -166,6 +166,14 @@ export function JobFields({ employeeId, managerName }: JobFieldsProps): ReactEle
       </Form.Item>
       <Form.Item
         className={ITEM}
+        label={t('employee.fields.attendanceCode')}
+        name="attendanceCode"
+        rules={[{ max: 50 }]}
+      >
+        <Input />
+      </Form.Item>
+      <Form.Item
+        className={ITEM}
         label={t('employee.fields.manager')}
         name="managerId"
         extra={t('employee.fields.managerHint')}

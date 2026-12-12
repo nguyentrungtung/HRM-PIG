@@ -104,6 +104,7 @@ final class DemoPeople {
         email,
         hired,
         jobTitle,
+        null,
         managerId,
         "Số %d %s, %s".formatted(1 + random.nextInt(200), pick(STREETS), pick(CITIES)),
         "8" + digits(9),

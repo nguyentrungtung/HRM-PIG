@@ -22,6 +22,7 @@ import vn.hrmpig.employee.Gender;
  * @param email e-mail
  * @param hireDate hire date
  * @param jobTitle job title
+ * @param attendanceCode optional timekeeper code (US-21)
  * @param managerId direct manager, or null
  * @param managerName full name of the direct manager, or null
  * @param address address
@@ -50,6 +51,7 @@ public record EmployeeResponse(
     String email,
     LocalDate hireDate,
     String jobTitle,
+    String attendanceCode,
     UUID managerId,
     String managerName,
     String address,

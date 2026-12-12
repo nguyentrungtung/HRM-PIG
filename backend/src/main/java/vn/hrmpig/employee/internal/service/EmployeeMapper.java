@@ -42,6 +42,7 @@ final class EmployeeMapper {
         e.getEmail(),
         e.getHireDate(),
         e.getJobTitle(),
+        e.getAttendanceCode(),
         e.getManagerId(),
         managerName,
         e.getAddress(),

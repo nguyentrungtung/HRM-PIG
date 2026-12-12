@@ -30,6 +30,7 @@ function generalItems(t: TFunction, e: Employee, names: { company: string; unit:
   const contact = e.emergencyContact;
   return [
     item('code', e.code),
+    item('attendanceCode', e.attendanceCode),
     item('fullName', e.fullName),
     item('company', names.company),
     item('unit', names.unit),

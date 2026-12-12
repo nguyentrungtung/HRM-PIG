@@ -10,6 +10,7 @@ export interface EmployeeFormValues {
   companyId?: string;
   unitId?: string;
   fullName?: string;
+  attendanceCode?: string;
   dateOfBirth?: Dayjs;
   gender?: Gender;
   nationalId?: string;
@@ -79,6 +80,7 @@ export function toRequest(values: EmployeeFormValues, version?: number): Employe
     companyId: str(values.companyId),
     unitId: str(values.unitId),
     fullName: str(values.fullName),
+    attendanceCode: text(values.attendanceCode),
     dateOfBirth: day(values.dateOfBirth),
     gender: values.gender ?? 'OTHER',
     nationalId: str(values.nationalId),
@@ -113,6 +115,7 @@ export function fromEmployee(e: Employee): EmployeeFormValues {
     companyId: e.companyId,
     unitId: e.unitId,
     fullName: e.fullName,
+    attendanceCode: field(e.attendanceCode),
     dateOfBirth: dayjs(e.dateOfBirth),
     gender: e.gender,
     nationalId: e.nationalId,
