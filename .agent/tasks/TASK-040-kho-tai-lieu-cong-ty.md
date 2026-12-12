@@ -140,6 +140,7 @@ Xem [docs/qa/TASK-040.md](../../docs/qa/TASK-040.md) (`TC-01`..`TC-08` phủ `AC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 21:20 — checkpoint cp-8: Increase Postgres max_connections and cap Hikari test pool size
 - 2026-12-12 21:06 — checkpoint cp-7: Record cmd_coverage lesson in LESSONS.md
 - 2026-12-12 20:35 — finished, PR to develop
 - 2026-12-12 20:32 — checkpoint cp-6: Record code review in TASK-040
