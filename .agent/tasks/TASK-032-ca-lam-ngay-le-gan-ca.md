@@ -163,6 +163,7 @@ Hiện trạng đã đo từ codebase:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 14:18 — checkpoint cp-4: Slice 4: attendance and leave frontend pages and tests
 - 2026-12-12 10:35 — checkpoint cp-3: Slice 3: OpenAPI 3.1 contract and generated client types for leave and attendance
 - 2026-12-12 10:33 — checkpoint cp-2: Slice 2: attendance shifts, weekly days off, holidays, shift assignments, and calculators
 - 2026-12-12 10:26 — checkpoint cp-1: Slice 1: leave module policy, balances, manual adjustments, and LeaveBalancePort
