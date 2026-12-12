@@ -1,7 +1,7 @@
 ---
 id: TASK-040
 title: Thư mục và phân quyền kho tài liệu công ty + Phiên bản và thùng rác tài liệu
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G7
 change: 
 depends_on: [TASK-038]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-040-thu-muc-va-phan-quyen-kho-tai-lieu-cong
+worktree: ../HRM-TASK-040
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-12
 done:
 ---
 # TASK-040 — Thư mục và phân quyền kho tài liệu công ty + Phiên bản và thùng rác tài liệu
@@ -108,6 +108,7 @@ TASK-041 — Source: US-27 (Phiên bản và thùng rác tài liệu, `docs/ba/s
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 19:45 — started in worktree ../HRM-TASK-040 on feature/TASK-040-thu-muc-va-phan-quyen-kho-tai-lieu-cong (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
