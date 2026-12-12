@@ -1,8 +1,9 @@
-import { Alert, Button, Empty, Skeleton } from 'antd';
+import { Alert, Button, Empty, Skeleton, Tabs } from 'antd';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { useNotify } from '../../../shared/ui/useNotify';
+import { EmployeeDocumentsTab } from '../../document';
 import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import { errorKey } from '../api/errors';
@@ -39,6 +40,42 @@ export function NewEmployeePage(): ReactElement {
   );
 }
 
+function renderBody(params: {
+  record: NonNullable<ReturnType<typeof useEmployee>['data']>;
+  editing: boolean;
+  canViewDocs: boolean;
+  profileLabel: string;
+  documentsLabel: string;
+  onSaved: () => void;
+  onCancel: () => void;
+}): ReactElement {
+  const profileBody = params.editing ? (
+    <EmployeeForm employee={params.record} onSaved={params.onSaved} onCancel={params.onCancel} />
+  ) : (
+    <EmployeeDetails employee={params.record} />
+  );
+  if (!params.canViewDocs || params.editing) {
+    return profileBody;
+  }
+  return (
+    <Tabs
+      items={[
+        { key: 'profile', label: params.profileLabel, children: profileBody },
+        {
+          key: 'documents',
+          label: params.documentsLabel,
+          children: (
+            <EmployeeDocumentsTab
+              employeeId={params.record.id}
+              companyId={params.record.companyId}
+            />
+          ),
+        },
+      ]}
+    />
+  );
+}
+
 /** One record (US-02): read-only, then "Edit" for people who may change it and see it in full. */
 export function EmployeePage(): ReactElement {
   const { t } = useTranslation();
@@ -54,15 +91,15 @@ export function EmployeePage(): ReactElement {
     return <Skeleton active />;
   }
   const record = employee.data;
-  // a masked record cannot be edited: its form would send the masks back
   const editable = can(me.data, record.companyId, 'EMPLOYEES:UPDATE') && !record.sensitiveMasked;
+  const canViewDocs = can(me.data, record.companyId, 'DOCUMENTS:VIEW');
+
   return (
     <section>
       <div className="mb-4 flex items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">
           {record.fullName} · {record.code}
         </h1>
-        {/* back to the list: the breadcrumb "Nhân sự" (TASK-053 AC11) */}
         {editable && !editing && (
           <Button
             type="primary"
@@ -74,20 +111,20 @@ export function EmployeePage(): ReactElement {
           </Button>
         )}
       </div>
-      {editing ? (
-        <EmployeeForm
-          employee={record}
-          onSaved={() => {
-            notify.success('employee.form.saved');
-            setEditing(false);
-          }}
-          onCancel={() => {
-            setEditing(false);
-          }}
-        />
-      ) : (
-        <EmployeeDetails employee={record} />
-      )}
+      {renderBody({
+        record,
+        editing,
+        canViewDocs,
+        profileLabel: t('document.tabs.profile'),
+        documentsLabel: t('document.tabs.documents'),
+        onSaved: () => {
+          notify.success('employee.form.saved');
+          setEditing(false);
+        },
+        onCancel: () => {
+          setEditing(false);
+        },
+      })}
     </section>
   );
 }

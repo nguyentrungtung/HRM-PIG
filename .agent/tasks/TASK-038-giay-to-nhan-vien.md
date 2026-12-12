@@ -134,6 +134,7 @@ Xem chi tiết tại `docs/qa/TASK-038.md` (TC-01 đến TC-10). Viết test tr�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 18:43 — checkpoint cp-4: Slice 4: frontend document feature, EmployeePage tab, ExpiringDocumentsPage, DocumentTypesModal
 - 2026-12-12 18:34 — checkpoint cp-3: Slice 3: OpenAPI 3.1 contract and generated client types for document
 - 2026-12-12 18:33 — checkpoint cp-2: Slice 2: employee documents API, sensitive hiding, audit log, daily expiry scan
 - 2026-12-12 18:25 — checkpoint cp-1: Slice 1: document module core, Flyway schema, FileValidator, ClamAvScanner, GarageS3Storage

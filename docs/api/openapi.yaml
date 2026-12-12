@@ -1855,7 +1855,7 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
-  /api/v1/document-types:
+  /document-types:
     get:
       tags: [document]
       operationId: listDocumentTypes
@@ -1913,7 +1913,7 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
-  /api/v1/document-types/{id}:
+  /document-types/{id}:
     put:
       tags: [document]
       operationId: updateDocumentType
@@ -1970,7 +1970,7 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
-  /api/v1/employees/{employeeId}/documents:
+  /employees/{employeeId}/documents:
     get:
       tags: [document]
       operationId: listEmployeeDocuments
@@ -2051,7 +2051,7 @@ paths:
           $ref: "#/components/responses/Problem"
         "503":
           $ref: "#/components/responses/Problem"
-  /api/v1/documents/{id}/download-url:
+  /documents/{id}/download-url:
     get:
       tags: [document]
       operationId: getDocumentDownloadUrl
@@ -2074,7 +2074,7 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
-  /api/v1/documents/{id}/content:
+  /documents/{id}/content:
     get:
       tags: [document]
       operationId: getDocumentContent
@@ -2097,7 +2097,7 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
-  /api/v1/documents/{id}:
+  /documents/{id}:
     delete:
       tags: [document]
       operationId: deleteEmployeeDocument
@@ -2120,7 +2120,7 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
-  /api/v1/documents/expiring:
+  /documents/expiring:
     get:
       tags: [document]
       operationId: listExpiringDocuments
