@@ -7,6 +7,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.document.DocumentFacade;
+import vn.hrmpig.document.internal.dto.DocumentTypeResponse;
 import vn.hrmpig.document.internal.entity.DocumentType;
 import vn.hrmpig.document.internal.repository.DocumentFileRepository;
 import vn.hrmpig.document.internal.repository.DocumentTypeRepository;
@@ -63,18 +64,20 @@ public class DocumentTypeService implements DocumentFacade {
 
   /** Lists document types for a company. */
   @Transactional
-  public List<DocumentType> list(UUID companyId, boolean includeInactive) {
+  public List<DocumentTypeResponse> list(UUID companyId, boolean includeInactive) {
     requirePermission(companyId, Action.VIEW);
     UUID groupId = orgs.groupId();
     ensureDefaultTypes(groupId, companyId);
-    return includeInactive
-        ? types.findByCompanyIdOrderByNameAsc(companyId)
-        : types.findByCompanyIdAndActiveTrueOrderByNameAsc(companyId);
+    List<DocumentType> rows =
+        includeInactive
+            ? types.findByCompanyIdOrderByNameAsc(companyId)
+            : types.findByCompanyIdAndActiveTrueOrderByNameAsc(companyId);
+    return rows.stream().map(DocumentTypeService::toResponse).toList();
   }
 
   /** Creates a custom document type for a company. */
   @Transactional
-  public DocumentType create(
+  public DocumentTypeResponse create(
       UUID companyId, String code, String name, boolean sensitive, boolean requiresExpiry) {
     requirePermission(companyId, Action.UPDATE);
     UUID groupId = orgs.groupId();
@@ -84,14 +87,16 @@ public class DocumentTypeService implements DocumentFacade {
       throw new BusinessException(
           DocumentErrorCode.DOC_TYPE_CODE_TAKEN, "Document type code already exists");
     }
-    return types.save(
-        new DocumentType(
-            groupId, companyId, normalizedCode, name.trim(), sensitive, requiresExpiry));
+    DocumentType saved =
+        types.save(
+            new DocumentType(
+                groupId, companyId, normalizedCode, name.trim(), sensitive, requiresExpiry));
+    return toResponse(saved);
   }
 
   /** Updates a document type's metadata and active flag. */
   @Transactional
-  public DocumentType update(
+  public DocumentTypeResponse update(
       UUID id, String name, boolean sensitive, boolean requiresExpiry, boolean active) {
     DocumentType type =
         types
@@ -104,7 +109,7 @@ public class DocumentTypeService implements DocumentFacade {
     type.setSensitive(sensitive);
     type.setRequiresExpiry(requiresExpiry);
     type.setActive(active);
-    return types.save(type);
+    return toResponse(types.save(type));
   }
 
   /** Deletes an unused document type. */
@@ -131,5 +136,16 @@ public class DocumentTypeService implements DocumentFacade {
     if (!caller.can(companyId, Feature.DOCUMENTS, action)) {
       throw new AccessDeniedException("Missing DOCUMENTS:" + action);
     }
+  }
+
+  private static DocumentTypeResponse toResponse(DocumentType type) {
+    return new DocumentTypeResponse(
+        type.getId(),
+        type.getCompanyId(),
+        type.getCode(),
+        type.getName(),
+        type.isSensitive(),
+        type.isRequiresExpiry(),
+        type.isActive());
   }
 }

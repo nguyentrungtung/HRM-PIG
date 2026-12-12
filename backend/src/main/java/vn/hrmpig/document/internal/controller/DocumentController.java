@@ -1,4 +1,4 @@
-package vn.hrmpig.document.internal.web;
+package vn.hrmpig.document.internal.controller;
 
 import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
@@ -27,7 +27,6 @@ import vn.hrmpig.document.internal.dto.DocumentTypeResponse;
 import vn.hrmpig.document.internal.dto.DownloadUrlResponse;
 import vn.hrmpig.document.internal.dto.EmployeeDocumentResponse;
 import vn.hrmpig.document.internal.dto.ExpiringDocumentResponse;
-import vn.hrmpig.document.internal.entity.DocumentType;
 import vn.hrmpig.document.internal.service.DocumentExpiryService;
 import vn.hrmpig.document.internal.service.DocumentTypeService;
 import vn.hrmpig.document.internal.service.EmployeeDocumentService;
@@ -55,31 +54,23 @@ class DocumentController {
   @GetMapping("/document-types")
   List<DocumentTypeResponse> listTypes(
       @RequestParam UUID companyId, @RequestParam(defaultValue = "false") boolean includeInactive) {
-    return typeService.list(companyId, includeInactive).stream()
-        .map(DocumentController::toTypeResponse)
-        .toList();
+    return typeService.list(companyId, includeInactive);
   }
 
   @PostMapping("/document-types")
   @ResponseStatus(HttpStatus.CREATED)
   DocumentTypeResponse createType(
       @RequestParam UUID companyId, @Valid @RequestBody DocumentTypeRequest request) {
-    return toTypeResponse(
-        typeService.create(
-            companyId,
-            request.code(),
-            request.name(),
-            request.sensitive(),
-            request.requiresExpiry()));
+    return typeService.create(
+        companyId, request.code(), request.name(), request.sensitive(), request.requiresExpiry());
   }
 
   @PutMapping("/document-types/{id}")
   DocumentTypeResponse updateType(
       @PathVariable UUID id, @Valid @RequestBody DocumentTypeRequest request) {
     boolean active = request.active() == null || request.active();
-    return toTypeResponse(
-        typeService.update(
-            id, request.name(), request.sensitive(), request.requiresExpiry(), active));
+    return typeService.update(
+        id, request.name(), request.sensitive(), request.requiresExpiry(), active);
   }
 
   @DeleteMapping("/document-types/{id}")
@@ -136,16 +127,5 @@ class DocumentController {
   List<ExpiringDocumentResponse> listExpiring(
       @RequestParam UUID companyId, @RequestParam(defaultValue = "30") int days) {
     return expiryService.listExpiring(companyId, days);
-  }
-
-  private static DocumentTypeResponse toTypeResponse(DocumentType type) {
-    return new DocumentTypeResponse(
-        type.getId(),
-        type.getCompanyId(),
-        type.getCode(),
-        type.getName(),
-        type.isSensitive(),
-        type.isRequiresExpiry(),
-        type.isActive());
   }
 }
