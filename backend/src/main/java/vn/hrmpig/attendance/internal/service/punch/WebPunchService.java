@@ -56,20 +56,18 @@ public class WebPunchService {
     EmployeeProfile profile =
         employees
             .profileByAccount(accountId)
-            .orElseThrow(
-                () ->
-                    new BusinessException(
-                        AttendanceErrorCode.EMPLOYEE_NOT_LINKED,
-                        "Account is not linked to an employee record"));
+            .orElseThrow(() ->
+                new BusinessException(
+                    AttendanceErrorCode.EMPLOYEE_NOT_LINKED,
+                    "Account is not linked to an employee record"));
 
     LocationSpec spec =
         locations
             .resolveEffective(profile.unitId())
-            .orElseThrow(
-                () ->
-                    new BusinessException(
-                        AttendanceErrorCode.OUTSIDE_ALLOWED_AREA,
-                        "No attendance location configured for your branch"));
+            .orElseThrow(() ->
+                new BusinessException(
+                    AttendanceErrorCode.OUTSIDE_ALLOWED_AREA,
+                    "No attendance location configured for your branch"));
 
     Double lat = request == null ? null : request.latitude();
     Double lon = request == null ? null : request.longitude();
@@ -87,13 +85,7 @@ public class WebPunchService {
             .orElse(localNow.toLocalDate());
 
     AttendancePunch entity =
-        AttendancePunch.web(
-            organization.groupId(),
-            profile,
-            now,
-            workDate,
-            clientIp,
-            request);
+        AttendancePunch.web(organization.groupId(), profile, now, workDate, clientIp, request);
     try {
       AttendancePunch saved = punches.saveAndFlush(entity);
       return toResponse(saved);

@@ -238,9 +238,12 @@ export function useAttendanceLocations(
     queryKey: [...attendanceKeys.all, 'locations', companyId],
     enabled: companyId !== undefined,
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/companies/{companyId}/attendance-locations', {
-        params: { path: { companyId: companyId ?? '' } },
-      });
+      const { data, error, response } = await api.GET(
+        '/companies/{companyId}/attendance-locations',
+        {
+          params: { path: { companyId: companyId ?? '' } },
+        },
+      );
       return data ?? fail(response, error);
     },
   });

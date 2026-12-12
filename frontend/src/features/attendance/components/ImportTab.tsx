@@ -1,7 +1,6 @@
 import { UploadOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Select, Space, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import dayjs from 'dayjs';
 import type { TFunction } from 'i18next';
 import { useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +19,12 @@ import {
 
 function errorColumns(t: TFunction): ColumnsType<ImportRowError> {
   return [
-    { title: t('attendance.imports.rowNumber'), dataIndex: 'rowNumber', key: 'rowNumber', width: 90 },
+    {
+      title: t('attendance.imports.rowNumber'),
+      dataIndex: 'rowNumber',
+      key: 'rowNumber',
+      width: 90,
+    },
     {
       title: t('attendance.imports.attendanceCode'),
       dataIndex: 'attendanceCode',
@@ -40,15 +44,30 @@ function errorColumns(t: TFunction): ColumnsType<ImportRowError> {
 function batchColumns(t: TFunction): ColumnsType<ImportBatchSummary> {
   return [
     { title: t('attendance.imports.fileName'), dataIndex: 'fileName', key: 'fileName' },
-    { title: t('attendance.imports.totalRows'), dataIndex: 'totalRows', key: 'totalRows', width: 100 },
-    { title: t('attendance.imports.inserted'), dataIndex: 'insertedCount', key: 'insertedCount', width: 100 },
+    {
+      title: t('attendance.imports.totalRows'),
+      dataIndex: 'totalRows',
+      key: 'totalRows',
+      width: 100,
+    },
+    {
+      title: t('attendance.imports.inserted'),
+      dataIndex: 'insertedCount',
+      key: 'insertedCount',
+      width: 100,
+    },
     {
       title: t('attendance.imports.skipped'),
       dataIndex: 'skippedDuplicates',
       key: 'skippedDuplicates',
       width: 100,
     },
-    { title: t('attendance.imports.errorCount'), dataIndex: 'errorCount', key: 'errorCount', width: 90 },
+    {
+      title: t('attendance.imports.errorCount'),
+      dataIndex: 'errorCount',
+      key: 'errorCount',
+      width: 90,
+    },
     {
       title: t('attendance.imports.createdAt'),
       dataIndex: 'createdAt',
@@ -68,7 +87,13 @@ function batchColumns(t: TFunction): ColumnsType<ImportBatchSummary> {
   ];
 }
 
-function ImportResultPanel({ result, t }: { result: AttendanceImportResult | null; t: TFunction }): ReactElement | null {
+function ImportResultPanel({
+  result,
+  t,
+}: {
+  result: AttendanceImportResult | null;
+  t: TFunction;
+}): ReactElement | null {
   if (!result) {
     return null;
   }
@@ -116,7 +141,9 @@ function UploadControls(p: UploadControlsProps): ReactElement {
   return (
     <div className="flex flex-wrap items-end gap-4">
       <div className="min-w-64">
-        <Typography.Text className="mb-1 block">{p.t('attendance.imports.mappingLabel')}</Typography.Text>
+        <Typography.Text className="mb-1 block">
+          {p.t('attendance.imports.mappingLabel')}
+        </Typography.Text>
         <Select
           className="w-full"
           loading={p.loadingMappings}
@@ -126,7 +153,9 @@ function UploadControls(p: UploadControlsProps): ReactElement {
         />
       </div>
       <div>
-        <Typography.Text className="mb-1 block">{p.t('attendance.imports.fileLabel')}</Typography.Text>
+        <Typography.Text className="mb-1 block">
+          {p.t('attendance.imports.fileLabel')}
+        </Typography.Text>
         <input
           aria-label={p.t('attendance.imports.pickFile')}
           type="file"
@@ -167,7 +196,9 @@ export function ImportTab({ companyId }: { companyId: string }): ReactElement {
       return;
     }
     try {
-      setResult(await upload.mutateAsync({ companyId, mappingId: effectiveMappingId, file: selectedFile }));
+      setResult(
+        await upload.mutateAsync({ companyId, mappingId: effectiveMappingId, file: selectedFile }),
+      );
       notify.success('attendance.done.importFile');
     } catch (err) {
       notify.error(errorKey(err as Error));
@@ -188,7 +219,9 @@ export function ImportTab({ companyId }: { companyId: string }): ReactElement {
             hasFile={selectedFile !== null}
             onFileChange={setSelectedFile}
             uploading={upload.isPending}
-            onUpload={() => { void handleUpload(); }}
+            onUpload={() => {
+              void handleUpload();
+            }}
           />
           <ImportResultPanel result={result} t={t} />
         </Space>

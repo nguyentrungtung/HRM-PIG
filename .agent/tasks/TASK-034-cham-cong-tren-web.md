@@ -138,6 +138,7 @@ Xem chi tiết 9 ca kiểm thử (positive, negative, boundary, security, idempo
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 22:46 — checkpoint cp-5: Slice 4: formatted and linted
 - 2026-12-12 22:40 — checkpoint cp-4: Slice 4: verify gates passed
 - 2026-12-12 22:36 — Review: BLOCKER 1 fixed · MAJOR 7 fixed · MINOR 2 fixed — by Standards & Spec Reviewers [code da2d8a3213b8]
 - 2026-12-12 22:34 — Review: BLOCKER 1 fixed · MAJOR 7 fixed · MINOR 2 fixed — by Standards & Spec Reviewers [code 6f267f57d72a]

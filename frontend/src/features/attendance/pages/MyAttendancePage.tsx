@@ -10,7 +10,6 @@ import { ApiError } from '../../../shared/api/client';
 import { paths } from '../../../shared/paths';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
-import { ErrorAlert } from '../components/ErrorAlert';
 import {
   useMyAttendanceCalendar,
   useWebPunch,
@@ -18,6 +17,7 @@ import {
   type MyAttendanceDay,
   type WebPunchRequest,
 } from '../api/useAttendance';
+import { ErrorAlert } from '../components/ErrorAlert';
 
 function readBrowserLocation(): Promise<WebPunchRequest> {
   if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
@@ -47,6 +47,16 @@ function formatTime(iso: string): string {
   return VN_TIME.format(new Date(iso));
 }
 
+function dateCell(value: string, row: MyAttendanceDay, t: TFunction): ReactElement {
+  return (
+    <Space size={4}>
+      <span>{dayjs(value).format('DD/MM/YYYY')}</span>
+      {row.holiday && <Tag color="red">{t('attendance.punch.holiday')}</Tag>}
+      {!row.holiday && row.weekend && <Tag>{t('attendance.punch.weekend')}</Tag>}
+    </Space>
+  );
+}
+
 function buildColumns(t: TFunction): ColumnsType<MyAttendanceDay> {
   return [
     {
@@ -54,13 +64,7 @@ function buildColumns(t: TFunction): ColumnsType<MyAttendanceDay> {
       dataIndex: 'date',
       key: 'date',
       width: 130,
-      render: (value: string, row) => (
-        <Space size={4}>
-          <span>{dayjs(value).format('DD/MM/YYYY')}</span>
-          {row.holiday && <Tag color="red">{t('attendance.punch.holiday')}</Tag>}
-          {!row.holiday && row.weekend && <Tag>{t('attendance.punch.weekend')}</Tag>}
-        </Space>
-      ),
+      render: (v: string, r) => dateCell(v, r, t),
     },
     {
       title: t('attendance.punch.shift'),
@@ -68,7 +72,9 @@ function buildColumns(t: TFunction): ColumnsType<MyAttendanceDay> {
       key: 'shiftName',
       width: 170,
       render: (name: string | null | undefined, row) =>
-        name ? `${name} (${row.shiftStart ?? ''}–${row.shiftEnd ?? ''})` : t('attendance.punch.noShift'),
+        name
+          ? `${name} (${row.shiftStart ?? ''}–${row.shiftEnd ?? ''})`
+          : t('attendance.punch.noShift'),
     },
     {
       title: t('attendance.punch.punches'),
@@ -108,7 +114,13 @@ function buildColumns(t: TFunction): ColumnsType<MyAttendanceDay> {
   ];
 }
 
-function SummaryStats({ data, t }: { data: MyAttendanceCalendar | undefined; t: TFunction }): ReactElement | null {
+function SummaryStats({
+  data,
+  t,
+}: {
+  data: MyAttendanceCalendar | undefined;
+  t: TFunction;
+}): ReactElement | null {
   if (!data) {
     return null;
   }
@@ -136,7 +148,11 @@ function PunchAlerts({
   return (
     <>
       {lastPunchTime && (
-        <Alert type="success" showIcon title={t('attendance.punch.punchedAt', { time: lastPunchTime })} />
+        <Alert
+          type="success"
+          showIcon
+          title={t('attendance.punch.punchedAt', { time: lastPunchTime })}
+        />
       )}
       {outsideArea && (
         <Alert
@@ -155,7 +171,6 @@ function PunchAlerts({
 }
 
 function usePunchAction() {
-  const { t } = useTranslation();
   const notify = useNotify();
   const punch = useWebPunch();
   const [lastPunchTime, setLastPunchTime] = useState<string | null>(null);
@@ -183,6 +198,47 @@ function usePunchAction() {
   return { isPending: punch.isPending, lastPunchTime, outsideArea, handlePunch };
 }
 
+function CalendarCard({
+  month,
+  onMonthChange,
+  calendar,
+  t,
+}: {
+  month: string;
+  onMonthChange: (m: string) => void;
+  calendar: ReturnType<typeof useMyAttendanceCalendar>;
+  t: TFunction;
+}): ReactElement {
+  return (
+    <Card>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <Space>
+          <Typography.Text strong>{t('attendance.punch.month')}:</Typography.Text>
+          <DatePicker
+            picker="month"
+            allowClear={false}
+            value={dayjs(month, 'YYYY-MM')}
+            onChange={(d) => {
+              if (d) {
+                onMonthChange(d.format('YYYY-MM'));
+              }
+            }}
+          />
+        </Space>
+        <SummaryStats data={calendar.data} t={t} />
+      </div>
+      <Table
+        rowKey="date"
+        size="small"
+        loading={calendar.isLoading}
+        dataSource={calendar.data?.days ?? []}
+        columns={buildColumns(t)}
+        pagination={false}
+      />
+    </Card>
+  );
+}
+
 /** Employee self-service web punch and monthly attendance calendar (US-20 AC1-AC3). */
 export function MyAttendancePage(): ReactElement {
   const { t } = useTranslation();
@@ -202,7 +258,9 @@ export function MyAttendancePage(): ReactElement {
           size="large"
           icon={<ClockCircleOutlined />}
           loading={isPending}
-          onClick={() => { void handlePunch(); }}
+          onClick={() => {
+            void handlePunch();
+          }}
         >
           {t('attendance.punch.button')}
         </Button>
@@ -210,36 +268,13 @@ export function MyAttendancePage(): ReactElement {
       <PunchAlerts
         lastPunchTime={lastPunchTime}
         outsideArea={outsideArea}
-        onExplain={() => { void navigate(paths.newRequest); }}
+        onExplain={() => {
+          void navigate(paths.newRequest);
+        }}
         t={t}
       />
       <ErrorAlert error={calendar.error} />
-      <Card>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-          <Space>
-            <Typography.Text strong>{t('attendance.punch.month')}:</Typography.Text>
-            <DatePicker
-              picker="month"
-              allowClear={false}
-              value={dayjs(month, 'YYYY-MM')}
-              onChange={(d) => {
-                if (d) {
-                  setMonth(d.format('YYYY-MM'));
-                }
-              }}
-            />
-          </Space>
-          <SummaryStats data={calendar.data} t={t} />
-        </div>
-        <Table
-          rowKey="date"
-          size="small"
-          loading={calendar.isLoading}
-          dataSource={calendar.data?.days ?? []}
-          columns={buildColumns(t)}
-          pagination={false}
-        />
-      </Card>
+      <CalendarCard month={month} onMonthChange={setMonth} calendar={calendar} t={t} />
     </Space>
   );
 }

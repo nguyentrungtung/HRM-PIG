@@ -199,7 +199,9 @@ describe('Web punch & timekeeper import pages', () => {
       const punchBtn = await screen.findByRole('button', { name: /CHẤM CÔNG/i }, FIRST_LOAD);
       await user.click(punchBtn);
 
-      expect(await screen.findByRole('button', { name: /Gửi đơn giải trình/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('button', { name: /Gửi đơn giải trình/i }),
+      ).toBeInTheDocument();
     },
     FLOW_TIMEOUT,
   );

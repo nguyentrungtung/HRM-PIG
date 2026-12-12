@@ -670,7 +670,8 @@ export const vi = {
       fileLabel: 'File máy chấm công (.xlsx / .csv)',
       pickFile: 'Chọn file (.xlsx, .csv)',
       uploadButton: 'Tải lên & nhập công',
-      summary: 'Tổng: {{total}} · Đã ghi: {{inserted}} · Bỏ qua trùng: {{skipped}} · Lỗi: {{errors}}',
+      summary:
+        'Tổng: {{total}} · Đã ghi: {{inserted}} · Bỏ qua trùng: {{skipped}} · Lỗi: {{errors}}',
       errorsTitle: 'Danh sách dòng lỗi',
       rowNumber: 'Dòng',
       attendanceCode: 'Mã CC',

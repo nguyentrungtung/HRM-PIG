@@ -217,9 +217,7 @@ class AttendanceImportIntegrationTest extends IntegrationTestSupport {
             "/api/v1/companies/" + companyId + "/units",
             json.writeValueAsString(
                 Map.of(
-                    "code", "U" + SEQ.incrementAndGet() % 100000,
-                    "name", name,
-                    "type", "BRANCH")));
+                    "code", "U" + SEQ.incrementAndGet() % 100000, "name", name, "type", "BRANCH")));
     assertThat(res.statusCode()).isEqualTo(201);
     return UUID.fromString(json.readTree(res.body()).get("id").asString());
   }

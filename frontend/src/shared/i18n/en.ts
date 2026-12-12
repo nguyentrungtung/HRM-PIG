@@ -669,7 +669,8 @@ export const en: Messages = {
       fileLabel: 'Timekeeper file (.xlsx / .csv)',
       pickFile: 'Select file (.xlsx, .csv)',
       uploadButton: 'Upload & import',
-      summary: 'Total: {{total}} · Inserted: {{inserted}} · Skipped duplicates: {{skipped}} · Errors: {{errors}}',
+      summary:
+        'Total: {{total}} · Inserted: {{inserted}} · Skipped duplicates: {{skipped}} · Errors: {{errors}}',
       errorsTitle: 'Row errors',
       rowNumber: 'Row',
       attendanceCode: 'Code',

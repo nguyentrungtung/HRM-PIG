@@ -54,10 +54,9 @@ public class AttendanceLocationService {
     UUID actualCompany =
         organization
             .unitCompanyId(unitId)
-            .orElseThrow(
-                () ->
-                    new BusinessException(
-                        AttendanceErrorCode.INVALID_UNIT, "Unit not found in company"));
+            .orElseThrow(() ->
+                new BusinessException(
+                    AttendanceErrorCode.INVALID_UNIT, "Unit not found in company"));
     if (!actualCompany.equals(companyId)) {
       throw new BusinessException(
           AttendanceErrorCode.INVALID_UNIT, "Unit does not belong to company");
@@ -77,8 +76,7 @@ public class AttendanceLocationService {
     if (entity.getId() != null) {
       StaleEdits.check(request.version(), entity.getVersion());
     }
-    entity.update(
-        normalizedCidrs, request.latitude(), request.longitude(), request.radiusMeters());
+    entity.update(normalizedCidrs, request.latitude(), request.longitude(), request.radiusMeters());
     return toResponse(locations.saveAndFlush(entity));
   }
 
@@ -86,9 +84,7 @@ public class AttendanceLocationService {
   @Transactional
   public void delete(UUID id) {
     AttendanceLocation entity =
-        locations
-            .findById(id)
-            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+        locations.findById(id).orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
     guard.checkDelete(entity.getCompanyId());
     locations.delete(entity);
   }

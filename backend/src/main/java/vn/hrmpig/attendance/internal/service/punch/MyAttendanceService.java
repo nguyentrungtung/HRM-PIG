@@ -62,11 +62,10 @@ public class MyAttendanceService {
     EmployeeProfile profile =
         employees
             .profileByAccount(guard.caller().accountId())
-            .orElseThrow(
-                () ->
-                    new BusinessException(
-                        AttendanceErrorCode.EMPLOYEE_NOT_LINKED,
-                        "Account is not linked to an employee record"));
+            .orElseThrow(() ->
+                new BusinessException(
+                    AttendanceErrorCode.EMPLOYEE_NOT_LINKED,
+                    "Account is not linked to an employee record"));
 
     LocalDate firstDay = month.atDay(1);
     LocalDate lastDay = month.atEndOfMonth();
@@ -131,8 +130,7 @@ public class MyAttendanceService {
       boolean weekend,
       boolean holiday,
       List<AttendancePunch> dayPunches) {
-    Optional<ShiftSpec> shiftOpt =
-        attendance.resolveShift(profile.companyId(), profile.id(), date);
+    Optional<ShiftSpec> shiftOpt = attendance.resolveShift(profile.companyId(), profile.id(), date);
     int workday = dayPunches.size() >= 2 ? 1 : 0;
     int lateMinutes = 0;
     int earlyMinutes = 0;
@@ -177,8 +175,6 @@ public class MyAttendanceService {
     LocalDateTime graceEnd = shiftEnd.minusMinutes(shift.earlyLeaveGraceMinutes());
     LocalDateTime lastTime =
         LocalDateTime.ofInstant(last.getPunchedAt(), WebPunchService.DEFAULT_ZONE);
-    return lastTime.isBefore(graceEnd)
-        ? (int) Duration.between(lastTime, graceEnd).toMinutes()
-        : 0;
+    return lastTime.isBefore(graceEnd) ? (int) Duration.between(lastTime, graceEnd).toMinutes() : 0;
   }
 }

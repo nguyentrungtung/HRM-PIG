@@ -61,20 +61,29 @@ final class TimekeeperFileParser {
       DataFormatter formatter = new DataFormatter();
       ColumnIndexes cols =
           TimekeeperRowParser.resolveColumns(readXlsxHeaders(headerRow, formatter), mapping);
-      List<ParsedRow> rows = new ArrayList<>();
-      for (int r = headerIdx + 1; r <= sheet.getLastRowNum(); r++) {
-        ParsedRow parsed = parseXlsxRow(r + 1, sheet.getRow(r), cols, formatter, mapping);
-        if (parsed != null) {
-          rows.add(parsed);
-        }
-      }
-      return rows;
+      return readXlsxRows(sheet, headerIdx, cols, formatter, mapping);
     } catch (BusinessException ex) {
       throw ex;
     } catch (IOException | RuntimeException ex) {
       throw new BusinessException(
           AttendanceErrorCode.INVALID_IMPORT_FILE, "Could not read .xlsx file");
     }
+  }
+
+  private static List<ParsedRow> readXlsxRows(
+      Sheet sheet,
+      int headerIdx,
+      ColumnIndexes cols,
+      DataFormatter formatter,
+      AttendanceImportMapping mapping) {
+    List<ParsedRow> rows = new ArrayList<>();
+    for (int r = headerIdx + 1; r <= sheet.getLastRowNum(); r++) {
+      ParsedRow parsed = parseXlsxRow(r + 1, sheet.getRow(r), cols, formatter, mapping);
+      if (parsed != null) {
+        rows.add(parsed);
+      }
+    }
+    return rows;
   }
 
   private static ParsedRow parseXlsxRow(

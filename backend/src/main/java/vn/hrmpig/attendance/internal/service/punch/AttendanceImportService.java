@@ -76,17 +76,16 @@ public class AttendanceImportService {
   public List<ImportBatchSummaryResponse> recentBatches(UUID companyId) {
     guard.checkView(companyId);
     return batches.findTop20ByCompanyIdOrderByCreatedAtDesc(companyId).stream()
-        .map(
-            b ->
-                new ImportBatchSummaryResponse(
-                    b.getId(),
-                    b.getMappingId(),
-                    b.getFileName(),
-                    b.getTotalRows(),
-                    b.getInsertedCount(),
-                    b.getSkippedDuplicates(),
-                    b.getErrorCount(),
-                    b.getCreatedAt()))
+        .map(b ->
+            new ImportBatchSummaryResponse(
+                b.getId(),
+                b.getMappingId(),
+                b.getFileName(),
+                b.getTotalRows(),
+                b.getInsertedCount(),
+                b.getSkippedDuplicates(),
+                b.getErrorCount(),
+                b.getCreatedAt()))
         .toList();
   }
 
@@ -125,13 +124,7 @@ public class AttendanceImportService {
         batch.getId());
 
     return new AttendanceImportResultResponse(
-        batch.getId(),
-        fileName,
-        parsed.size(),
-        inserted,
-        skippedDuplicates,
-        errors.size(),
-        errors);
+        batch.getId(), fileName, parsed.size(), inserted, skippedDuplicates, errors.size(), errors);
   }
 
   private AttendanceImportMapping validateAndLoadMapping(

@@ -1,5 +1,16 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { Button, Form, Input, InputNumber, Modal, Space, Table, Tag, TreeSelect, type FormInstance } from 'antd';
+import {
+  Button,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Space,
+  Table,
+  Tag,
+  TreeSelect,
+  type FormInstance,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useMemo, useState, type ReactElement } from 'react';
@@ -8,13 +19,14 @@ import { buildTree, useUnits } from '../../organization';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
-import { ErrorAlert } from './ErrorAlert';
 import {
   useAttendanceLocations,
   useDeleteAttendanceLocation,
   useUpsertAttendanceLocation,
   type AttendanceLocation,
+  type AttendanceLocationRequest,
 } from '../api/useAttendance';
+import { ErrorAlert } from './ErrorAlert';
 
 interface LocationFormValues {
   unitId: string;
@@ -25,10 +37,51 @@ interface LocationFormValues {
 }
 
 function formatGps(r: AttendanceLocation): string {
-  if (r.latitude !== null && r.latitude !== undefined && r.longitude !== null && r.longitude !== undefined) {
+  if (
+    r.latitude !== null &&
+    r.latitude !== undefined &&
+    r.longitude !== null &&
+    r.longitude !== undefined
+  ) {
     return `${String(r.latitude)}, ${String(r.longitude)} (${String(r.radiusMeters ?? 0)}m)`;
   }
   return '—';
+}
+
+function toLocationBody(
+  v: LocationFormValues,
+  editing: AttendanceLocation | null,
+): AttendanceLocationRequest {
+  const allowedCidrs = (v.cidrsText || '')
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return {
+    allowedCidrs,
+    latitude: v.latitude ?? null,
+    longitude: v.longitude ?? null,
+    radiusMeters: v.radiusMeters ?? null,
+    version: editing?.version ?? null,
+  };
+}
+
+function toFormValues(row: AttendanceLocation | null): Partial<LocationFormValues> {
+  if (!row) {
+    return {
+      unitId: undefined,
+      cidrsText: '',
+      latitude: undefined,
+      longitude: undefined,
+      radiusMeters: 200,
+    };
+  }
+  return {
+    unitId: row.unitId,
+    cidrsText: row.allowedCidrs.join('\n'),
+    latitude: row.latitude ?? undefined,
+    longitude: row.longitude ?? undefined,
+    radiusMeters: row.radiusMeters ?? undefined,
+  };
 }
 
 interface LocationColumnOpts {
@@ -66,14 +119,21 @@ function locationColumns(opts: LocationColumnOpts): ColumnsType<AttendanceLocati
       width: 150,
       render: (_, row) => (
         <Space size={4}>
-          <Button size="small" onClick={() => { opts.onEdit(row); }}>
+          <Button
+            size="small"
+            onClick={() => {
+              opts.onEdit(row);
+            }}
+          >
             {opts.t('attendance.locations.edit')}
           </Button>
           <Button
             size="small"
             danger
             loading={opts.busyId === row.id}
-            onClick={() => { opts.onDelete(row); }}
+            onClick={() => {
+              opts.onDelete(row);
+            }}
           >
             {opts.t('attendance.locations.delete')}
           </Button>
@@ -100,12 +160,24 @@ function LocationModal(p: LocationModalProps): ReactElement {
       open={p.open}
       title={p.t(p.editing ? 'attendance.locations.edit' : 'attendance.locations.add')}
       onCancel={p.onCancel}
-      onOk={() => { p.form.submit(); }}
+      onOk={() => {
+        p.form.submit();
+      }}
       okText={p.t('attendance.locations.save')}
       confirmLoading={p.loading}
     >
-      <Form form={p.form} layout="vertical" onFinish={(v) => { void p.onFinish(v); }}>
-        <Form.Item name="unitId" label={p.t('attendance.locations.unit')} rules={[{ required: true }]}>
+      <Form
+        form={p.form}
+        layout="vertical"
+        onFinish={(v) => {
+          void p.onFinish(v);
+        }}
+      >
+        <Form.Item
+          name="unitId"
+          label={p.t('attendance.locations.unit')}
+          rules={[{ required: true }]}
+        >
           <TreeSelect
             disabled={p.editing !== null}
             treeDefaultExpandAll
@@ -114,7 +186,10 @@ function LocationModal(p: LocationModalProps): ReactElement {
           />
         </Form.Item>
         <Form.Item name="cidrsText" label={p.t('attendance.locations.cidrs')}>
-          <Input.TextArea rows={3} placeholder="10.0.0.0/8&#10;192.168.1.0/24" />
+          <Input.TextArea
+            rows={3}
+            placeholder="10.0.0.0/8&#10;192.168.1.0/24"
+          />
         </Form.Item>
         <Space className="w-full" size="middle">
           <Form.Item name="latitude" label={p.t('attendance.locations.latitude')}>
@@ -132,48 +207,21 @@ function LocationModal(p: LocationModalProps): ReactElement {
   );
 }
 
-function useLocationCrud(companyId: string, unitNames: ReadonlyMap<string, string>) {
+function useDeleteLocationAction(unitNames: ReadonlyMap<string, string>) {
   const { t } = useTranslation();
   const notify = useNotify();
   const confirm = useConfirm();
-  const upsert = useUpsertAttendanceLocation();
   const remove = useDeleteAttendanceLocation();
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  async function saveLocation(
-    values: LocationFormValues,
-    editing: AttendanceLocation | null,
-    onDone: () => void,
-  ): Promise<void> {
-    if (upsert.isPending) {
-      return;
-    }
-    const allowedCidrs = (values.cidrsText || '').split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
-    try {
-      await upsert.mutateAsync({
-        companyId,
-        unitId: values.unitId,
-        body: {
-          allowedCidrs,
-          latitude: values.latitude ?? null,
-          longitude: values.longitude ?? null,
-          radiusMeters: values.radiusMeters ?? null,
-          version: editing?.version ?? null,
-        },
-      });
-      notify.success('attendance.done.location');
-      onDone();
-    } catch (err) {
-      notify.error(errorKey(err as Error));
-    }
-  }
 
   function deleteLocation(row: AttendanceLocation): void {
     if (busyId) {
       return;
     }
     confirm({
-      title: t('attendance.locations.deleteConfirm', { name: unitNames.get(row.unitId) ?? row.unitId }),
+      title: t('attendance.locations.deleteConfirm', {
+        name: unitNames.get(row.unitId) ?? row.unitId,
+      }),
       description: t('attendance.locations.deleteDescription'),
       confirmText: t('attendance.locations.delete'),
       onConfirm: async () => {
@@ -190,7 +238,52 @@ function useLocationCrud(companyId: string, unitNames: ReadonlyMap<string, strin
     });
   }
 
-  return { busyId, saving: upsert.isPending, error: upsert.error ?? remove.error, saveLocation, deleteLocation };
+  return { busyId, deleteError: remove.error, deleteLocation };
+}
+
+function useLocationCrud(companyId: string, unitNames: ReadonlyMap<string, string>) {
+  const notify = useNotify();
+  const upsert = useUpsertAttendanceLocation();
+  const { busyId, deleteError, deleteLocation } = useDeleteLocationAction(unitNames);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<AttendanceLocation | null>(null);
+  const [form] = Form.useForm<LocationFormValues>();
+
+  function openModal(row: AttendanceLocation | null): void {
+    setEditing(row);
+    form.setFieldsValue(toFormValues(row));
+    setOpen(true);
+  }
+
+  async function saveLocation(values: LocationFormValues): Promise<void> {
+    if (upsert.isPending) {
+      return;
+    }
+    try {
+      await upsert.mutateAsync({
+        companyId,
+        unitId: values.unitId,
+        body: toLocationBody(values, editing),
+      });
+      notify.success('attendance.done.location');
+      setOpen(false);
+    } catch (err) {
+      notify.error(errorKey(err as Error));
+    }
+  }
+
+  return {
+    busyId,
+    open,
+    setOpen,
+    editing,
+    form,
+    openModal,
+    saving: upsert.isPending,
+    error: upsert.error ?? deleteError,
+    saveLocation,
+    deleteLocation,
+  };
 }
 
 /** Configure allowed IP CIDRs and GPS geofence per unit/branch (US-20, BR-18). */
@@ -198,32 +291,22 @@ export function LocationsTab({ companyId }: { companyId: string }): ReactElement
   const { t } = useTranslation();
   const locations = useAttendanceLocations(companyId);
   const units = useUnits(companyId);
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<AttendanceLocation | null>(null);
-  const [form] = Form.useForm<LocationFormValues>();
-  const unitNames = useMemo(() => new Map((units.data ?? []).map((u) => [u.id, u.name])), [units.data]);
+  const unitNames = useMemo(
+    () => new Map((units.data ?? []).map((u) => [u.id, u.name])),
+    [units.data],
+  );
   const crud = useLocationCrud(companyId, unitNames);
-
-  function openModal(row: AttendanceLocation | null): void {
-    setEditing(row);
-    form.setFieldsValue(
-      row
-        ? {
-            unitId: row.unitId,
-            cidrsText: row.allowedCidrs.join('\n'),
-            latitude: row.latitude ?? undefined,
-            longitude: row.longitude ?? undefined,
-            radiusMeters: row.radiusMeters ?? undefined,
-          }
-        : { unitId: undefined, cidrsText: '', latitude: undefined, longitude: undefined, radiusMeters: 200 },
-    );
-    setOpen(true);
-  }
 
   return (
     <>
       <div className="mb-3 flex justify-end">
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => { openModal(null); }}>
+        <Button
+          type="primary"
+          icon={<PlusOutlined />}
+          onClick={() => {
+            crud.openModal(null);
+          }}
+        >
           {t('attendance.locations.add')}
         </Button>
       </div>
@@ -233,18 +316,26 @@ export function LocationsTab({ companyId }: { companyId: string }): ReactElement
         size="small"
         loading={locations.isLoading}
         dataSource={locations.data ?? []}
-        columns={locationColumns({ t, unitNames, busyId: crud.busyId, onEdit: openModal, onDelete: crud.deleteLocation })}
+        columns={locationColumns({
+          t,
+          unitNames,
+          busyId: crud.busyId,
+          onEdit: crud.openModal,
+          onDelete: crud.deleteLocation,
+        })}
         pagination={false}
       />
       <LocationModal
-        open={open}
-        editing={editing}
+        open={crud.open}
+        editing={crud.editing}
         loading={crud.saving}
-        form={form}
+        form={crud.form}
         unitsData={units.data}
         t={t}
-        onCancel={() => { setOpen(false); }}
-        onFinish={(v) => crud.saveLocation(v, editing, () => { setOpen(false); })}
+        onCancel={() => {
+          crud.setOpen(false);
+        }}
+        onFinish={crud.saveLocation}
       />
     </>
   );

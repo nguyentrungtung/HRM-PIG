@@ -84,8 +84,7 @@ class AttendancePunchIntegrationTest extends IntegrationTestSupport {
     ApiClient employeeClient = login(empEmail);
 
     // Unconfigured branch -> rejected with 422 ATT_OUTSIDE_ALLOWED_AREA (TC-03)
-    HttpResponse<String> unconfigured =
-        employeeClient.post("/api/v1/attendance/punches", "{}");
+    HttpResponse<String> unconfigured = employeeClient.post("/api/v1/attendance/punches", "{}");
     assertThat(unconfigured.statusCode()).isEqualTo(422);
     assertThat(json.readTree(unconfigured.body()).get("code").asString())
         .isEqualTo("ATT_OUTSIDE_ALLOWED_AREA");
@@ -96,10 +95,14 @@ class AttendancePunchIntegrationTest extends IntegrationTestSupport {
             "/api/v1/companies/" + companyId + "/attendance-locations/" + branchId,
             json.writeValueAsString(
                 Map.of(
-                    "allowedCidrs", List.of("127.0.0.1/32", "::1/128"),
-                    "latitude", 21.028511,
-                    "longitude", 105.804817,
-                    "radiusMeters", 150)));
+                    "allowedCidrs",
+                    List.of("127.0.0.1/32", "::1/128"),
+                    "latitude",
+                    21.028511,
+                    "longitude",
+                    105.804817,
+                    "radiusMeters",
+                    150)));
     assertThat(putLoc.statusCode()).isEqualTo(200);
 
     // Child unit inherits parent branch location -> web punch succeeds
@@ -115,11 +118,16 @@ class AttendancePunchIntegrationTest extends IntegrationTestSupport {
             "/api/v1/companies/" + companyId + "/attendance-locations/" + branchId,
             json.writeValueAsString(
                 Map.of(
-                    "allowedCidrs", List.of("198.51.100.10/32"),
-                    "latitude", 21.028511,
-                    "longitude", 105.804817,
-                    "radiusMeters", 150,
-                    "version", 0)));
+                    "allowedCidrs",
+                    List.of("198.51.100.10/32"),
+                    "latitude",
+                    21.028511,
+                    "longitude",
+                    105.804817,
+                    "radiusMeters",
+                    150,
+                    "version",
+                    0)));
     assertThat(putGpsOnly.statusCode()).isEqualTo(200);
 
     // Outside GPS radius -> rejected

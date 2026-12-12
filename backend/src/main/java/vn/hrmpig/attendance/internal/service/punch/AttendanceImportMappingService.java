@@ -57,9 +57,7 @@ public class AttendanceImportMappingService {
   @Transactional
   public ImportMappingResponse update(UUID id, ImportMappingRequest request) {
     AttendanceImportMapping entity =
-        mappings
-            .findById(id)
-            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+        mappings.findById(id).orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
     guard.checkManage(entity.getCompanyId());
     StaleEdits.check(request.version(), entity.getVersion());
     entity.apply(validateAndNormalize(request));
@@ -70,9 +68,7 @@ public class AttendanceImportMappingService {
   @Transactional
   public void delete(UUID id) {
     AttendanceImportMapping entity =
-        mappings
-            .findById(id)
-            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+        mappings.findById(id).orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
     guard.checkDelete(entity.getCompanyId());
     mappings.delete(entity);
   }
