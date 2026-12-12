@@ -1,4 +1,4 @@
-import { Button, Card, Checkbox, Form, Input, Select, Table, Typography } from 'antd';
+import { Button, Card, Checkbox, Form, Input, Select, Table, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
@@ -57,9 +57,17 @@ function WeeklyDaysOff({
         }}
       />
       {canManage && (
-        <Button className="ml-4" type="primary" loading={save.isPending} onClick={submit}>
-          {t('attendance.schedule.saveWeekly')}
-        </Button>
+        <Tooltip title={picked.length === 0 ? t('attendance.schedule.minOneDayOff') : undefined}>
+          <Button
+            className="ml-4"
+            type="primary"
+            disabled={picked.length === 0}
+            loading={save.isPending}
+            onClick={submit}
+          >
+            {t('attendance.schedule.saveWeekly')}
+          </Button>
+        </Tooltip>
       )}
     </>
   );

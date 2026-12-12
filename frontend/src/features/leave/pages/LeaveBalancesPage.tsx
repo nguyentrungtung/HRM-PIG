@@ -132,8 +132,9 @@ export function LeaveBalancesPage(): ReactElement {
           },
         }}
       />
-      {companyId && (
+      {companyId && target && (
         <AdjustModal
+          key={target.employeeId}
           companyId={companyId}
           balance={target}
           onClose={() => {

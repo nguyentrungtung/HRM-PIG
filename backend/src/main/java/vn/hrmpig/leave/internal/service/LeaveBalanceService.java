@@ -155,6 +155,7 @@ public class LeaveBalanceService {
     LocalDate hireDate =
         employees
             .summary(employeeId)
+            .filter(emp -> emp.companyId().equals(companyId))
             .map(EmployeeSummary::hireDate)
             .orElse(LocalDate.of(year - 1, 1, 1));
     PolicySpec policy = policies.specFor(companyId);

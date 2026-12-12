@@ -580,6 +580,7 @@ export const en: Messages = {
     schedule: {
       weeklyTitle: 'Weekly days off',
       saveWeekly: 'Save weekly days off',
+      minOneDayOff: 'Select at least one weekly day off',
       standard: 'Standard workdays of {{month}}/{{year}}: {{days}}',
       holidaysTitle: 'Holidays',
       year: 'Year',

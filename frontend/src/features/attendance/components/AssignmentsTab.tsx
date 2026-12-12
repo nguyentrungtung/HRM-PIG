@@ -151,6 +151,7 @@ function AssignModal({
 
 function buildColumns(
   t: TFunction,
+  unitNames: ReadonlyMap<string, string>,
   onDelete: ((row: ShiftAssignment) => void) | null,
 ): ColumnsType<ShiftAssignment> {
   const base: ColumnsType<ShiftAssignment> = [
@@ -161,7 +162,8 @@ function buildColumns(
       render: (_, row) =>
         row.targetType === 'EMPLOYEE'
           ? (row.employeeName ?? row.employeeId)
-          : t('attendance.assignments.targetType.UNIT'),
+          : ((row.unitId ? unitNames.get(row.unitId) : undefined) ??
+            t('attendance.assignments.targetType.UNIT')),
     },
     { title: t('attendance.assignments.from'), dataIndex: 'fromDate' },
     {
@@ -228,6 +230,8 @@ export function AssignmentsTab({
   const [page, setPage] = useState(0);
   const [adding, setAdding] = useState(false);
   const list = useShiftAssignments(companyId, page);
+  const units = useUnits(companyId);
+  const unitNames = new Map((units.data ?? []).map((u) => [u.id, u.name]));
   const del = useDeletePrompt();
 
   return (
@@ -248,7 +252,7 @@ export function AssignmentsTab({
       <Table<ShiftAssignment>
         rowKey="id"
         loading={list.isLoading}
-        columns={buildColumns(t, canManage ? del.ask : null)}
+        columns={buildColumns(t, unitNames, canManage ? del.ask : null)}
         dataSource={list.data?.content ?? []}
         locale={{ emptyText: t('attendance.assignments.empty') }}
         pagination={{

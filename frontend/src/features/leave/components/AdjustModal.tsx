@@ -38,13 +38,14 @@ function AdjustHistory({
   balance,
 }: {
   companyId: string;
-  balance: LeaveBalance | null;
+  balance: LeaveBalance;
 }): ReactElement {
   const { t } = useTranslation();
-  const history = useLeaveAdjustments(companyId, balance?.employeeId, balance?.year ?? 0);
+  const history = useLeaveAdjustments(companyId, balance.employeeId, balance.year);
   return (
     <>
       <Typography.Text strong>{t('leave.adjust.history')}</Typography.Text>
+      <ErrorAlert error={history.error} />
       <List
         size="small"
         loading={history.isLoading}
@@ -62,7 +63,7 @@ function AdjustHistory({
 
 interface AdjustModalProps {
   companyId: string;
-  balance: LeaveBalance | null;
+  balance: LeaveBalance;
   onClose: () => void;
 }
 
@@ -74,17 +75,8 @@ export function AdjustModal({ companyId, balance, onClose }: AdjustModalProps): 
   const adjust = useAdjustLeave(companyId);
   const submitting = useRef(false);
 
-  useEffect(() => {
-    if (balance === null) {
-      submitting.current = false;
-      form.resetFields();
-      adjust.reset();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset only when the dialog closes
-  }, [balance, form]);
-
   const submit = async (): Promise<void> => {
-    if (submitting.current || adjust.isPending || !balance) {
+    if (submitting.current || adjust.isPending) {
       return;
     }
     submitting.current = true;
@@ -110,8 +102,8 @@ export function AdjustModal({ companyId, balance, onClose }: AdjustModalProps): 
 
   return (
     <Modal
-      open={balance !== null}
-      title={t('leave.adjust.title', { name: balance?.employeeName ?? '' })}
+      open
+      title={t('leave.adjust.title', { name: balance.employeeName })}
       okText={t('leave.adjust.save')}
       cancelText={t('common.cancel')}
       okButtonProps={{ loading: adjust.isPending }}

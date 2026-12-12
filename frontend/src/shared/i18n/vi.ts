@@ -581,6 +581,7 @@ export const vi = {
     schedule: {
       weeklyTitle: 'Ngày nghỉ hằng tuần',
       saveWeekly: 'Lưu ngày nghỉ tuần',
+      minOneDayOff: 'Chọn ít nhất một ngày nghỉ tuần',
       standard: 'Công chuẩn tháng {{month}}/{{year}}: {{days}} ngày',
       holidaysTitle: 'Ngày lễ',
       year: 'Năm',
