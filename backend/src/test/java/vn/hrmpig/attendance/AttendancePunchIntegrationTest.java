@@ -118,7 +118,8 @@ class AttendancePunchIntegrationTest extends IntegrationTestSupport {
                     "allowedCidrs", List.of("198.51.100.10/32"),
                     "latitude", 21.028511,
                     "longitude", 105.804817,
-                    "radiusMeters", 150)));
+                    "radiusMeters", 150,
+                    "version", 0)));
     assertThat(putGpsOnly.statusCode()).isEqualTo(200);
 
     // Outside GPS radius -> rejected

@@ -138,6 +138,7 @@ Xem chi tiết 9 ca kiểm thử (positive, negative, boundary, security, idempo
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 22:34 — Review: BLOCKER 1 fixed · MAJOR 7 fixed · MINOR 2 fixed — by Standards & Spec Reviewers [code 6f267f57d72a]
 - 2026-12-12 22:32 — Review: BLOCKER 1 fixed · MAJOR 3 fixed · MINOR 1 fixed — by Spec & Security Reviewer [code c7468deaf14c]
 - 2026-12-12 22:27 — checkpoint cp-3: Slice 3: OpenAPI, employee attendanceCode, web punch & import UI
 - 2026-12-12 22:19 — checkpoint cp-2: Slice 2: timekeeper import mappings and batch import
