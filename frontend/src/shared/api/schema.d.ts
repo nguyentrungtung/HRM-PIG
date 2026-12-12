@@ -1001,6 +1001,175 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/attendance-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List branch/unit attendance location rules
+         * @description Requires ATTENDANCE:VIEW in the company.
+         */
+        get: operations["listAttendanceLocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/attendance-locations/{unitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Create or update attendance location rules for a unit
+         * @description Requires ATTENDANCE:UPDATE in the company.
+         */
+        put: operations["upsertAttendanceLocation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an attendance location rule
+         * @description Requires ATTENDANCE:DELETE in the location's company.
+         */
+        delete: operations["deleteAttendanceLocation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance/punches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a web attendance punch (IP/GPS)
+         * @description Records a punch at server time for the signed-in employee if IP CIDR or GPS geofence matches.
+         */
+        post: operations["webPunch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance/my-calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get signed-in employee's monthly attendance calendar */
+        get: operations["myAttendanceCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/attendance-import-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List timekeeper column-mapping templates
+         * @description Requires ATTENDANCE:VIEW in the company.
+         */
+        get: operations["listAttendanceImportMappings"];
+        put?: never;
+        /**
+         * Create a timekeeper column-mapping template
+         * @description Requires ATTENDANCE:UPDATE in the company.
+         */
+        post: operations["createAttendanceImportMapping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-import-mappings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a timekeeper column-mapping template
+         * @description Requires ATTENDANCE:UPDATE in the template's company.
+         */
+        put: operations["updateAttendanceImportMapping"];
+        post?: never;
+        /**
+         * Delete a timekeeper column-mapping template
+         * @description Requires ATTENDANCE:DELETE in the template's company.
+         */
+        delete: operations["deleteAttendanceImportMapping"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/attendance-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recent timekeeper import batches
+         * @description Requires ATTENDANCE:VIEW in the company.
+         */
+        get: operations["listAttendanceImports"];
+        put?: never;
+        /**
+         * Import timekeeper .xlsx or .csv file
+         * @description Requires ATTENDANCE:UPDATE in the company.
+         */
+        post: operations["importAttendanceFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/document-types": {
         parameters: {
             query?: never;
@@ -1937,6 +2106,8 @@ export interface components {
             /** Format: uuid */
             unitId: string;
             fullName: string;
+            /** @description Timekeeper attendance code */
+            attendanceCode?: string | null;
             /** Format: date */
             dateOfBirth: string;
             gender: components["schemas"]["Gender"];
@@ -1978,6 +2149,8 @@ export interface components {
             id: string;
             /** @description Company prefix + 5 digits, e.g. PIG00001 */
             code: string;
+            /** @description Timekeeper attendance code */
+            attendanceCode?: string | null;
             /** Format: uuid */
             companyId: string;
             /** Format: uuid */
@@ -2396,6 +2569,162 @@ export interface components {
             uploadedBy: string;
             /** Format: date-time */
             uploadedAt: string;
+        };
+        AttendanceLocationRequest: {
+            allowedCidrs?: string[];
+            /** Format: double */
+            latitude?: number | null;
+            /** Format: double */
+            longitude?: number | null;
+            /** Format: int32 */
+            radiusMeters?: number | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        AttendanceLocationResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            unitId: string;
+            allowedCidrs: string[];
+            /** Format: double */
+            latitude?: number | null;
+            /** Format: double */
+            longitude?: number | null;
+            /** Format: int32 */
+            radiusMeters?: number | null;
+            /** Format: int64 */
+            version: number;
+        };
+        WebPunchRequest: {
+            /** Format: double */
+            latitude?: number | null;
+            /** Format: double */
+            longitude?: number | null;
+        };
+        PunchResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date-time */
+            punchedAt: string;
+            /** Format: date */
+            workDate: string;
+            /** @enum {string} */
+            source: "WEB" | "FILE";
+            clientIp?: string | null;
+            /** Format: double */
+            latitude?: number | null;
+            /** Format: double */
+            longitude?: number | null;
+        };
+        MyAttendanceDayDto: {
+            /** Format: date */
+            date: string;
+            shiftName?: string | null;
+            shiftStart?: string | null;
+            shiftEnd?: string | null;
+            weekend: boolean;
+            holiday: boolean;
+            /** Format: int32 */
+            workday: number;
+            /** Format: int32 */
+            lateMinutes: number;
+            /** Format: int32 */
+            earlyLeaveMinutes: number;
+            punches: components["schemas"]["PunchResponse"][];
+        };
+        MyAttendanceCalendarResponse: {
+            month: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeName: string;
+            /** Format: int32 */
+            standardWorkdays: number;
+            /** Format: int32 */
+            totalWorkdays: number;
+            /** Format: int32 */
+            totalLateMinutes: number;
+            /** Format: int32 */
+            totalEarlyLeaveMinutes: number;
+            days: components["schemas"]["MyAttendanceDayDto"][];
+        };
+        ImportMappingRequest: {
+            name: string;
+            attendanceCodeColumn: string;
+            /** @enum {string} */
+            timeMode: "SINGLE" | "SPLIT";
+            datetimeColumn?: string | null;
+            datetimeFormat?: string | null;
+            dateColumn?: string | null;
+            timeColumn?: string | null;
+            dateFormat?: string | null;
+            timeFormat?: string | null;
+            /** Format: int32 */
+            headerRow?: number | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        ImportMappingResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            name: string;
+            attendanceCodeColumn: string;
+            /** @enum {string} */
+            timeMode: "SINGLE" | "SPLIT";
+            datetimeColumn?: string | null;
+            datetimeFormat?: string | null;
+            dateColumn?: string | null;
+            timeColumn?: string | null;
+            dateFormat?: string | null;
+            timeFormat?: string | null;
+            /** Format: int32 */
+            headerRow: number;
+            /** Format: int64 */
+            version: number;
+        };
+        ImportRowErrorDto: {
+            /** Format: int32 */
+            rowNumber: number;
+            attendanceCode?: string | null;
+            rawTimestamp?: string | null;
+            reason: string;
+        };
+        AttendanceImportResultResponse: {
+            /** Format: uuid */
+            batchId: string;
+            fileName: string;
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            insertedCount: number;
+            /** Format: int32 */
+            skippedDuplicates: number;
+            /** Format: int32 */
+            errorCount: number;
+            errors: components["schemas"]["ImportRowErrorDto"][];
+        };
+        ImportBatchSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            mappingId: string;
+            fileName: string;
+            /** Format: int32 */
+            totalRows: number;
+            /** Format: int32 */
+            insertedCount: number;
+            /** Format: int32 */
+            skippedDuplicates: number;
+            /** Format: int32 */
+            errorCount: number;
+            /** Format: date-time */
+            createdAt: string;
         };
     };
     responses: {
@@ -4308,6 +4637,302 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAttendanceLocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attendance location rules */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceLocationResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    upsertAttendanceLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                unitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceLocationRequest"];
+            };
+        };
+        responses: {
+            /** @description Location rule saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceLocationResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deleteAttendanceLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Location rule deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    webPunch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WebPunchRequest"];
+            };
+        };
+        responses: {
+            /** @description Punch recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PunchResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    myAttendanceCalendar: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Monthly attendance calendar */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAttendanceCalendarResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAttendanceImportMappings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Column-mapping templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMappingResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createAttendanceImportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportMappingRequest"];
+            };
+        };
+        responses: {
+            /** @description Mapping template created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMappingResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updateAttendanceImportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportMappingRequest"];
+            };
+        };
+        responses: {
+            /** @description Mapping template updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMappingResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deleteAttendanceImportMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mapping template deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAttendanceImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Recent import batches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchSummaryResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    importAttendanceFile: {
+        parameters: {
+            query: {
+                mappingId: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Import completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceImportResultResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];

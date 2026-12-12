@@ -1855,6 +1855,279 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/attendance-locations:
+    get:
+      tags: [attendance]
+      operationId: listAttendanceLocations
+      summary: List branch/unit attendance location rules
+      description: Requires ATTENDANCE:VIEW in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Attendance location rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AttendanceLocationResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/attendance-locations/{unitId}:
+    put:
+      tags: [attendance]
+      operationId: upsertAttendanceLocation
+      summary: Create or update attendance location rules for a unit
+      description: Requires ATTENDANCE:UPDATE in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: unitId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceLocationRequest" }
+      responses:
+        "200":
+          description: Location rule saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttendanceLocationResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /attendance-locations/{id}:
+    delete:
+      tags: [attendance]
+      operationId: deleteAttendanceLocation
+      summary: Delete an attendance location rule
+      description: Requires ATTENDANCE:DELETE in the location's company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Location rule deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /attendance/punches:
+    post:
+      tags: [attendance]
+      operationId: webPunch
+      summary: Record a web attendance punch (IP/GPS)
+      description: Records a punch at server time for the signed-in employee if IP CIDR or GPS geofence matches.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebPunchRequest" }
+      responses:
+        "201":
+          description: Punch recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PunchResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /attendance/my-calendar:
+    get:
+      tags: [attendance]
+      operationId: myAttendanceCalendar
+      summary: Get signed-in employee's monthly attendance calendar
+      parameters:
+        - name: month
+          in: query
+          required: false
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+      responses:
+        "200":
+          description: Monthly attendance calendar
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MyAttendanceCalendarResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/attendance-import-mappings:
+    get:
+      tags: [attendance]
+      operationId: listAttendanceImportMappings
+      summary: List timekeeper column-mapping templates
+      description: Requires ATTENDANCE:VIEW in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Column-mapping templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ImportMappingResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [attendance]
+      operationId: createAttendanceImportMapping
+      summary: Create a timekeeper column-mapping template
+      description: Requires ATTENDANCE:UPDATE in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImportMappingRequest" }
+      responses:
+        "201":
+          description: Mapping template created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportMappingResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /attendance-import-mappings/{id}:
+    put:
+      tags: [attendance]
+      operationId: updateAttendanceImportMapping
+      summary: Update a timekeeper column-mapping template
+      description: Requires ATTENDANCE:UPDATE in the template's company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ImportMappingRequest" }
+      responses:
+        "200":
+          description: Mapping template updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportMappingResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [attendance]
+      operationId: deleteAttendanceImportMapping
+      summary: Delete a timekeeper column-mapping template
+      description: Requires ATTENDANCE:DELETE in the template's company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Mapping template deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/attendance-imports:
+    get:
+      tags: [attendance]
+      operationId: listAttendanceImports
+      summary: List recent timekeeper import batches
+      description: Requires ATTENDANCE:VIEW in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Recent import batches
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ImportBatchSummaryResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [attendance]
+      operationId: importAttendanceFile
+      summary: Import timekeeper .xlsx or .csv file
+      description: Requires ATTENDANCE:UPDATE in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mappingId, in: query, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Import completed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttendanceImportResultResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /document-types:
     get:
       tags: [document]
@@ -3071,6 +3344,7 @@ components:
         companyId: { type: string, format: uuid, description: Cannot change on update }
         unitId: { type: string, format: uuid }
         fullName: { type: string, minLength: 1, maxLength: 150 }
+        attendanceCode: { type: [string, "null"], maxLength: 50, description: Timekeeper attendance code }
         dateOfBirth: { type: string, format: date }
         gender: { $ref: "#/components/schemas/Gender" }
         nationalId: { type: string, pattern: "^\\d{12}$", description: CCCD, sensitive }
@@ -3125,6 +3399,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         code: { type: string, description: "Company prefix + 5 digits, e.g. PIG00001" }
+        attendanceCode: { type: [string, "null"], description: Timekeeper attendance code }
         companyId: { type: string, format: uuid }
         unitId: { type: string, format: uuid }
         fullName: { type: string }
@@ -3550,5 +3825,141 @@ components:
         previewable: { type: boolean }
         uploadedBy: { type: string, format: uuid }
         uploadedAt: { type: string, format: date-time }
+    AttendanceLocationRequest:
+      type: object
+      properties:
+        allowedCidrs:
+          type: array
+          items: { type: string }
+        latitude: { type: [number, "null"], format: double }
+        longitude: { type: [number, "null"], format: double }
+        radiusMeters: { type: [integer, "null"], format: int32 }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    AttendanceLocationResponse:
+      type: object
+      required: [id, companyId, unitId, allowedCidrs, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        unitId: { type: string, format: uuid }
+        allowedCidrs:
+          type: array
+          items: { type: string }
+        latitude: { type: [number, "null"], format: double }
+        longitude: { type: [number, "null"], format: double }
+        radiusMeters: { type: [integer, "null"], format: int32 }
+        version: { type: integer, format: int64 }
+    WebPunchRequest:
+      type: object
+      properties:
+        latitude: { type: [number, "null"], format: double }
+        longitude: { type: [number, "null"], format: double }
+    PunchResponse:
+      type: object
+      required: [id, employeeId, punchedAt, workDate, source]
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        punchedAt: { type: string, format: date-time }
+        workDate: { type: string, format: date }
+        source: { type: string, enum: [WEB, FILE] }
+        clientIp: { type: [string, "null"] }
+        latitude: { type: [number, "null"], format: double }
+        longitude: { type: [number, "null"], format: double }
+    MyAttendanceDayDto:
+      type: object
+      required: [date, weekend, holiday, workday, lateMinutes, earlyLeaveMinutes, punches]
+      properties:
+        date: { type: string, format: date }
+        shiftName: { type: [string, "null"] }
+        shiftStart: { type: [string, "null"] }
+        shiftEnd: { type: [string, "null"] }
+        weekend: { type: boolean }
+        holiday: { type: boolean }
+        workday: { type: integer, format: int32 }
+        lateMinutes: { type: integer, format: int32 }
+        earlyLeaveMinutes: { type: integer, format: int32 }
+        punches:
+          type: array
+          items: { $ref: "#/components/schemas/PunchResponse" }
+    MyAttendanceCalendarResponse:
+      type: object
+      required: [month, employeeId, employeeName, standardWorkdays, totalWorkdays, totalLateMinutes, totalEarlyLeaveMinutes, days]
+      properties:
+        month: { type: string }
+        employeeId: { type: string, format: uuid }
+        employeeName: { type: string }
+        standardWorkdays: { type: integer, format: int32 }
+        totalWorkdays: { type: integer, format: int32 }
+        totalLateMinutes: { type: integer, format: int32 }
+        totalEarlyLeaveMinutes: { type: integer, format: int32 }
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/MyAttendanceDayDto" }
+    ImportMappingRequest:
+      type: object
+      required: [name, attendanceCodeColumn, timeMode]
+      properties:
+        name: { type: string, maxLength: 120 }
+        attendanceCodeColumn: { type: string, maxLength: 100 }
+        timeMode: { type: string, enum: [SINGLE, SPLIT] }
+        datetimeColumn: { type: [string, "null"], maxLength: 100 }
+        datetimeFormat: { type: [string, "null"], maxLength: 60 }
+        dateColumn: { type: [string, "null"], maxLength: 100 }
+        timeColumn: { type: [string, "null"], maxLength: 100 }
+        dateFormat: { type: [string, "null"], maxLength: 60 }
+        timeFormat: { type: [string, "null"], maxLength: 60 }
+        headerRow: { type: [integer, "null"], format: int32, minimum: 1 }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    ImportMappingResponse:
+      type: object
+      required: [id, companyId, name, attendanceCodeColumn, timeMode, headerRow, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        name: { type: string }
+        attendanceCodeColumn: { type: string }
+        timeMode: { type: string, enum: [SINGLE, SPLIT] }
+        datetimeColumn: { type: [string, "null"] }
+        datetimeFormat: { type: [string, "null"] }
+        dateColumn: { type: [string, "null"] }
+        timeColumn: { type: [string, "null"] }
+        dateFormat: { type: [string, "null"] }
+        timeFormat: { type: [string, "null"] }
+        headerRow: { type: integer, format: int32 }
+        version: { type: integer, format: int64 }
+    ImportRowErrorDto:
+      type: object
+      required: [rowNumber, reason]
+      properties:
+        rowNumber: { type: integer, format: int32 }
+        attendanceCode: { type: [string, "null"] }
+        rawTimestamp: { type: [string, "null"] }
+        reason: { type: string }
+    AttendanceImportResultResponse:
+      type: object
+      required: [batchId, fileName, totalRows, insertedCount, skippedDuplicates, errorCount, errors]
+      properties:
+        batchId: { type: string, format: uuid }
+        fileName: { type: string }
+        totalRows: { type: integer, format: int32 }
+        insertedCount: { type: integer, format: int32 }
+        skippedDuplicates: { type: integer, format: int32 }
+        errorCount: { type: integer, format: int32 }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/ImportRowErrorDto" }
+    ImportBatchSummaryResponse:
+      type: object
+      required: [id, mappingId, fileName, totalRows, insertedCount, skippedDuplicates, errorCount, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        mappingId: { type: string, format: uuid }
+        fileName: { type: string }
+        totalRows: { type: integer, format: int32 }
+        insertedCount: { type: integer, format: int32 }
+        skippedDuplicates: { type: integer, format: int32 }
+        errorCount: { type: integer, format: int32 }
+        createdAt: { type: string, format: date-time }
 security:
   - sessionCookie: []
