@@ -169,6 +169,27 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
     }
   }
 
+  @Test
+  void seededShiftsAndHolidaysExist() {
+    for (String code : DEMO_COMPANIES) {
+      String company = companyId(code);
+      assertThat(count("select count(*) from att_shift where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(2);
+      assertThat(count("select count(*) from att_holiday where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(2);
+      assertThat(
+              count(
+                  "select count(*) from att_shift_assignment where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(1);
+      assertThat(count("select count(*) from lv_policy where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(1);
+    }
+  }
+
   private void managerSeesExactlyTheUnit(String company, String unitCode) {
     Set<String> expected =
         new HashSet<>(

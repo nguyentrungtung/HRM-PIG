@@ -1,0 +1,47 @@
+package vn.hrmpig.attendance.internal.service;
+
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.identity.CurrentAccess;
+import vn.hrmpig.identity.Feature;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
+
+/** Per-company authorization checks for shifts, holidays and shift assignments (TASK-032 Q4). */
+@Component
+class AttendanceGuard {
+
+  private final CurrentAccess currentAccess;
+
+  AttendanceGuard(CurrentAccess currentAccess) {
+    this.currentAccess = currentAccess;
+  }
+
+  CallerAccess caller() {
+    return currentAccess
+        .get()
+        .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHENTICATED));
+  }
+
+  void checkView(UUID companyId) {
+    if (!caller().can(companyId, Feature.ATTENDANCE, Action.VIEW)) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to view attendance config");
+    }
+  }
+
+  void checkManage(UUID companyId) {
+    if (!caller().can(companyId, Feature.ATTENDANCE, Action.UPDATE)) {
+      throw new BusinessException(
+          CommonErrorCode.FORBIDDEN, "No right to configure attendance schedules");
+    }
+  }
+
+  void checkDelete(UUID companyId) {
+    if (!caller().can(companyId, Feature.ATTENDANCE, Action.DELETE)) {
+      throw new BusinessException(
+          CommonErrorCode.FORBIDDEN, "No right to delete attendance schedules");
+    }
+  }
+}

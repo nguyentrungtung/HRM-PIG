@@ -364,6 +364,8 @@ describe('visibleMenu', () => {
       '/requests',
       '/requests/pending-approval',
       '/request-types',
+      '/shifts',
+      '/leave-balances',
       '/units',
       '/companies',
       '/roles',

@@ -22,6 +22,10 @@ public interface EmployeeRepository
   /** Employees of a unit in a given state (not its sub-units). */
   long countByUnitIdAndStatus(UUID unitId, EmployeeStatus status);
 
+  /** Employees of a company in a given state, ordered by code. */
+  java.util.List<Employee> findByCompanyIdAndStatusOrderByCodeAsc(
+      UUID companyId, EmployeeStatus status);
+
   /**
    * Takes the next employee number of a company (BR-04). The upsert locks the counter row until the
    * transaction ends, so two concurrent creations never get the same number.

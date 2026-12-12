@@ -1,5 +1,6 @@
 package vn.hrmpig.employee;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,4 +22,20 @@ public interface EmployeeFacade {
    * @return the record linked to the account, or empty
    */
   Optional<EmployeeProfile> profileByAccount(UUID accountId);
+
+  /**
+   * Leave and schedule facts of one employee (TASK-032).
+   *
+   * @param employeeId record id
+   * @return summary, or empty when unknown or invisible
+   */
+  Optional<EmployeeSummary> summary(UUID employeeId);
+
+  /**
+   * Active employees of a visible company ordered by employee code (TASK-032).
+   *
+   * @param companyId company id
+   * @return active employees of the company
+   */
+  List<EmployeeSummary> activeEmployees(UUID companyId);
 }

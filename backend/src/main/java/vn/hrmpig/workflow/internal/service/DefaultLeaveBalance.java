@@ -2,6 +2,7 @@ package vn.hrmpig.workflow.internal.service;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.workflow.LeaveBalancePort;
@@ -9,10 +10,11 @@ import vn.hrmpig.workflow.internal.entity.LeaveBalance;
 import vn.hrmpig.workflow.internal.repository.LeaveBalanceRepository;
 
 /**
- * The leave balance until TASK-032 brings the policy: every employee has {@value #ALLOWANCE} days a
- * year (BR-13), counted from the requests approved so far.
+ * Fallback leave balance when the {@code leave} module is not loaded (e.g. isolated {@code
+ * workflow} module tests): every employee has {@value #ALLOWANCE} days a year (BR-13).
  */
 @Service
+@ConditionalOnMissingBean(LeaveBalancePort.class)
 class DefaultLeaveBalance implements LeaveBalancePort {
 
   static final String ALLOWANCE = "12.0";

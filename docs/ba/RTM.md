@@ -31,17 +31,17 @@
 | G2 | FR-22 | US-16 | AC1–AC2 | TASK-030 | — | planned |
 | G2 | FR-23 | US-17 | AC1–AC3 | TASK-030 | — | planned |
 | G2 | FR-24 | US-14 | AC1–AC3 | TASK-028 | [docs/qa/TASK-028.md](../qa/TASK-028.md) | done |
-| G2 | FR-24 | US-18 | AC1–AC3 | TASK-032 | — | planned |
+| G2 | FR-24 | US-18 | AC1–AC3 | TASK-032 | [docs/qa/TASK-032.md](../qa/TASK-032.md) | done |
 | G2 | FR-25 | US-13 | AC1–AC4 | TASK-028 | [docs/qa/TASK-028.md](../qa/TASK-028.md) | done |
-| G2 | FR-25 | US-18 | AC1–AC3 | TASK-032 | — | planned |
+| G2 | FR-25 | US-18 | AC1–AC3 | TASK-032 | [docs/qa/TASK-032.md](../qa/TASK-032.md) | done |
 | G3 | FR-26 | US-20 | AC1–AC3 | TASK-034 | — | planned |
 | G3 | FR-27 | US-20 | AC1–AC3 | TASK-034 | — | planned |
 | G3 | FR-28 | US-21 | AC1–AC3 | TASK-034 | — | planned |
-| G3 | FR-29 | US-19 | AC1–AC3 | TASK-032 | — | planned |
+| G3 | FR-29 | US-19 | AC1–AC3 | TASK-032 | [docs/qa/TASK-032.md](../qa/TASK-032.md) | done (bảng công tháng ở TASK-036) |
 | G3 | FR-29 | US-22 | AC1–AC4 | TASK-036 | — | planned |
 | G3 | FR-30 | US-22 | AC1–AC4 | TASK-036 | — | planned |
 | G1 | FR-31 | US-23 | AC1–AC2 | TASK-025 | — | planned |
-| G3 | FR-32 | US-19 | AC1–AC3 | TASK-032 | — | planned |
+| G3 | FR-32 | US-19 | AC1–AC3 | TASK-032 | [docs/qa/TASK-032.md](../qa/TASK-032.md) | done |
 
 | G7 | FR-33 | US-24 | AC1–AC3 | TASK-038 | — | planned |
 | G7 | FR-34 | US-24 | AC1–AC3 | TASK-038 | — | planned |

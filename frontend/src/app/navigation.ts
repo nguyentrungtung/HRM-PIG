@@ -1,5 +1,6 @@
 import {
   ApartmentOutlined,
+  ClockCircleOutlined,
   FileTextOutlined,
   HomeOutlined,
   SafetyOutlined,
@@ -57,6 +58,15 @@ const MENU: readonly MenuEntry[] = [
       { to: paths.requests, label: 'workflow.nav.mine', authority: 'REQUESTS:CREATE' },
       { to: paths.approvals, label: 'workflow.nav.approvals', authority: 'REQUESTS:APPROVE' },
       { to: paths.requestTypes, label: 'workflow.nav.types', authority: 'REQUEST_TYPES:VIEW' },
+    ],
+  },
+  {
+    key: 'attendance',
+    label: 'layout.groups.attendance',
+    icon: ClockCircleOutlined,
+    items: [
+      { to: paths.shifts, label: 'attendance.nav.shifts', authority: 'ATTENDANCE:VIEW' },
+      { to: paths.leaveBalances, label: 'leave.nav.balances', authority: 'ATTENDANCE:VIEW' },
     ],
   },
   {
