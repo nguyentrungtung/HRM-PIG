@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '../../../app/providers';
@@ -33,7 +33,9 @@ describe('RouteError', () => {
     renderFailing(new TypeError('Failed to fetch dynamically imported module: /assets/x.js'));
 
     await screen.findByRole('alert');
-    expect(reload).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
 
     renderFailing(new TypeError('Failed to fetch dynamically imported module: /assets/x.js'));
     await screen.findAllByRole('alert');
