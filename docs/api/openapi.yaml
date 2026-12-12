@@ -26,6 +26,8 @@ tags:
     description: Annual-leave policy, employee leave balances and manual adjustments (US-18, BR-13)
   - name: attendance
     description: Work shifts, weekly days off, public holidays and shift assignments (US-19, BR-14, BR-15)
+  - name: document
+    description: Company document types, employee documents (Garage S3 + ClamAV) and expiry reminders (US-24, US-25, BR-22, BR-23)
 paths:
   /health:
     get:
@@ -1853,6 +1855,297 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /document-types:
+    get:
+      tags: [document]
+      operationId: listDocumentTypes
+      summary: List company document types
+      description: Returns active (or all) document types for a company, seeding defaults on first access.
+      parameters:
+        - name: companyId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: includeInactive
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Document types
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DocumentTypeResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [document]
+      operationId: createDocumentType
+      summary: Create document type
+      description: Creates a custom document type for a company.
+      parameters:
+        - name: companyId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentTypeRequest" }
+      responses:
+        "201":
+          description: Document type created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentTypeResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /document-types/{id}:
+    put:
+      tags: [document]
+      operationId: updateDocumentType
+      summary: Update document type
+      description: Updates name, sensitivity, expiry requirement, or active status of a document type.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DocumentTypeRequest" }
+      responses:
+        "200":
+          description: Document type updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DocumentTypeResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [document]
+      operationId: deleteDocumentType
+      summary: Delete document type
+      description: Deletes an unused document type.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Document type deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /employees/{employeeId}/documents:
+    get:
+      tags: [document]
+      operationId: listEmployeeDocuments
+      summary: List employee documents
+      description: Lists documents attached to an employee profile, masking metadata of sensitive types when the caller lacks SENSITIVE:VIEW.
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: docTypeId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Employee documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/EmployeeDocumentResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [document]
+      operationId: uploadEmployeeDocument
+      summary: Upload employee document
+      description: Validates magic bytes and 20 MB limit, scans via ClamAV, stores in Garage S3, and saves metadata.
+      parameters:
+        - name: employeeId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: docTypeId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: issuedDate
+          in: query
+          schema: { type: string, format: date }
+        - name: expiresAt
+          in: query
+          schema: { type: string, format: date }
+        - name: note
+          in: query
+          schema: { type: string }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Document uploaded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeDocumentResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+        "503":
+          $ref: "#/components/responses/Problem"
+  /documents/{id}/download-url:
+    get:
+      tags: [document]
+      operationId: getDocumentDownloadUrl
+      summary: Get document preview or download URL
+      description: Returns a 5-minute presigned S3 URL or backend proxy path and audits sensitive document access.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Download URL info
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DownloadUrlResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /documents/{id}/content:
+    get:
+      tags: [document]
+      operationId: getDocumentContent
+      summary: Stream document content
+      description: Streams raw file bytes with inline/attachment disposition after permission and sensitive checks.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: File content
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /documents/{id}:
+    delete:
+      tags: [document]
+      operationId: deleteEmployeeDocument
+      summary: Delete employee document
+      description: Deletes document metadata and removes object from Garage S3.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Document deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /documents/expiring:
+    get:
+      tags: [document]
+      operationId: listExpiringDocuments
+      summary: List expiring employee documents
+      description: Lists employee documents expiring within N days (30/60/90).
+      parameters:
+        - name: companyId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: days
+          in: query
+          schema: { type: integer, default: 30 }
+      responses:
+        "200":
+          description: Expiring documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ExpiringDocumentResponse" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
 components:
   responses:
     Problem:
@@ -2712,5 +3005,102 @@ components:
             properties:
               field: { type: string }
               message: { type: string }
+    DocumentTypeRequest:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 64 }
+        name: { type: string, maxLength: 200 }
+        sensitive: { type: boolean }
+        requiresExpiry: { type: boolean }
+        active: { type: boolean }
+    DocumentTypeResponse:
+      type: object
+      required: [id, companyId, code, name, sensitive, requiresExpiry, active]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        sensitive: { type: boolean }
+        requiresExpiry: { type: boolean }
+        active: { type: boolean }
+    EmployeeDocumentResponse:
+      type: object
+      required:
+        - id
+        - companyId
+        - employeeId
+        - docTypeId
+        - docTypeCode
+        - docTypeName
+        - sensitive
+        - canAccess
+        - previewable
+        - originalName
+        - contentType
+        - sizeBytes
+        - expiryStatus
+        - uploadedBy
+        - uploadedAt
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        docTypeId: { type: string, format: uuid }
+        docTypeCode: { type: string }
+        docTypeName: { type: string }
+        sensitive: { type: boolean }
+        canAccess: { type: boolean }
+        previewable: { type: boolean }
+        originalName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        issuedDate: { type: [string, "null"], format: date }
+        expiresAt: { type: [string, "null"], format: date }
+        expiryStatus: { type: string, enum: [NORMAL, EXPIRING_SOON, EXPIRED] }
+        daysRemaining: { type: [integer, "null"], format: int64 }
+        note: { type: [string, "null"] }
+        uploadedBy: { type: string, format: uuid }
+        uploadedAt: { type: string, format: date-time }
+    DownloadUrlResponse:
+      type: object
+      required: [url, presigned, previewable, contentType, filename]
+      properties:
+        url: { type: string }
+        presigned: { type: boolean }
+        previewable: { type: boolean }
+        contentType: { type: string }
+        filename: { type: string }
+    ExpiringDocumentResponse:
+      type: object
+      required:
+        - id
+        - companyId
+        - employeeId
+        - employeeCode
+        - employeeName
+        - docTypeId
+        - docTypeName
+        - sensitive
+        - canAccess
+        - originalName
+        - expiresAt
+        - daysRemaining
+        - expiryStatus
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        docTypeId: { type: string, format: uuid }
+        docTypeName: { type: string }
+        sensitive: { type: boolean }
+        canAccess: { type: boolean }
+        originalName: { type: string }
+        expiresAt: { type: string, format: date }
+        daysRemaining: { type: integer, format: int64 }
+        expiryStatus: { type: string, enum: [NORMAL, EXPIRING_SOON, EXPIRED] }
 security:
   - sessionCookie: []

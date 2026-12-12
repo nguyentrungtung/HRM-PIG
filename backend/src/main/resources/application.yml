@@ -49,6 +49,10 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 25MB # allow > 20 MB to reach FileValidator for a clean 400 DOC_FILE_TOO_LARGE
+      max-request-size: 26MB
   session:
     redis:
       namespace: hrm:session
@@ -100,6 +104,22 @@ app:
       role-permissions: { ttl: 15m }
       company-settings: { ttl: 30m }
       leave-types: { ttl: 1h, enabled: true }
+  document: # TASK-038: Garage S3 + ClamAV + expiry reminders (ADR-0006, ADR-0014, ADR-0018)
+    s3:
+      endpoint: ${S3_ENDPOINT:http://localhost:3900}
+      public-endpoint: ${S3_PUBLIC_ENDPOINT:}
+      region: ${S3_REGION:garage}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+      bucket: ${S3_BUCKET_EMPLOYEE_DOCS:employee-docs}
+      presign-ttl-seconds: ${S3_PRESIGN_TTL_SECONDS:300}
+    clamav:
+      enabled: ${CLAMAV_ENABLED:true}
+      host: ${CLAMAV_HOST:localhost}
+      port: ${CLAMAV_PORT:3310}
+      timeout-ms: ${CLAMAV_TIMEOUT_MS:10000}
+    expiry-notice-days: 30
+    expiry-scan-cron: ${DOC_EXPIRY_SCAN_CRON:0 0 8 * * *}
 
 ---
 spring:

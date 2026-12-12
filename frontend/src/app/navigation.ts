@@ -48,6 +48,11 @@ const MENU: readonly MenuEntry[] = [
     icon: TeamOutlined,
     items: [
       { to: paths.employees, label: 'layout.items.employeeList', authority: 'EMPLOYEES:VIEW' },
+      {
+        to: paths.expiringDocuments,
+        label: 'document.nav.expiring',
+        authority: 'DOCUMENTS:VIEW',
+      },
     ],
   },
   {

@@ -65,6 +65,9 @@ const page = {
   leaveBalances: (async () => ({
     Component: (await import('../features/leave')).LeaveBalancesPage,
   })) satisfies Lazy,
+  expiringDocuments: (async () => ({
+    Component: (await import('../features/document')).ExpiringDocumentsPage,
+  })) satisfies Lazy,
   myProfile: (async () => ({
     Component: (await import('../features/employee')).MyProfilePage,
   })) satisfies Lazy,
@@ -141,6 +144,11 @@ export const routes: RouteObject[] = [
         path: paths.leaveBalances,
         lazy: page.leaveBalances,
         handle: { crumb: 'leave.nav.balances' },
+      },
+      {
+        path: paths.expiringDocuments,
+        lazy: page.expiringDocuments,
+        handle: { crumb: 'document.nav.expiring' },
       },
       {
         path: paths.systemStatus,
