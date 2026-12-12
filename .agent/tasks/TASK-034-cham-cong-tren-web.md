@@ -1,7 +1,7 @@
 ---
 id: TASK-034
 title: Chấm công trên web (IP/GPS) + Nhập file máy chấm công
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G3
 change: 
 depends_on: [TASK-032]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-034-cham-cong-tren-web-ip-gps-nhap-file-may
+worktree: ../HRM-TASK-034
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-12
 done:
 ---
 # TASK-034 — Chấm công trên web (IP/GPS) + Nhập file máy chấm công
@@ -108,6 +108,7 @@ TASK-035 — Source: US-21 (Nhập file máy chấm công, `docs/ba/stories/US-2
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 21:40 — started in worktree ../HRM-TASK-034 on feature/TASK-034-cham-cong-tren-web-ip-gps-nhap-file-may (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
