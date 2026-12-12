@@ -18,3 +18,5 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 | organization | [organization.md](organization.md) | có (TASK-055) |
 | shared | [shared.md](shared.md) | có (TASK-055) |
 | workflow | [workflow.md](workflow.md) | có (TASK-026) |
+| leave | [leave.md](leave.md) |
+| attendance | [attendance.md](attendance.md) |

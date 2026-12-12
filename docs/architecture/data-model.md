@@ -186,6 +186,16 @@ theo `app_company_visible`; `wf_request_field`, `wf_route_step` theo loại đơ
 - `wf_request_approver`: tài khoản được giao ở từng bước `(request_id, position, account_id, employee_id, name)`, chỉ mục `(account_id)` cho hộp "Chờ tôi duyệt".
 - `wf_leave_balance`: quỹ phép năm tối thiểu sau `LeaveBalancePort` `(company_id, employee_id, year, entitled, used)`, chỉ mục duy nhất `(employee_id, year)`. RLS theo `app_company_visible` / đơn cha.
 
+### leave — chính sách phép & quỹ phép (TASK-032, `V202612121000__leave_policy_and_balances.sql`)
+- `lv_policy`: chính sách phép năm theo công ty `(company_id)` unique, gồm `base_days`, `seniority_bonus_days`, `seniority_step_years`, `accrue_monthly`, `carry_over_expiry_month`, `carry_over_expiry_day`, `@Version`.
+- `lv_balance`: sổ quỹ phép từng nhân viên theo năm `(employee_id, year)` unique (`carried_over`, `carried_over_used`, `adjusted`, `used`); chép lại dữ liệu đã có từ `wf_leave_balance`.
+- `lv_adjustment`: lịch sử điều chỉnh quỹ phép append-only (`employee_id`, `year`, `delta_days <> 0`, `reason`). RLS theo `app_company_visible` trên cả 3 bảng.
+
+### attendance — ca làm, ngày lễ & gán ca (TASK-032, `V202612121030__attendance_schedules.sql`)
+- `att_shift`: ca làm theo công ty `(company_id, lower(name))` unique, `start_time <> end_time`, `break_minutes`, `late_grace_minutes`, `early_leave_grace_minutes` (0–120).
+- `att_holiday`: ngày lễ theo công ty `(company_id, holiday_date)` unique.
+- `att_shift_assignment`: gán ca cho `UNIT` hoặc `EMPLOYEE` trên `[from_date, to_date]` (`to_date` null = vô thời hạn), ràng buộc `EXCLUDE USING gist` trên `unit_id`/`employee_id` và `daterange` chống chồng ngày. RLS theo `app_company_visible` trên cả 3 bảng.
+
 ## Data dictionary
 Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp vụ:
 | Table.column | Type | Null | Constraint / index | Meaning | PII |

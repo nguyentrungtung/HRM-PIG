@@ -73,13 +73,13 @@ Hiện trạng đã đo từ codebase:
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given ca "Đêm" 22:00–06:00 When nhân viên chấm vào 21:58 ngày 05/03 và ra 06:03 ngày 06/03 Then cả hai lượt thuộc ngày công 05/03
-- [ ] AC2 — Given phòng Kho gán ca "Hành chính" và nhân viên X ở phòng Kho được gán riêng ca "Đêm" từ 01/03 When tính công ngày 02/03 của X Then dùng ca "Đêm"
-- [ ] AC3 — Given X đã gán ca "Đêm" 01/03–31/03 When tôi gán thêm cho X ca "Hành chính" 15/03–20/03 Then hệ thống báo chồng ngày (negative)
-- [ ] AC4 — Given chính sách mặc định 12 ngày, +1 ngày mỗi 5 năm When nhân viên có thâm niên 6 năm Then quỹ phép năm là 13 ngày, cộng dồn theo tháng
-- [ ] AC5 — Given hạn dùng phép tồn là 31/03 When sang ngày 01/04 Then phép tồn năm trước của mọi nhân viên về 0
-- [ ] AC6 — Given tôi điều chỉnh quỹ phép thủ công When tôi lưu mà không nhập lý do Then hệ thống không cho lưu (negative)
-- [ ] AC7 — Given công ty cấu hình nghỉ Thứ Bảy và Chủ Nhật cùng danh sách ngày lễ theo năm When tính công chuẩn tháng (BR-15) Then công chuẩn bằng tổng ngày trong tháng trừ ngày nghỉ tuần và ngày lễ không trùng ngày nghỉ tuần
+- [x] AC1 — Given ca "Đêm" 22:00–06:00 When nhân viên chấm vào 21:58 ngày 05/03 và ra 06:03 ngày 06/03 Then cả hai lượt thuộc ngày công 05/03
+- [x] AC2 — Given phòng Kho gán ca "Hành chính" và nhân viên X ở phòng Kho được gán riêng ca "Đêm" từ 01/03 When tính công ngày 02/03 của X Then dùng ca "Đêm"
+- [x] AC3 — Given X đã gán ca "Đêm" 01/03–31/03 When tôi gán thêm cho X ca "Hành chính" 15/03–20/03 Then hệ thống báo chồng ngày (negative)
+- [x] AC4 — Given chính sách mặc định 12 ngày, +1 ngày mỗi 5 năm When nhân viên có thâm niên 6 năm Then quỹ phép năm là 13 ngày, cộng dồn theo tháng
+- [x] AC5 — Given hạn dùng phép tồn là 31/03 When sang ngày 01/04 Then phép tồn năm trước của mọi nhân viên về 0
+- [x] AC6 — Given tôi điều chỉnh quỹ phép thủ công When tôi lưu mà không nhập lý do Then hệ thống không cho lưu (negative)
+- [x] AC7 — Given công ty cấu hình nghỉ Thứ Bảy và Chủ Nhật cùng danh sách ngày lễ theo năm When tính công chuẩn tháng (BR-15) Then công chuẩn bằng tổng ngày trong tháng trừ ngày nghỉ tuần và ngày lễ không trùng ngày nghỉ tuần
 
 ## Out of scope
 - Chấm công trên web (IP/GPS) và nhập file máy chấm công (`TASK-034`, US-20, US-21).
@@ -159,10 +159,23 @@ Hiện trạng đã đo từ codebase:
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+Hoàn thành đầy đủ 2 module mới (`leave` và `attendance` — phần ca làm, lịch nghỉ, ngày lễ, gán ca) cùng giao diện và dữ liệu mẫu:
+- **Backend (`vn.hrmpig.leave`, `vn.hrmpig.attendance`):** Migration `V202612121000__leave_policy_and_balances.sql` (`lv_policy`, `lv_balance`, `lv_adjustment`) và `V202612121030__attendance_schedules.sql` (`att_shift`, `att_holiday`, `att_shift_assignment` với GiST exclusion chống chồng ngày) đều bật RLS; `LeaveCalculator` tính thâm niên, cộng dồn 0.5 ngày/tháng, ưu tiên trừ phép tồn trước hạn và xoá phép tồn về 0 sau hạn; `LeaveBalancePortAdapter` (`@Primary`) thay `DefaultLeaveBalance` tạm cho `workflow`; `ShiftScheduleResolver` & `WorkCalendarCalculator` giải ca theo ưu tiên Nhân viên > Đơn vị > Đơn vị cha, gán lượt chấm ca qua đêm và tính công chuẩn tháng; mở rộng `EmployeeFacade` (`EmployeeSummary`) và `OrganizationFacade` (`weeklyDaysOff`, `lockCompany`); `AttendanceDevSeed` + `LeavePolicyService` seed dữ liệu mẫu.
+- **API & Frontend:** Cập nhật `docs/api/openapi.yaml` + sinh lại `schema.d.ts`; thêm `/shifts` (3 tab: Ca làm, Lịch nghỉ & ngày lễ, Gán ca) và `/leave-balances` (Chính sách phép, Quỹ phép, Điều chỉnh thủ công kèm lý do và lịch sử) trong menu `Chấm công & phép`, i18n `vi`/`en`, chặn double-submit bằng `useRef` đồng bộ.
+- **Xác minh:** `LeaveCalculatorTest`, `ShiftScheduleResolverTest`, `WorkCalendarCalculatorTest`, `LeaveIntegrationTest`, `AttendanceScheduleIntegrationTest`, `DevSeedIntegrationTest`, toàn bộ test `workflow`, `ModularityTest`, `ArchitectureTest`, `kit-ci api` (`Spectral` + `oasdiff`), `attendance.test.tsx`, `leave.test.tsx`, `layout.test.tsx`, `paths.test.ts`, và toàn bộ `kit-run check` đều xanh.
+
+| Doc | Change |
+|---|---|
+| Module docs | `docs/modules/leave.md`, `docs/modules/attendance.md` |
+| Data model | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Traceability | `docs/ba/RTM.md`, `docs/qa/TASK-032.md` |
+| Rules | `.agent/rules/project/modules.md` |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 14:22 — checkpoint cp-5: Slice 5: DevSeed, module docs, data model, RTM, and QA test plan
 - 2026-12-12 14:18 — checkpoint cp-4: Slice 4: attendance and leave frontend pages and tests
 - 2026-12-12 10:35 — checkpoint cp-3: Slice 3: OpenAPI 3.1 contract and generated client types for leave and attendance
 - 2026-12-12 10:33 — checkpoint cp-2: Slice 2: attendance shifts, weekly days off, holidays, shift assignments, and calculators
