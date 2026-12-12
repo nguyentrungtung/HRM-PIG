@@ -1,0 +1,266 @@
+package vn.hrmpig.document.internal.service;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.document.EmployeeScopeLookup;
+import vn.hrmpig.document.internal.dto.DownloadUrlResponse;
+import vn.hrmpig.document.internal.dto.EmployeeDocumentResponse;
+import vn.hrmpig.document.internal.entity.DocumentFile;
+import vn.hrmpig.document.internal.entity.DocumentType;
+import vn.hrmpig.document.internal.repository.DocumentFileRepository;
+import vn.hrmpig.document.internal.repository.DocumentTypeRepository;
+import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.shared.BusinessException;
+
+/** Manages employee document upload, preview/download, deletion, and audit logging (US-24). */
+@Service
+public class EmployeeDocumentService {
+
+  private final DocumentFileRepository files;
+  private final DocumentTypeRepository types;
+  private final DocumentAccessGuard guard;
+  private final FileValidator validator;
+  private final VirusScannerPort scanner;
+  private final FileStoragePort storage;
+  private final DocumentProperties properties;
+
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  EmployeeDocumentService(
+      DocumentFileRepository files,
+      DocumentTypeRepository types,
+      DocumentAccessGuard guard,
+      FileValidator validator,
+      VirusScannerPort scanner,
+      FileStoragePort storage,
+      DocumentProperties properties) {
+    this.files = files;
+    this.types = types;
+    this.guard = guard;
+    this.validator = validator;
+    this.scanner = scanner;
+    this.storage = storage;
+    this.properties = properties;
+  }
+
+  /** Lists documents of an employee visible to the caller, optionally filtered by type. */
+  @Transactional(readOnly = true)
+  public List<EmployeeDocumentResponse> listForEmployee(UUID employeeId, UUID docTypeId) {
+    CallerAccess caller = guard.requireCaller();
+    EmployeeScopeLookup.EmployeeScope emp =
+        guard.requireEmployeeAccess(caller, employeeId, Action.VIEW);
+    boolean canSensitive = caller.canViewSensitive(emp.companyId());
+    List<DocumentFile> rows =
+        docTypeId == null
+            ? files.findByCompanyIdAndEmployeeIdOrderByUploadedAtDesc(emp.companyId(), employeeId)
+            : files.findByCompanyIdAndEmployeeIdAndDocTypeIdOrderByUploadedAtDesc(
+                emp.companyId(), employeeId, docTypeId);
+    Map<UUID, DocumentType> typeMap =
+        types.findByCompanyIdOrderByNameAsc(emp.companyId()).stream()
+            .collect(Collectors.toMap(DocumentType::getId, Function.identity()));
+    LocalDate today = LocalDate.now();
+    return rows.stream()
+        .map(row -> toResponse(row, typeMap.get(row.getDocTypeId()), canSensitive, today))
+        .toList();
+  }
+
+  /** Validates, virus-scans, stores in Garage S3, and saves metadata for an employee document. */
+  @Transactional
+  public EmployeeDocumentResponse upload(
+      UUID employeeId,
+      UUID docTypeId,
+      MultipartFile multipart,
+      LocalDate issuedDate,
+      LocalDate expiresAt,
+      String note) {
+    CallerAccess caller = guard.requireCaller();
+    EmployeeScopeLookup.EmployeeScope emp =
+        guard.requireEmployeeAccess(caller, employeeId, Action.CREATE);
+    DocumentType docType = resolveUploadType(caller, emp.companyId(), docTypeId);
+    validateDates(docType, issuedDate, expiresAt);
+
+    byte[] bytes = readBytes(multipart);
+    FileValidator.ValidatedFile validated =
+        validator.validate(multipart.getOriginalFilename(), bytes);
+    scanner.scan(validated.safeFilename(), bytes);
+
+    String bucket = storage.defaultBucket();
+    String key = emp.companyId() + "/" + UUID.randomUUID();
+    storage.put(bucket, key, validated.contentType(), bytes);
+
+    String cleanNote = note == null || note.isBlank() ? null : note.trim();
+    DocumentFile candidate =
+        new DocumentFile(
+            emp.groupId(),
+            emp.companyId(),
+            emp.id(),
+            docType.getId(),
+            bucket,
+            key,
+            validated.safeFilename(),
+            validated.contentType(),
+            bytes.length,
+            issuedDate,
+            expiresAt,
+            cleanNote,
+            caller.accountId(),
+            Instant.now());
+    DocumentFile saved = saveWithRollbackCleanup(candidate, bucket, key);
+    guard.recordAudit(
+        caller, emp.companyId(), AuditAction.CREATE, saved.getId(), List.of(docType.getCode()));
+    return toResponse(saved, docType, true, LocalDate.now());
+  }
+
+  /** Returns a presigned URL (5 min TTL) or backend proxy URL and audits sensitive access. */
+  @Transactional
+  public DownloadUrlResponse downloadUrl(UUID documentId) {
+    CallerAccess caller = guard.requireCaller();
+    DocumentFile file = guard.requireReadableFile(caller, documentId);
+    DocumentType type = guard.loadType(file.getDocTypeId());
+    if (type.isSensitive()) {
+      guard.recordAudit(
+          caller,
+          file.getCompanyId(),
+          AuditAction.VIEW_SENSITIVE,
+          file.getId(),
+          List.of(type.getCode()));
+    }
+    var presigned =
+        storage.presignedGetUrl(
+            file.getStorageBucket(),
+            file.getStorageKey(),
+            file.getOriginalName(),
+            file.getContentType());
+    String url = presigned.orElse("/api/v1/documents/" + file.getId() + "/content");
+    return new DownloadUrlResponse(
+        url,
+        presigned.isPresent(),
+        FileValidator.isPreviewable(file.getContentType()),
+        file.getContentType(),
+        file.getOriginalName());
+  }
+
+  /** Streams raw file bytes from Garage S3 after checking permissions and recording audit. */
+  @Transactional
+  public FileContent content(UUID documentId) {
+    CallerAccess caller = guard.requireCaller();
+    DocumentFile file = guard.requireReadableFile(caller, documentId);
+    DocumentType type = guard.loadType(file.getDocTypeId());
+    if (type.isSensitive()) {
+      guard.recordAudit(
+          caller,
+          file.getCompanyId(),
+          AuditAction.VIEW_SENSITIVE,
+          file.getId(),
+          List.of(type.getCode()));
+    }
+    byte[] bytes = storage.get(file.getStorageBucket(), file.getStorageKey());
+    return new FileContent(
+        file.getOriginalName(),
+        file.getContentType(),
+        FileValidator.isPreviewable(file.getContentType()),
+        bytes);
+  }
+
+  /** Deletes a document record and removes its object from Garage S3. */
+  @Transactional
+  public void delete(UUID documentId) {
+    CallerAccess caller = guard.requireCaller();
+    DocumentFile file = guard.findFile(documentId);
+    guard.requireEmployeeAccess(caller, file.getEmployeeId(), Action.DELETE);
+    DocumentType type = guard.loadType(file.getDocTypeId());
+    guard.requireSensitiveIfNeeded(caller, file.getCompanyId(), type);
+    files.delete(file);
+    storage.delete(file.getStorageBucket(), file.getStorageKey());
+    guard.recordAudit(
+        caller,
+        file.getCompanyId(),
+        AuditAction.UPDATE,
+        file.getId(),
+        List.of("deleted", type.getCode()));
+  }
+
+  /** Downloaded file payload. */
+  public record FileContent(
+      String filename, String contentType, boolean previewable, byte[] bytes) {}
+
+  private DocumentType resolveUploadType(CallerAccess caller, UUID companyId, UUID docTypeId) {
+    DocumentType docType =
+        types
+            .findById(docTypeId)
+            .filter(t -> t.getCompanyId().equals(companyId))
+            .orElseThrow(() ->
+                new BusinessException(
+                    DocumentErrorCode.DOC_TYPE_NOT_FOUND, "Document type not found"));
+    guard.requireSensitiveIfNeeded(caller, companyId, docType);
+    return docType;
+  }
+
+  private static void validateDates(
+      DocumentType docType, LocalDate issuedDate, LocalDate expiresAt) {
+    if (docType.isRequiresExpiry() && expiresAt == null) {
+      throw new BusinessException(
+          DocumentErrorCode.DOC_EXPIRY_REQUIRED, "Expiry date is required for this document type");
+    }
+    if (issuedDate != null && expiresAt != null && expiresAt.isBefore(issuedDate)) {
+      throw new BusinessException(
+          DocumentErrorCode.DOC_INVALID_DATES, "Expiry date cannot be before issued date");
+    }
+  }
+
+  private DocumentFile saveWithRollbackCleanup(DocumentFile candidate, String bucket, String key) {
+    try {
+      return files.save(candidate);
+    } catch (RuntimeException ex) {
+      storage.delete(bucket, key);
+      throw ex;
+    }
+  }
+
+  private EmployeeDocumentResponse toResponse(
+      DocumentFile row, DocumentType type, boolean canSensitive, LocalDate today) {
+    boolean sensitive = type != null && type.isSensitive();
+    boolean canAccess = !sensitive || canSensitive;
+    int noticeDays = properties.expiryNoticeDays();
+    return new EmployeeDocumentResponse(
+        row.getId(),
+        row.getCompanyId(),
+        row.getEmployeeId(),
+        row.getDocTypeId(),
+        type == null ? "" : type.getCode(),
+        type == null ? "" : type.getName(),
+        sensitive,
+        canAccess,
+        canAccess && FileValidator.isPreviewable(row.getContentType()),
+        canAccess ? row.getOriginalName() : "Đã ẩn (dữ liệu nhạy cảm)",
+        canAccess ? row.getContentType() : "application/octet-stream",
+        row.getSizeBytes(),
+        row.getIssuedDate(),
+        row.getExpiresAt(),
+        DocumentExpiryHelper.status(row.getExpiresAt(), today, noticeDays),
+        DocumentExpiryHelper.daysRemaining(row.getExpiresAt(), today),
+        canAccess ? row.getNote() : null,
+        row.getUploadedBy(),
+        row.getUploadedAt());
+  }
+
+  private static byte[] readBytes(MultipartFile multipart) {
+    if (multipart == null) {
+      throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Uploaded file is required");
+    }
+    try {
+      return multipart.getBytes();
+    } catch (Exception ex) {
+      throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Could not read uploaded file");
+    }
+  }
+}

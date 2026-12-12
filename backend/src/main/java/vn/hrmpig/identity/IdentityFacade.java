@@ -1,5 +1,6 @@
 package vn.hrmpig.identity;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -23,4 +24,13 @@ public interface IdentityFacade {
    * @return their account ids, maybe empty
    */
   Set<UUID> companyApprovers(UUID companyId);
+
+  /**
+   * Active e-mail addresses of company HR / document administrators (accounts with {@code
+   * DOCUMENTS:VIEW} at company or group scope, TASK-038).
+   *
+   * @param companyId the company
+   * @return distinct sorted e-mail addresses
+   */
+  List<String> companyDocumentHrEmails(UUID companyId);
 }

@@ -1,0 +1,209 @@
+package vn.hrmpig.document.internal.service;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.document.DocumentExpiring;
+import vn.hrmpig.document.EmployeeScopeLookup;
+import vn.hrmpig.document.internal.dto.ExpiringDocumentResponse;
+import vn.hrmpig.document.internal.entity.DocumentFile;
+import vn.hrmpig.document.internal.entity.DocumentType;
+import vn.hrmpig.document.internal.repository.DocumentFileRepository;
+import vn.hrmpig.document.internal.repository.DocumentTypeRepository;
+import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.identity.CurrentAccess;
+import vn.hrmpig.identity.Feature;
+import vn.hrmpig.identity.IdentityFacade;
+import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.shared.tenant.CurrentTenant;
+import vn.hrmpig.shared.tenant.TenantContext;
+
+/** Queries expiring documents (30/60/90 days) and runs daily HR reminders (US-25, BR-19). */
+@Service
+public class DocumentExpiryService {
+
+  private static final Logger LOG = LoggerFactory.getLogger(DocumentExpiryService.class);
+
+  private final DocumentFileRepository files;
+  private final DocumentTypeRepository types;
+  private final EmployeeScopeLookup employees;
+  private final IdentityFacade identity;
+  private final OrganizationFacade orgs;
+  private final CurrentTenant tenant;
+  private final CurrentAccess access;
+  private final DocumentProperties properties;
+  private final ApplicationEventPublisher events;
+  private final ObjectProvider<JavaMailSender> mailSender;
+
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  DocumentExpiryService(
+      DocumentFileRepository files,
+      DocumentTypeRepository types,
+      EmployeeScopeLookup employees,
+      IdentityFacade identity,
+      OrganizationFacade orgs,
+      CurrentTenant tenant,
+      CurrentAccess access,
+      DocumentProperties properties,
+      ApplicationEventPublisher events,
+      ObjectProvider<JavaMailSender> mailSender) {
+    this.files = files;
+    this.types = types;
+    this.employees = employees;
+    this.identity = identity;
+    this.orgs = orgs;
+    this.tenant = tenant;
+    this.access = access;
+    this.properties = properties;
+    this.events = events;
+    this.mailSender = mailSender;
+  }
+
+  /** Lists expiring documents of a company within {@code withinDays} (default 30/60/90). */
+  @Transactional(readOnly = true)
+  public List<ExpiringDocumentResponse> listExpiring(UUID companyId, int withinDays) {
+    CallerAccess caller =
+        access.get().orElseThrow(() -> new AccessDeniedException("Authentication required"));
+    if (!caller.can(companyId, Feature.DOCUMENTS, Action.VIEW)) {
+      throw new AccessDeniedException("Missing DOCUMENTS:VIEW");
+    }
+    int days = withinDays <= 0 ? properties.expiryNoticeDays() : Math.min(withinDays, 365);
+    LocalDate today = LocalDate.now();
+    LocalDate until = today.plusDays(days);
+    boolean canSensitive = caller.canViewSensitive(companyId);
+    Map<UUID, DocumentType> typeMap =
+        types.findByCompanyIdOrderByNameAsc(companyId).stream()
+            .collect(Collectors.toMap(DocumentType::getId, Function.identity()));
+
+    return files
+        .findByCompanyIdAndExpiresAtBetweenOrderByExpiresAtAsc(companyId, today, until)
+        .stream()
+        .map(row ->
+            toExpiringResponse(row, caller, typeMap.get(row.getDocTypeId()), canSensitive, today))
+        .filter(item -> item != null)
+        .toList();
+  }
+
+  /** Scheduled daily scan for documents entering the 30-day expiry notice window. */
+  @Scheduled(cron = "${app.document.expiry-scan-cron:0 0 8 * * *}")
+  public void scheduledScan() {
+    scanExpiringDocuments(LocalDate.now());
+  }
+
+  /**
+   * Scans documents expiring within {@code expiryNoticeDays} of {@code today} (ignoring documents
+   * without {@code expiresAt}), publishes {@link DocumentExpiring}, and notifies company HR once.
+   */
+  public int scanExpiringDocuments(LocalDate today) {
+    UUID groupId = orgs.groupId();
+    return tenant.callAs(TenantContext.wholeGroup(groupId), () -> runScanInTenant(today));
+  }
+
+  @Transactional
+  int runScanInTenant(LocalDate today) {
+    int noticeDays = properties.expiryNoticeDays();
+    LocalDate until = today.plusDays(noticeDays);
+    List<DocumentFile> candidates = files.findByExpiresAtBetweenOrderByExpiresAtAsc(today, until);
+    Instant now = Instant.now();
+    Instant cooldownCutoff = now.minus(noticeDays, ChronoUnit.DAYS);
+    int notified = 0;
+
+    for (DocumentFile doc : candidates) {
+      if (doc.getExpiryNotifiedAt() != null && doc.getExpiryNotifiedAt().isAfter(cooldownCutoff)) {
+        continue;
+      }
+      DocumentType type = types.findById(doc.getDocTypeId()).orElse(null);
+      String typeName = type == null ? "" : type.getName();
+      long remaining = ChronoUnit.DAYS.between(today, doc.getExpiresAt());
+      events.publishEvent(
+          new DocumentExpiring(
+              doc.getId(),
+              doc.getGroupId(),
+              doc.getCompanyId(),
+              doc.getEmployeeId(),
+              typeName,
+              doc.getOriginalName(),
+              doc.getExpiresAt(),
+              remaining));
+      sendHrReminderEmail(doc, typeName, remaining);
+      doc.markExpiryNotified(now);
+      files.save(doc);
+      notified++;
+    }
+    return notified;
+  }
+
+  private void sendHrReminderEmail(DocumentFile doc, String typeName, long remaining) {
+    JavaMailSender sender = mailSender.getIfAvailable();
+    if (sender == null) {
+      return;
+    }
+    List<String> recipients = identity.companyDocumentHrEmails(doc.getCompanyId());
+    if (recipients.isEmpty()) {
+      return;
+    }
+    try {
+      SimpleMailMessage msg = new SimpleMailMessage();
+      msg.setTo(recipients.toArray(String[]::new));
+      msg.setSubject("Nhắc giấy tờ sắp hết hạn: " + typeName);
+      msg.setText(
+          "Giấy tờ \""
+              + doc.getOriginalName()
+              + "\" ("
+              + typeName
+              + ") sẽ hết hạn vào ngày "
+              + doc.getExpiresAt()
+              + " (còn "
+              + remaining
+              + " ngày).");
+      sender.send(msg);
+    } catch (RuntimeException ex) {
+      LOG.warn("Failed to send expiry reminder email for document {}", doc.getId(), ex);
+    }
+  }
+
+  private ExpiringDocumentResponse toExpiringResponse(
+      DocumentFile row,
+      CallerAccess caller,
+      DocumentType type,
+      boolean canSensitive,
+      LocalDate today) {
+    EmployeeScopeLookup.EmployeeScope emp = employees.find(row.getEmployeeId()).orElse(null);
+    if (emp == null || !caller.reaches(emp.companyId(), emp.unitId(), emp.accountId())) {
+      return null;
+    }
+    boolean sensitive = type != null && type.isSensitive();
+    boolean canAccess = !sensitive || canSensitive;
+    long remaining = ChronoUnit.DAYS.between(today, row.getExpiresAt());
+    return new ExpiringDocumentResponse(
+        row.getId(),
+        row.getCompanyId(),
+        row.getEmployeeId(),
+        emp.code(),
+        emp.fullName(),
+        row.getDocTypeId(),
+        type == null ? "" : type.getName(),
+        sensitive,
+        canAccess,
+        canAccess ? row.getOriginalName() : "Đã ẩn (dữ liệu nhạy cảm)",
+        row.getExpiresAt(),
+        remaining,
+        DocumentExpiryHelper.status(row.getExpiresAt(), today, properties.expiryNoticeDays()));
+  }
+}

@@ -45,6 +45,22 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
 
   @Override
   @Transactional(readOnly = true)
+  public List<String> companyDocumentHrEmails(UUID companyId) {
+    Set<UUID> ids =
+        assignments.findAccountIdsGranting(
+            companyId,
+            Feature.DOCUMENTS,
+            Action.VIEW,
+            List.of(RoleScope.COMPANY, RoleScope.GROUP),
+            AccountStatus.ACTIVE);
+    if (ids.isEmpty()) {
+      return List.of();
+    }
+    return accounts.findAllById(ids).stream().map(Account::getEmail).distinct().sorted().toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public Optional<UUID> accountIdByEmail(String email) {
     return email == null
         ? Optional.empty()

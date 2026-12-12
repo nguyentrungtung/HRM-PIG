@@ -134,6 +134,7 @@ Xem chi tiết tại `docs/qa/TASK-038.md` (TC-01 đến TC-10). Viết test tr�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 18:33 — checkpoint cp-2: Slice 2: employee documents API, sensitive hiding, audit log, daily expiry scan
 - 2026-12-12 18:25 — checkpoint cp-1: Slice 1: document module core, Flyway schema, FileValidator, ClamAvScanner, GarageS3Storage
 - 2026-12-12 18:21 — Plan approved by Tùng Nguyễn
 - 2026-12-12 17:07 — started in worktree ../HRM-TASK-038 on feature/TASK-038-tai-va-quan-ly-giay-to-nhan-vien-minio-c (base: origin/develop)
