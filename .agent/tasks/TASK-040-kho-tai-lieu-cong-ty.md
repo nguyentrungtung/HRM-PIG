@@ -140,6 +140,7 @@ Xem [docs/qa/TASK-040.md](../../docs/qa/TASK-040.md) (`TC-01`..`TC-08` phủ `AC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 21:06 — checkpoint cp-7: Record cmd_coverage lesson in LESSONS.md
 - 2026-12-12 20:35 — finished, PR to develop
 - 2026-12-12 20:32 — checkpoint cp-6: Record code review in TASK-040
 - 2026-12-12 20:32 — Review: BLOCKER 0 · MAJOR 4 fixed (root move DOCUMENTS:CREATE guard, batch latest-version lookup, VersionHistoryModal download error handling, library.test.tsx coverage) · MINOR 4 fixed — by TASK-040 Code Reviewer [code e571d047c7ed]
