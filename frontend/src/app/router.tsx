@@ -47,6 +47,18 @@ const page = {
   requestType: (async () => ({
     Component: (await import('../features/workflow')).RequestTypePage,
   })) satisfies Lazy,
+  requests: (async () => ({
+    Component: (await import('../features/workflow')).MyRequestsPage,
+  })) satisfies Lazy,
+  newRequest: (async () => ({
+    Component: (await import('../features/workflow')).NewRequestPage,
+  })) satisfies Lazy,
+  request: (async () => ({
+    Component: (await import('../features/workflow')).RequestDetailPage,
+  })) satisfies Lazy,
+  approvals: (async () => ({
+    Component: (await import('../features/workflow')).PendingApprovalsPage,
+  })) satisfies Lazy,
   myProfile: (async () => ({
     Component: (await import('../features/employee')).MyProfilePage,
   })) satisfies Lazy,
@@ -102,6 +114,20 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, lazy: page.requestTypes },
           { path: ':id', lazy: page.requestType, handle: { crumb: 'layout.crumbs.requestType' } },
+        ],
+      },
+      {
+        path: paths.requests,
+        handle: { crumb: 'workflow.nav.mine' },
+        children: [
+          { index: true, lazy: page.requests },
+          { path: 'new', lazy: page.newRequest, handle: { crumb: 'workflow.requests.create' } },
+          {
+            path: 'pending-approval',
+            lazy: page.approvals,
+            handle: { crumb: 'workflow.nav.approvals' },
+          },
+          { path: ':id', lazy: page.request, handle: { crumb: 'layout.crumbs.request' } },
         ],
       },
       {

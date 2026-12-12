@@ -625,6 +625,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a request
+         * @description Needs REQUESTS:CREATE in the company and a working employee record. Checks field values, period locks (BR-17), annual-leave balance (BR-13) and freezes the route resolved by ApproverResolver (ADR-0021).
+         */
+        post: operations["submitRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Requests sent by the caller
+         * @description Returns paged requests submitted by the logged-in account in the company, newest first.
+         */
+        get: operations["listMyRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/requests/pending-approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open requests waiting for the caller at their current step
+         * @description Needs REQUESTS:APPROVE in the company.
+         */
+        get: operations["listPendingApprovals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One request with its frozen values and approval timeline
+         * @description Readable by its submitter, any of its approvers, or REQUESTS:VIEW within scope.
+         */
+        get: operations["getRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve the current waiting step
+         * @description Only an approver of the current waiting step may call this (else 403). Deducts annual leave on the last step.
+         */
+        post: operations["approveRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject the request with a reason (BR-11)
+         * @description Only an approver of the current waiting step may reject; ends the request as REJECTED.
+         */
+        post: operations["rejectRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/requests/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an open request (submitter only)
+         * @description Withdraws a PENDING or IN_REVIEW request; closed requests return 409.
+         */
+        post: operations["cancelRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1016,6 +1156,112 @@ export interface components {
         };
         RoutePreview: {
             steps: components["schemas"]["PreviewStep"][];
+        };
+        /** @enum {string} */
+        RequestStatus: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED";
+        /** @enum {string} */
+        StepState: "WAITING" | "PENDING" | "APPROVED" | "REJECTED" | "SKIPPED";
+        SubmitRequestRequest: {
+            /** Format: uuid */
+            requestTypeId: string;
+            values?: {
+                [key: string]: string;
+            };
+        };
+        DecideRequestRequest: {
+            /** Format: int64 */
+            version?: number | null;
+        };
+        RejectRequestRequest: {
+            reason: string;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        RequestValue: {
+            /** Format: uuid */
+            fieldId: string;
+            label: string;
+            type: components["schemas"]["FieldType"];
+            value: string;
+        };
+        RequestStep: {
+            position: number;
+            kind: components["schemas"]["ApproverKind"];
+            state: components["schemas"]["StepState"];
+            note: string;
+            companyHr: boolean;
+            approvers: components["schemas"]["RouteApprover"][];
+            /** Format: uuid */
+            decidedByAccountId?: string | null;
+            decidedByName?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            reason?: string | null;
+        };
+        RequestSummary: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            requestTypeId: string;
+            typeName: string;
+            templateCode?: components["schemas"]["RequestTypeTemplate"] | null;
+            /** Format: uuid */
+            submitterEmployeeId: string;
+            submitterName: string;
+            status: components["schemas"]["RequestStatus"];
+            currentStep?: number | null;
+            totalSteps: number;
+            /** Format: date */
+            fromDate?: string | null;
+            /** Format: date */
+            toDate?: string | null;
+            days?: number | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+            submitterRemainingLeave?: number | null;
+        };
+        RequestSummaryPage: {
+            content: components["schemas"]["RequestSummary"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        Request: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            requestTypeId: string;
+            typeName: string;
+            templateCode?: components["schemas"]["RequestTypeTemplate"] | null;
+            /** Format: uuid */
+            submitterEmployeeId: string;
+            /** Format: uuid */
+            submitterAccountId: string;
+            submitterName: string;
+            status: components["schemas"]["RequestStatus"];
+            currentStep?: number | null;
+            /** Format: date */
+            fromDate?: string | null;
+            /** Format: date */
+            toDate?: string | null;
+            days?: number | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+            submitterRemainingLeave?: number | null;
+            values: components["schemas"]["RequestValue"][];
+            steps: components["schemas"]["RequestStep"][];
         };
         /** @description BR-07. Date of birth before the hire date (else 400 with field bornBeforeHire). Empty optional strings count as absent. */
         EmployeeRequest: {
@@ -2328,6 +2574,209 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    submitRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Request sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listMyRequests: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["RequestStatus"];
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestSummaryPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listPendingApprovals: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestSummaryPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    approveRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecideRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    rejectRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Rejected request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    cancelRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DecideRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Cancelled request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
 }

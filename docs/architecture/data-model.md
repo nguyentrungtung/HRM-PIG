@@ -179,6 +179,13 @@ erDiagram
 SPI `UnitHeadDirectory`. `wf_route_step.approver_employee_id` cũng vậy (kiểm qua `EmployeeFacade` khi lưu). RLS: `wf_request_type`
 theo `app_company_visible`; `wf_request_field`, `wf_route_step` theo loại đơn cha.
 
+### workflow — đơn từ & quỹ phép tạm (TASK-028, `V202612112300__workflow_create_requests.sql`)
+- `wf_request`: bản chụp loại đơn (`type_name`, `template_code`), người gửi (`submitter_*`), `status` (`PENDING | IN_REVIEW | APPROVED | REJECTED | CANCELLED`), `current_step`, `from_date`, `to_date`, `days`, `version`.
+- `wf_request_value`: giá trị trường đã gửi `(request_id, position, field_id, label, type, value)`.
+- `wf_request_step`: các bước đã chốt `(request_id, position, kind, state, note, company_hr, decided_by_*, decided_at, reason)`.
+- `wf_request_approver`: tài khoản được giao ở từng bước `(request_id, position, account_id, employee_id, name)`, chỉ mục `(account_id)` cho hộp "Chờ tôi duyệt".
+- `wf_leave_balance`: quỹ phép năm tối thiểu sau `LeaveBalancePort` `(company_id, employee_id, year, entitled, used)`, chỉ mục duy nhất `(employee_id, year)`. RLS theo `app_company_visible` / đơn cha.
+
 ## Data dictionary
 Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp vụ:
 | Table.column | Type | Null | Constraint / index | Meaning | PII |

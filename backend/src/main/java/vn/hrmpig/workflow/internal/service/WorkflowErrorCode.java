@@ -20,7 +20,21 @@ public enum WorkflowErrorCode implements ErrorCode {
   /** An active type needs at least one step. */
   ROUTE_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The employee of the preview is not a working employee of the type's company. */
-  INVALID_EMPLOYEE(HttpStatus.UNPROCESSABLE_CONTENT);
+  INVALID_EMPLOYEE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** A value of a request is missing or does not fit its field; {@code field} = its label. */
+  INVALID_VALUE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The request type is not in use, so nobody can send it (US-11). */
+  TYPE_INACTIVE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Annual leave asked for exceeds what is left; {@code remaining} = days left (BR-13). */
+  LEAVE_EXCEEDED(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** A day of the request lies in a closed timesheet period (BR-17). */
+  PERIOD_LOCKED(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** A step has nobody who can approve it; {@code step} = position from 1 (BR-10). */
+  NO_APPROVER(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The request was already decided or cancelled (BR-11). */
+  REQUEST_CLOSED(HttpStatus.CONFLICT),
+  /** Requests already exist for this type, so it can only be deactivated (AC3 of TASK-026). */
+  TYPE_IN_USE(HttpStatus.CONFLICT);
 
   private final HttpStatus status;
 

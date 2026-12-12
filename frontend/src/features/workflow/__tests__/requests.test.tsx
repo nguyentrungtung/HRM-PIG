@@ -1,0 +1,451 @@
+import { QueryClient } from '@tanstack/react-query';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { http, HttpResponse, type HttpHandler } from 'msw';
+import { setupServer } from 'msw/node';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { AppProviders } from '../../../app/providers';
+import { routes } from '../../../app/router';
+import type { RequestDetail, RequestSummary, SubmitRequestBody } from '../api/useRequests';
+import type { RequestType } from '../api/useRequestTypes';
+
+const api = `${window.location.origin}/api/v1`;
+const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
+const ACCOUNT_ID = '0190f0d6-0000-7000-8000-0000000000a1';
+const FLOW_TIMEOUT = 20_000;
+const FIRST_LOAD = { timeout: 10_000 };
+
+function annualLeaveType(): RequestType {
+  return {
+    id: 't-annual',
+    companyId: COMPANY_ID,
+    templateCode: 'ANNUAL_LEAVE',
+    name: 'Nghỉ phép năm',
+    description: null,
+    status: 'ACTIVE',
+    fields: [
+      {
+        id: 'f-period',
+        label: 'Từ ngày – đến ngày',
+        type: 'DATE_RANGE',
+        required: true,
+        options: [],
+        system: true,
+      },
+      {
+        id: 'f-days',
+        label: 'Số ngày nghỉ',
+        type: 'NUMBER',
+        required: true,
+        options: [],
+        system: true,
+      },
+    ],
+    steps: [{ approverKind: 'DIRECT_MANAGER', approverEmployeeId: null, condition: null }],
+    version: 0,
+  };
+}
+
+function sampleRequest(overrides: Partial<RequestDetail> = {}): RequestDetail {
+  return {
+    id: 'r-1',
+    companyId: COMPANY_ID,
+    requestTypeId: 't-annual',
+    typeName: 'Nghỉ phép năm',
+    templateCode: 'ANNUAL_LEAVE',
+    submitterEmployeeId: 'e-1',
+    submitterAccountId: ACCOUNT_ID,
+    submitterName: 'Nguyễn Nhân Viên',
+    status: 'PENDING',
+    currentStep: 1,
+    fromDate: '2026-03-02',
+    toDate: '2026-03-03',
+    days: 2,
+    submittedAt: '2026-03-01T08:00:00Z',
+    decidedAt: null,
+    version: 0,
+    submitterRemainingLeave: 8,
+    values: [
+      {
+        fieldId: 'f-period',
+        label: 'Từ ngày – đến ngày',
+        type: 'DATE_RANGE',
+        value: '2026-03-02/2026-03-03',
+      },
+      { fieldId: 'f-days', label: 'Số ngày nghỉ', type: 'NUMBER', value: '2' },
+    ],
+    steps: [
+      {
+        position: 1,
+        kind: 'DIRECT_MANAGER',
+        state: 'PENDING',
+        note: 'NONE',
+        companyHr: false,
+        approvers: [{ accountId: ACCOUNT_ID, employeeId: 'e-mgr', name: 'Lê Quản Lý' }],
+        decidedByAccountId: null,
+        decidedByName: null,
+        decidedAt: null,
+        reason: null,
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function toSummary(detail: RequestDetail): RequestSummary {
+  return {
+    id: detail.id,
+    requestTypeId: detail.requestTypeId,
+    typeName: detail.typeName,
+    templateCode: detail.templateCode,
+    submitterEmployeeId: detail.submitterEmployeeId,
+    submitterName: detail.submitterName,
+    status: detail.status,
+    currentStep: detail.currentStep ?? null,
+    totalSteps: detail.steps.length,
+    fromDate: detail.fromDate ?? null,
+    toDate: detail.toDate ?? null,
+    days: detail.days ?? null,
+    submittedAt: detail.submittedAt,
+    decidedAt: detail.decidedAt ?? null,
+    version: detail.version,
+    submitterRemainingLeave: detail.submitterRemainingLeave ?? null,
+  };
+}
+
+function requestBackend(permissions: string[], initial?: RequestDetail[]) {
+  const store = new Map<string, RequestDetail>((initial ?? []).map((r) => [r.id, r]));
+  let submitted: SubmitRequestBody | null = null;
+  let approvedId: string | null = null;
+  let approveCount = 0;
+  let rejectedBody: { id: string; reason: string } | null = null;
+  let cancelledId: string | null = null;
+  let submitOverBalance = false;
+
+  const handlers: HttpHandler[] = [
+    http.get(`${api}/auth/csrf`, () => HttpResponse.json({ token: 'csrf' })),
+    http.get(`${api}/companies`, () =>
+      HttpResponse.json([
+        { id: COMPANY_ID, code: 'PIG', name: 'Pig', status: 'ACTIVE', employeeCodePrefix: 'PIG' },
+      ]),
+    ),
+    http.get(`${api}/auth/me`, () =>
+      HttpResponse.json({
+        id: ACCOUNT_ID,
+        email: 'nv@example.com',
+        systemAdmin: false,
+        companies: [{ companyId: COMPANY_ID, code: 'PIG', name: 'Pig', permissions }],
+      }),
+    ),
+    http.get(`${api}/companies/${COMPANY_ID}/request-types`, () =>
+      HttpResponse.json([annualLeaveType()]),
+    ),
+    http.post(`${api}/companies/${COMPANY_ID}/requests`, async ({ request }) => {
+      submitted = (await request.json()) as SubmitRequestBody;
+      if (submitOverBalance) {
+        return HttpResponse.json(
+          { code: 'WORKFLOW_LEAVE_EXCEEDED', remaining: 1, title: 'Còn 1 ngày phép' },
+          { status: 422 },
+        );
+      }
+      const created = sampleRequest({ id: 'r-new' });
+      store.set(created.id, created);
+      return HttpResponse.json(created, { status: 201 });
+    }),
+    http.get(`${api}/companies/${COMPANY_ID}/requests/mine`, ({ request }) => {
+      const status = new URL(request.url).searchParams.get('status');
+      const items = [...store.values()]
+        .filter((r) => !status || r.status === status)
+        .map(toSummary);
+      return HttpResponse.json({
+        content: items,
+        page: 0,
+        size: 20,
+        totalElements: items.length,
+        totalPages: 1,
+      });
+    }),
+    http.get(`${api}/companies/${COMPANY_ID}/requests/pending-approval`, () => {
+      const items = [...store.values()]
+        .filter((r) => r.status === 'PENDING' || r.status === 'IN_REVIEW')
+        .map(toSummary);
+      return HttpResponse.json({
+        content: items,
+        page: 0,
+        size: 20,
+        totalElements: items.length,
+        totalPages: 1,
+      });
+    }),
+    http.get(`${api}/requests/:id`, ({ params }) => {
+      const found = store.get(String(params.id));
+      return found ? HttpResponse.json(found) : new HttpResponse(null, { status: 404 });
+    }),
+    http.post(`${api}/requests/:id/cancel`, ({ params }) => {
+      const id = String(params.id);
+      cancelledId = id;
+      const cur = store.get(id);
+      if (!cur) {
+        return new HttpResponse(null, { status: 404 });
+      }
+      const next: RequestDetail = { ...cur, status: 'CANCELLED', currentStep: null };
+      store.set(id, next);
+      return HttpResponse.json(next);
+    }),
+    http.post(`${api}/requests/:id/approve`, ({ params }) => {
+      const id = String(params.id);
+      approvedId = id;
+      approveCount += 1;
+      const cur = store.get(id);
+      if (!cur) {
+        return new HttpResponse(null, { status: 404 });
+      }
+      const next: RequestDetail = { ...cur, status: 'APPROVED', currentStep: null };
+      store.set(id, next);
+      return HttpResponse.json(next);
+    }),
+    http.post(`${api}/requests/:id/reject`, async ({ params, request }) => {
+      const id = String(params.id);
+      const body = (await request.json()) as { reason: string };
+      rejectedBody = { id, reason: body.reason };
+      const cur = store.get(id);
+      if (!cur) {
+        return new HttpResponse(null, { status: 404 });
+      }
+      const next: RequestDetail = { ...cur, status: 'REJECTED', currentStep: null };
+      store.set(id, next);
+      return HttpResponse.json(next);
+    }),
+  ];
+
+  return {
+    handlers,
+    setOverBalance: (v: boolean) => {
+      submitOverBalance = v;
+    },
+    get submitted() {
+      return submitted;
+    },
+    get approvedId() {
+      return approvedId;
+    },
+    get approveCount() {
+      return approveCount;
+    },
+    get rejectedBody() {
+      return rejectedBody;
+    },
+    get cancelledId() {
+      return cancelledId;
+    },
+  };
+}
+
+const server = setupServer();
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: 'error' });
+});
+afterEach(() => {
+  server.resetHandlers();
+});
+afterAll(() => {
+  server.close();
+});
+
+function renderAt(path: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  return render(
+    <AppProviders queryClient={queryClient}>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  );
+}
+
+async function choose(user: UserEvent, label: string, option: string) {
+  const box = await screen.findByRole('combobox', { name: label });
+  await user.click(box);
+  const options = await screen.findAllByTitle(option);
+  const last = options.at(-1);
+  if (!last) {
+    throw new Error(`no option ${option}`);
+  }
+  await user.click(last);
+}
+
+describe('workflow requests', () => {
+  it(
+    'creates a request from the type fields',
+    async () => {
+      const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:CREATE']);
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/requests/new');
+
+      await screen.findByRole('heading', { name: 'Tạo đơn' }, FIRST_LOAD);
+      await choose(user, 'Loại đơn', 'Nghỉ phép năm');
+      await user.type(screen.getByLabelText('Từ ngày – đến ngày'), '2026-03-02/2026-03-03');
+      await user.type(screen.getByLabelText('Số ngày nghỉ'), '2');
+      await user.click(screen.getByRole('button', { name: 'Gửi đơn' }));
+
+      expect(await screen.findByText('Đã gửi đơn')).toBeInTheDocument();
+      expect(backend.submitted).toEqual({
+        requestTypeId: 't-annual',
+        values: { 'f-period': '2026-03-02/2026-03-03', 'f-days': '2' },
+      });
+      expect(await screen.findByText('Tiến trình phê duyệt')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'shows the remaining leave when over balance',
+    async () => {
+      const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:CREATE']);
+      backend.setOverBalance(true);
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/requests/new');
+
+      await screen.findByRole('heading', { name: 'Tạo đơn' }, FIRST_LOAD);
+      await choose(user, 'Loại đơn', 'Nghỉ phép năm');
+      await user.type(screen.getByLabelText('Từ ngày – đến ngày'), '2026-03-02/2026-03-03');
+      await user.type(screen.getByLabelText('Số ngày nghỉ'), '2');
+      await user.click(screen.getByRole('button', { name: 'Gửi đơn' }));
+
+      expect(await screen.findByText('Còn 1 ngày phép')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'lists my requests and cancels',
+    async () => {
+      const backend = requestBackend(
+        ['REQUESTS:VIEW', 'REQUESTS:CREATE'],
+        [sampleRequest({ id: 'r-open' })],
+      );
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/requests');
+
+      await screen.findByText('Nghỉ phép năm', {}, FIRST_LOAD);
+      await user.click(screen.getByRole('button', { name: 'Huỷ đơn' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Huỷ đơn' }));
+
+      await waitFor(() => {
+        expect(backend.cancelledId).toBe('r-open');
+      });
+      expect(await screen.findByText('Đã huỷ')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'shows the approval timeline',
+    async () => {
+      const inReview = sampleRequest({
+        id: 'r-tl',
+        status: 'IN_REVIEW',
+        currentStep: 2,
+        steps: [
+          {
+            position: 1,
+            kind: 'DIRECT_MANAGER',
+            state: 'APPROVED',
+            note: 'NONE',
+            companyHr: false,
+            approvers: [{ accountId: 'a-1', employeeId: 'e-1', name: 'Lê Quản Lý' }],
+            decidedByAccountId: 'a-1',
+            decidedByName: 'Lê Quản Lý',
+            decidedAt: '2026-03-01T09:00:00Z',
+            reason: null,
+          },
+          {
+            position: 2,
+            kind: 'COMPANY_HR',
+            state: 'PENDING',
+            note: 'NONE',
+            companyHr: true,
+            approvers: [{ accountId: ACCOUNT_ID, employeeId: 'e-hr', name: 'Trần HR' }],
+            decidedByAccountId: null,
+            decidedByName: null,
+            decidedAt: null,
+            reason: null,
+          },
+        ],
+      });
+      const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:APPROVE'], [inReview]);
+      server.use(...backend.handlers);
+      renderAt('/requests/r-tl');
+
+      expect(
+        await screen.findByText('Đã gửi đơn · Nguyễn Nhân Viên', {}, FIRST_LOAD),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Bước 1 · Quản lý trực tiếp')).toBeInTheDocument();
+      expect(screen.getByText('Đã duyệt')).toBeInTheDocument();
+      expect(screen.getByText('Bước 2 · HR công ty')).toBeInTheDocument();
+      expect(screen.getByText('Đang chờ')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'approves and rejects with a reason',
+    async () => {
+      const r1 = sampleRequest({ id: 'r-1' });
+      const r2 = sampleRequest({ id: 'r-2', submitterName: 'Phạm Nhân Viên' });
+      const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:APPROVE'], [r1, r2]);
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/requests/pending-approval');
+
+      await screen.findByText('Nguyễn Nhân Viên', {}, FIRST_LOAD);
+      const row1 = screen.getByText('Nguyễn Nhân Viên').closest('tr');
+      if (!row1) {
+        throw new Error('missing row 1');
+      }
+      await user.dblClick(within(row1).getByRole('button', { name: 'Duyệt' }));
+      await waitFor(() => {
+        expect(backend.approvedId).toBe('r-1');
+      });
+      expect(backend.approveCount).toBe(1);
+
+      const row2 = screen.getByText('Phạm Nhân Viên').closest('tr');
+      if (!row2) {
+        throw new Error('missing row 2');
+      }
+      await user.click(within(row2).getByRole('button', { name: 'Từ chối' }));
+      const modal = await screen.findByRole('dialog');
+      await user.click(within(modal).getByRole('button', { name: 'Từ chối' }));
+      expect(await within(modal).findByText('Vui lòng nhập lý do từ chối')).toBeInTheDocument();
+
+      await user.type(within(modal).getByLabelText('Lý do từ chối'), 'Trùng lịch trực');
+      await user.click(within(modal).getByRole('button', { name: 'Từ chối' }));
+      await waitFor(() => {
+        expect(backend.rejectedBody).toEqual({ id: 'r-2', reason: 'Trùng lịch trực' });
+      });
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'hides approvals menu without approve right',
+    async () => {
+      const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:CREATE'], []);
+      server.use(...backend.handlers);
+      renderAt('/requests');
+
+      const nav = await screen.findByRole('navigation', { name: 'Menu chính' }, FIRST_LOAD);
+      await waitFor(() => {
+        expect(within(nav).getByText('Đơn của tôi')).toBeInTheDocument();
+      });
+      expect(within(nav).queryByText('Chờ tôi duyệt')).not.toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+});

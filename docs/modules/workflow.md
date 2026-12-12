@@ -11,17 +11,14 @@ updated: 2026-12-11
 > Mô tả hệ thống **như hiện tại**. Sửa trong cùng PR với code đổi hành vi (`.agent/rules/project/documentation.md`).
 
 ## Mục đích và phạm vi hiện có
-Danh mục loại đơn của từng công ty (BR-09) và luồng phê duyệt tuần tự có điều kiện của mỗi loại (BR-10). Đã làm: US-11,
-US-12 (TASK-026) — bộ loại đơn mẫu, loại đơn tự tạo, luồng duyệt, hàm xác định người duyệt và màn xem trước luồng.
-Chưa làm: gửi / duyệt đơn thật, lượt duyệt, uỷ quyền, nhắc duyệt (TASK-028 trở đi) — TASK-028 dùng lại nguyên
-`ApproverResolver`.
+Danh mục loại đơn của từng công ty (BR-09), luồng phê duyệt tuần tự có điều kiện (BR-10), gửi đơn và phê duyệt theo luồng đã chụp (BR-11, BR-13). Đã làm: US-11, US-12 (TASK-026) và US-13, US-14 (TASK-028). Chưa làm: uỷ quyền duyệt, nhắc đơn quá hạn, thông báo nội bộ (TASK-030), chính sách phép năm đầy đủ (TASK-032), khoá kỳ công thật (TASK-036).
 
 | Thành phần | Vị trí |
 |---|---|
-| Backend | `backend/src/main/java/vn/hrmpig/workflow/` (`internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/workflow/` — `/request-types` (danh sách), `/request-types/:id` (trường, luồng, xem trước) |
-| Migration | `V202612112120__iam_add_request_types_permission.sql`, `V202612112130__workflow_create_request_types.sql` |
-| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `workflow.test.tsx`; ca kiểm thử `docs/qa/TASK-026.md` |
+| Backend | `backend/src/main/java/vn/hrmpig/workflow/` (`internal/{controller,service,repository,entity,dto}`) + cổng `LeaveBalancePort`, `PeriodLockPort`, sự kiện `RequestSubmitted`, `RequestDecided` |
+| Frontend | `frontend/src/features/workflow/` — `/request-types`, `/request-types/:id`, `/requests`, `/requests/new`, `/requests/:id`, `/requests/pending-approval` |
+| Migration | `V202612112120__iam_add_request_types_permission.sql`, `V202612112130__workflow_create_request_types.sql`, `V202612112230__workflow_defer_field_id_unique.sql`, `V202612112300__workflow_create_requests.sql` |
+| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `RequestSubmitIntegrationTest`, `RequestDecisionIntegrationTest`, `RequestQueryIntegrationTest`, `RequestSubmitServiceTest`, `LeaveBalanceDefaultTest`, `workflow.test.tsx`, `requests.test.tsx`; ca kiểm thử `docs/qa/TASK-026.md`, `docs/qa/TASK-028.md` |
 
 ## Dữ liệu
 Bảng `wf_request_type` (loại đơn), `wf_request_field` (trường, theo `position`), `wf_route_step` (bước, theo `position`) —
@@ -69,7 +66,12 @@ Hợp đồng: tag `workflow` trong [openapi.yaml](../api/openapi.yaml).
 | `GET /api/v1/request-types/{id}` | như trên |
 | `POST /api/v1/companies/{companyId}/request-types` | `REQUEST_TYPES:CREATE` |
 | `PUT /api/v1/request-types/{id}`, `POST …/activate`, `POST …/deactivate` | `REQUEST_TYPES:UPDATE` |
-| `DELETE /api/v1/request-types/{id}` | `REQUEST_TYPES:DELETE` |
+| `DELETE /api/v1/request-types/{id}` | `REQUEST_TYPES:DELETE`; loại tự tạo đã có đơn trả 409 `WORKFLOW_TYPE_IN_USE` |
+| `POST /api/v1/companies/{companyId}/requests` | `REQUESTS:CREATE` + nhân viên đang làm của công ty |
+| `GET /api/v1/companies/{companyId}/requests/mine` | Người gửi (phân trang, lọc `status`) |
+| `GET /api/v1/companies/{companyId}/requests/pending-approval` | `REQUESTS:APPROVE`, chỉ đơn đang tới lượt người gọi |
+| `GET /api/v1/requests/{id}` | Người gửi, người được giao, hoặc `REQUESTS:VIEW` trong phạm vi (`CallerAccess.reaches`) |
+| `POST /api/v1/requests/{id}/approve`, `…/reject`, `…/cancel` | Duyệt/từ chối: chỉ người được giao ở bước hiện tại (`403` nếu không); huỷ: chỉ người gửi khi đơn còn mở |
 | `POST /api/v1/request-types/{id}/route-preview` | `REQUEST_TYPES:VIEW`; người gửi phải là nhân viên đang làm của công ty, else 422 `WORKFLOW_INVALID_EMPLOYEE` |
 
 Vai trò mẫu: Quản trị có đủ `REQUEST_TYPES:*`; HR có VIEW/CREATE/UPDATE/DELETE (migration
@@ -80,7 +82,14 @@ Vai trò mẫu: Quản trị có đủ `REQUEST_TYPES:*`; HR có VIEW/CREATE/UPD
 - employee: `EmployeeFacade.profile` / `profileByAccount` (đơn vị, quản lý, đang làm, tài khoản, tên).
 - identity: `CallerAccess` (quyền theo công ty), `companyApprovers` (HR công ty).
 
+## Gửi đơn và phê duyệt (TASK-028)
+- Migration `V202612112300__workflow_create_requests.sql`: `wf_request`, `wf_request_value`, `wf_request_step`, `wf_request_approver`, `wf_leave_balance` (đều có RLS theo công ty).
+- Khi gửi đơn (`RequestService`), hệ thống chụp tên loại đơn, nhãn/kiểu giá trị trường và toàn bộ luồng từ `ApproverResolver` (ADR-0021); đổi cấu hình loại đơn sau đó không làm đổi đơn đang chạy.
+- Hai cổng tích hợp: `LeaveBalancePort` (mặc định `DefaultLeaveBalance`: 12 ngày/năm, trừ khi duyệt bước cuối `ANNUAL_LEAVE`) và `PeriodLockPort` (mặc định `OpenPeriodLock`: luôn mở tới TASK-036).
+- Hai sự kiện outbox: `RequestSubmitted` và `RequestDecided` (chỉ mang id, ADR-0005) cho thông báo ở TASK-030.
+- Duyệt / từ chối / huỷ khoá bản ghi đơn (`PESSIMISTIC_WRITE`) + `version` nên hai người duyệt đồng thời không trừ phép hai lần.
+
 ## Điểm dễ sai
 - Điều kiện trỏ tới **id** trường: trường mới chưa có id tới khi lưu, nên chỉ đặt điều kiện trên trường đã lưu.
-- Không đọc `wf_*` từ module khác; TASK-028 thêm `WorkflowFacade` khi có module cần.
-- Thêm loại bước mới → sửa `ApproverKind`, check constraint `wf_route_step`, `ApproverResolver`, OpenAPI và giao diện.
+- Không đọc `wf_*` từ module khác; giao tiếp qua `LeaveBalancePort`, `PeriodLockPort`, `RequestSubmitted`, `RequestDecided`.
+- Thêm loại bước mới → sửa `ApproverKind`, check constraint `wf_route_step`, `wf_request_step`, `ApproverResolver`, OpenAPI và giao diện.

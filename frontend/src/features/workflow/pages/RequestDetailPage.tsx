@@ -1,0 +1,296 @@
+import { Button, Card, Descriptions, Space, Tag, Timeline, Typography } from 'antd';
+import type { TFunction } from 'i18next';
+import { useState, type ReactElement } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router';
+import { useConfirm } from '../../../shared/ui/useConfirm';
+import { useNotify } from '../../../shared/ui/useNotify';
+import { useMe } from '../../identity';
+import { errorMessage } from '../api/errors';
+import {
+  useApproveRequest,
+  useCancelRequest,
+  useRejectRequest,
+  useRequest,
+  type RequestDetail,
+  type RequestStep,
+  type StepState,
+} from '../api/useRequests';
+import { ErrorAlert } from '../components/ErrorAlert';
+import { RejectModal } from '../components/RejectModal';
+import { RequestStatusTag } from '../components/RequestStatusTag';
+
+const STEP_COLOR: Record<StepState, string> = {
+  WAITING: 'gray',
+  PENDING: 'blue',
+  APPROVED: 'green',
+  REJECTED: 'red',
+  SKIPPED: 'gray',
+};
+
+function StepTimelineItem({ step, t }: { step: RequestStep; t: TFunction }): ReactElement {
+  return (
+    <div>
+      <Space>
+        <Typography.Text strong>
+          {t('workflow.requests.stepLabel', {
+            n: step.position,
+            kind: t(`workflow.approverKinds.${step.kind}`),
+          })}
+        </Typography.Text>
+        <Tag>{t(`workflow.requests.stepStates.${step.state}`)}</Tag>
+      </Space>
+      {step.approvers.length > 0 && (
+        <div className="text-sm opacity-75">
+          {t('workflow.requests.approversLabel')}:{' '}
+          {step.approvers.map((a) => a.name ?? a.accountId).join(', ')}
+        </div>
+      )}
+      {step.decidedByName && (
+        <div className="text-sm opacity-75">
+          {t('workflow.requests.decidedBy', { name: step.decidedByName })}
+        </div>
+      )}
+      {step.reason && (
+        <div className="text-sm">
+          {t('workflow.requests.reasonLabel')}: {step.reason}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RequestValuesCard({
+  req,
+  loading,
+  t,
+}: {
+  req: RequestDetail | undefined;
+  loading: boolean;
+  t: TFunction;
+}): ReactElement {
+  return (
+    <Card loading={loading} title={t('workflow.requests.valuesTitle')}>
+      {req && (
+        <Descriptions column={{ xs: 1, sm: 2 }} bordered size="small">
+          <Descriptions.Item label={t('workflow.requests.submitter')}>
+            {req.submitterName}
+          </Descriptions.Item>
+          <Descriptions.Item label={t('workflow.requests.submittedAt')}>
+            {req.submittedAt.slice(0, 10)}
+          </Descriptions.Item>
+          {req.submitterRemainingLeave !== null && req.submitterRemainingLeave !== undefined && (
+            <Descriptions.Item label={t('workflow.requests.remainingLeave')}>
+              {t('workflow.requests.remainingLeaveDays', { days: req.submitterRemainingLeave })}
+            </Descriptions.Item>
+          )}
+          {req.values.map((v) => (
+            <Descriptions.Item key={v.fieldId} label={v.label}>
+              {v.value}
+            </Descriptions.Item>
+          ))}
+        </Descriptions>
+      )}
+    </Card>
+  );
+}
+
+function RequestTimelineCard({
+  req,
+  loading,
+  t,
+}: {
+  req: RequestDetail | undefined;
+  loading: boolean;
+  t: TFunction;
+}): ReactElement {
+  return (
+    <Card loading={loading} title={t('workflow.requests.timelineTitle')}>
+      {req && (
+        <Timeline
+          items={[
+            {
+              color: 'green',
+              content: `${t('workflow.requests.submittedStep')} · ${req.submitterName}`,
+            },
+            ...req.steps.map((step) => ({
+              color: STEP_COLOR[step.state],
+              content: <StepTimelineItem step={step} t={t} />,
+            })),
+          ]}
+        />
+      )}
+    </Card>
+  );
+}
+
+function canAct(
+  req: RequestDetail | undefined,
+  meId: string | undefined,
+): { approver: boolean; submitter: boolean } {
+  if (!req || !meId || (req.status !== 'PENDING' && req.status !== 'IN_REVIEW')) {
+    return { approver: false, submitter: false };
+  }
+  const step = req.steps.find((s) => s.position === req.currentStep);
+  return {
+    approver: step?.approvers.some((a) => a.accountId === meId) ?? false,
+    submitter: req.submitterAccountId === meId,
+  };
+}
+
+function HeaderActions({
+  approver,
+  submitter,
+  approving,
+  cancelling,
+  t,
+  onApprove,
+  onReject,
+  onCancel,
+}: {
+  approver: boolean;
+  submitter: boolean;
+  approving: boolean;
+  cancelling: boolean;
+  t: TFunction;
+  onApprove: () => void;
+  onReject: () => void;
+  onCancel: () => void;
+}): ReactElement {
+  return (
+    <Space>
+      {approver && (
+        <>
+          <Button type="primary" loading={approving} onClick={onApprove}>
+            {t('workflow.requests.approve')}
+          </Button>
+          <Button danger onClick={onReject}>
+            {t('workflow.requests.reject')}
+          </Button>
+        </>
+      )}
+      {submitter && (
+        <Button danger loading={cancelling} onClick={onCancel}>
+          {t('workflow.requests.cancelRequest')}
+        </Button>
+      )}
+    </Space>
+  );
+}
+
+function runAction(
+  promise: Promise<unknown>,
+  doneKey: string,
+  t: TFunction,
+  notify: ReturnType<typeof useNotify>,
+): Promise<void> {
+  return promise.then(
+    () => {
+      notify.success(t(doneKey));
+    },
+    (err: unknown) => {
+      const { key, values } = errorMessage(err as Error);
+      notify.error(t(key, values));
+    },
+  );
+}
+
+function useDetailActions(req: RequestDetail | undefined, t: TFunction) {
+  const notify = useNotify();
+  const confirm = useConfirm();
+  const approve = useApproveRequest();
+  const reject = useRejectRequest();
+  const cancel = useCancelRequest();
+  return {
+    error: approve.error ?? reject.error ?? cancel.error,
+    approving: approve.isPending,
+    rejecting: reject.isPending,
+    cancelling: cancel.isPending,
+    onApprove: () => {
+      if (req) {
+        void runAction(
+          approve.mutateAsync({ id: req.id, version: req.version }),
+          'workflow.requests.done.approve',
+          t,
+          notify,
+        );
+      }
+    },
+    onReject: (reason: string, onDone: () => void) =>
+      req
+        ? runAction(
+            reject.mutateAsync({ id: req.id, reason, version: req.version }).then(onDone),
+            'workflow.requests.done.reject',
+            t,
+            notify,
+          )
+        : Promise.resolve(),
+    onCancel: () => {
+      if (!req) return;
+      confirm({
+        title: t('workflow.requests.cancelConfirm'),
+        description: t('workflow.requests.cancelDescription'),
+        confirmText: t('workflow.requests.cancelRequest'),
+        onConfirm: () =>
+          runAction(
+            cancel.mutateAsync({ id: req.id, version: req.version }),
+            'workflow.requests.done.cancel',
+            t,
+            notify,
+          ),
+      });
+    },
+  };
+}
+
+/** Request detail with frozen values and approval timeline (US-13, US-14). */
+export function RequestDetailPage(): ReactElement {
+  const { id } = useParams();
+  const { t } = useTranslation();
+  const { data: me } = useMe();
+  const detail = useRequest(id);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const req = detail.data;
+  const roles = canAct(req, me?.id);
+  const actions = useDetailActions(req, t);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Space>
+          <Typography.Title level={3} className="mb-0">
+            {req?.typeName ?? t('workflow.requests.detailTitle')}
+          </Typography.Title>
+          {req && <RequestStatusTag status={req.status} />}
+        </Space>
+        <HeaderActions
+          approver={roles.approver}
+          submitter={roles.submitter}
+          approving={actions.approving}
+          cancelling={actions.cancelling}
+          t={t}
+          onApprove={actions.onApprove}
+          onReject={() => {
+            setRejectOpen(true);
+          }}
+          onCancel={actions.onCancel}
+        />
+      </div>
+      <ErrorAlert error={detail.error ?? actions.error} />
+      <RequestValuesCard req={req} loading={detail.isLoading} t={t} />
+      <RequestTimelineCard req={req} loading={detail.isLoading} t={t} />
+      <RejectModal
+        open={rejectOpen}
+        loading={actions.rejecting}
+        onCancel={() => {
+          setRejectOpen(false);
+        }}
+        onConfirm={(reason) =>
+          actions.onReject(reason, () => {
+            setRejectOpen(false);
+          })
+        }
+      />
+    </div>
+  );
+}

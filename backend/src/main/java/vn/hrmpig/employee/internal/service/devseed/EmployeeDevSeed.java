@@ -64,21 +64,13 @@ class EmployeeDevSeed implements DevSeedStep {
   private void create(DevSeedContext context, String company, int i, DemoPeople people) {
     boolean accountHolder = i < DevSeedContext.ACCOUNT_PREFIXES.size();
     String prefix = accountHolder ? DevSeedContext.ACCOUNT_PREFIXES.get(i) : null;
-    List<String> units = context.unitCodes(company);
-    UUID managed = context.managedUnit(company);
-    UUID unitId =
-        DevSeedContext.MANAGER_PREFIX.equals(prefix)
-            ? managed // the manager works in the unit he leads
-            : context.unit(company, units.get(i % units.size()));
+    UUID unitId = resolveUnit(context, company, i, prefix);
     String email =
         accountHolder
             ? DevSeedContext.accountEmail(prefix, company)
             : "%s.nv%02d@hrm.local".formatted(company.toLowerCase(Locale.ROOT), i + 1);
     String title = accountHolder ? ACCOUNT_TITLES.get(i) : TITLES.get(i % TITLES.size());
-    UUID managerId =
-        !accountHolder && unitId.equals(managed)
-            ? context.accountHolder(company, DevSeedContext.MANAGER_PREFIX)
-            : null;
+    UUID managerId = resolveManager(context, company, prefix, unitId);
     UUID id =
         employees
             .create(
@@ -89,5 +81,23 @@ class EmployeeDevSeed implements DevSeedStep {
     if (accountHolder) {
       context.putAccountHolder(company, prefix, id);
     }
+  }
+
+  private static UUID resolveUnit(DevSeedContext context, String company, int i, String prefix) {
+    if (DevSeedContext.MANAGER_PREFIX.equals(prefix)
+        || DevSeedContext.STAFF_PREFIX.equals(prefix)) {
+      return context.managedUnit(company);
+    }
+    List<String> units = context.unitCodes(company);
+    return context.unit(company, units.get(i % units.size()));
+  }
+
+  private static UUID resolveManager(
+      DevSeedContext context, String company, String prefix, UUID unitId) {
+    if (DevSeedContext.STAFF_PREFIX.equals(prefix)
+        || (prefix == null && unitId.equals(context.managedUnit(company)))) {
+      return context.accountHolder(company, DevSeedContext.MANAGER_PREFIX);
+    }
+    return null;
   }
 }

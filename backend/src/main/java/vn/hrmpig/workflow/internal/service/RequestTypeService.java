@@ -17,6 +17,7 @@ import vn.hrmpig.workflow.internal.entity.RequestField;
 import vn.hrmpig.workflow.internal.entity.RequestType;
 import vn.hrmpig.workflow.internal.entity.RequestTypeStatus;
 import vn.hrmpig.workflow.internal.entity.RouteStep;
+import vn.hrmpig.workflow.internal.repository.RequestRepository;
 import vn.hrmpig.workflow.internal.repository.RequestTypeRepository;
 
 /** Request types of a company: list, define, activate, deactivate, delete (US-11, US-12). */
@@ -31,6 +32,7 @@ public class RequestTypeService {
           .thenComparing(RequestType::getName, String.CASE_INSENSITIVE_ORDER);
 
   private final RequestTypeRepository types;
+  private final RequestRepository requests;
   private final RequestTypeRules rules;
   private final WorkflowGuard guard;
   private final OrganizationFacade organization;
@@ -38,11 +40,13 @@ public class RequestTypeService {
 
   RequestTypeService(
       RequestTypeRepository types,
+      RequestRepository requests,
       RequestTypeRules rules,
       WorkflowGuard guard,
       OrganizationFacade organization,
       RequestTypeMapper mapper) {
     this.types = types;
+    this.requests = requests;
     this.rules = rules;
     this.guard = guard;
     this.organization = organization;
@@ -181,6 +185,11 @@ public class RequestTypeService {
     if (type.getTemplateCode() != null) {
       throw new BusinessException(
           WorkflowErrorCode.TEMPLATE_NOT_DELETABLE, "A template type can only be deactivated");
+    }
+    if (requests.existsByRequestTypeId(id)) {
+      throw new BusinessException(
+          WorkflowErrorCode.TYPE_IN_USE,
+          "A request type that has requests can only be deactivated");
     }
     types.delete(type);
   }

@@ -1,0 +1,226 @@
+package vn.hrmpig.workflow.internal.service;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.employee.EmployeeFacade;
+import vn.hrmpig.employee.EmployeeProfile;
+import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
+import vn.hrmpig.shared.StaleEdits;
+import vn.hrmpig.workflow.LeaveBalancePort;
+import vn.hrmpig.workflow.RequestDecided;
+import vn.hrmpig.workflow.internal.dto.DecideRequestRequest;
+import vn.hrmpig.workflow.internal.dto.RejectRequestRequest;
+import vn.hrmpig.workflow.internal.dto.RequestResponse;
+import vn.hrmpig.workflow.internal.entity.Request;
+import vn.hrmpig.workflow.internal.entity.RequestStatus;
+import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
+import vn.hrmpig.workflow.internal.entity.StepState;
+import vn.hrmpig.workflow.internal.repository.RequestRepository;
+
+/**
+ * Decides or cancels an open request (US-13 AC4, US-14 AC5–AC7). Locks the request row until commit
+ * so concurrent approvals or a simultaneous cancel cannot both succeed.
+ */
+@Service
+public class RequestDecisionService {
+
+  private final RequestRepository requests;
+  private final EmployeeFacade employees;
+  private final LeaveBalancePort leaveBalance;
+  private final WorkflowGuard guard;
+  private final ApplicationEventPublisher events;
+  private final Clock clock = Clock.systemUTC();
+
+  RequestDecisionService(
+      RequestRepository requests,
+      EmployeeFacade employees,
+      LeaveBalancePort leaveBalance,
+      WorkflowGuard guard,
+      ApplicationEventPublisher events) {
+    this.requests = requests;
+    this.employees = employees;
+    this.leaveBalance = leaveBalance;
+    this.guard = guard;
+    this.events = events;
+  }
+
+  /** Approves the current waiting step of {@code id}. */
+  @Transactional
+  public RequestResponse approve(UUID id, DecideRequestRequest body) {
+    CallerAccess caller = guard.caller();
+    Request request = lockOpen(id, body == null ? null : body.version());
+    int stepPos = requireAssignedApprover(request, caller);
+    Instant now = clock.instant();
+
+    request
+        .getSteps()
+        .get(stepPos - 1)
+        .decide(StepState.APPROVED, caller.accountId(), deciderName(caller), now, null);
+
+    int nextPos = findNextWaiting(request, stepPos);
+    BigDecimal remaining = null;
+    if (nextPos > 0) {
+      request.getSteps().get(nextPos - 1).open();
+      request.waitAt(nextPos);
+      request.moveTo(RequestStatus.IN_REVIEW, now);
+      Set<UUID> nextApprovers = approversAt(request, nextPos);
+      events.publishEvent(
+          new RequestDecided(
+              request.getId(),
+              request.getCompanyId(),
+              request.getSubmitterAccountId(),
+              RequestDecided.Outcome.STEP_APPROVED,
+              nextApprovers));
+    } else {
+      request.moveTo(RequestStatus.APPROVED, now);
+      if (request.getTemplateCode() == RequestTypeTemplate.ANNUAL_LEAVE
+          && request.getDays() != null) {
+        int year = leaveYear(request);
+        leaveBalance.deduct(
+            request.getGroupId(),
+            request.getCompanyId(),
+            request.getSubmitterEmployeeId(),
+            year,
+            request.getDays());
+        remaining =
+            leaveBalance.remaining(request.getCompanyId(), request.getSubmitterEmployeeId(), year);
+      }
+      events.publishEvent(
+          new RequestDecided(
+              request.getId(),
+              request.getCompanyId(),
+              request.getSubmitterAccountId(),
+              RequestDecided.Outcome.APPROVED,
+              Set.of()));
+    }
+
+    Request saved = requests.saveAndFlush(request);
+    return RequestMapper.toResponse(saved, remaining);
+  }
+
+  /** Rejects the current waiting step of {@code id} with a mandatory reason (BR-11, AC6). */
+  @Transactional
+  public RequestResponse reject(UUID id, RejectRequestRequest body) {
+    CallerAccess caller = guard.caller();
+    Request request = lockOpen(id, body.version());
+    int stepPos = requireAssignedApprover(request, caller);
+    Instant now = clock.instant();
+
+    request
+        .getSteps()
+        .get(stepPos - 1)
+        .decide(
+            StepState.REJECTED,
+            caller.accountId(),
+            deciderName(caller),
+            now,
+            body.reason().strip());
+    request.moveTo(RequestStatus.REJECTED, now);
+
+    Request saved = requests.saveAndFlush(request);
+    events.publishEvent(
+        new RequestDecided(
+            saved.getId(),
+            saved.getCompanyId(),
+            saved.getSubmitterAccountId(),
+            RequestDecided.Outcome.REJECTED,
+            Set.of()));
+    return RequestMapper.toResponse(saved, null);
+  }
+
+  /** Cancels an open request by its submitter (AC4). */
+  @Transactional
+  public RequestResponse cancel(UUID id, DecideRequestRequest body) {
+    CallerAccess caller = guard.caller();
+    Request request =
+        requests
+            .findForUpdateById(id)
+            .orElseThrow(
+                () -> new BusinessException(CommonErrorCode.NOT_FOUND, "Request not found"));
+    if (!request.getSubmitterAccountId().equals(caller.accountId())) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "Không có quyền");
+    }
+    if (!request.getStatus().open()) {
+      throw new BusinessException(
+          WorkflowErrorCode.REQUEST_CLOSED, "Request is already decided or cancelled");
+    }
+    if (body != null && body.version() != null) {
+      StaleEdits.check(body.version(), request.getVersion());
+    }
+    request.moveTo(RequestStatus.CANCELLED, clock.instant());
+    return RequestMapper.toResponse(requests.saveAndFlush(request), null);
+  }
+
+  private Request lockOpen(UUID id, Long expectedVersion) {
+    Request request =
+        requests
+            .findForUpdateById(id)
+            .orElseThrow(
+                () -> new BusinessException(CommonErrorCode.NOT_FOUND, "Request not found"));
+    if (!request.getStatus().open()) {
+      throw new BusinessException(
+          WorkflowErrorCode.REQUEST_CLOSED, "Request is already decided or cancelled");
+    }
+    if (expectedVersion != null) {
+      StaleEdits.check(expectedVersion, request.getVersion());
+    }
+    return request;
+  }
+
+  private static int requireAssignedApprover(Request request, CallerAccess caller) {
+    Integer current = request.getCurrentStep();
+    if (current == null) {
+      throw new BusinessException(WorkflowErrorCode.REQUEST_CLOSED, "Request has no open step");
+    }
+    boolean assigned =
+        request.getApprovers().stream()
+            .anyMatch(
+                a -> a.getPosition() == current && a.getAccountId().equals(caller.accountId()));
+    if (!assigned) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "Không có quyền");
+    }
+    return current;
+  }
+
+  private static int findNextWaiting(Request request, int afterPosition) {
+    var steps = request.getSteps();
+    for (int i = afterPosition; i < steps.size(); i++) {
+      if (steps.get(i).getState() == StepState.WAITING) {
+        return i + 1;
+      }
+    }
+    return 0;
+  }
+
+  private static Set<UUID> approversAt(Request request, int position) {
+    Set<UUID> accounts = new LinkedHashSet<>();
+    request.getApprovers().stream()
+        .filter(a -> a.getPosition() == position)
+        .forEach(a -> accounts.add(a.getAccountId()));
+    return Set.copyOf(accounts);
+  }
+
+  private String deciderName(CallerAccess caller) {
+    return employees
+        .profileByAccount(caller.accountId())
+        .map(EmployeeProfile::fullName)
+        .orElse(caller.email());
+  }
+
+  private static int leaveYear(Request request) {
+    return request.getFromDate() != null
+        ? request.getFromDate().getYear()
+        : LocalDate.ofInstant(request.getSubmittedAt(), ZoneOffset.UTC).getYear();
+  }
+}
