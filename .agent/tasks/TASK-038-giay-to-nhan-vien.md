@@ -1,7 +1,7 @@
 ---
 id: TASK-038
 title: Tải và quản lý giấy tờ nhân viên (MinIO + ClamAV) + Nhắc giấy tờ sắp hết hạn
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G7
 change: 
 depends_on: [TASK-011, TASK-017]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-038-tai-va-quan-ly-giay-to-nhan-vien-minio-c
+worktree: ../HRM-TASK-038
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-12
 done:
 ---
 # TASK-038 — Tải và quản lý giấy tờ nhân viên (MinIO + ClamAV) + Nhắc giấy tờ sắp hết hạn
@@ -107,6 +107,7 @@ TASK-039 — Source: US-25 (Nhắc giấy tờ sắp hết hạn, `docs/ba/stori
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 17:07 — started in worktree ../HRM-TASK-038 on feature/TASK-038-tai-va-quan-ly-giay-to-nhan-vien-minio-c (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
