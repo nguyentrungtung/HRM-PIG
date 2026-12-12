@@ -13,6 +13,8 @@ Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **
 ## 2. Dữ liệu sở hữu (`V202612121400__document_module.sql`)
 - `doc_type`: danh mục loại giấy tờ theo công ty (`company_id`, `code`, `name`, `sensitive`, `requires_expiry`, `active`) + RLS `app_company_visible`.
 - `doc_file`: metadata giấy tờ gắn `employee_id`, `doc_type_id`, `storage_bucket`, `storage_key` (UUID), `original_name`, `content_type`, `size_bytes`, `issued_date`, `expires_at`, `expiry_notified_at` + RLS `app_company_visible`.
+- `doc_folder`, `doc_folder_acl` (`V202612121800__document_library.sql`, TASK-040): cây thư mục tài liệu công ty và phân quyền (`ALL_COMPANY` / `ROLE` / `UNIT` × `VIEW` / `UPLOAD` / `MANAGE`, kế thừa từ cha nếu `inherit_parent = true`).
+- `doc_library_document`, `doc_library_version`: tài liệu kho công ty, bộ đếm `current_version`, xoá mềm vào thùng rác 30 ngày (`deleted_at`), và lịch sử phiên bản bất biến.
 
 ## 3. Public API & Phụ thuộc
 - **Public API**:
@@ -27,6 +29,8 @@ Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **
 - `GET /api/v1/documents/{id}/download-url`, `GET /api/v1/documents/{id}/content` (presigned URL 5 phút nếu có `S3_PUBLIC_ENDPOINT`, fallback stream `/content`; ghi `AuditAction.VIEW_SENSITIVE` khi loại nhạy cảm)
 - `DELETE /api/v1/documents/{id}` (`DOCUMENTS:DELETE`)
 - `GET /api/v1/documents/expiring?companyId=...&days=30` (`DOCUMENTS:VIEW`)
+- `GET/POST /api/v1/document-folders`, `PUT/DELETE /api/v1/document-folders/{folderId}`, `GET/PUT /api/v1/document-folders/{folderId}/permissions` (US-26, BR-24)
+- `GET/POST /api/v1/document-folders/{folderId}/documents`, `GET /api/v1/library-documents/search`, `GET /api/v1/library-documents/trash`, `GET /api/v1/library-documents/{id}/versions`, `POST /api/v1/library-documents/{id}/versions/{ver}/restore`, `GET /api/v1/library-documents/{id}/download-url|content`, `DELETE /api/v1/library-documents/{id}`, `POST /api/v1/library-documents/{id}/restore`, `DELETE /api/v1/library-documents/{id}/permanent` (US-27, BR-24; job `DocumentTrashService` tự xoá vĩnh viễn sau 30 ngày).
 
 ## 5. Điểm dễ sai
 - Giới hạn 20 MB kiểm tra ở cả client (`MAX_DOCUMENT_BYTES`), `FileValidator` (`20 * 1024 * 1024`), và `GlobalExceptionHandler` (`MaxUploadSizeExceededException` → `400 DOC_FILE_TOO_LARGE`).

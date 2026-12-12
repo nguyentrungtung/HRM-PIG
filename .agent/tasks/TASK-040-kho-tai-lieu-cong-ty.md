@@ -69,12 +69,12 @@ TASK-041 — Source: US-27 (Phiên bản và thùng rác tài liệu, `docs/ba/s
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given thư mục "Quy chế" đặt quyền Xem cho toàn công ty When nhân viên mở kho tài liệu Then thấy thư mục "Quy chế" và các tài liệu trong đó
-- [ ] AC2 — Given thư mục "Ban giám đốc" chỉ cấp quyền cho vai trò Lãnh đạo When nhân viên mở đường dẫn tài liệu trong thư mục đó Then hệ thống trả "Không có quyền" (negative)
-- [ ] AC3 — Given thư mục con không đặt quyền riêng When đổi quyền thư mục cha Then thư mục con áp dụng quyền mới
-- [ ] AC4 — Given thư mục có "Quy che luong.pdf" bản 1 When tôi tải lên file cùng tên Then tài liệu thành bản 2 và bản 1 vẫn xem được trong Lịch sử phiên bản
-- [ ] AC5 — Given tôi xoá tài liệu When trong vòng 30 ngày tôi mở Thùng rác và khôi phục Then tài liệu về lại thư mục cũ
-- [ ] AC6 — Given tôi tải file .exe When tải lên Then hệ thống từ chối vì sai định dạng (negative)
+- [x] AC1 — Given thư mục "Quy chế" đặt quyền Xem cho toàn công ty When nhân viên mở kho tài liệu Then thấy thư mục "Quy chế" và các tài liệu trong đó
+- [x] AC2 — Given thư mục "Ban giám đốc" chỉ cấp quyền cho vai trò Lãnh đạo When nhân viên mở đường dẫn tài liệu trong thư mục đó Then hệ thống trả "Không có quyền" (negative)
+- [x] AC3 — Given thư mục con không đặt quyền riêng When đổi quyền thư mục cha Then thư mục con áp dụng quyền mới
+- [x] AC4 — Given thư mục có "Quy che luong.pdf" bản 1 When tôi tải lên file cùng tên Then tài liệu thành bản 2 và bản 1 vẫn xem được trong Lịch sử phiên bản
+- [x] AC5 — Given tôi xoá tài liệu When trong vòng 30 ngày tôi mở Thùng rác và khôi phục Then tài liệu về lại thư mục cũ
+- [x] AC6 — Given tôi tải file .exe When tải lên Then hệ thống từ chối vì sai định dạng (negative)
 
 ## Out of scope
 
@@ -127,16 +127,20 @@ Xem [docs/qa/TASK-040.md](../../docs/qa/TASK-040.md) (`TC-01`..`TC-08` phủ `AC
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Slice 1: Migration `V202612121800__document_library.sql`, `IdentityFacade`/`EmployeeScopeLookup`, `FolderAccessResolver`, `DocumentFolderService`, `FolderAclService`, `DocumentFolderController` + unit & integration tests (`kit/TASK-040/cp-1`).
+2. Slice 2: `LibraryDocument`, `LibraryDocumentVersion`, `LibraryDocumentService`, `DocumentTrashService` (purge 30 ngày), `LibraryDocumentController` + integration tests (`kit/TASK-040/cp-2`).
+3. Slice 3: `docs/api/openapi.yaml`, `schema.d.ts`, `DocumentLibraryPage` (`/library-documents`) + modals + `library.test.tsx` (`kit/TASK-040/cp-3`).
+4. Slice 4: Cập nhật living docs (`docs/modules/document.md`, `docs/ba/RTM.md`, `docs/qa/TASK-040.md`), code review và verify toàn bộ.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+- **Backend**: Thêm 4 bảng có RLS (`doc_folder`, `doc_folder_acl`, `doc_library_document`, `doc_library_version`), `FolderAccessResolver` (kế thừa cha & lấy mức cao nhất giữa `ALL_COMPANY`, `ROLE`, `UNIT`), `DocumentFolderService`/`FolderAclService`, `LibraryDocumentService` (upload trùng tên tăng phiên bản, khôi phục bản cũ tạo bản mới, quét ClamAV & S3 ngoài DB transaction), và `DocumentTrashService` (xoá mềm 30 ngày, khôi phục, job hằng ngày xoá vĩnh viễn & dọn S3 an toàn theo số tham chiếu).
+- **API & Frontend**: Bổ sung endpoint `/api/v1/document-folders*` và `/api/v1/library-documents*` vào `docs/api/openapi.yaml`, sinh `schema.d.ts`, thêm trang `/library-documents` (`DocumentLibraryPage`, `FolderModal`, `FolderPermissionsModal`, `VersionHistoryModal`) cùng bộ test `library.test.tsx`.
+- **Living docs**: Cập nhật `docs/modules/document.md`, `docs/ba/RTM.md`, `docs/qa/TASK-040.md`.
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 20:26 — checkpoint cp-4: Slice 4: living docs and QA plan status
 - 2026-12-12 20:24 — checkpoint cp-3: Slice 3: OpenAPI and company document library UI
 - 2026-12-12 20:08 — checkpoint cp-2: Slice 2: library documents, versioning, and 30-day trash
 - 2026-12-12 20:01 — checkpoint cp-1: Slice 1: company document folder tree and ACL inheritance
