@@ -1,7 +1,7 @@
 ---
 id: TASK-032
 title: Ca làm, ngày nghỉ tuần, ngày lễ, gán ca + Chính sách phép năm và quỹ phép
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G3
 change: 
 depends_on: [TASK-017, TASK-028]
 assignee:
-branch:
+branch: feature/TASK-032-ca-lam-ngay-nghi-tuan-ngay-le-gan-ca-chi
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-12
 done:
 ---
 # TASK-032 — Ca làm, ngày nghỉ tuần, ngày lễ, gán ca + Chính sách phép năm và quỹ phép
@@ -108,6 +108,7 @@ TASK-033 — Source: US-18 (Chính sách phép năm và quỹ phép, `docs/ba/st
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 09:44 — started on feature/TASK-032-ca-lam-ngay-nghi-tuan-ngay-le-gan-ca-chi (base: develop @ d211880)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 

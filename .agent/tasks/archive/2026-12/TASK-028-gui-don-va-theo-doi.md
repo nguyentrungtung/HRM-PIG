@@ -1,7 +1,7 @@
 ---
 id: TASK-028
 title: Gửi đơn và theo dõi trạng thái + Duyệt hoặc từ chối đơn
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn 2026-12-11 23:21
 started: 2026-12-11
-done:
+done: 2026-12-12
 ---
 # TASK-028 — Gửi đơn và theo dõi trạng thái + Duyệt hoặc từ chối đơn
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
