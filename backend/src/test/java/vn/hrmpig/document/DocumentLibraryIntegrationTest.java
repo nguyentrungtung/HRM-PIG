@@ -7,8 +7,10 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +31,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.document.internal.service.DocumentTrashService;
 import vn.hrmpig.document.internal.service.FileStoragePort;
 import vn.hrmpig.document.internal.service.VirusScannerPort;
 import vn.hrmpig.identity.internal.entity.Account;
@@ -51,12 +54,17 @@ class DocumentLibraryIntegrationTest extends IntegrationTestSupport {
 
   private static final String PASSWORD = "lib-test-password-123"; // kit:allow-secret
   private static final AtomicLong SEQ = new AtomicLong(950_000_000_000L);
+  private static final byte[] PDF_V1 =
+      "%PDF-1.7\n%v1\n1 0 obj\n<<>>\nendobj\n".getBytes(StandardCharsets.US_ASCII);
+  private static final byte[] PDF_V2 =
+      "%PDF-1.7\n%v2-updated\n1 0 obj\n<<>>\nendobj\n".getBytes(StandardCharsets.US_ASCII);
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private JsonMapper json;
   @Autowired private OrganizationFacade organization;
+  @Autowired private DocumentTrashService trashService;
 
   @MockitoBean private VirusScannerPort scanner;
   @MockitoBean private FileStoragePort storage;
@@ -181,13 +189,200 @@ class DocumentLibraryIntegrationTest extends IntegrationTestSupport {
     assertThat(json.readTree(emptyTree.body())).isEmpty();
   }
 
+  @Test
+  void employeeSeesCompanyWideFolderAndDocuments() throws Exception {
+    UUID companyId = createCompany("LIB2");
+    UUID unitId = createUnit(companyId, "Phòng Hành chính", null);
+    UUID empRoleId = createRole(companyId, "Nhân viên", List.of("DOCUMENTS:VIEW"));
+    String empEmail = "lib-emp-" + SEQ.incrementAndGet() + "@hrm.local";
+    createAccountWithRoleAndEmployee(companyId, unitId, empRoleId, empEmail);
+    ApiClient empClient = client().login(empEmail, PASSWORD);
+
+    UUID folderId = createFolder(companyId, null, "Quy chế");
+    setPermissions(
+        folderId, false, List.of(Map.of("targetType", "ALL_COMPANY", "permission", "VIEW")));
+    UUID docId = uploadLibraryDoc(admin, folderId, "noi-quy.pdf", "application/pdf", PDF_V1);
+
+    HttpResponse<String> listRes =
+        empClient.get("/api/v1/document-folders/" + folderId + "/documents");
+    assertThat(listRes.statusCode()).isEqualTo(200);
+    JsonNode docs = json.readTree(listRes.body());
+    assertThat(docs).hasSize(1);
+    assertThat(docs.get(0).get("id").asText()).isEqualTo(docId.toString());
+    assertThat(docs.get(0).get("name").asText()).isEqualTo("noi-quy.pdf");
+
+    HttpResponse<String> dlRes =
+        empClient.get("/api/v1/library-documents/" + docId + "/download-url");
+    assertThat(dlRes.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(dlRes.body()).get("previewable").asBoolean()).isTrue();
+  }
+
+  @Test
+  void deniesFolderAndDocumentWhenRoleNotGranted() throws Exception {
+    UUID companyId = createCompany("LIB3");
+    UUID unitId = createUnit(companyId, "Phòng Kinh doanh", null);
+    UUID empRoleId = createRole(companyId, "Nhân viên", List.of("DOCUMENTS:VIEW"));
+    UUID leaderRoleId = createRole(companyId, "Lãnh đạo", List.of("DOCUMENTS:VIEW"));
+    String empEmail = "lib-emp-" + SEQ.incrementAndGet() + "@hrm.local";
+    createAccountWithRoleAndEmployee(companyId, unitId, empRoleId, empEmail);
+    ApiClient empClient = client().login(empEmail, PASSWORD);
+
+    UUID bgdId = createFolder(companyId, null, "Ban giám đốc");
+    setPermissions(
+        bgdId,
+        false,
+        List.of(Map.of("targetType", "ROLE", "targetId", leaderRoleId, "permission", "VIEW")));
+    UUID secretDocId = uploadLibraryDoc(admin, bgdId, "chien-luoc.pdf", "application/pdf", PDF_V1);
+
+    HttpResponse<String> folderRes =
+        empClient.get("/api/v1/document-folders/" + bgdId + "/documents");
+    assertThat(folderRes.statusCode()).isEqualTo(403);
+    assertThat(json.readTree(folderRes.body()).get("code").asText())
+        .isEqualTo("DOC_FOLDER_FORBIDDEN");
+
+    HttpResponse<String> docRes =
+        empClient.get("/api/v1/library-documents/" + secretDocId + "/download-url");
+    assertThat(docRes.statusCode()).isEqualTo(403);
+    assertThat(json.readTree(docRes.body()).get("code").asText()).isEqualTo("DOC_FOLDER_FORBIDDEN");
+  }
+
+  @Test
+  void createsNewVersionOnDuplicateNameAndRestoresOldVersion() throws Exception {
+    UUID companyId = createCompany("LIB4");
+    UUID folderId = createFolder(companyId, null, "Quy chế lương");
+
+    UUID docId = uploadLibraryDoc(admin, folderId, "Quy che luong.pdf", "application/pdf", PDF_V1);
+    UUID docId2 = uploadLibraryDoc(admin, folderId, "Quy che luong.pdf", "application/pdf", PDF_V2);
+    assertThat(docId2).isEqualTo(docId);
+
+    HttpResponse<String> verRes = admin.get("/api/v1/library-documents/" + docId + "/versions");
+    assertThat(verRes.statusCode()).isEqualTo(200);
+    JsonNode versions = json.readTree(verRes.body());
+    assertThat(versions).hasSize(2);
+    assertThat(versions.get(0).get("versionNumber").asInt()).isEqualTo(2);
+    assertThat(versions.get(1).get("versionNumber").asInt()).isEqualTo(1);
+
+    HttpResponse<String> v1Bytes =
+        admin.get("/api/v1/library-documents/" + docId + "/content?version=1");
+    assertThat(v1Bytes.statusCode()).isEqualTo(200);
+    assertThat(v1Bytes.body().getBytes(StandardCharsets.US_ASCII)).isEqualTo(PDF_V1);
+
+    // Restore v1 -> creates v3 preserving v2
+    HttpResponse<String> restoreRes =
+        admin.post("/api/v1/library-documents/" + docId + "/versions/1/restore", "{}");
+    assertThat(restoreRes.statusCode()).as(restoreRes.body()).isEqualTo(200);
+    assertThat(json.readTree(restoreRes.body()).get("currentVersion").asInt()).isEqualTo(3);
+
+    HttpResponse<String> afterRestore =
+        admin.get("/api/v1/library-documents/" + docId + "/versions");
+    assertThat(json.readTree(afterRestore.body())).hasSize(3);
+  }
+
+  @Test
+  void movesDeletedDocumentToTrashAndRestoresWithin30Days() throws Exception {
+    UUID companyId = createCompany("LIB5");
+    UUID folderId = createFolder(companyId, null, "Biểu mẫu");
+    UUID docId = uploadLibraryDoc(admin, folderId, "don-nghi.pdf", "application/pdf", PDF_V1);
+
+    HttpResponse<String> delRes = admin.delete("/api/v1/library-documents/" + docId);
+    assertThat(delRes.statusCode()).isEqualTo(204);
+
+    HttpResponse<String> activeList =
+        admin.get("/api/v1/document-folders/" + folderId + "/documents");
+    assertThat(json.readTree(activeList.body())).isEmpty();
+
+    HttpResponse<String> trashList =
+        admin.get("/api/v1/library-documents/trash?companyId=" + companyId);
+    assertThat(trashList.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(trashList.body())).hasSize(1);
+    assertThat(json.readTree(trashList.body()).get(0).get("id").asText())
+        .isEqualTo(docId.toString());
+
+    HttpResponse<String> restoreRes =
+        admin.post("/api/v1/library-documents/" + docId + "/restore", "{}");
+    assertThat(restoreRes.statusCode()).isEqualTo(200);
+
+    HttpResponse<String> activeAfterRestore =
+        admin.get("/api/v1/document-folders/" + folderId + "/documents");
+    assertThat(json.readTree(activeAfterRestore.body())).hasSize(1);
+  }
+
+  @Test
+  void rejectsExeUploadInLibraryFolder() throws Exception {
+    UUID companyId = createCompany("LIB6");
+    UUID folderId = createFolder(companyId, null, "Công văn");
+    byte[] exeBytes = "MZ\u0090\u0000fake-exe".getBytes(StandardCharsets.ISO_8859_1);
+
+    HttpResponse<String> res =
+        admin.postMultipart(
+            "/api/v1/document-folders/" + folderId + "/documents",
+            "file",
+            "malware.exe",
+            "application/octet-stream",
+            exeBytes);
+    assertThat(res.statusCode()).isEqualTo(400);
+    assertThat(json.readTree(res.body()).get("code").asText()).isEqualTo("DOC_UNSUPPORTED_TYPE");
+  }
+
+  @Test
+  void purgesExpiredTrashAfter30DaysAndIsolatesCompany() throws Exception {
+    UUID companyA = createCompany("LIB7A");
+    UUID folderA = createFolder(companyA, null, "Kho A");
+
+    UUID oldDocId = uploadLibraryDoc(admin, folderA, "old.pdf", "application/pdf", PDF_V1);
+    UUID recentDocId = uploadLibraryDoc(admin, folderA, "recent.pdf", "application/pdf", PDF_V2);
+
+    assertThat(admin.delete("/api/v1/library-documents/" + oldDocId).statusCode()).isEqualTo(204);
+    assertThat(admin.delete("/api/v1/library-documents/" + recentDocId).statusCode())
+        .isEqualTo(204);
+
+    // Backdate oldDocId deleted_at to 31 days ago
+    owner.update(
+        "update doc_library_document set deleted_at = ? where id = ?",
+        Timestamp.from(Instant.now().minus(31, ChronoUnit.DAYS)),
+        oldDocId);
+
+    int purged = trashService.purgeExpiredTrash(Instant.now());
+    assertThat(purged).isGreaterThanOrEqualTo(1);
+
+    HttpResponse<String> trashA =
+        admin.get("/api/v1/library-documents/trash?companyId=" + companyA);
+    assertThat(json.readTree(trashA.body())).hasSize(1);
+    assertThat(json.readTree(trashA.body()).get(0).get("id").asText())
+        .isEqualTo(recentDocId.toString());
+
+    // Company B user cannot see Company A folder
+    UUID companyB = createCompany("LIB7B");
+    UUID unitB = createUnit(companyB, "Phòng B", null);
+    UUID roleB = createRole(companyB, "NV B", List.of("DOCUMENTS:VIEW"));
+    String emailB = "lib-b-" + SEQ.incrementAndGet() + "@hrm.local";
+    createAccountWithRoleAndEmployee(companyB, unitB, roleB, emailB);
+    ApiClient clientB = client().login(emailB, PASSWORD);
+    assertThat(clientB.get("/api/v1/document-folders/" + folderA + "/documents").statusCode())
+        .isEqualTo(404);
+  }
+
+  private UUID uploadLibraryDoc(
+      ApiClient actor, UUID folderId, String filename, String contentType, byte[] bytes)
+      throws Exception {
+    HttpResponse<String> res =
+        actor.postMultipart(
+            "/api/v1/document-folders/" + folderId + "/documents",
+            "file",
+            filename,
+            contentType,
+            bytes);
+    assertThat(res.statusCode()).as(res.body()).isEqualTo(201);
+    return UUID.fromString(json.readTree(res.body()).get("id").asText());
+  }
+
   private UUID createCompany(String codePrefix) throws Exception {
     String code = codePrefix + "-" + SEQ.incrementAndGet();
     HttpResponse<String> res =
         admin.post(
             "/api/v1/companies",
             json.writeValueAsString(
-                Map.of("code", code, "name", "Công ty " + code, "employeeCodePrefix", "NV")));
+                Map.of("code", code, "name", "Công ty " + code, "employeeCodePrefix", codePrefix)));
     assertThat(res.statusCode()).as(res.body()).isEqualTo(201);
     return UUID.fromString(json.readTree(res.body()).get("id").asText());
   }

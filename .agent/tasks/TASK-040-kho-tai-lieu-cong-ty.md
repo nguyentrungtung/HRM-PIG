@@ -137,6 +137,7 @@ Xem [docs/qa/TASK-040.md](../../docs/qa/TASK-040.md) (`TC-01`..`TC-08` phủ `AC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 20:08 — checkpoint cp-2: Slice 2: library documents, versioning, and 30-day trash
 - 2026-12-12 20:01 — checkpoint cp-1: Slice 1: company document folder tree and ACL inheritance
 - 2026-12-12 19:54 — Plan approved by Tùng Nguyễn
 - 2026-12-12 19:45 — started in worktree ../HRM-TASK-040 on feature/TASK-040-thu-muc-va-phan-quyen-kho-tai-lieu-cong (base: origin/develop)

@@ -16,6 +16,7 @@ import vn.hrmpig.document.internal.entity.DocumentFolderAcl;
 import vn.hrmpig.document.internal.entity.FolderPermission;
 import vn.hrmpig.document.internal.repository.DocumentFolderAclRepository;
 import vn.hrmpig.document.internal.repository.DocumentFolderRepository;
+import vn.hrmpig.document.internal.repository.LibraryDocumentRepository;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.identity.CurrentAccess;
@@ -29,6 +30,7 @@ public class DocumentFolderService {
 
   private final DocumentFolderRepository folders;
   private final DocumentFolderAclRepository acls;
+  private final LibraryDocumentRepository libraryDocuments;
   private final FolderAccessResolver resolver;
   private final CurrentAccess currentAccess;
   private final OrganizationFacade orgs;
@@ -36,11 +38,13 @@ public class DocumentFolderService {
   DocumentFolderService(
       DocumentFolderRepository folders,
       DocumentFolderAclRepository acls,
+      LibraryDocumentRepository libraryDocuments,
       FolderAccessResolver resolver,
       CurrentAccess currentAccess,
       OrganizationFacade orgs) {
     this.folders = folders;
     this.acls = acls;
+    this.libraryDocuments = libraryDocuments;
     this.resolver = resolver;
     this.currentAccess = currentAccess;
     this.orgs = orgs;
@@ -136,9 +140,9 @@ public class DocumentFolderService {
     CallerAccess caller = requireCaller();
     DocumentFolder folder = requireFolder(folderId);
     requirePermission(caller, folder, FolderPermission.MANAGE);
-    if (folders.existsByParentId(folderId)) {
+    if (folders.existsByParentId(folderId) || libraryDocuments.existsByFolderId(folderId)) {
       throw new BusinessException(
-          DocumentErrorCode.DOC_FOLDER_NOT_EMPTY, "Folder still contains subfolders");
+          DocumentErrorCode.DOC_FOLDER_NOT_EMPTY, "Folder still contains subfolders or documents");
     }
     acls.deleteByFolderId(folderId);
     folders.delete(folder);
