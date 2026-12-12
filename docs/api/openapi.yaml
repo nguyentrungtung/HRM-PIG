@@ -1906,6 +1906,8 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /attendance-locations/{id}:
     delete:
       tags: [attendance]
@@ -2021,6 +2023,8 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /attendance-import-mappings/{id}:
     put:
       tags: [attendance]
@@ -2052,6 +2056,8 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
     delete:
       tags: [attendance]
@@ -2127,6 +2133,8 @@ paths:
         "403":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
   /document-types:
     get:
@@ -3951,10 +3959,10 @@ components:
           items: { $ref: "#/components/schemas/ImportRowErrorDto" }
     ImportBatchSummaryResponse:
       type: object
-      required: [id, mappingId, fileName, totalRows, insertedCount, skippedDuplicates, errorCount, createdAt]
+      required: [id, fileName, totalRows, insertedCount, skippedDuplicates, errorCount, createdAt]
       properties:
         id: { type: string, format: uuid }
-        mappingId: { type: string, format: uuid }
+        mappingId: { type: [string, "null"], format: uuid }
         fileName: { type: string }
         totalRows: { type: integer, format: int32 }
         insertedCount: { type: integer, format: int32 }

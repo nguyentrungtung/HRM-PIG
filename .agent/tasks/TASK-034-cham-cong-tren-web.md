@@ -68,12 +68,12 @@ TASK-035 — Source: US-21 (Nhập file máy chấm công, `docs/ba/stories/US-2
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi ở mạng văn phòng chi nhánh Hà Nội When tôi bấm Chấm công lúc 07:58 Then hệ thống ghi lượt 07:58 và hiển thị "Đã chấm công 07:58"
-- [ ] AC2 — Given tôi ở ngoài vùng cho phép When tôi bấm Chấm công Then hệ thống từ chối và hiển thị nút "Gửi đơn giải trình" (negative)
-- [ ] AC3 — Given tôi đã chấm công trong tháng When tôi mở "Công của tôi" Then thấy lượt chấm và công từng ngày của mình
-- [ ] AC4 — Given đã khai báo cột "Mã CC" và "Thời gian" When tôi tải file 3.000 dòng hợp lệ Then hệ thống ghi 3.000 lượt chấm và báo kết quả
-- [ ] AC5 — Given file có 10 dòng mã chấm công không khớp nhân viên When tôi tải lên Then các dòng khớp vẫn được ghi và 10 dòng hiện trong danh sách lỗi (negative)
-- [ ] AC6 — Given file chứa lượt đã nhập trước đó When tôi tải lại Then không tạo lượt trùng
+- [x] AC1 — Given tôi ở mạng văn phòng chi nhánh Hà Nội When tôi bấm Chấm công lúc 07:58 Then hệ thống ghi lượt 07:58 và hiển thị "Đã chấm công 07:58"
+- [x] AC2 — Given tôi ở ngoài vùng cho phép When tôi bấm Chấm công Then hệ thống từ chối và hiển thị nút "Gửi đơn giải trình" (negative)
+- [x] AC3 — Given tôi đã chấm công trong tháng When tôi mở "Công của tôi" Then thấy lượt chấm và công từng ngày của mình
+- [x] AC4 — Given đã khai báo cột "Mã CC" và "Thời gian" When tôi tải file 3.000 dòng hợp lệ Then hệ thống ghi 3.000 lượt chấm và báo kết quả
+- [x] AC5 — Given file có 10 dòng mã chấm công không khớp nhân viên When tôi tải lên Then các dòng khớp vẫn được ghi và 10 dòng hiện trong danh sách lỗi (negative)
+- [x] AC6 — Given file chứa lượt đã nhập trước đó When tôi tải lại Then không tạo lượt trùng
 
 ## Out of scope
 - Chốt/mở khoá bảng công tháng và tổng hợp công cuối tháng toàn công ty (`TASK-036`).
@@ -129,9 +129,11 @@ Xem chi tiết 9 ca kiểm thử (positive, negative, boundary, security, idempo
 4. Cập nhật living docs, `docs/qa/TASK-034.md`, chạy code review, sửa lỗi và chạy `.agent/scripts/kit-run testcov` → checkpoint 4 → `kit-task verify` & `kit-task finish`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+- **DB & Employee:** Migration `V202612122200__attendance_punches_and_import.sql` thêm `emp_employee.attendance_code` (unique theo `(company_id, lower(attendance_code))`), `att_location`, `att_import_mapping`, `att_import_batch` và `att_punch` (unique `(company_id, employee_id, punched_at)`, RLS `app_company_visible`). Cập nhật `Employee` entity/DTO/service/UI (`attendanceCode`) và `EmployeeFacade.attendanceCodeMap`.
+- **Backend (`attendance`):** `LocationMatcher` (CIDR IPv4/IPv6 + Haversine GPS, kế thừa theo `OrganizationFacade.unitAncestry`), `AttendanceLocationController/Service`, `WebPunchService`, `MyAttendanceService`, `AttendancePunchController`, `TimekeeperFileParser`/`TimekeeperCsvParser`/`TimekeeperRowParser` (Apache POI `.xlsx` + `.csv` UTF-8), `AttendanceImportMappingService`, `AttendanceImportService` (batch 500 + `ON CONFLICT DO NOTHING`), `AttendanceImportController`, `AttendanceDevSeed`.
+- **API & Frontend:** Cập nhật `docs/api/openapi.yaml` + `kit-run apigen` (`schema.d.ts`), thêm `attendanceCode` vào hồ sơ nhân viên, trang `/my-attendance` (`MyAttendancePage`) và `/attendance-imports` (`AttendanceImportsPage` gồm 3 tab: nhập file, mẫu khai báo cột, vùng IP/GPS).
+- **Living docs:** Đã cập nhật `docs/modules/attendance.md`, `docs/modules/employee.md`, `docs/architecture/data-model.md`, `docs/ba/RTM.md`, `docs/qa/TASK-034.md`.
+- **Verification:** Chạy `.agent/scripts/kit-run testcov` (bao gồm `LocationMatcherTest`, `AttendancePunchIntegrationTest`, `AttendanceImportIntegrationTest`, và toàn bộ Vitest + coverage gate) và `kit-task verify TASK-034`.
 
 ## Risks / rollback notes
 

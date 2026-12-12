@@ -69,7 +69,9 @@ final class TimekeeperFileParser {
         }
       }
       return rows;
-    } catch (IOException ex) {
+    } catch (BusinessException ex) {
+      throw ex;
+    } catch (IOException | RuntimeException ex) {
       throw new BusinessException(
           AttendanceErrorCode.INVALID_IMPORT_FILE, "Could not read .xlsx file");
     }

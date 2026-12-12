@@ -3,6 +3,7 @@ import { ApiError } from '../../../shared/api/client';
 const ERROR_KEYS: Partial<Record<string, string>> = {
   EMPLOYEE_NATIONAL_ID_EXISTS: 'employee.errors.nationalIdExists',
   EMPLOYEE_EMAIL_EXISTS: 'employee.errors.emailExists',
+  EMPLOYEE_ATTENDANCE_CODE_EXISTS: 'employee.errors.attendanceCodeExists',
   EMPLOYEE_ACCOUNT_LINKED: 'employee.errors.accountLinked',
   EMPLOYEE_INVALID_UNIT: 'employee.errors.invalidUnit',
   EMPLOYEE_COMPANY_CHANGE: 'employee.errors.companyChange',

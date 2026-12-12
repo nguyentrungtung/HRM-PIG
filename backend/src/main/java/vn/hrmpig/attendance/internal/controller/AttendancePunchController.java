@@ -33,7 +33,7 @@ class AttendancePunchController {
   @ResponseStatus(HttpStatus.CREATED)
   PunchResponse punch(
       @RequestBody(required = false) WebPunchRequest body, HttpServletRequest request) {
-    return punchService.punch(body, resolveClientIp(request));
+    return punchService.punch(body, request.getRemoteAddr());
   }
 
   @GetMapping("/my-calendar")
@@ -43,14 +43,5 @@ class AttendancePunchController {
             ? YearMonth.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
             : YearMonth.parse(month);
     return calendarService.myCalendar(ym);
-  }
-
-  private static String resolveClientIp(HttpServletRequest request) {
-    String forwarded = request.getHeader("X-Forwarded-For");
-    if (forwarded != null && !forwarded.isBlank()) {
-      int comma = forwarded.indexOf(',');
-      return (comma >= 0 ? forwarded.substring(0, comma) : forwarded).strip();
-    }
-    return request.getRemoteAddr();
   }
 }

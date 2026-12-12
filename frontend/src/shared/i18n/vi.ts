@@ -236,6 +236,7 @@ export const vi = {
     errors: {
       nationalIdExists: 'Số CCCD đã thuộc một nhân viên đang làm việc trong tập đoàn',
       emailExists: 'Email đã được dùng cho một hồ sơ khác',
+      attendanceCodeExists: 'Mã chấm công đã được dùng bởi nhân viên khác trong công ty',
       accountLinked: 'Tài khoản có email này đã gắn với một hồ sơ khác',
       invalidUnit: 'Đơn vị không thuộc công ty đã chọn',
       invalidManager: 'Quản lý trực tiếp phải là một nhân viên khác đang làm việc ở cùng công ty',

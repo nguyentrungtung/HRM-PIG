@@ -18,7 +18,7 @@ Chưa làm: trường tuỳ chỉnh (TASK-018), điều chuyển/kiêm nhiệm (
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/employee/` (`internal/{controller,service,repository,entity,dto}`) |
 | Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/:id`, `/me` |
-| Migration | `V202612102000__employee.sql` |
+| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql` |
 | Test | `EmployeeIntegrationTest`, `employee.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md` |
 
 ## Dữ liệu
@@ -30,6 +30,7 @@ Mọi bảng có RLS theo `group_id`/`company_id` (ADR-0003).
 | Mã NV = tiền tố công ty + 5 chữ số, không sửa (BR-04) | `emp_code_counter` khoá dòng khi cấp số (`EmployeeKeys.nextCode`) | — |
 | CCCD duy nhất toàn tập đoàn với hồ sơ đang làm việc (BR-04) | chỉ mục HMAC `national_id_hash`, unique có điều kiện `status = 'ACTIVE'` | 409 `NATIONAL_ID_EXISTS` |
 | Email duy nhất trong tập đoàn | unique `(group_id, lower(email))` | 409 `EMAIL_EXISTS` |
+| Mã chấm công duy nhất theo công ty (khi khác null) | partial unique `(company_id, lower(attendance_code))` | 409 `EMPLOYEE_ATTENDANCE_CODE_EXISTS` |
 | Một tài khoản ↔ một hồ sơ | unique `account_id` | 409 `ACCOUNT_LINKED` |
 | Đơn vị thuộc công ty của hồ sơ | `EmployeeGuard.checkUnit` | 422 `INVALID_UNIT` |
 | Quản lý trực tiếp (`manager_id`, TASK-026 Q1): nhân viên **đang làm** của **cùng công ty**, không phải chính hồ sơ; bỏ trống = trưởng đơn vị duyệt. Chỉ kiểm khi tạo hoặc khi đổi quản lý | `EmployeeService.checkManager` | 422 `EMPLOYEE_INVALID_MANAGER` |
@@ -78,6 +79,7 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
   (đang làm, cùng công ty) và trả tên trưởng đơn vị cho danh sách đơn vị (TASK-026).
 - workflow: `EmployeeFacade.profile(id)` / `profileByAccount(accountId)` → `EmployeeProfile` (công ty, đơn vị, tên,
   tài khoản, quản lý trực tiếp, đang làm) để xác định người duyệt ([workflow](workflow.md)).
+- attendance: `EmployeeFacade.attendanceCodeMap(companyId)` trả về map `lower(code) -> employeeId` (ưu tiên `attendance_code`, fallback `code`) để ghép lượt chấm từ máy chấm công ([attendance](attendance.md)).
 
 ## Điểm dễ sai
 - Kiểm quyền theo công ty của **hồ sơ**, không theo công ty "đang chọn" của người dùng (LESSONS 2026-12-10).

@@ -237,6 +237,7 @@ export const en: Messages = {
     errors: {
       nationalIdExists: 'A working employee of the group already has this national ID',
       emailExists: 'Another record uses this email',
+      attendanceCodeExists: 'Another employee in this company already uses this attendance code',
       accountLinked: 'The account with this email belongs to another record',
       invalidUnit: 'The unit does not belong to the chosen company',
       invalidManager: 'The direct manager must be another working employee of the same company',

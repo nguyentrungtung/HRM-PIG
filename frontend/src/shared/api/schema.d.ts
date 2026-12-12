@@ -2713,7 +2713,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** Format: uuid */
-            mappingId: string;
+            mappingId?: string | null;
             fileName: string;
             /** Format: int32 */
             totalRows: number;
@@ -4695,6 +4695,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     deleteAttendanceLocation: {
@@ -4823,6 +4824,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     updateAttendanceImportMapping: {
@@ -4854,6 +4856,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     deleteAttendanceImportMapping: {
@@ -4936,6 +4939,7 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     listDocumentTypes: {

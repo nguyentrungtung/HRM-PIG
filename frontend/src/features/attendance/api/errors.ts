@@ -11,7 +11,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   ATT_INVALID_DATE_RANGE: 'attendance.errors.invalidRange',
   ATT_OUTSIDE_ALLOWED_AREA: 'attendance.errors.outsideAllowedArea',
   ATT_EMPLOYEE_NOT_LINKED: 'attendance.errors.employeeNotLinked',
-  ATT_INVALID_LOCATION: 'attendance.errors.invalidLocation',
+  ATT_INVALID_LOCATION_CONFIG: 'attendance.errors.invalidLocation',
   ATT_DUPLICATE_MAPPING_NAME: 'attendance.errors.duplicateMappingName',
   ATT_INVALID_IMPORT_MAPPING: 'attendance.errors.invalidImportMapping',
   ATT_INVALID_IMPORT_FILE: 'attendance.errors.invalidImportFile',

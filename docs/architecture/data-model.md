@@ -196,6 +196,13 @@ theo `app_company_visible`; `wf_request_field`, `wf_route_step` theo loại đơ
 - `att_holiday`: ngày lễ theo công ty `(company_id, holiday_date)` unique.
 - `att_shift_assignment`: gán ca cho `UNIT` hoặc `EMPLOYEE` trên `[from_date, to_date]` (`to_date` null = vô thời hạn), ràng buộc `EXCLUDE USING gist` trên `unit_id`/`employee_id` và `daterange` chống chồng ngày. RLS theo `app_company_visible` trên cả 3 bảng.
 
+### attendance — chấm công web & nhập file máy chấm công (TASK-034, `V202612122200__attendance_punches_and_import.sql`)
+- `emp_employee.attendance_code`: `varchar(50)` nullable, partial unique `(company_id, lower(attendance_code)) where attendance_code is not null`.
+- `att_location`: vùng chấm công theo đơn vị `(unit_id)` unique, `allowed_cidrs text[]`, `latitude`, `longitude`, `radius_meters` (`10..10000`).
+- `att_import_mapping`: mẫu khai báo cột máy chấm công `(company_id, lower(name))` unique, `time_mode` (`SINGLE` | `SPLIT`), `header_row >= 1`.
+- `att_import_batch`: nhật ký từng lần nhập file (`mapping_id`, `file_name`, `total_rows`, `inserted_count`, `skipped_duplicates`, `error_count`).
+- `att_punch`: lượt chấm công (`employee_id`, `punched_at`, `work_date`, `source` `WEB` | `FILE`, `client_ip`, `latitude`, `longitude`, `import_batch_id`), unique `(company_id, employee_id, punched_at)` chống trùng lượt. RLS theo `app_company_visible` trên cả 4 bảng `att_*`.
+
 ## Data dictionary
 Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp vụ:
 | Table.column | Type | Null | Constraint / index | Meaning | PII |
