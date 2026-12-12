@@ -175,6 +175,8 @@ Hoàn thành đầy đủ 2 module mới (`leave` và `attendance` — phần ca
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 14:26 — checkpoint cp-8: Record TASK-032 sharded code review
+- 2026-12-12 14:26 — Review: BLOCKER 0 · MAJOR 0 · MINOR 6 (4 fixed: LeaveBalanceService companyId filter, AdjustHistory ErrorAlert, ScheduleTab Tooltip, AssignmentsTab unit name; 2 deferred) — by sharded code-reviewer [code 8f0cd2c0cae8]
 - 2026-12-12 14:25 — checkpoint cp-7: Remove unused useEffect in AdjustModal
 - 2026-12-12 14:24 — checkpoint cp-6: Fix review MINORs/NITs (company filter, AdjustHistory error alert, Tooltip, unit name, module index)
 - 2026-12-12 14:22 — checkpoint cp-5: Slice 5: DevSeed, module docs, data model, RTM, and QA test plan
