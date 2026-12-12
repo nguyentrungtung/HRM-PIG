@@ -140,6 +140,7 @@ Xem chi tiết tại `docs/qa/TASK-038.md` (TC-01 đến TC-10). Viết test tr�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 18:59 — checkpoint cp-6: Fix sharded code review findings
 - 2026-12-12 18:44 — checkpoint cp-5: Slice 5: living docs, QA test plan, RTM, and Garage bootstrap script
 - 2026-12-12 18:43 — checkpoint cp-4: Slice 4: frontend document feature, EmployeePage tab, ExpiringDocumentsPage, DocumentTypesModal
 - 2026-12-12 18:34 — checkpoint cp-3: Slice 3: OpenAPI 3.1 contract and generated client types for document

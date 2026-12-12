@@ -1,4 +1,4 @@
-import { Button, Empty, Segmented, Skeleton, Table, Tag } from 'antd';
+import { Button, Empty, Segmented, Skeleton, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
@@ -22,8 +22,28 @@ function buildExpiringColumns(t: TFunction): ColumnsType<ExpiringDocument> {
         </Link>
       ),
     },
-    { title: t('document.columns.type'), dataIndex: 'docTypeName', key: 'docTypeName' },
-    { title: t('document.columns.file'), dataIndex: 'originalName', key: 'originalName' },
+    {
+      title: t('document.columns.type'),
+      dataIndex: 'docTypeName',
+      key: 'docTypeName',
+      render: (name: string, row) => (
+        <Space>
+          <span>{name}</span>
+          {row.sensitive && <Tag color="red">{t('document.types.sensitive')}</Tag>}
+        </Space>
+      ),
+    },
+    {
+      title: t('document.columns.file'),
+      dataIndex: 'originalName',
+      key: 'originalName',
+      render: (name: string, row) =>
+        row.canAccess ? (
+          <span>{name}</span>
+        ) : (
+          <span className="text-text-muted">{t('document.list.sensitiveHidden')}</span>
+        ),
+    },
     { title: t('document.columns.expiresAt'), dataIndex: 'expiresAt', key: 'expiresAt' },
     {
       title: t('document.columns.daysRemaining'),
@@ -50,6 +70,7 @@ function ExpiringHeader(props: {
       <h1 className="text-xl font-semibold">{t('document.expiring.title')}</h1>
       <div className="flex flex-wrap items-center gap-2">
         <Segmented
+          aria-label={t('document.expiring.title')}
           value={props.days}
           onChange={props.onDaysChange}
           options={[

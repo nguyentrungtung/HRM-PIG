@@ -1,8 +1,11 @@
 package vn.hrmpig.document.internal.service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -18,6 +21,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.document.DocumentExpiring;
 import vn.hrmpig.document.EmployeeScopeLookup;
 import vn.hrmpig.document.internal.dto.ExpiringDocumentResponse;
@@ -50,6 +54,10 @@ public class DocumentExpiryService {
   private final DocumentProperties properties;
   private final ApplicationEventPublisher events;
   private final ObjectProvider<JavaMailSender> mailSender;
+  private final TransactionTemplate tx;
+  private final Clock clock;
+
+  private record PendingEmail(DocumentFile doc, String typeName, long remaining, List<String> to) {}
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   DocumentExpiryService(
@@ -62,7 +70,9 @@ public class DocumentExpiryService {
       CurrentAccess access,
       DocumentProperties properties,
       ApplicationEventPublisher events,
-      ObjectProvider<JavaMailSender> mailSender) {
+      ObjectProvider<JavaMailSender> mailSender,
+      TransactionTemplate tx,
+      Clock clock) {
     this.files = files;
     this.types = types;
     this.employees = employees;
@@ -73,6 +83,8 @@ public class DocumentExpiryService {
     this.properties = properties;
     this.events = events;
     this.mailSender = mailSender;
+    this.tx = tx;
+    this.clock = clock;
   }
 
   /** Lists expiring documents of a company within {@code withinDays} (default 30/60/90). */
@@ -84,18 +96,26 @@ public class DocumentExpiryService {
       throw new AccessDeniedException("Missing DOCUMENTS:VIEW");
     }
     int days = withinDays <= 0 ? properties.expiryNoticeDays() : Math.min(withinDays, 365);
-    LocalDate today = LocalDate.now();
+    LocalDate today = LocalDate.now(clock);
     LocalDate until = today.plusDays(days);
     boolean canSensitive = caller.canViewSensitive(companyId);
     Map<UUID, DocumentType> typeMap =
         types.findByCompanyIdOrderByNameAsc(companyId).stream()
             .collect(Collectors.toMap(DocumentType::getId, Function.identity()));
+    Map<UUID, EmployeeScopeLookup.EmployeeScope> activeEmployees =
+        employees.findActiveByCompany(companyId);
 
     return files
         .findByCompanyIdAndExpiresAtBetweenOrderByExpiresAtAsc(companyId, today, until)
         .stream()
         .map(row ->
-            toExpiringResponse(row, caller, typeMap.get(row.getDocTypeId()), canSensitive, today))
+            toExpiringResponse(
+                row,
+                caller,
+                typeMap.get(row.getDocTypeId()),
+                activeEmployees.get(row.getEmployeeId()),
+                canSensitive,
+                today))
         .filter(item -> item != null)
         .toList();
   }
@@ -103,7 +123,7 @@ public class DocumentExpiryService {
   /** Scheduled daily scan for documents entering the 30-day expiry notice window. */
   @Scheduled(cron = "${app.document.expiry-scan-cron:0 0 8 * * *}")
   public void scheduledScan() {
-    scanExpiringDocuments(LocalDate.now());
+    scanExpiringDocuments(LocalDate.now(clock));
   }
 
   /**
@@ -112,69 +132,78 @@ public class DocumentExpiryService {
    */
   public int scanExpiringDocuments(LocalDate today) {
     UUID groupId = orgs.groupId();
-    return tenant.callAs(TenantContext.wholeGroup(groupId), () -> runScanInTenant(today));
+    List<PendingEmail> emails =
+        tenant.callAs(TenantContext.wholeGroup(groupId), () -> runScanInTx(today));
+    for (PendingEmail item : emails) {
+      sendHrReminderEmail(item);
+    }
+    return emails.size();
   }
 
-  @Transactional
-  int runScanInTenant(LocalDate today) {
-    int noticeDays = properties.expiryNoticeDays();
-    LocalDate until = today.plusDays(noticeDays);
-    List<DocumentFile> candidates = files.findByExpiresAtBetweenOrderByExpiresAtAsc(today, until);
-    Instant now = Instant.now();
-    Instant cooldownCutoff = now.minus(noticeDays, ChronoUnit.DAYS);
-    int notified = 0;
+  private List<PendingEmail> runScanInTx(LocalDate today) {
+    return tx.execute(status -> {
+      int noticeDays = properties.expiryNoticeDays();
+      LocalDate until = today.plusDays(noticeDays);
+      List<DocumentFile> candidates = files.findByExpiresAtBetweenOrderByExpiresAtAsc(today, until);
+      Instant now = Instant.now(clock);
+      Instant cooldownCutoff = now.minus(noticeDays, ChronoUnit.DAYS);
+      Map<UUID, DocumentType> typeCache = new HashMap<>();
+      Map<UUID, List<String>> hrCache = new HashMap<>();
+      List<PendingEmail> pending = new ArrayList<>();
 
-    for (DocumentFile doc : candidates) {
-      if (doc.getExpiryNotifiedAt() != null && doc.getExpiryNotifiedAt().isAfter(cooldownCutoff)) {
-        continue;
+      for (DocumentFile doc : candidates) {
+        if (doc.getExpiryNotifiedAt() != null
+            && doc.getExpiryNotifiedAt().isAfter(cooldownCutoff)) {
+          continue;
+        }
+        DocumentType type =
+            typeCache.computeIfAbsent(doc.getDocTypeId(), id -> types.findById(id).orElse(null));
+        String typeName = type == null ? "" : type.getName();
+        long remaining = ChronoUnit.DAYS.between(today, doc.getExpiresAt());
+        events.publishEvent(
+            new DocumentExpiring(
+                doc.getId(),
+                doc.getGroupId(),
+                doc.getCompanyId(),
+                doc.getEmployeeId(),
+                typeName,
+                doc.getOriginalName(),
+                doc.getExpiresAt(),
+                remaining));
+        List<String> recipients =
+            hrCache.computeIfAbsent(doc.getCompanyId(), identity::companyDocumentHrEmails);
+        doc.markExpiryNotified(now);
+        pending.add(new PendingEmail(doc, typeName, remaining, recipients));
       }
-      DocumentType type = types.findById(doc.getDocTypeId()).orElse(null);
-      String typeName = type == null ? "" : type.getName();
-      long remaining = ChronoUnit.DAYS.between(today, doc.getExpiresAt());
-      events.publishEvent(
-          new DocumentExpiring(
-              doc.getId(),
-              doc.getGroupId(),
-              doc.getCompanyId(),
-              doc.getEmployeeId(),
-              typeName,
-              doc.getOriginalName(),
-              doc.getExpiresAt(),
-              remaining));
-      sendHrReminderEmail(doc, typeName, remaining);
-      doc.markExpiryNotified(now);
-      files.save(doc);
-      notified++;
-    }
-    return notified;
+      if (!pending.isEmpty()) {
+        files.saveAll(pending.stream().map(PendingEmail::doc).toList());
+      }
+      return pending;
+    });
   }
 
-  private void sendHrReminderEmail(DocumentFile doc, String typeName, long remaining) {
+  private void sendHrReminderEmail(PendingEmail item) {
     JavaMailSender sender = mailSender.getIfAvailable();
-    if (sender == null) {
-      return;
-    }
-    List<String> recipients = identity.companyDocumentHrEmails(doc.getCompanyId());
-    if (recipients.isEmpty()) {
+    if (sender == null || item.to().isEmpty()) {
       return;
     }
     try {
       SimpleMailMessage msg = new SimpleMailMessage();
-      msg.setTo(recipients.toArray(String[]::new));
-      msg.setSubject("Nhắc giấy tờ sắp hết hạn: " + typeName);
+      msg.setTo(item.to().toArray(String[]::new));
+      msg.setSubject("Nhắc giấy tờ sắp hết hạn: " + item.typeName());
       msg.setText(
           "Giấy tờ \""
-              + doc.getOriginalName()
+              + item.doc().getOriginalName()
               + "\" ("
-              + typeName
+              + item.typeName()
               + ") sẽ hết hạn vào ngày "
-              + doc.getExpiresAt()
+              + item.doc().getExpiresAt()
               + " (còn "
-              + remaining
+              + item.remaining()
               + " ngày).");
       sender.send(msg);
     } catch (RuntimeException ex) {
-      LOG.warn("Failed to send expiry reminder email for document {}", doc.getId(), ex);
+      LOG.warn("Failed to send expiry reminder email for document {}", item.doc().getId(), ex);
     }
   }
 
@@ -182,9 +211,11 @@ public class DocumentExpiryService {
       DocumentFile row,
       CallerAccess caller,
       DocumentType type,
+      EmployeeScopeLookup.EmployeeScope cachedEmp,
       boolean canSensitive,
       LocalDate today) {
-    EmployeeScopeLookup.EmployeeScope emp = employees.find(row.getEmployeeId()).orElse(null);
+    EmployeeScopeLookup.EmployeeScope emp =
+        cachedEmp != null ? cachedEmp : employees.find(row.getEmployeeId()).orElse(null);
     if (emp == null || !caller.reaches(emp.companyId(), emp.unitId(), emp.accountId())) {
       return null;
     }

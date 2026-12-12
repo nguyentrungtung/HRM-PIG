@@ -700,6 +700,7 @@ export const en: Messages = {
       sensitive: 'Sensitive',
       requiresExpiry: 'Requires expiry',
       active: 'Active',
+      inactive: 'Inactive',
       save: 'Save',
       cancel: 'Close',
       empty: 'No document types yet',

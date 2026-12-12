@@ -3056,11 +3056,11 @@ components:
         originalName: { type: string }
         contentType: { type: string }
         sizeBytes: { type: integer, format: int64 }
-        issuedDate: { type: string, format: date, nullable: true }
-        expiresAt: { type: string, format: date, nullable: true }
+        issuedDate: { type: [string, "null"], format: date }
+        expiresAt: { type: [string, "null"], format: date }
         expiryStatus: { type: string, enum: [NORMAL, EXPIRING_SOON, EXPIRED] }
-        daysRemaining: { type: integer, format: int64, nullable: true }
-        note: { type: string, nullable: true }
+        daysRemaining: { type: [integer, "null"], format: int64 }
+        note: { type: [string, "null"] }
         uploadedBy: { type: string, format: uuid }
         uploadedAt: { type: string, format: date-time }
     DownloadUrlResponse:

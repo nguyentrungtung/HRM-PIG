@@ -15,7 +15,7 @@ export interface UploadFormValues {
 interface UploadDocumentFormProps {
   types: DocumentType[];
   loading: boolean;
-  onSubmit: (values: UploadFormValues, file: File) => void;
+  onSubmit: (values: UploadFormValues, file: File) => Promise<void>;
   onClientError: (err: Error | null) => void;
   onCancel: () => void;
 }
@@ -71,9 +71,13 @@ export function UploadDocumentForm(props: UploadDocumentFormProps): ReactElement
       return;
     }
     props.onClientError(null);
-    props.onSubmit(values, pickedFile);
-    form.resetFields();
-    setPickedFile(null);
+    void props
+      .onSubmit(values, pickedFile)
+      .then(() => {
+        form.resetFields();
+        setPickedFile(null);
+      })
+      .catch(() => undefined);
   };
 
   return (

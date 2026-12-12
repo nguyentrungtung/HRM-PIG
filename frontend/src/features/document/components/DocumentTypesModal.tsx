@@ -1,8 +1,9 @@
-import { Button, Checkbox, Form, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd';
+import { Button, Checkbox, Form, Input, Modal, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import {
   useCreateDocumentType,
@@ -28,8 +29,9 @@ interface TypeFormValues {
 
 function buildColumns(
   t: TFunction,
+  busy: boolean,
   onToggle: (row: DocumentType) => void,
-  onDelete: (id: string) => void,
+  onDelete: (row: DocumentType) => void,
 ): ColumnsType<DocumentType> {
   return [
     { title: t('document.types.code'), dataIndex: 'code', key: 'code' },
@@ -53,27 +55,29 @@ function buildColumns(
       render: (_, row) => (
         <Button
           size="small"
+          disabled={busy}
+          aria-label={`${t('document.columns.status')} ${row.name}`}
           onClick={() => {
             onToggle(row);
           }}
         >
-          {row.active ? t('document.types.active') : t('document.upload.cancel')}
+          {row.active ? t('document.types.active') : t('document.types.inactive')}
         </Button>
       ),
     },
     {
       key: 'actions',
       render: (_, row) => (
-        <Popconfirm
-          title={t('document.list.deleteConfirm', { name: row.name })}
-          onConfirm={() => {
-            onDelete(row.id);
+        <Button
+          size="small"
+          danger
+          disabled={busy}
+          onClick={() => {
+            onDelete(row);
           }}
         >
-          <Button size="small" danger>
-            {t('document.list.delete')}
-          </Button>
-        </Popconfirm>
+          {t('document.list.delete')}
+        </Button>
       ),
     },
   ];
@@ -81,7 +85,7 @@ function buildColumns(
 
 function AddTypeForm(props: {
   loading: boolean;
-  onCreate: (values: TypeFormValues) => void;
+  onCreate: (values: TypeFormValues) => Promise<void>;
   onCancel: () => void;
 }): ReactElement {
   const { t } = useTranslation();
@@ -92,15 +96,19 @@ function AddTypeForm(props: {
       layout="inline"
       className="mb-4 flex flex-wrap gap-2"
       onFinish={(values) => {
-        props.onCreate(values);
-        form.resetFields();
+        void props
+          .onCreate(values)
+          .then(() => {
+            form.resetFields();
+          })
+          .catch(() => undefined);
       }}
     >
       <Form.Item name="code" rules={[{ required: true }]}>
-        <Input placeholder={t('document.types.code')} />
+        <Input aria-label={t('document.types.code')} placeholder={t('document.types.code')} />
       </Form.Item>
       <Form.Item name="name" rules={[{ required: true }]}>
-        <Input placeholder={t('document.types.name')} />
+        <Input aria-label={t('document.types.name')} placeholder={t('document.types.name')} />
       </Form.Item>
       <Form.Item name="sensitive" valuePropName="checked">
         <Checkbox>{t('document.types.sensitive')}</Checkbox>
@@ -119,7 +127,9 @@ function AddTypeForm(props: {
 }
 
 function useDocumentTypeActions(companyId: string) {
+  const { t } = useTranslation();
   const notify = useNotify();
+  const confirm = useConfirm();
   const [adding, setAdding] = useState(false);
   const list = useDocumentTypes(companyId, true);
   const create = useCreateDocumentType(companyId);
@@ -127,36 +137,42 @@ function useDocumentTypeActions(companyId: string) {
   const remove = useDeleteDocumentType();
 
   const toggleRow = (row: DocumentType): void => {
-    void update.mutateAsync({ id: row.id, body: { ...row, active: !row.active } }).then(() => {
-      notify.success('document.done.typeSaved');
-    });
-  };
-  const deleteRow = (id: string): void => {
-    void remove.mutateAsync(id).then(() => {
-      notify.success('document.done.typeDeleted');
-    });
-  };
-  const createRow = (values: TypeFormValues): void => {
-    void create
-      .mutateAsync({
-        code: values.code,
-        name: values.name,
-        sensitive: values.sensitive ?? false,
-        requiresExpiry: values.requiresExpiry ?? false,
-      })
+    void update
+      .mutateAsync({ id: row.id, body: { ...row, active: !row.active } })
       .then(() => {
         notify.success('document.done.typeSaved');
-        setAdding(false);
-      });
+      })
+      .catch(() => undefined);
   };
+  const deleteRow = (row: DocumentType): void => {
+    confirm({
+      title: t('document.list.deleteConfirm', { name: row.name }),
+      description: t('document.types.title'),
+      confirmText: t('document.list.delete'),
+      onConfirm: async () => {
+        await remove.mutateAsync(row.id);
+        notify.success('document.done.typeDeleted');
+      },
+    });
+  };
+  const createRow = async (values: TypeFormValues): Promise<void> => {
+    await create.mutateAsync({
+      code: values.code,
+      name: values.name,
+      sensitive: values.sensitive ?? false,
+      requiresExpiry: values.requiresExpiry ?? false,
+    });
+    notify.success('document.done.typeSaved');
+    setAdding(false);
+  };
+  const busy = create.isPending || update.isPending || remove.isPending;
   const error = list.error ?? create.error ?? update.error ?? remove.error;
-  return { adding, setAdding, list, create, toggleRow, deleteRow, createRow, error };
+  return { adding, setAdding, list, create, busy, toggleRow, deleteRow, createRow, error };
 }
 
 export function DocumentTypesModal({ companyId, open, onClose }: Props): ReactElement {
   const { t } = useTranslation();
-  const { adding, setAdding, list, create, toggleRow, deleteRow, createRow, error } =
-    useDocumentTypeActions(companyId);
+  const ctrl = useDocumentTypeActions(companyId);
 
   return (
     <Modal
@@ -166,31 +182,31 @@ export function DocumentTypesModal({ companyId, open, onClose }: Props): ReactEl
       width={780}
       onCancel={onClose}
     >
-      <ErrorAlert error={error} />
+      <ErrorAlert error={ctrl.error} />
       <div className="mb-3 flex justify-end">
         <Button
           type="primary"
           onClick={() => {
-            setAdding((prev) => !prev);
+            ctrl.setAdding((prev) => !prev);
           }}
         >
           {t('document.types.add')}
         </Button>
       </div>
-      {adding && (
+      {ctrl.adding && (
         <AddTypeForm
-          loading={create.isPending}
-          onCreate={createRow}
+          loading={ctrl.create.isPending}
+          onCreate={ctrl.createRow}
           onCancel={() => {
-            setAdding(false);
+            ctrl.setAdding(false);
           }}
         />
       )}
       <Table
         rowKey="id"
-        loading={list.isLoading}
-        dataSource={list.data ?? []}
-        columns={buildColumns(t, toggleRow, deleteRow)}
+        loading={ctrl.list.isLoading}
+        dataSource={ctrl.list.data ?? []}
+        columns={buildColumns(t, ctrl.busy, ctrl.toggleRow, ctrl.deleteRow)}
         pagination={false}
         locale={{ emptyText: t('document.types.empty') }}
       />

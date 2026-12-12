@@ -1,5 +1,6 @@
 package vn.hrmpig.document.internal.service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.document.EmployeeScopeLookup;
@@ -22,7 +24,10 @@ import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.shared.BusinessException;
 
-/** Manages employee document upload, preview/download, deletion, and audit logging (US-24). */
+/**
+ * Manages employee document upload, preview/download, deletion, and audit logging (US-24). External
+ * I/O (ClamAV TCP, Garage S3 HTTP) runs outside database transactions.
+ */
 @Service
 public class EmployeeDocumentService {
 
@@ -33,6 +38,8 @@ public class EmployeeDocumentService {
   private final VirusScannerPort scanner;
   private final FileStoragePort storage;
   private final DocumentProperties properties;
+  private final TransactionTemplate tx;
+  private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   EmployeeDocumentService(
@@ -42,7 +49,9 @@ public class EmployeeDocumentService {
       FileValidator validator,
       VirusScannerPort scanner,
       FileStoragePort storage,
-      DocumentProperties properties) {
+      DocumentProperties properties,
+      TransactionTemplate tx,
+      Clock clock) {
     this.files = files;
     this.types = types;
     this.guard = guard;
@@ -50,6 +59,8 @@ public class EmployeeDocumentService {
     this.scanner = scanner;
     this.storage = storage;
     this.properties = properties;
+    this.tx = tx;
+    this.clock = clock;
   }
 
   /** Lists documents of an employee visible to the caller, optionally filtered by type. */
@@ -67,14 +78,13 @@ public class EmployeeDocumentService {
     Map<UUID, DocumentType> typeMap =
         types.findByCompanyIdOrderByNameAsc(emp.companyId()).stream()
             .collect(Collectors.toMap(DocumentType::getId, Function.identity()));
-    LocalDate today = LocalDate.now();
+    LocalDate today = LocalDate.now(clock);
     return rows.stream()
         .map(row -> toResponse(row, typeMap.get(row.getDocTypeId()), canSensitive, today))
         .toList();
   }
 
   /** Validates, virus-scans, stores in Garage S3, and saves metadata for an employee document. */
-  @Transactional
   public EmployeeDocumentResponse upload(
       UUID employeeId,
       UUID docTypeId,
@@ -83,27 +93,30 @@ public class EmployeeDocumentService {
       LocalDate expiresAt,
       String note) {
     CallerAccess caller = guard.requireCaller();
-    EmployeeScopeLookup.EmployeeScope emp =
-        guard.requireEmployeeAccess(caller, employeeId, Action.CREATE);
-    DocumentType docType = resolveUploadType(caller, emp.companyId(), docTypeId);
-    validateDates(docType, issuedDate, expiresAt);
-
+    UploadPrecheck precheck =
+        tx.execute(status -> {
+          EmployeeScopeLookup.EmployeeScope emp =
+              guard.requireEmployeeAccess(caller, employeeId, Action.CREATE);
+          DocumentType docType = resolveUploadType(caller, emp.companyId(), docTypeId);
+          validateDates(docType, issuedDate, expiresAt);
+          return new UploadPrecheck(emp, docType);
+        });
     byte[] bytes = readBytes(multipart);
     FileValidator.ValidatedFile validated =
         validator.validate(multipart.getOriginalFilename(), bytes);
     scanner.scan(validated.safeFilename(), bytes);
 
     String bucket = storage.defaultBucket();
-    String key = emp.companyId() + "/" + UUID.randomUUID();
+    String key = precheck.emp().companyId() + "/" + UUID.randomUUID();
     storage.put(bucket, key, validated.contentType(), bytes);
 
     String cleanNote = note == null || note.isBlank() ? null : note.trim();
     DocumentFile candidate =
         new DocumentFile(
-            emp.groupId(),
-            emp.companyId(),
-            emp.id(),
-            docType.getId(),
+            precheck.emp().groupId(),
+            precheck.emp().companyId(),
+            precheck.emp().id(),
+            precheck.docType().getId(),
             bucket,
             key,
             validated.safeFilename(),
@@ -113,11 +126,9 @@ public class EmployeeDocumentService {
             expiresAt,
             cleanNote,
             caller.accountId(),
-            Instant.now());
-    DocumentFile saved = saveWithRollbackCleanup(candidate, bucket, key);
-    guard.recordAudit(
-        caller, emp.companyId(), AuditAction.CREATE, saved.getId(), List.of(docType.getCode()));
-    return toResponse(saved, docType, true, LocalDate.now());
+            Instant.now(clock));
+    DocumentFile saved = saveMetadataWithCleanup(candidate, caller, precheck.docType().getCode());
+    return toResponse(saved, precheck.docType(), true, LocalDate.now(clock));
   }
 
   /** Returns a presigned URL (5 min TTL) or backend proxy URL and audits sensitive access. */
@@ -150,19 +161,22 @@ public class EmployeeDocumentService {
   }
 
   /** Streams raw file bytes from Garage S3 after checking permissions and recording audit. */
-  @Transactional
   public FileContent content(UUID documentId) {
     CallerAccess caller = guard.requireCaller();
-    DocumentFile file = guard.requireReadableFile(caller, documentId);
-    DocumentType type = guard.loadType(file.getDocTypeId());
-    if (type.isSensitive()) {
-      guard.recordAudit(
-          caller,
-          file.getCompanyId(),
-          AuditAction.VIEW_SENSITIVE,
-          file.getId(),
-          List.of(type.getCode()));
-    }
+    DocumentFile file =
+        tx.execute(status -> {
+          DocumentFile found = guard.requireReadableFile(caller, documentId);
+          DocumentType type = guard.loadType(found.getDocTypeId());
+          if (type.isSensitive()) {
+            guard.recordAudit(
+                caller,
+                found.getCompanyId(),
+                AuditAction.VIEW_SENSITIVE,
+                found.getId(),
+                List.of(type.getCode()));
+          }
+          return found;
+        });
     byte[] bytes = storage.get(file.getStorageBucket(), file.getStorageKey());
     return new FileContent(
         file.getOriginalName(),
@@ -171,27 +185,47 @@ public class EmployeeDocumentService {
         bytes);
   }
 
-  /** Deletes a document record and removes its object from Garage S3. */
-  @Transactional
+  /** Deletes a document record in DB, then removes its object from Garage S3. */
   public void delete(UUID documentId) {
     CallerAccess caller = guard.requireCaller();
-    DocumentFile file = guard.findFile(documentId);
-    guard.requireEmployeeAccess(caller, file.getEmployeeId(), Action.DELETE);
-    DocumentType type = guard.loadType(file.getDocTypeId());
-    guard.requireSensitiveIfNeeded(caller, file.getCompanyId(), type);
-    files.delete(file);
-    storage.delete(file.getStorageBucket(), file.getStorageKey());
-    guard.recordAudit(
-        caller,
-        file.getCompanyId(),
-        AuditAction.UPDATE,
-        file.getId(),
-        List.of("deleted", type.getCode()));
+    DocumentFile deleted =
+        tx.execute(status -> {
+          DocumentFile file = guard.findFile(documentId);
+          guard.requireEmployeeAccess(caller, file.getEmployeeId(), Action.DELETE);
+          DocumentType type = guard.loadType(file.getDocTypeId());
+          guard.requireSensitiveIfNeeded(caller, file.getCompanyId(), type);
+          files.delete(file);
+          guard.recordAudit(
+              caller,
+              file.getCompanyId(),
+              AuditAction.UPDATE,
+              file.getId(),
+              List.of("deleted", type.getCode()));
+          return file;
+        });
+    storage.delete(deleted.getStorageBucket(), deleted.getStorageKey());
   }
 
   /** Downloaded file payload. */
   public record FileContent(
       String filename, String contentType, boolean previewable, byte[] bytes) {}
+
+  private record UploadPrecheck(EmployeeScopeLookup.EmployeeScope emp, DocumentType docType) {}
+
+  private DocumentFile saveMetadataWithCleanup(
+      DocumentFile candidate, CallerAccess caller, String docTypeCode) {
+    try {
+      return tx.execute(status -> {
+        DocumentFile saved = files.save(candidate);
+        guard.recordAudit(
+            caller, saved.getCompanyId(), AuditAction.CREATE, saved.getId(), List.of(docTypeCode));
+        return saved;
+      });
+    } catch (RuntimeException ex) {
+      storage.delete(candidate.getStorageBucket(), candidate.getStorageKey());
+      throw ex;
+    }
+  }
 
   private DocumentType resolveUploadType(CallerAccess caller, UUID companyId, UUID docTypeId) {
     DocumentType docType =
@@ -214,15 +248,6 @@ public class EmployeeDocumentService {
     if (issuedDate != null && expiresAt != null && expiresAt.isBefore(issuedDate)) {
       throw new BusinessException(
           DocumentErrorCode.DOC_INVALID_DATES, "Expiry date cannot be before issued date");
-    }
-  }
-
-  private DocumentFile saveWithRollbackCleanup(DocumentFile candidate, String bucket, String key) {
-    try {
-      return files.save(candidate);
-    } catch (RuntimeException ex) {
-      storage.delete(bucket, key);
-      throw ex;
     }
   }
 
@@ -256,6 +281,10 @@ public class EmployeeDocumentService {
   private static byte[] readBytes(MultipartFile multipart) {
     if (multipart == null) {
       throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Uploaded file is required");
+    }
+    if (multipart.getSize() > FileValidator.MAX_SIZE_BYTES) {
+      throw new BusinessException(
+          DocumentErrorCode.DOC_FILE_TOO_LARGE, "File exceeds maximum size of 20 MB");
     }
     try {
       return multipart.getBytes();

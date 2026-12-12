@@ -293,6 +293,84 @@ class DocumentIntegrationTest extends IntegrationTestSupport {
     verifyNoInteractions(mail);
   }
 
+  @Test
+  void enforcesCrossCompanyAndUnitScopeIsolationAndErrorPaths() throws Exception {
+    UUID companyA = createCompany("ISOA");
+    UUID companyB = createCompany("ISOB");
+    UUID unitA1 = createUnit(companyA, "Đơn vị A1");
+    UUID unitA2 = createUnit(companyA, "Đơn vị A2");
+    UUID unitB1 = createUnit(companyB, "Đơn vị B1");
+
+    UUID empA2 = createEmployee(companyA, unitA2, "Nhân viên A2");
+    UUID empB1 = createEmployee(companyB, unitB1, "Nhân viên B1");
+
+    JsonNode typesA =
+        json.readTree(admin.get("/api/v1/document-types?companyId=" + companyA).body());
+    UUID degreeA = findTypeId(typesA, "DEGREE");
+    UUID certA = findTypeId(typesA, "CERTIFICATE");
+
+    // Unit A1 manager cannot view Unit A2 employee documents (403)
+    ApiClient unitA1Manager =
+        createUserWithRole(companyA, unitA1, "UNIT", false, List.of("DOCUMENTS:VIEW"));
+    assertThat(unitA1Manager.get("/api/v1/employees/" + empA2 + "/documents").statusCode())
+        .isEqualTo(403);
+
+    // Company A HR cannot list Company B employee documents or types (403/404)
+    ApiClient hrA =
+        createUserWithRole(
+            companyA,
+            unitA1,
+            "COMPANY",
+            true,
+            List.of("DOCUMENTS:VIEW", "DOCUMENTS:CREATE", "DOCUMENTS:UPDATE", "DOCUMENTS:DELETE"));
+    assertThat(hrA.get("/api/v1/employees/" + empB1 + "/documents").statusCode()).isIn(403, 404);
+    assertThat(hrA.get("/api/v1/document-types?companyId=" + companyB).statusCode()).isEqualTo(403);
+
+    // Spoofed extension rejected (400 DOC_UNSUPPORTED_TYPE)
+    HttpResponse<String> spoofed =
+        hrA.postMultipart(
+            "/api/v1/employees/" + empA2 + "/documents?docTypeId=" + degreeA,
+            "file",
+            "fake.pdf",
+            "application/pdf",
+            "MZ-not-a-pdf".getBytes(StandardCharsets.US_ASCII));
+    assertThat(spoofed.statusCode()).isEqualTo(400);
+    assertThat(spoofed.body()).contains("DOC_UNSUPPORTED_TYPE");
+
+    // Expiry required for CERTIFICATE (400 DOC_EXPIRY_REQUIRED)
+    HttpResponse<String> missingExpiry =
+        hrA.postMultipart(
+            "/api/v1/employees/" + empA2 + "/documents?docTypeId=" + certA,
+            "file",
+            "cert.pdf",
+            "application/pdf",
+            PDF_BYTES);
+    assertThat(missingExpiry.statusCode()).isEqualTo(400);
+    assertThat(missingExpiry.body()).contains("DOC_EXPIRY_REQUIRED");
+
+    // DocumentType CRUD + DOC_TYPE_IN_USE (409)
+    HttpResponse<String> createdType =
+        hrA.post(
+            "/api/v1/document-types?companyId=" + companyA,
+            "{\"code\":\"CUSTOM_DOC\",\"name\":\"Tài liệu"
+                + " riêng\",\"sensitive\":false,\"requiresExpiry\":false}");
+    assertThat(createdType.statusCode()).isEqualTo(201);
+    UUID customTypeId = UUID.fromString(json.readTree(createdType.body()).get("id").asText());
+
+    assertThat(
+            hrA.postMultipart(
+                    "/api/v1/employees/" + empA2 + "/documents?docTypeId=" + customTypeId,
+                    "file",
+                    "custom.pdf",
+                    "application/pdf",
+                    PDF_BYTES)
+                .statusCode())
+        .isEqualTo(201);
+    HttpResponse<String> deleteInUse = hrA.delete("/api/v1/document-types/" + customTypeId);
+    assertThat(deleteInUse.statusCode()).isEqualTo(409);
+    assertThat(deleteInUse.body()).contains("DOC_TYPE_IN_USE");
+  }
+
   private static UUID findTypeId(JsonNode types, String code) {
     for (JsonNode n : types) {
       if (code.equals(n.get("code").asText())) {

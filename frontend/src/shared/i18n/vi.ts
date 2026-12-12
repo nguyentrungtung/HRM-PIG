@@ -701,6 +701,7 @@ export const vi = {
       sensitive: 'Nhạy cảm',
       requiresExpiry: 'Bắt buộc ngày hết hạn',
       active: 'Đang dùng',
+      inactive: 'Đã ẩn',
       save: 'Lưu',
       cancel: 'Đóng',
       empty: 'Chưa có loại giấy tờ',

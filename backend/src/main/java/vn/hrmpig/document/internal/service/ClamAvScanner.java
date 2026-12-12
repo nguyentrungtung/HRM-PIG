@@ -76,7 +76,15 @@ class ClamAvScanner implements VirusScannerPort {
   }
 
   private static String readReply(InputStream in) throws IOException {
-    byte[] buf = in.readNBytes(512);
-    return new String(buf, StandardCharsets.US_ASCII).replace("\0", "").trim();
+    byte[] buf = new byte[512];
+    int len = 0;
+    while (len < buf.length) {
+      int b = in.read();
+      if (b < 0 || b == 0) {
+        break;
+      }
+      buf[len++] = (byte) b;
+    }
+    return new String(buf, 0, len, StandardCharsets.US_ASCII).trim();
   }
 }

@@ -2,10 +2,12 @@ package vn.hrmpig.document.internal.service;
 
 import jakarta.annotation.PreDestroy;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ContentDisposition;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -165,9 +167,11 @@ class GarageS3Storage implements FileStoragePort {
   }
 
   private static String contentDisposition(String filename, String contentType) {
-    String mode = FileValidator.isPreviewable(contentType) ? "inline" : "attachment";
-    String sanitized = filename.replace("\"", "_");
-    return mode + "; filename=\"" + sanitized + "\"";
+    ContentDisposition.Builder builder =
+        FileValidator.isPreviewable(contentType)
+            ? ContentDisposition.inline()
+            : ContentDisposition.attachment();
+    return builder.filename(filename, StandardCharsets.UTF_8).build().toString();
   }
 
   @PreDestroy

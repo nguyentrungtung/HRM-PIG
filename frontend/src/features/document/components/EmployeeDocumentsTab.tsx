@@ -1,9 +1,10 @@
 import { DeleteOutlined, DownloadOutlined, EyeOutlined, UploadOutlined } from '@ant-design/icons';
-import { Button, Empty, Popconfirm, Select, Skeleton, Space, Table, Tag } from 'antd';
+import { Button, Empty, Select, Skeleton, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
 import {
@@ -27,8 +28,9 @@ interface Props {
 interface ActionContext {
   t: TFunction;
   canDelete: boolean;
+  deleting: boolean;
   onOpen: (row: EmployeeDocument, asPreview: boolean) => void;
-  onDelete: (id: string) => void;
+  onDelete: (row: EmployeeDocument) => void;
 }
 
 function expiryTag(status: string, t: (key: string) => string): ReactElement | null {
@@ -68,16 +70,17 @@ function renderActionCell(row: EmployeeDocument, ctx: ActionContext): ReactEleme
         {ctx.t('document.list.download')}
       </Button>
       {ctx.canDelete && (
-        <Popconfirm
-          title={ctx.t('document.list.deleteConfirm', { name: row.originalName })}
-          onConfirm={() => {
-            ctx.onDelete(row.id);
+        <Button
+          size="small"
+          danger
+          disabled={ctx.deleting}
+          icon={<DeleteOutlined />}
+          onClick={() => {
+            ctx.onDelete(row);
           }}
         >
-          <Button size="small" danger icon={<DeleteOutlined />}>
-            {ctx.t('document.list.delete')}
-          </Button>
-        </Popconfirm>
+          {ctx.t('document.list.delete')}
+        </Button>
       )}
     </Space>
   );
@@ -148,7 +151,9 @@ function openDocumentTarget(
 }
 
 function useEmployeeDocsController(employeeId: string, companyId: string) {
+  const { t } = useTranslation();
   const notify = useNotify();
+  const confirm = useConfirm();
   const me = useMe();
   const [filterTypeId, setFilterTypeId] = useState<string | undefined>(undefined);
   const [showUpload, setShowUpload] = useState(false);
@@ -162,19 +167,28 @@ function useEmployeeDocsController(employeeId: string, companyId: string) {
   const upload = useUploadEmployeeDocument(employeeId);
   const remove = useDeleteEmployeeDocument();
 
-  const handleUpload = (values: UploadFormValues, file: File): void => {
-    void upload
-      .mutateAsync({
-        docTypeId: values.docTypeId,
-        file,
-        issuedDate: values.issuedDate?.format('YYYY-MM-DD'),
-        expiresAt: values.expiresAt?.format('YYYY-MM-DD'),
-        note: values.note,
-      })
-      .then(() => {
-        notify.success('document.done.uploaded');
-        setShowUpload(false);
-      });
+  const handleUpload = async (values: UploadFormValues, file: File): Promise<void> => {
+    await upload.mutateAsync({
+      docTypeId: values.docTypeId,
+      file,
+      issuedDate: values.issuedDate?.format('YYYY-MM-DD'),
+      expiresAt: values.expiresAt?.format('YYYY-MM-DD'),
+      note: values.note,
+    });
+    notify.success('document.done.uploaded');
+    setShowUpload(false);
+  };
+
+  const handleDelete = (row: EmployeeDocument): void => {
+    confirm({
+      title: t('document.list.deleteConfirm', { name: row.originalName }),
+      description: t('document.list.title'),
+      confirmText: t('document.list.delete'),
+      onConfirm: async () => {
+        await remove.mutateAsync(row.id);
+        notify.success('document.done.deleted');
+      },
+    });
   };
 
   return {
@@ -190,15 +204,12 @@ function useEmployeeDocsController(employeeId: string, companyId: string) {
     types,
     docs,
     upload,
+    deleting: remove.isPending,
     handleOpen: (row: EmployeeDocument, asPreview: boolean) => {
       openDocumentTarget(row, asPreview, setPreviewTarget, setClientError);
     },
     handleUpload,
-    handleDelete: (id: string) => {
-      void remove.mutateAsync(id).then(() => {
-        notify.success('document.done.deleted');
-      });
-    },
+    handleDelete,
     error: clientError ?? docs.error ?? types.error ?? upload.error ?? remove.error,
   };
 }
@@ -215,6 +226,7 @@ function DocumentsToolbar(props: {
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
       <Select
         allowClear
+        aria-label={t('document.list.filterType')}
         className="min-w-56"
         placeholder={t('document.list.filterType')}
         value={props.filterTypeId}
@@ -236,6 +248,7 @@ export function EmployeeDocumentsTab({ employeeId, companyId }: Props): ReactEle
   const columns = buildDocumentColumns({
     t,
     canDelete: ctrl.canDelete,
+    deleting: ctrl.deleting,
     onOpen: ctrl.handleOpen,
     onDelete: ctrl.handleDelete,
   });

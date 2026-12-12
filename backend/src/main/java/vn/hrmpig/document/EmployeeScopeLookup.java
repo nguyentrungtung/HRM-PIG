@@ -1,5 +1,6 @@
 package vn.hrmpig.document;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,4 +22,7 @@ public interface EmployeeScopeLookup {
 
   /** Returns the employee routing and display summary if visible under current RLS. */
   Optional<EmployeeScope> find(UUID employeeId);
+
+  /** Returns active employees of a company keyed by id in a single query. */
+  Map<UUID, EmployeeScope> findActiveByCompany(UUID companyId);
 }

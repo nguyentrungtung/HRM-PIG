@@ -1,7 +1,10 @@
 package vn.hrmpig.employee.internal.service;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.document.EmployeeScopeLookup;
 import vn.hrmpig.employee.EmployeeFacade;
@@ -36,5 +39,15 @@ class EmployeeScopeLookupImpl implements EmployeeScopeLookup {
                         profile.accountId(),
                         summary.code(),
                         summary.fullName())));
+  }
+
+  @Override
+  public Map<UUID, EmployeeScope> findActiveByCompany(UUID companyId) {
+    UUID groupId = orgs.groupId();
+    return employees.activeEmployees(companyId).stream()
+        .map(s ->
+            new EmployeeScope(
+                s.id(), groupId, s.companyId(), s.unitId(), null, s.code(), s.fullName()))
+        .collect(Collectors.toMap(EmployeeScope::id, Function.identity(), (a, b) -> a));
   }
 }
