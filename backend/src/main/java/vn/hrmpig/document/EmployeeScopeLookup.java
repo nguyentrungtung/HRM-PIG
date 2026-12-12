@@ -25,4 +25,7 @@ public interface EmployeeScopeLookup {
 
   /** Returns active employees of a company keyed by id in a single query. */
   Map<UUID, EmployeeScope> findActiveByCompany(UUID companyId);
+
+  /** Returns the unit id of the employee linked to {@code accountId} in {@code companyId}. */
+  Optional<UUID> findUnitIdByAccount(UUID companyId, UUID accountId);
 }

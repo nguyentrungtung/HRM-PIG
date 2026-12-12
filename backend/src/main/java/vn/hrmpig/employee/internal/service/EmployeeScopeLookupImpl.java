@@ -50,4 +50,12 @@ class EmployeeScopeLookupImpl implements EmployeeScopeLookup {
                 s.id(), groupId, s.companyId(), s.unitId(), null, s.code(), s.fullName()))
         .collect(Collectors.toMap(EmployeeScope::id, Function.identity(), (a, b) -> a));
   }
+
+  @Override
+  public Optional<UUID> findUnitIdByAccount(UUID companyId, UUID accountId) {
+    return employees
+        .profileByAccount(accountId)
+        .filter(profile -> companyId.equals(profile.companyId()))
+        .map(vn.hrmpig.employee.EmployeeProfile::unitId);
+  }
 }
