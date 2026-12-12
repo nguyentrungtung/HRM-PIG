@@ -2146,6 +2146,381 @@ paths:
           $ref: "#/components/responses/Problem"
         "403":
           $ref: "#/components/responses/Problem"
+  /document-folders:
+    get:
+      tags: [document]
+      operationId: listDocumentFolders
+      summary: List company document folder tree
+      description: Returns the folder hierarchy visible to the caller inside a company.
+      parameters:
+        - name: companyId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Folder tree
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FolderTreeResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [document]
+      operationId: createDocumentFolder
+      summary: Create document folder
+      description: Creates a company document folder at root or under a parent folder.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FolderRequest" }
+      responses:
+        "201":
+          description: Folder created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FolderTreeResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /document-folders/{folderId}:
+    put:
+      tags: [document]
+      operationId: updateDocumentFolder
+      summary: Rename or move document folder
+      description: Updates a folder name or parent folder.
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FolderRequest" }
+      responses:
+        "200":
+          description: Folder updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FolderTreeResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [document]
+      operationId: deleteDocumentFolder
+      summary: Delete empty document folder
+      description: Deletes an empty document folder.
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /document-folders/{folderId}/permissions:
+    get:
+      tags: [document]
+      operationId: getDocumentFolderPermissions
+      summary: Get folder ACL permissions
+      description: Returns inheritance flag and ACL entries for a folder.
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Folder ACLs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FolderPermissionsResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [document]
+      operationId: updateDocumentFolderPermissions
+      summary: Update folder ACL permissions
+      description: Replaces folder ACL entries or enables parent inheritance.
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FolderPermissionsRequest" }
+      responses:
+        "200":
+          description: Updated ACLs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FolderPermissionsResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /document-folders/{folderId}/documents:
+    get:
+      tags: [document]
+      operationId: listLibraryDocumentsInFolder
+      summary: List library documents in folder
+      description: Lists active documents in a folder, optionally filtered by name.
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Library documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LibraryDocumentResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [document]
+      operationId: uploadLibraryDocument
+      summary: Upload library document
+      description: Uploads a file to a folder, creating v1 or bumping version on duplicate filename.
+      parameters:
+        - name: folderId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Uploaded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryDocumentResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /library-documents/search:
+    get:
+      tags: [document]
+      operationId: searchLibraryDocuments
+      summary: Search library documents
+      description: Searches active documents across folders visible to the caller.
+      parameters:
+        - name: companyId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Matching library documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LibraryDocumentResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /library-documents/trash:
+    get:
+      tags: [document]
+      operationId: listLibraryTrash
+      summary: List trashed library documents
+      description: Lists documents in the 30-day trash for folders managed by the caller.
+      parameters:
+        - name: companyId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Trashed documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LibraryDocumentResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+  /library-documents/{documentId}/versions:
+    get:
+      tags: [document]
+      operationId: listLibraryDocumentVersions
+      summary: List versions of a library document
+      description: Lists all versions of an active library document newest-first.
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LibraryVersionResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /library-documents/{documentId}/versions/{versionNumber}/restore:
+    post:
+      tags: [document]
+      operationId: restoreLibraryDocumentVersion
+      summary: Restore an older version
+      description: Creates a new version pointing to the selected older version content.
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: versionNumber
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Restored as new version
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryDocumentResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /library-documents/{documentId}/download-url:
+    get:
+      tags: [document]
+      operationId: getLibraryDocumentDownloadUrl
+      summary: Get download or preview URL for library document
+      description: Returns presigned URL or backend proxy URL for latest or specific version.
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: version
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Download URL
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DownloadUrlResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /library-documents/{documentId}/content:
+    get:
+      tags: [document]
+      operationId: getLibraryDocumentContent
+      summary: Stream library document content
+      description: Streams raw file bytes of a library document version.
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: version
+          in: query
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Raw file bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /library-documents/{documentId}:
+    delete:
+      tags: [document]
+      operationId: moveLibraryDocumentToTrash
+      summary: Move library document to trash
+      description: Soft-deletes a library document into the 30-day trash.
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Moved to trash }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /library-documents/{documentId}/restore:
+    post:
+      tags: [document]
+      operationId: restoreLibraryDocumentFromTrash
+      summary: Restore library document from trash
+      description: Restores a soft-deleted document back to its original folder.
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Restored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LibraryDocumentResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /library-documents/{documentId}/permanent:
+    delete:
+      tags: [document]
+      operationId: purgeLibraryDocumentPermanently
+      summary: Permanently delete library document
+      description: Permanently deletes a trashed document and unreferenced storage objects.
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Permanently deleted }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
 components:
   responses:
     Problem:
@@ -3102,5 +3477,78 @@ components:
         expiresAt: { type: string, format: date }
         daysRemaining: { type: integer, format: int64 }
         expiryStatus: { type: string, enum: [NORMAL, EXPIRING_SOON, EXPIRED] }
+    FolderTreeResponse:
+      type: object
+      required: [id, companyId, name, inheritParent, effectivePermission, children]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        parentId: { type: [string, "null"], format: uuid }
+        name: { type: string }
+        inheritParent: { type: boolean }
+        effectivePermission: { type: string, enum: [VIEW, UPLOAD, MANAGE] }
+        children:
+          type: array
+          items: { $ref: "#/components/schemas/FolderTreeResponse" }
+    FolderRequest:
+      type: object
+      required: [name]
+      properties:
+        companyId: { type: [string, "null"], format: uuid }
+        parentId: { type: [string, "null"], format: uuid }
+        name: { type: string, maxLength: 120 }
+    FolderAclDto:
+      type: object
+      required: [targetType, permission]
+      properties:
+        targetType: { type: string, enum: [ALL_COMPANY, ROLE, UNIT] }
+        targetId: { type: [string, "null"], format: uuid }
+        permission: { type: string, enum: [VIEW, UPLOAD, MANAGE] }
+    FolderPermissionsRequest:
+      type: object
+      required: [inheritParent, entries]
+      properties:
+        inheritParent: { type: boolean }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/FolderAclDto" }
+    FolderPermissionsResponse:
+      type: object
+      required: [folderId, inheritParent, entries]
+      properties:
+        folderId: { type: string, format: uuid }
+        inheritParent: { type: boolean }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/FolderAclDto" }
+    LibraryDocumentResponse:
+      type: object
+      required: [id, companyId, folderId, folderName, name, currentVersion, contentType, sizeBytes, previewable]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        folderId: { type: string, format: uuid }
+        folderName: { type: string }
+        name: { type: string }
+        currentVersion: { type: integer }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        previewable: { type: boolean }
+        uploadedBy: { type: [string, "null"], format: uuid }
+        uploadedAt: { type: [string, "null"], format: date-time }
+        deletedAt: { type: [string, "null"], format: date-time }
+    LibraryVersionResponse:
+      type: object
+      required: [id, documentId, versionNumber, originalName, contentType, sizeBytes, previewable, uploadedBy, uploadedAt]
+      properties:
+        id: { type: string, format: uuid }
+        documentId: { type: string, format: uuid }
+        versionNumber: { type: integer }
+        originalName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        previewable: { type: boolean }
+        uploadedBy: { type: string, format: uuid }
+        uploadedAt: { type: string, format: date-time }
 security:
   - sessionCookie: []
