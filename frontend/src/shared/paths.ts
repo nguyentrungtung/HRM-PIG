@@ -24,6 +24,7 @@ export const paths = {
   approvals: '/requests/pending-approval',
   shifts: '/shifts',
   leaveBalances: '/leave-balances',
+  documentLibrary: '/library-documents',
   expiringDocuments: '/documents/expiring',
   systemStatus: '/system-status',
 } as const;

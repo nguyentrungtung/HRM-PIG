@@ -19,7 +19,8 @@ public abstract class IntegrationTestSupport {
 
   /** Shared PostgreSQL. */
   protected static final PostgreSQLContainer POSTGRES =
-      new PostgreSQLContainer("postgres:16-alpine");
+      new PostgreSQLContainer("postgres:16-alpine")
+          .withCommand("postgres", "-c", "max_connections=300");
 
   /** Shared Redis. */
   protected static final GenericContainer<?> REDIS =
@@ -41,6 +42,7 @@ public abstract class IntegrationTestSupport {
     registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
     registry.add("spring.datasource.username", () -> "hrm_app");
     registry.add("spring.datasource.password", () -> APP_DB_PASSWORD);
+    registry.add("spring.datasource.hikari.maximum-pool-size", () -> "5");
     registry.add("spring.flyway.user", POSTGRES::getUsername);
     registry.add("spring.flyway.password", POSTGRES::getPassword);
     registry.add("spring.flyway.placeholders.app_db_password", () -> APP_DB_PASSWORD);

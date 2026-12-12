@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -15,9 +16,11 @@ import vn.hrmpig.identity.Feature;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
+import vn.hrmpig.identity.internal.entity.RoleAssignment;
 import vn.hrmpig.identity.internal.entity.RoleScope;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.identity.internal.repository.RoleAssignmentRepository;
+import vn.hrmpig.identity.internal.repository.RoleRepository;
 
 /** Public questions of the identity module, answered from the session and the account table. */
 @Service
@@ -25,10 +28,13 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
 
   private final AccountRepository accounts;
   private final RoleAssignmentRepository assignments;
+  private final RoleRepository roles;
 
-  IdentityFacadeImpl(AccountRepository accounts, RoleAssignmentRepository assignments) {
+  IdentityFacadeImpl(
+      AccountRepository accounts, RoleAssignmentRepository assignments, RoleRepository roles) {
     this.accounts = accounts;
     this.assignments = assignments;
+    this.roles = roles;
   }
 
   @Override
@@ -57,6 +63,20 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
       return List.of();
     }
     return accounts.findAllById(ids).stream().map(Account::getEmail).distinct().sorted().toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Set<UUID> callerRoleIds(UUID accountId, UUID companyId) {
+    return assignments.findByAccountIdAndCompanyId(accountId, companyId).stream()
+        .map(RoleAssignment::getRoleId)
+        .collect(Collectors.toUnmodifiableSet());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean roleExistsInCompany(UUID companyId, UUID roleId) {
+    return roles.findById(roleId).map(r -> companyId.equals(r.getCompanyId())).orElse(false);
   }
 
   @Override

@@ -33,4 +33,10 @@ public interface IdentityFacade {
    * @return distinct sorted e-mail addresses
    */
   List<String> companyDocumentHrEmails(UUID companyId);
+
+  /** Role ids assigned to {@code accountId} inside {@code companyId} (TASK-040). */
+  Set<UUID> callerRoleIds(UUID accountId, UUID companyId);
+
+  /** Whether {@code roleId} belongs to {@code companyId} (TASK-040). */
+  boolean roleExistsInCompany(UUID companyId, UUID roleId);
 }

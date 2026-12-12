@@ -45,11 +45,11 @@
 
 | G7 | FR-33 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
 | G7 | FR-34 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
-| G7 | FR-34 | US-27 | AC1–AC3 | TASK-040 | — | planned |
+| G7 | FR-34 | US-27 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |
 | G7 | FR-35 | US-25 | AC1–AC2 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
 | G7 | FR-36 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
-| G7 | FR-37 | US-26 | AC1–AC3 | TASK-040 | — | planned |
-| G7 | FR-38 | US-27 | AC1–AC3 | TASK-040 | — | planned |
+| G7 | FR-37 | US-26 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |
+| G7 | FR-38 | US-27 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |
 | G9 | FR-39 | US-28 | AC1–AC3 | TASK-042 | — | planned |
 | G9 | FR-39 | US-29 | AC1–AC2 | TASK-042 | — | planned |
 | G4 | FR-40 | US-30 | AC1–AC3 | — | — | planned |
