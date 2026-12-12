@@ -69,11 +69,11 @@ TASK-039 — Source: US-25 (Nhắc giấy tờ sắp hết hạn, `docs/ba/stori
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi là HR có quyền với hồ sơ X When tôi tải file PDF 3 MB loại "Bằng cấp" Then file hiện trong tab Giấy tờ của X, xem trước được trên web
-- [ ] AC2 — Given tôi chọn file 25 MB When tôi tải lên Then hệ thống báo vượt 20 MB và không lưu (negative)
-- [ ] AC3 — Given loại "CCCD scan" đánh dấu nhạy cảm và tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở tab Giấy tờ của nhân viên đơn vị mình Then không xem/tải được file CCCD (negative)
-- [ ] AC4 — Given chứng chỉ của X hết hạn 30/06 When tới ngày 31/05 Then giấy tờ có nhãn "Sắp hết hạn" và HR công ty nhận thông báo
-- [ ] AC5 — Given giấy tờ không có ngày hết hạn When hệ thống quét hằng ngày Then không có nhắc nào (negative)
+- [x] AC1 — Given tôi là HR có quyền với hồ sơ X When tôi tải file PDF 3 MB loại "Bằng cấp" Then file hiện trong tab Giấy tờ của X, xem trước được trên web
+- [x] AC2 — Given tôi chọn file 25 MB When tôi tải lên Then hệ thống báo vượt 20 MB và không lưu (negative)
+- [x] AC3 — Given loại "CCCD scan" đánh dấu nhạy cảm và tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở tab Giấy tờ của nhân viên đơn vị mình Then không xem/tải được file CCCD (negative)
+- [x] AC4 — Given chứng chỉ của X hết hạn 30/06 When tới ngày 31/05 Then giấy tờ có nhãn "Sắp hết hạn" và HR công ty nhận thông báo
+- [x] AC5 — Given giấy tờ không có ngày hết hạn When hệ thống quét hằng ngày Then không có nhắc nào (negative)
 
 ## Out of scope
 - Kho tài liệu chung công ty, thư mục lồng nhau, quản lý nhiều phiên bản (`doc_folder`, `doc_document`, `doc_version`) và thùng rác (US-26, US-27).
@@ -124,16 +124,23 @@ Xem chi tiết tại `docs/qa/TASK-038.md` (TC-01 đến TC-10). Viết test tr�
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Slice 1 (`kit/TASK-038/cp-1`): DB migration `V202612121400__document_module.sql`, `FileValidator`, `ClamAvScanner`, `GarageS3Storage`, `DocumentTypeService`, `EmployeeScopeLookupImpl`.
+2. Slice 2 (`kit/TASK-038/cp-2`): `EmployeeDocumentService`, `DocumentExpiryService`, `DocumentDevSeed`, `DocumentController`, `DocumentIntegrationTest`.
+3. Slice 3 (`kit/TASK-038/cp-3`): cập nhật `docs/api/openapi.yaml`, sinh `schema.d.ts`, `kit-ci api`.
+4. Slice 4 (`kit/TASK-038/cp-4`): frontend `features/document`, tab Giấy tờ trong `EmployeePage`, `ExpiringDocumentsPage`, `DocumentTypesModal`, `document.test.tsx`.
+5. Slice 5: tài liệu `docs/modules/document.md`, `RTM.md`, `docs/qa/TASK-038.md`, `.env.example`, `deploy/garage/init-garage.sh`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+- **Đã triển khai**:
+  - Module mới `document` (`vn.hrmpig.document`) với bảng `doc_type`, `doc_file` (RLS `app_company_visible`), lưu trữ S3 Garage (`software.amazon.awssdk:s3`), quét mã độc ClamAV (`zINSTREAM`, fail-closed), kiểm tra magic bytes + giới hạn 20 MB, phân quyền `DOCUMENTS:*` + `SENSITIVE:VIEW`, ghi nhật ký `AuditFacade`, và quét nhắc hết hạn hằng ngày (`DocumentExpiring` + email HR).
+  - Giao diện tab **Giấy tờ** trên hồ sơ nhân viên (`EmployeePage`), xem trước PDF/ảnh, trang **Giấy tờ sắp hết hạn** (30/60/90 ngày) và modal **Loại giấy tờ**.
+- **Kiểm thử**: `FileValidatorTest` (5/5), `ClamAvScannerTest` (3/3), `DocumentIntegrationTest` (4/4), `ModularityTest` (1/1), `ArchitectureTest` (9/9), `DevSeedIntegrationTest` (8/8), frontend Vitest `document.test.tsx` + toàn bộ 24 files (146/146 tests), `kit-ci api` (0 warnings), `kit-ops-lint`.
+- **Tài liệu đã cập nhật**: `docs/modules/document.md`, `docs/modules/README.md`, `docs/ba/RTM.md`, `docs/qa/TASK-038.md`, `docs/api/openapi.yaml`, `.agent/rules/project/modules.md`.
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 18:44 — checkpoint cp-5: Slice 5: living docs, QA test plan, RTM, and Garage bootstrap script
 - 2026-12-12 18:43 — checkpoint cp-4: Slice 4: frontend document feature, EmployeePage tab, ExpiringDocumentsPage, DocumentTypesModal
 - 2026-12-12 18:34 — checkpoint cp-3: Slice 3: OpenAPI 3.1 contract and generated client types for document
 - 2026-12-12 18:33 — checkpoint cp-2: Slice 2: employee documents API, sensitive hiding, audit log, daily expiry scan

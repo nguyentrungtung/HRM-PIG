@@ -1,0 +1,34 @@
+---
+title: Module document
+category: reference
+status: active
+owner: backend
+updated: 2026-12-12
+---
+# Module `document` (`vn.hrmpig.document`)
+
+## 1. Mục đích
+Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **Garage** (`ADR-0018`), kiểm tra nội dung file bằng magic bytes (`BR-22`), quét mã độc bắt buộc qua **ClamAV** (`ADR-0014`), phân quyền theo hồ sơ và dữ liệu nhạy cảm (`BR-23`), ghi nhật ký truy cập (`BR-20`), và quét nhắc giấy tờ sắp hết hạn hằng ngày (`US-25`).
+
+## 2. Dữ liệu sở hữu (`V202612121400__document_module.sql`)
+- `doc_type`: danh mục loại giấy tờ theo công ty (`company_id`, `code`, `name`, `sensitive`, `requires_expiry`, `active`) + RLS `app_company_visible`.
+- `doc_file`: metadata giấy tờ gắn `employee_id`, `doc_type_id`, `storage_bucket`, `storage_key` (UUID), `original_name`, `content_type`, `size_bytes`, `issued_date`, `expires_at`, `expiry_notified_at` + RLS `app_company_visible`.
+
+## 3. Public API & Phụ thuộc
+- **Public API**:
+  - `DocumentFacade.ensureDefaultTypes(groupId, companyId)`
+  - `EmployeeScopeLookup` (SPI do `employee` cài đặt để kiểm tra `DataScope` mà không tạo phụ thuộc vòng)
+  - Sự kiện `DocumentExpiring` (phát khi giấy tờ còn ≤ 30 ngày tới `expiresAt`)
+- **Phụ thuộc**: `shared`, `audit`, `identity`, `organization`.
+
+## 4. API & Quyền (`docs/api/openapi.yaml`)
+- `GET/POST /api/v1/document-types`, `PUT/DELETE /api/v1/document-types/{id}` (`DOCUMENTS:VIEW/UPDATE/DELETE`)
+- `GET/POST /api/v1/employees/{employeeId}/documents` (`DOCUMENTS:VIEW/CREATE` + `DataScope` + `SENSITIVE:VIEW` cho loại nhạy cảm)
+- `GET /api/v1/documents/{id}/download-url`, `GET /api/v1/documents/{id}/content` (presigned URL 5 phút nếu có `S3_PUBLIC_ENDPOINT`, fallback stream `/content`; ghi `AuditAction.VIEW_SENSITIVE` khi loại nhạy cảm)
+- `DELETE /api/v1/documents/{id}` (`DOCUMENTS:DELETE`)
+- `GET /api/v1/documents/expiring?companyId=...&days=30` (`DOCUMENTS:VIEW`)
+
+## 5. Điểm dễ sai
+- Giới hạn 20 MB kiểm tra ở cả client (`MAX_DOCUMENT_BYTES`), `FileValidator` (`20 * 1024 * 1024`), và `GlobalExceptionHandler` (`MaxUploadSizeExceededException` → `400 DOC_FILE_TOO_LARGE`).
+- `ClamAvScanner` chạy **fail-closed**: nếu `clamd` không kết nối được sẽ từ chối tải lên (`503 DOC_VIRUS_SCAN_UNAVAILABLE`) và không lưu file vào Garage.
+- Quét hết hạn bỏ qua bản ghi có `expires_at IS NULL` và ghi `expiry_notified_at` để không gửi lặp trong cửa sổ 30 ngày.
