@@ -22,6 +22,7 @@
     <mapstruct.version>1.6.3</mapstruct.version>
     <bouncycastle.version>1.87</bouncycastle.version>
     <archunit.version>1.5.1</archunit.version>
+    <aws-sdk.version>2.31.12</aws-sdk.version>
   </properties>
 
   <dependencyManagement>
@@ -103,6 +104,12 @@
       <groupId>org.mapstruct</groupId>
       <artifactId>mapstruct</artifactId>
       <version>${mapstruct.version}</version>
+    </dependency>
+    <!-- TASK-038: S3-compatible client for Garage (ADR-0006, ADR-0018) -->
+    <dependency>
+      <groupId>software.amazon.awssdk</groupId>
+      <artifactId>s3</artifactId>
+      <version>${aws-sdk.version}</version>
     </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>
