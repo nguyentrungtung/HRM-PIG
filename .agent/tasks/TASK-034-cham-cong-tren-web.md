@@ -1,7 +1,7 @@
 ---
 id: TASK-034
 title: Chấm công trên web (IP/GPS) + Nhập file máy chấm công
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -138,6 +138,7 @@ Xem chi tiết 9 ca kiểm thử (positive, negative, boundary, security, idempo
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 22:49 — finished, PR to develop
 - 2026-12-12 22:47 — Review: BLOCKER 1 fixed · MAJOR 7 fixed · MINOR 2 fixed — by Standards & Spec Reviewers [code 4c4c274053d2]
 - 2026-12-12 22:46 — checkpoint cp-5: Slice 4: formatted and linted
 - 2026-12-12 22:40 — checkpoint cp-4: Slice 4: verify gates passed
