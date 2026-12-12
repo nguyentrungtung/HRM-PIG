@@ -140,6 +140,8 @@ Xem [docs/qa/TASK-040.md](../../docs/qa/TASK-040.md) (`TC-01`..`TC-08` phủ `AC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 20:32 — checkpoint cp-6: Record code review in TASK-040
+- 2026-12-12 20:32 — Review: BLOCKER 0 · MAJOR 4 fixed (root move DOCUMENTS:CREATE guard, batch latest-version lookup, VersionHistoryModal download error handling, library.test.tsx coverage) · MINOR 4 fixed — by TASK-040 Code Reviewer [code e571d047c7ed]
 - 2026-12-12 20:31 — checkpoint cp-5: Fix sharded code review findings
 - 2026-12-12 20:26 — checkpoint cp-4: Slice 4: living docs and QA plan status
 - 2026-12-12 20:24 — checkpoint cp-3: Slice 3: OpenAPI and company document library UI
