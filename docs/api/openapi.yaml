@@ -22,6 +22,10 @@ tags:
     description: Request types, their fields and conditional approval routes (US-11, US-12, BR-09, BR-10)
   - name: organization
     description: "Companies of the group and their unit tree (US-01, ADR-0003). Read by any signed-in user within their companies (TASK-017); changed by the system administrator"
+  - name: leave
+    description: Annual-leave policy, employee leave balances and manual adjustments (US-18, BR-13)
+  - name: attendance
+    description: Work shifts, weekly days off, public holidays and shift assignments (US-19, BR-14, BR-15)
 paths:
   /health:
     get:
@@ -1342,6 +1346,513 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/leave-policy:
+    get:
+      tags: [leave]
+      operationId: getLeavePolicy
+      summary: Read the annual-leave policy of a company
+      description: Returns the company's configured policy or the statutory default (12 days, +1/5y, monthly, 31/03).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Company leave policy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LeavePolicy" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [leave]
+      operationId: updateLeavePolicy
+      summary: Update the annual-leave policy of a company
+      description: Requires ATTENDANCE:UPDATE in the company; optimistic lock via version.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeavePolicyRequest" }
+      responses:
+        "200":
+          description: Updated leave policy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LeavePolicy" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/leave-balances:
+    get:
+      tags: [leave]
+      operationId: listLeaveBalances
+      summary: List annual-leave balances of employees in a company
+      description: Filtered by the caller's DataScope (SELF sees own balance only, UNIT sees unit subtree, COMPANY sees all).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: year, in: query, required: false, schema: { type: integer, minimum: 2000, maximum: 2100 } }
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Size" }
+      responses:
+        "200":
+          description: Page of leave balances
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LeaveBalancePage" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/leave-balances/{employeeId}/adjustments:
+    get:
+      tags: [leave]
+      operationId: listLeaveAdjustments
+      summary: List manual leave adjustments of an employee in a year
+      description: Newest first; filtered by the caller's DataScope.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: year, in: query, required: false, schema: { type: integer, minimum: 2000, maximum: 2100 } }
+      responses:
+        "200":
+          description: Manual adjustments of the employee
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/LeaveAdjustment" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [leave]
+      operationId: createLeaveAdjustment
+      summary: Record a manual leave-balance adjustment with mandatory reason
+      description: Requires ATTENDANCE:UPDATE in the company; deltaDays must be a non-zero multiple of 0.5 (US-18 AC6).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeaveAdjustmentRequest" }
+      responses:
+        "201":
+          description: Updated leave balance after adjustment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LeaveBalance" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/shifts:
+    get:
+      tags: [attendance]
+      operationId: listShifts
+      summary: List work shifts of a company
+      description: Ordered by start time and name.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Shifts of the company
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Shift" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [attendance]
+      operationId: createShift
+      summary: Create a work shift in a company
+      description: Requires ATTENDANCE:UPDATE in the company; startTime must differ from endTime (UC-11 E1).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShiftRequest" }
+      responses:
+        "201":
+          description: Created shift
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shift" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /shifts/{id}:
+    put:
+      tags: [attendance]
+      operationId: updateShift
+      summary: Update a work shift
+      description: Requires ATTENDANCE:UPDATE in the shift's company; optimistic lock via version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShiftRequest" }
+      responses:
+        "200":
+          description: Updated shift
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Shift" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [attendance]
+      operationId: deleteShift
+      summary: Delete an unassigned work shift
+      description: Requires ATTENDANCE:DELETE; returns 409 ATT_SHIFT_IN_USE if referenced by any shift assignment.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Shift deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/work-schedule:
+    get:
+      tags: [attendance]
+      operationId: getWorkSchedule
+      summary: Read weekly days off and monthly standard workdays of a company
+      description: Computes standard workdays for the given year and month (BR-15).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: year, in: query, required: false, schema: { type: integer, minimum: 2000, maximum: 2100 } }
+        - { name: month, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 12 } }
+      responses:
+        "200":
+          description: Work schedule summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkSchedule" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [attendance]
+      operationId: updateWorkSchedule
+      summary: Update weekly days off of a company
+      description: Requires ATTENDANCE:UPDATE in the company (ISO 1=Monday..7=Sunday).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WorkScheduleRequest" }
+      responses:
+        "200":
+          description: Updated work schedule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkSchedule" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/holidays:
+    get:
+      tags: [attendance]
+      operationId: listHolidays
+      summary: List company holidays in a calendar year
+      description: Ordered chronologically by holidayDate.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: year, in: query, required: false, schema: { type: integer, minimum: 2000, maximum: 2100 } }
+      responses:
+        "200":
+          description: Holidays of the year
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Holiday" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [attendance]
+      operationId: createHoliday
+      summary: Add a company holiday
+      description: Requires ATTENDANCE:UPDATE in the company; one holiday per date per company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HolidayRequest" }
+      responses:
+        "201":
+          description: Created holiday
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Holiday" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /holidays/{id}:
+    put:
+      tags: [attendance]
+      operationId: updateHoliday
+      summary: Update a company holiday
+      description: Requires ATTENDANCE:UPDATE in the holiday's company; optimistic lock via version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HolidayRequest" }
+      responses:
+        "200":
+          description: Updated holiday
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Holiday" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [attendance]
+      operationId: deleteHoliday
+      summary: Delete a company holiday
+      description: Requires ATTENDANCE:DELETE in the holiday's company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Holiday deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/shift-assignments:
+    get:
+      tags: [attendance]
+      operationId: listShiftAssignments
+      summary: List shift assignments of a company
+      description: Paginated assignments ordered by newest start date first.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Size" }
+      responses:
+        "200":
+          description: Page of shift assignments
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShiftAssignmentPage" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [attendance]
+      operationId: createShiftAssignment
+      summary: Assign a shift to a unit or an employee
+      description: Requires ATTENDANCE:UPDATE; rejects overlapping date ranges for the same unit or employee (422 ATT_SHIFT_ASSIGNMENT_OVERLAP, US-19 AC3).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShiftAssignmentRequest" }
+      responses:
+        "201":
+          description: Created shift assignment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShiftAssignment" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /shift-assignments/{id}:
+    put:
+      tags: [attendance]
+      operationId: updateShiftAssignment
+      summary: Update a shift assignment
+      description: Requires ATTENDANCE:UPDATE; enforces optimistic lock and non-overlapping dates.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShiftAssignmentRequest" }
+      responses:
+        "200":
+          description: Updated shift assignment
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShiftAssignment" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [attendance]
+      operationId: deleteShiftAssignment
+      summary: Delete a shift assignment
+      description: Requires ATTENDANCE:DELETE in the assignment's company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Shift assignment deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
 components:
   responses:
     Problem:
@@ -2009,6 +2520,169 @@ components:
         id: { type: string, format: uuid }
         code: { type: string }
         version: { type: integer, format: int64 }
+    LeavePolicyRequest:
+      type: object
+      required: [baseDays, seniorityBonusDays, seniorityStepYears, accrueMonthly, carryOverExpiryMonth, carryOverExpiryDay, version]
+      properties:
+        baseDays: { type: number, minimum: 0, maximum: 365 }
+        seniorityBonusDays: { type: number, minimum: 0, maximum: 60 }
+        seniorityStepYears: { type: integer, minimum: 1, maximum: 50 }
+        accrueMonthly: { type: boolean }
+        carryOverExpiryMonth: { type: integer, minimum: 1, maximum: 12 }
+        carryOverExpiryDay: { type: integer, minimum: 1, maximum: 31 }
+        version: { type: integer, format: int64, minimum: 0 }
+    LeavePolicy:
+      type: object
+      required: [companyId, baseDays, seniorityBonusDays, seniorityStepYears, accrueMonthly, carryOverExpiryMonth, carryOverExpiryDay, version]
+      properties:
+        companyId: { type: string, format: uuid }
+        baseDays: { type: number }
+        seniorityBonusDays: { type: number }
+        seniorityStepYears: { type: integer }
+        accrueMonthly: { type: boolean }
+        carryOverExpiryMonth: { type: integer }
+        carryOverExpiryDay: { type: integer }
+        version: { type: integer, format: int64 }
+    LeaveBalance:
+      type: object
+      required: [employeeId, employeeCode, employeeName, unitId, hireDate, year, annualQuota, entitled, carriedOver, adjusted, used, remaining]
+      properties:
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        unitId: { type: string, format: uuid }
+        hireDate: { type: string, format: date }
+        year: { type: integer }
+        annualQuota: { type: number }
+        entitled: { type: number }
+        carriedOver: { type: number }
+        adjusted: { type: number }
+        used: { type: number }
+        remaining: { type: number }
+    LeaveBalancePage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content: { type: array, items: { $ref: "#/components/schemas/LeaveBalance" } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    LeaveAdjustmentRequest:
+      type: object
+      required: [year, deltaDays, reason]
+      properties:
+        year: { type: integer, minimum: 2000, maximum: 2100 }
+        deltaDays: { type: number, minimum: -365, maximum: 365 }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    LeaveAdjustment:
+      type: object
+      required: [id, employeeId, year, deltaDays, reason, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        year: { type: integer }
+        deltaDays: { type: number }
+        reason: { type: string }
+        createdBy: { type: [string, "null"], format: uuid }
+        createdAt: { type: string, format: date-time }
+    ShiftRequest:
+      type: object
+      required: [name, startTime, endTime, breakMinutes, lateGraceMinutes, earlyLeaveGraceMinutes]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        startTime: { type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", description: "HH:mm" }
+        endTime: { type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", description: "HH:mm" }
+        breakMinutes: { type: integer, minimum: 0, maximum: 720 }
+        lateGraceMinutes: { type: integer, minimum: 0, maximum: 120 }
+        earlyLeaveGraceMinutes: { type: integer, minimum: 0, maximum: 120 }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    Shift:
+      type: object
+      required: [id, companyId, name, startTime, endTime, breakMinutes, lateGraceMinutes, earlyLeaveGraceMinutes, overnight, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        name: { type: string }
+        startTime: { type: string }
+        endTime: { type: string }
+        breakMinutes: { type: integer }
+        lateGraceMinutes: { type: integer }
+        earlyLeaveGraceMinutes: { type: integer }
+        overnight: { type: boolean }
+        version: { type: integer, format: int64 }
+    WorkScheduleRequest:
+      type: object
+      required: [weeklyDaysOff]
+      properties:
+        weeklyDaysOff:
+          type: array
+          minItems: 1
+          maxItems: 7
+          items: { type: integer, minimum: 1, maximum: 7 }
+    WorkSchedule:
+      type: object
+      required: [companyId, weeklyDaysOff, year, month, standardWorkdays]
+      properties:
+        companyId: { type: string, format: uuid }
+        weeklyDaysOff: { type: array, items: { type: integer } }
+        year: { type: integer }
+        month: { type: integer }
+        standardWorkdays: { type: integer }
+    HolidayRequest:
+      type: object
+      required: [holidayDate, name]
+      properties:
+        holidayDate: { type: string, format: date }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    Holiday:
+      type: object
+      required: [id, companyId, holidayDate, name, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        holidayDate: { type: string, format: date }
+        name: { type: string }
+        version: { type: integer, format: int64 }
+    AssignmentTargetType:
+      type: string
+      enum: [UNIT, EMPLOYEE]
+    ShiftAssignmentRequest:
+      type: object
+      required: [shiftId, targetType, fromDate]
+      properties:
+        shiftId: { type: string, format: uuid }
+        targetType: { $ref: "#/components/schemas/AssignmentTargetType" }
+        unitId: { type: [string, "null"], format: uuid }
+        employeeId: { type: [string, "null"], format: uuid }
+        fromDate: { type: string, format: date }
+        toDate: { type: [string, "null"], format: date }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    ShiftAssignment:
+      type: object
+      required: [id, companyId, shiftId, shiftName, targetType, fromDate, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        shiftId: { type: string, format: uuid }
+        shiftName: { type: string }
+        targetType: { $ref: "#/components/schemas/AssignmentTargetType" }
+        unitId: { type: [string, "null"], format: uuid }
+        employeeId: { type: [string, "null"], format: uuid }
+        employeeName: { type: [string, "null"] }
+        fromDate: { type: string, format: date }
+        toDate: { type: [string, "null"], format: date }
+        version: { type: integer, format: int64 }
+    ShiftAssignmentPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content: { type: array, items: { $ref: "#/components/schemas/ShiftAssignment" } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
     Health:
       type: object
       required: [status]
