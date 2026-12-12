@@ -10,6 +10,7 @@ import { ApiError } from '../../../shared/api/client';
 import { paths } from '../../../shared/paths';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
+import { ErrorAlert } from '../components/ErrorAlert';
 import {
   useMyAttendanceCalendar,
   useWebPunch,
@@ -35,8 +36,15 @@ function readBrowserLocation(): Promise<WebPunchRequest> {
   });
 }
 
+const VN_TIME = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
 function formatTime(iso: string): string {
-  return dayjs(iso).format('HH:mm');
+  return VN_TIME.format(new Date(iso));
 }
 
 function buildColumns(t: TFunction): ColumnsType<MyAttendanceDay> {
@@ -162,13 +170,13 @@ function usePunchAction() {
       const recorded = await punch.mutateAsync(await readBrowserLocation());
       const time = formatTime(recorded.punchedAt);
       setLastPunchTime(time);
-      notify.success(t('attendance.punch.punchedAt', { time }));
+      notify.success('attendance.punch.punchedAt', { time });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'ATT_OUTSIDE_ALLOWED_AREA') {
         setOutsideArea(true);
         return;
       }
-      notify.error(t(errorKey(err as Error)));
+      notify.error(errorKey(err as Error));
     }
   }
 
@@ -205,6 +213,7 @@ export function MyAttendancePage(): ReactElement {
         onExplain={() => { void navigate(paths.newRequest); }}
         t={t}
       />
+      <ErrorAlert error={calendar.error} />
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
           <Space>

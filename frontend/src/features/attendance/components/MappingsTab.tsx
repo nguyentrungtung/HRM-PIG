@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
+import { ErrorAlert } from './ErrorAlert';
 import {
   useDeleteImportMapping,
   useImportMappings,
@@ -149,10 +150,10 @@ function useMappingCrud(companyId: string) {
     }
     try {
       await save.mutateAsync({ companyId, id: editing?.id, body: { ...values, version: editing?.version ?? null } });
-      notify.success(t('attendance.done.mapping'));
+      notify.success('attendance.done.mapping');
       onDone();
     } catch (err) {
-      notify.error(t(errorKey(err as Error)));
+      notify.error(errorKey(err as Error));
     }
   }
 
@@ -168,9 +169,9 @@ function useMappingCrud(companyId: string) {
         setBusyId(row.id);
         try {
           await remove.mutateAsync(row.id);
-          notify.success(t('attendance.done.deleteMapping'));
+          notify.success('attendance.done.deleteMapping');
         } catch (err) {
-          notify.error(t(errorKey(err as Error)));
+          notify.error(errorKey(err as Error));
         } finally {
           setBusyId(null);
         }
@@ -178,7 +179,7 @@ function useMappingCrud(companyId: string) {
     });
   }
 
-  return { busyId, saving: save.isPending, saveMapping, deleteMapping };
+  return { busyId, saving: save.isPending, error: save.error ?? remove.error, saveMapping, deleteMapping };
 }
 
 /** CRUD tab for timekeeper column-mapping templates (US-21). */
@@ -203,6 +204,7 @@ export function MappingsTab({ companyId }: { companyId: string }): ReactElement 
           {t('attendance.mappings.add')}
         </Button>
       </div>
+      <ErrorAlert error={list.error ?? crud.error} />
       <Table
         rowKey="id"
         size="small"

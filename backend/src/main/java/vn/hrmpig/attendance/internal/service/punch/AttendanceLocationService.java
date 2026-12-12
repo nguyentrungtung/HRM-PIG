@@ -74,7 +74,7 @@ public class AttendanceLocationService {
         locations
             .findByUnitId(unitId)
             .orElseGet(() -> new AttendanceLocation(organization.groupId(), companyId, unitId));
-    if (entity.getId() != null && request.version() != null) {
+    if (entity.getId() != null) {
       StaleEdits.check(request.version(), entity.getVersion());
     }
     entity.update(

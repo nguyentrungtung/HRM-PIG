@@ -110,9 +110,13 @@ final class TimekeeperFileParser {
       if (code.isEmpty() && raw.isEmpty()) {
         return null;
       }
-      return code.isEmpty()
-          ? new ParsedRow(rowNum, code, raw, null, "Missing attendance code")
-          : new ParsedRow(rowNum, code, raw, dt, null);
+      if (code.isEmpty()) {
+        return new ParsedRow(rowNum, code, raw, null, "Missing attendance code");
+      }
+      if (dt == null) {
+        return new ParsedRow(rowNum, code, raw, null, "Invalid timestamp format");
+      }
+      return new ParsedRow(rowNum, code, raw, dt, null);
     }
     String raw = cellText(cell, formatter);
     if (code.isEmpty() && raw.isEmpty()) {

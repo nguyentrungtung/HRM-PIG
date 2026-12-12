@@ -7,6 +7,7 @@ import { useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
+import { ErrorAlert } from './ErrorAlert';
 import {
   useImportAttendanceFile,
   useImportMappings,
@@ -53,7 +54,16 @@ function batchColumns(t: TFunction): ColumnsType<ImportBatchSummary> {
       dataIndex: 'createdAt',
       key: 'createdAt',
       width: 170,
-      render: (v: string) => dayjs(v).format('DD/MM/YYYY HH:mm'),
+      render: (v: string) =>
+        new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).format(new Date(v)),
     },
   ];
 }
@@ -158,14 +168,15 @@ export function ImportTab({ companyId }: { companyId: string }): ReactElement {
     }
     try {
       setResult(await upload.mutateAsync({ companyId, mappingId: effectiveMappingId, file: selectedFile }));
-      notify.success(t('attendance.done.importFile'));
+      notify.success('attendance.done.importFile');
     } catch (err) {
-      notify.error(t(errorKey(err as Error)));
+      notify.error(errorKey(err as Error));
     }
   }
 
   return (
     <Space orientation="vertical" size="middle" className="w-full">
+      <ErrorAlert error={mappings.error ?? recent.error ?? upload.error} />
       <Card>
         <Space orientation="vertical" size="middle" className="w-full">
           <UploadControls

@@ -8,6 +8,7 @@ import { buildTree, useUnits } from '../../organization';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
+import { ErrorAlert } from './ErrorAlert';
 import {
   useAttendanceLocations,
   useDeleteAttendanceLocation,
@@ -160,10 +161,10 @@ function useLocationCrud(companyId: string, unitNames: ReadonlyMap<string, strin
           version: editing?.version ?? null,
         },
       });
-      notify.success(t('attendance.done.location'));
+      notify.success('attendance.done.location');
       onDone();
     } catch (err) {
-      notify.error(t(errorKey(err as Error)));
+      notify.error(errorKey(err as Error));
     }
   }
 
@@ -179,9 +180,9 @@ function useLocationCrud(companyId: string, unitNames: ReadonlyMap<string, strin
         setBusyId(row.id);
         try {
           await remove.mutateAsync(row.id);
-          notify.success(t('attendance.done.deleteLocation'));
+          notify.success('attendance.done.deleteLocation');
         } catch (err) {
-          notify.error(t(errorKey(err as Error)));
+          notify.error(errorKey(err as Error));
         } finally {
           setBusyId(null);
         }
@@ -189,7 +190,7 @@ function useLocationCrud(companyId: string, unitNames: ReadonlyMap<string, strin
     });
   }
 
-  return { busyId, saving: upsert.isPending, saveLocation, deleteLocation };
+  return { busyId, saving: upsert.isPending, error: upsert.error ?? remove.error, saveLocation, deleteLocation };
 }
 
 /** Configure allowed IP CIDRs and GPS geofence per unit/branch (US-20, BR-18). */
@@ -226,6 +227,7 @@ export function LocationsTab({ companyId }: { companyId: string }): ReactElement
           {t('attendance.locations.add')}
         </Button>
       </div>
+      <ErrorAlert error={locations.error ?? crud.error} />
       <Table
         rowKey="id"
         size="small"
