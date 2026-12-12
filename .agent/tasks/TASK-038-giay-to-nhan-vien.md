@@ -140,6 +140,8 @@ Xem chi tiết tại `docs/qa/TASK-038.md` (TC-01 đến TC-10). Viết test tr�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 19:26 — checkpoint cp-10: Record review for DocumentIntegrationTest SEQ fix
+- 2026-12-12 19:26 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — verified 1-line SEQ seed update (900_000_000_000L) in DocumentIntegrationTest.java and full kit-run testcov pass [code 1ca768366e02]
 - 2026-12-12 19:25 — checkpoint cp-9: Avoid nationalId SEQ collision in DocumentIntegrationTest
 - 2026-12-12 19:04 — finished, PR to develop
 - 2026-12-12 19:01 — checkpoint cp-8: Fix QA test plan paths in docs/qa/TASK-038.md
