@@ -60,7 +60,7 @@ import vn.hrmpig.support.IntegrationTestSupport;
 class DocumentIntegrationTest extends IntegrationTestSupport {
 
   private static final String PASSWORD = "doc-test-password-123"; // kit:allow-secret
-  private static final AtomicLong SEQ = new AtomicLong(800_000_000_000L);
+  private static final AtomicLong SEQ = new AtomicLong(900_000_000_000L);
   private static final byte[] PDF_BYTES =
       "%PDF-1.7\n1 0 obj\n<<>>\nendobj\n".getBytes(StandardCharsets.US_ASCII);
 

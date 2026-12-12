@@ -140,6 +140,7 @@ Xem chi tiết tại `docs/qa/TASK-038.md` (TC-01 đến TC-10). Viết test tr�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 19:25 — checkpoint cp-9: Avoid nationalId SEQ collision in DocumentIntegrationTest
 - 2026-12-12 19:04 — finished, PR to develop
 - 2026-12-12 19:01 — checkpoint cp-8: Fix QA test plan paths in docs/qa/TASK-038.md
 - 2026-12-12 19:00 — checkpoint cp-7: Record code review in TASK-038
