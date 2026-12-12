@@ -140,6 +140,7 @@ Xem chi tiết tại `docs/qa/TASK-038.md` (TC-01 đến TC-10). Viết test tr�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 19:01 — checkpoint cp-8: Fix QA test plan paths in docs/qa/TASK-038.md
 - 2026-12-12 19:00 — checkpoint cp-7: Record code review in TASK-038
 - 2026-12-12 19:00 — Review: BLOCKER 0 · MAJOR 9 fixed (tx I/O isolation, cross-company/unit-scope tests, batch expiring lookup, useConfirm, mutateAsync catch, form reset on success, ExpiringDocumentsPage sensitive mask, inactive label, frontend test coverage) · MINOR 7 fixed — by sharded code-reviewer [code 1ffd1e4aa153]
 - 2026-12-12 18:59 — checkpoint cp-6: Fix sharded code review findings
