@@ -1,6 +1,6 @@
 import { Form, Input, InputNumber, List, Modal, Typography } from 'antd';
 import type { FormInstance } from 'antd';
-import { useEffect, useRef, type ReactElement } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { useAdjustLeave, useLeaveAdjustments, type LeaveBalance } from '../api/useLeave';

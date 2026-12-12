@@ -175,6 +175,7 @@ Hoàn thành đầy đủ 2 module mới (`leave` và `attendance` — phần ca
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 14:25 — checkpoint cp-7: Remove unused useEffect in AdjustModal
 - 2026-12-12 14:24 — checkpoint cp-6: Fix review MINORs/NITs (company filter, AdjustHistory error alert, Tooltip, unit name, module index)
 - 2026-12-12 14:22 — checkpoint cp-5: Slice 5: DevSeed, module docs, data model, RTM, and QA test plan
 - 2026-12-12 14:18 — checkpoint cp-4: Slice 4: attendance and leave frontend pages and tests
