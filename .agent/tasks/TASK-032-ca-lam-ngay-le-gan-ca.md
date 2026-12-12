@@ -163,6 +163,7 @@ Hiện trạng đã đo từ codebase:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-12 10:33 — checkpoint cp-2: Slice 2: attendance shifts, weekly days off, holidays, shift assignments, and calculators
 - 2026-12-12 10:26 — checkpoint cp-1: Slice 1: leave module policy, balances, manual adjustments, and LeaveBalancePort
 - 2026-12-12 10:13 — Plan approved by Tùng Nguyễn
 - 2026-12-12 09:44 — started on feature/TASK-032-ca-lam-ngay-nghi-tuan-ngay-le-gan-ca-chi (base: develop @ d211880)

@@ -31,4 +31,13 @@ public interface OrganizationFacade {
    * unit is unknown or invisible.
    */
   List<UnitLink> unitAncestry(UUID unitId);
+
+  /** Weekly days off (ISO 1=Monday..7=Sunday) of a visible company (BR-15, TASK-032). */
+  Optional<List<Integer>> weeklyDaysOff(UUID companyId);
+
+  /** Replaces the weekly days off of a visible company (1..7 distinct values in 1..7, TASK-032). */
+  List<Integer> updateWeeklyDaysOff(UUID companyId, List<Integer> daysOff);
+
+  /** Acquires a row lock on a visible company to serialize schedule mutations (TASK-032). */
+  boolean lockCompany(UUID companyId);
 }

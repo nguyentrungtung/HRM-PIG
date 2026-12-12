@@ -1,0 +1,27 @@
+package vn.hrmpig.attendance;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Public API of the attendance module (US-19, BR-14, BR-15; .agent/rules/project/modules.md). */
+public interface AttendanceFacade {
+
+  /**
+   * Resolves the effective shift of {@code employeeId} on {@code date} (employee > direct unit >
+   * ancestor unit).
+   */
+  Optional<ShiftSpec> resolveShift(UUID companyId, UUID employeeId, LocalDate date);
+
+  /**
+   * Resolves which work-date a punch belongs to according to the employee's effective shift (BR-14:
+   * overnight shifts belong to their start date).
+   */
+  Optional<LocalDate> resolvePunchWorkDate(
+      UUID companyId, UUID employeeId, LocalDateTime punchTime);
+
+  /** Computes the monthly standard workdays of a company (BR-15). */
+  int standardWorkdays(UUID companyId, YearMonth month);
+}

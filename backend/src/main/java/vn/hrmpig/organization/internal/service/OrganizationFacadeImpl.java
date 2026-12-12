@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.organization.UnitLink;
 import vn.hrmpig.organization.internal.entity.Company;
+import vn.hrmpig.organization.internal.entity.CompanySettings;
 import vn.hrmpig.organization.internal.entity.Unit;
 import vn.hrmpig.organization.internal.repository.CompanyRepository;
 import vn.hrmpig.organization.internal.repository.UnitRepository;
@@ -91,5 +92,64 @@ class OrganizationFacadeImpl implements OrganizationFacade {
       }
     }
     return List.copyOf(chain);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<List<Integer>> weeklyDaysOff(UUID companyId) {
+    return companies.findById(companyId).map(c -> toDayList(c.getWeeklyDaysOff()));
+  }
+
+  @Override
+  @Transactional
+  public List<Integer> updateWeeklyDaysOff(UUID companyId, List<Integer> daysOff) {
+    Company company =
+        companies
+            .lockById(companyId)
+            .orElseThrow(() ->
+                new vn.hrmpig.shared.BusinessException(
+                    vn.hrmpig.shared.CommonErrorCode.NOT_FOUND, "Company not found"));
+    short[] normalized = normalizeDaysOff(daysOff);
+    company.apply(
+        new CompanySettings(
+            company.getCode(),
+            company.getName(),
+            company.getEmployeeCodePrefix(),
+            normalized,
+            company.getApprovalReminderHours()));
+    companies.saveAndFlush(company);
+    return toDayList(company.getWeeklyDaysOff());
+  }
+
+  @Override
+  @Transactional
+  public boolean lockCompany(UUID companyId) {
+    return companies.lockById(companyId).isPresent();
+  }
+
+  private static List<Integer> toDayList(short[] raw) {
+    List<Integer> list = new ArrayList<>(raw.length);
+    for (short d : raw) {
+      list.add((int) d);
+    }
+    return List.copyOf(list);
+  }
+
+  private static short[] normalizeDaysOff(List<Integer> daysOff) {
+    if (daysOff == null || daysOff.isEmpty()) {
+      throw new vn.hrmpig.shared.BusinessException(
+          vn.hrmpig.shared.CommonErrorCode.VALIDATION_FAILED,
+          "At least one weekly day off is required");
+    }
+    List<Integer> sorted = daysOff.stream().distinct().sorted().toList();
+    if (sorted.size() > 7 || sorted.stream().anyMatch(d -> d == null || d < 1 || d > 7)) {
+      throw new vn.hrmpig.shared.BusinessException(
+          vn.hrmpig.shared.CommonErrorCode.VALIDATION_FAILED, "Weekly days off must be in 1..7");
+    }
+    short[] result = new short[sorted.size()];
+    for (int i = 0; i < sorted.size(); i++) {
+      result[i] = sorted.get(i).shortValue();
+    }
+    return result;
   }
 }
