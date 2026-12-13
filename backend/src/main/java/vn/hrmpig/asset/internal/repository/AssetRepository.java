@@ -9,7 +9,8 @@ import org.springframework.data.repository.query.Param;
 import vn.hrmpig.asset.internal.entity.Asset;
 
 /** Repository for assets. */
-public interface AssetRepository extends JpaRepository<Asset, UUID>, JpaSpecificationExecutor<Asset> {
+public interface AssetRepository
+    extends JpaRepository<Asset, UUID>, JpaSpecificationExecutor<Asset> {
 
   /** Whether the company has an asset with this code, case ignored. */
   @Query(

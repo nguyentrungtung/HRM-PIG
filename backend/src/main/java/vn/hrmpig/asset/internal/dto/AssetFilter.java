@@ -8,12 +8,7 @@ import vn.hrmpig.shared.CommonErrorCode;
 
 /** Filters of the asset list; null means "any". */
 public record AssetFilter(
-    UUID typeId,
-    AssetStatus status,
-    UUID unitId,
-    UUID holderEmployeeId,
-    String q,
-    List<UUID> ids) {
+    UUID typeId, AssetStatus status, UUID unitId, UUID holderEmployeeId, String q, List<UUID> ids) {
 
   /**
    * Builds the filter from query parameters.

@@ -416,10 +416,8 @@ class AssetIntegrationTest extends IntegrationTestSupport {
     UUID typeId = createType(companyId, "Laptop", "LT");
     UUID assetId = id(createAsset(companyId, typeId, null, "Laptop", null));
 
-    assertThatThrownBy(
-            () ->
-                owner.update(
-                    "update ast_asset_event set note = 'sửa' where asset_id = ?", assetId))
+    assertThatThrownBy(() ->
+            owner.update("update ast_asset_event set note = 'sửa' where asset_id = ?", assetId))
         .hasMessageContaining("append-only");
     assertThatThrownBy(
             () -> owner.update("delete from ast_asset_event where asset_id = ?", assetId))
@@ -464,8 +462,7 @@ class AssetIntegrationTest extends IntegrationTestSupport {
   private HttpResponse<String> assign(UUID assetId, Map<String, Object> fields) throws Exception {
     Map<String, Object> body = new LinkedHashMap<>(fields);
     body.put("date", "2027-01-05");
-    return admin.post(
-        "/api/v1/assets/" + assetId + "/assignment", json.writeValueAsString(body));
+    return admin.post("/api/v1/assets/" + assetId + "/assignment", json.writeValueAsString(body));
   }
 
   private HttpResponse<String> returnAsset(UUID assetId, String condition) throws Exception {

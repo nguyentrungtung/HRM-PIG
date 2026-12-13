@@ -21,3 +21,4 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 | leave | [leave.md](leave.md) | có (TASK-032) |
 | attendance | [attendance.md](attendance.md) | có (TASK-032) |
 | document | [document.md](document.md) | có (TASK-038) |
+| asset | [asset.md](asset.md) | có (TASK-060) |

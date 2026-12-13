@@ -1924,7 +1924,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "USERS";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "USERS" | "ASSETS";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**

@@ -118,7 +118,7 @@ public class AssetService implements AssetFacade {
   /** Adds an asset In stock; generates the code when none is given. */
   @Transactional
   public AssetResponse create(UUID companyId, AssetRequest request) {
-    CallerAccess caller = guard.require(companyId, Action.CREATE);
+    final CallerAccess caller = guard.require(companyId, Action.CREATE);
     AssetType type = types.lockById(request.typeId()).orElse(null);
     if (type == null || !type.getCompanyId().equals(companyId)) {
       throw new BusinessException(AssetErrorCode.ASSET_TYPE_NOT_FOUND, "Asset type not found");
@@ -166,16 +166,14 @@ public class AssetService implements AssetFacade {
   @Transactional
   public AssetResponse assign(UUID id, AssetAssignRequest request) {
     Asset asset = find(id);
-    CallerAccess caller = guard.require(asset.getCompanyId(), Action.UPDATE);
+    final CallerAccess caller = guard.require(asset.getCompanyId(), Action.UPDATE);
     if ((request.employeeId() == null) == (request.unitId() == null)) {
       throw new BusinessException(
           AssetErrorCode.ASSET_INVALID_PLACE, "Give exactly one of employeeId and unitId");
     }
     if (request.employeeId() != null) {
       EmployeeSummary holder = employees.summary(request.employeeId()).orElse(null);
-      if (holder == null
-          || !holder.companyId().equals(asset.getCompanyId())
-          || !holder.working()) {
+      if (holder == null || !holder.companyId().equals(asset.getCompanyId()) || !holder.working()) {
         throw new BusinessException(
             AssetErrorCode.ASSET_INVALID_PLACE, "Employee is not working in this company");
       }
@@ -201,7 +199,7 @@ public class AssetService implements AssetFacade {
   @Transactional
   public AssetResponse takeBack(UUID id, AssetReturnRequest request) {
     Asset asset = find(id);
-    CallerAccess caller = guard.require(asset.getCompanyId(), Action.UPDATE);
+    final CallerAccess caller = guard.require(asset.getCompanyId(), Action.UPDATE);
     asset.release(AssetRules.returned(asset.getStatus(), request.condition()));
     Asset saved = assets.save(asset);
     record(
@@ -219,7 +217,7 @@ public class AssetService implements AssetFacade {
   public AssetResponse changeStatus(UUID id, AssetStatusRequest request) {
     Asset asset = find(id);
     Action needed = request.change() == AssetStatusChange.DISPOSE ? Action.DELETE : Action.UPDATE;
-    CallerAccess caller = guard.require(asset.getCompanyId(), needed);
+    final CallerAccess caller = guard.require(asset.getCompanyId(), needed);
     asset.setStatus(AssetRules.change(asset.getStatus(), asset.isPlaced(), request.change()));
     Asset saved = assets.save(asset);
     record(saved, AssetEventAction.STATUS_CHANGED, null, request.date(), caller, request.note());
@@ -241,28 +239,27 @@ public class AssetService implements AssetFacade {
       }
     }
     return rows.stream()
-        .map(
-            e ->
-                new AssetEventResponse(
-                    e.getId(),
-                    e.getAction(),
-                    e.getStatus(),
-                    e.getHolderEmployeeId(),
-                    e.getHolderEmployeeId() == null ? null : names.get(e.getHolderEmployeeId()),
-                    e.getLocationUnitId(),
-                    e.getLocationNote(),
-                    e.getCondition(),
-                    e.getEventDate(),
-                    e.getActorEmail(),
-                    e.getNote(),
-                    e.getCreatedAt()))
+        .map(e ->
+            new AssetEventResponse(
+                e.getId(),
+                e.getAction(),
+                e.getStatus(),
+                e.getHolderEmployeeId(),
+                e.getHolderEmployeeId() == null ? null : names.get(e.getHolderEmployeeId()),
+                e.getLocationUnitId(),
+                e.getLocationNote(),
+                e.getCondition(),
+                e.getEventDate(),
+                e.getActorEmail(),
+                e.getNote(),
+                e.getCreatedAt()))
         .toList();
   }
 
   /** Assets held by the employee record linked to the caller's account. */
   @Transactional(readOnly = true)
   public List<AssetResponse> mine() {
-    CallerAccess caller = guard.caller();
+    final CallerAccess caller = guard.caller();
     Optional<EmployeeProfile> me = employees.profileByAccount(caller.accountId());
     if (me.isEmpty()) {
       return List.of();
@@ -385,7 +382,8 @@ public class AssetService implements AssetFacade {
   private Asset find(UUID id) {
     return assets
         .findById(id)
-        .orElseThrow(() -> new BusinessException(AssetErrorCode.ASSET_NOT_FOUND, "Asset not found"));
+        .orElseThrow(
+            () -> new BusinessException(AssetErrorCode.ASSET_NOT_FOUND, "Asset not found"));
   }
 
   private AssetResponse toResponse(Asset asset) {
@@ -464,7 +462,8 @@ public class AssetService implements AssetFacade {
       }
       String q = blankToNull(f.q());
       if (q != null) {
-        String like = "%" + q.toLowerCase(Locale.ROOT).replace("%", "\\%").replace("_", "\\_") + "%";
+        String like =
+            "%" + q.toLowerCase(Locale.ROOT).replace("%", "\\%").replace("_", "\\_") + "%";
         where.add(
             cb.or(
                 cb.like(cb.lower(root.get("code")), like, '\\'),

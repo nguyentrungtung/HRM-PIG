@@ -50,8 +50,7 @@ public class AssetTypeService {
     }
     AssetType saved =
         types.save(
-            new AssetType(
-                orgs.groupId(), companyId, request.name().trim(), request.codePrefix()));
+            new AssetType(orgs.groupId(), companyId, request.name().trim(), request.codePrefix()));
     return toResponse(saved);
   }
 
@@ -61,10 +60,8 @@ public class AssetTypeService {
     AssetType type =
         types
             .findById(id)
-            .orElseThrow(
-                () ->
-                    new BusinessException(
-                        AssetErrorCode.ASSET_TYPE_NOT_FOUND, "Asset type not found"));
+            .orElseThrow(() ->
+                new BusinessException(AssetErrorCode.ASSET_TYPE_NOT_FOUND, "Asset type not found"));
     guard.require(type.getCompanyId(), Action.UPDATE);
     if (types.existsByCompanyIdAndCodePrefixAndIdNot(
         type.getCompanyId(), request.codePrefix(), id)) {

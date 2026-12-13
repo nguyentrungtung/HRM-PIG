@@ -6,8 +6,8 @@ import java.util.UUID;
 
 /**
  * Files that other modules own, such as asset photos and advance receipts (ADR-0022). The file is
- * type-checked by its bytes, virus-scanned (fail-closed) and stored in Garage S3. The calling module
- * decides who may read it; row-level security keeps it inside its company.
+ * type-checked by its bytes, virus-scanned (fail-closed) and stored in Garage S3. The calling
+ * module decides who may read it; row-level security keeps it inside its company.
  */
 public interface AttachmentFacade {
 

@@ -3,7 +3,7 @@ title: Module document
 category: reference
 status: active
 owner: backend
-updated: 2026-12-12
+updated: 2026-12-13
 ---
 # Module `document` (`vn.hrmpig.document`)
 
@@ -14,12 +14,14 @@ Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **
 - `doc_type`: danh mục loại giấy tờ theo công ty (`company_id`, `code`, `name`, `sensitive`, `requires_expiry`, `active`) + RLS `app_company_visible`.
 - `doc_file`: metadata giấy tờ gắn `employee_id`, `doc_type_id`, `storage_bucket`, `storage_key` (UUID), `original_name`, `content_type`, `size_bytes`, `issued_date`, `expires_at`, `expiry_notified_at` + RLS `app_company_visible`.
 - `doc_folder`, `doc_folder_acl` (`V202612121800__document_library.sql`, TASK-040): cây thư mục tài liệu công ty và phân quyền (`ALL_COMPANY` / `ROLE` / `UNIT` × `VIEW` / `UPLOAD` / `MANAGE`, kế thừa từ cha nếu `inherit_parent = true`).
+- `doc_attachment` (`V202612131500__document_attachments.sql`, TASK-060): file đính kèm của module khác (`owner_module`, `storage_key`, `original_name`, `content_type`, `size_bytes`) + RLS — ví dụ ảnh tài sản.
 - `doc_library_document`, `doc_library_version`: tài liệu kho công ty, bộ đếm `current_version`, xoá mềm vào thùng rác 30 ngày (`deleted_at`), và lịch sử phiên bản bất biến.
 
 ## 3. Public API & Phụ thuộc
 - **Public API**:
   - `DocumentFacade.ensureDefaultTypes(groupId, companyId)`
   - `EmployeeScopeLookup` (SPI do `employee` cài đặt để kiểm tra `DataScope` mà không tạo phụ thuộc vòng)
+  - `AttachmentFacade.store/read/delete` (TASK-060, ADR-0022): lưu file của module khác qua cùng kho, kiểm tra magic bytes, loại cho phép, cỡ tối đa và quét virus fail-closed.
   - Sự kiện `DocumentExpiring` (phát khi giấy tờ còn ≤ 30 ngày tới `expiresAt`)
 - **Phụ thuộc**: `shared`, `audit`, `identity`, `organization`.
 

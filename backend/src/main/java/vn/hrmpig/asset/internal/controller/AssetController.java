@@ -61,7 +61,8 @@ class AssetController {
   }
 
   @PutMapping("/asset-types/{id}")
-  AssetTypeResponse updateType(@PathVariable UUID id, @Valid @RequestBody AssetTypeRequest request) {
+  AssetTypeResponse updateType(
+      @PathVariable UUID id, @Valid @RequestBody AssetTypeRequest request) {
     return typeService.update(id, request);
   }
 

@@ -171,6 +171,7 @@ i18n vi/en, toast qua `useNotify`, nút icon dùng `IconButton`.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 23:20 — checkpoint cp-2: asset: frontend pages, label sheet, dev seed, module docs
 - 2026-12-13 23:04 — checkpoint cp-1: backend asset module + AttachmentFacade, OpenAPI, tests xanh
 - 2026-12-13 22:55 — Plan approved by Tùng Nguyễn
 - 2026-12-13 22:46 — started in worktree ../HRM-TASK-060 on feature/TASK-060-tai-san-danh-muc-in-tem-qr-nguoi-giu-va (base: origin/develop)

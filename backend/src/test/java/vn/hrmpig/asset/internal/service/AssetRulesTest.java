@@ -49,8 +49,7 @@ class AssetRulesTest {
 
   @Test
   void disposeRequiresNoHolder() {
-    assertThatThrownBy(
-            () -> AssetRules.change(AssetStatus.IN_USE, true, AssetStatusChange.DISPOSE))
+    assertThatThrownBy(() -> AssetRules.change(AssetStatus.IN_USE, true, AssetStatusChange.DISPOSE))
         .isInstanceOf(BusinessException.class)
         .hasFieldOrPropertyWithValue("errorCode", AssetErrorCode.ASSET_HELD);
     assertThat(AssetRules.change(AssetStatus.IN_STOCK, false, AssetStatusChange.DISPOSE))
@@ -62,6 +61,7 @@ class AssetRulesTest {
   @Test
   void transitionsFollowBr31() {
     record Move(AssetStatus from, AssetStatusChange change, AssetStatus to) {}
+
     Set<Move> allowed =
         Set.of(
             new Move(AssetStatus.IN_STOCK, AssetStatusChange.MARK_BROKEN, AssetStatus.BROKEN),

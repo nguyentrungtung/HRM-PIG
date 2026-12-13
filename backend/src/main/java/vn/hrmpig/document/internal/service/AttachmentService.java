@@ -54,7 +54,7 @@ class AttachmentService implements AttachmentFacade {
       byte[] bytes,
       Set<String> allowedContentTypes,
       int maxBytes) {
-    CallerAccess caller =
+    final CallerAccess caller =
         access.get().orElseThrow(() -> new AccessDeniedException("Authentication required"));
     if (bytes != null && bytes.length > maxBytes) {
       throw new BusinessException(
@@ -91,12 +91,11 @@ class AttachmentService implements AttachmentFacade {
   public Optional<AttachmentContent> read(UUID attachmentId) {
     return attachments
         .findById(attachmentId)
-        .map(
-            a ->
-                new AttachmentContent(
-                    a.getOriginalName(),
-                    a.getContentType(),
-                    storage.get(a.getStorageBucket(), a.getStorageKey())));
+        .map(a ->
+            new AttachmentContent(
+                a.getOriginalName(),
+                a.getContentType(),
+                storage.get(a.getStorageBucket(), a.getStorageKey())));
   }
 
   @Override
@@ -104,11 +103,10 @@ class AttachmentService implements AttachmentFacade {
   public void delete(UUID attachmentId) {
     attachments
         .findById(attachmentId)
-        .ifPresent(
-            a -> {
-              attachments.delete(a);
-              attachments.flush();
-              storage.delete(a.getStorageBucket(), a.getStorageKey());
-            });
+        .ifPresent(a -> {
+          attachments.delete(a);
+          attachments.flush();
+          storage.delete(a.getStorageBucket(), a.getStorageKey());
+        });
   }
 }
