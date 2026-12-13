@@ -1,7 +1,7 @@
 ---
 id: TASK-060
 title: Tài sản: danh mục, in tem QR, người giữ và lịch sử
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G5
 change: 
 depends_on: []
 assignee:
-branch:
-worktree:
+branch: feature/TASK-060-tai-san-danh-muc-in-tem-qr-nguoi-giu-va
+worktree: ../HRM-TASK-060
 issue:
 created: 2026-12-13
 plan_approved:
-started:
+started: 2026-12-13
 done:
 ---
 # TASK-060 — Tài sản: danh mục, in tem QR, người giữ và lịch sử
@@ -138,6 +138,7 @@ CONFIRMED: quyền: HR (vai trò có chức năng Tài sản) xem/thêm/sửa/gi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 22:46 — started in worktree ../HRM-TASK-060 on feature/TASK-060-tai-san-danh-muc-in-tem-qr-nguoi-giu-va (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-13 — created
 
