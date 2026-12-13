@@ -12,4 +12,13 @@ public interface DocumentFacade {
    * @param companyId target company
    */
   void ensureDefaultTypes(UUID groupId, UUID companyId);
+
+  /**
+   * Whether a stored employee document belongs to {@code employeeId} (TASK-021 contract scans).
+   *
+   * @param documentId employee document id
+   * @param employeeId employee record id
+   * @return true when the caller can see the document and it is that employee's
+   */
+  boolean belongsTo(UUID documentId, UUID employeeId);
 }

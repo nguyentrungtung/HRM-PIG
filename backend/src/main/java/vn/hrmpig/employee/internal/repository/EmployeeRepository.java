@@ -1,9 +1,11 @@
 package vn.hrmpig.employee.internal.repository;
 
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import vn.hrmpig.employee.EmployeeStatus;
@@ -12,6 +14,14 @@ import vn.hrmpig.employee.internal.entity.Employee;
 /** Employee records; RLS limits every query to the caller's companies. */
 public interface EmployeeRepository
     extends JpaRepository<Employee, UUID>, JpaSpecificationExecutor<Employee> {
+
+  /**
+   * The record, locked until the transaction ends: serialises contract changes of one employee so
+   * two overlapping contracts are never both accepted (BR-06).
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @Query("select e from Employee e where e.id = :id")
+  Optional<Employee> findLockedById(@Param("id") UUID id);
 
   /** The record linked to a login account. */
   Optional<Employee> findByAccountId(UUID accountId);

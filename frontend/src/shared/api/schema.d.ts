@@ -513,6 +513,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/employees/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Excel template for importing employee records
+         * @description The .xlsx template of US-06: sheet "Hồ sơ" with the fixed Vietnamese header row (required columns marked *) and a sheet "Hướng dẫn" describing each column. Needs an authenticated caller.
+         */
+        get: operations["downloadEmployeeImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an Excel file of employee records
+         * @description Needs EMPLOYEES:CREATE in the company (403). The file must be the .xlsx template (≤ 10 MB, ≤ 5 000 data rows); a wrong header row is refused at once with 422 EMPLOYEE_IMPORT_COLUMNS and the missing column names in `missingColumns`, an unreadable file with 422 EMPLOYEE_IMPORT_FILE. Otherwise the import runs in the background (NFR-06): poll the returned job. Every row is checked before any is written (BR-08: all-or-nothing).
+         */
+        post: operations["startEmployeeImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Progress and result of an import
+         * @description Visible to the uploader and to callers with EMPLOYEES:CREATE in the company (404 otherwise). FAILED with `errors` lists every invalid cell as row/column/message; SUCCEEDED gives `createdCount`.
+         */
+        get: operations["getEmployeeImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/imports/{id}/errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Error report of a failed import as .xlsx
+         * @description Rows Dòng / Cột / Lý do of every invalid cell; same visibility as the import (404).
+         */
+        get: operations["downloadEmployeeImportErrors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/{employeeId}/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Labour contracts of an employee
+         * @description Needs EMPLOYEES:VIEW on the record (403; 404 outside the caller's companies). Oldest first; `status` is derived from the dates on the day of reading (EXPIRING within 30 days of the end, BR-06).
+         */
+        get: operations["listContracts"];
+        put?: never;
+        /**
+         * Add a labour contract
+         * @description Needs EMPLOYEES:UPDATE on the record (403). PROBATION and FIXED_TERM need an end date after the start, INDEFINITE has none (400, error on field endDate). Refused when another contract of the employee is in force on any of these days (409 EMPLOYEE_CONTRACT_OVERLAP; a terminated contract ends on its termination day), when the number is taken in the company (409 EMPLOYEE_CONTRACT_NUMBER_EXISTS) or the scan is not a document of this employee (422 EMPLOYEE_CONTRACT_SCAN).
+         */
+        post: operations["addContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a running labour contract
+         * @description Same rules as adding; send the version you saw (409 COMMON_CONFLICT when stale). A terminated contract cannot change (422 EMPLOYEE_CONTRACT_TERMINATION). A new end date opens a new expiry reminder.
+         */
+        put: operations["updateContract"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/{id}/termination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a labour contract early
+         * @description Needs EMPLOYEES:UPDATE. The day must lie inside a running contract (422 EMPLOYEE_CONTRACT_TERMINATION); send the version you saw (409 when stale).
+         */
+        post: operations["terminateContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contracts/expiring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Running contracts ending soon
+         * @description Needs EMPLOYEES:VIEW in the company (403); only employees inside the caller's data scope. `days` is clamped to 1–365 (the UI offers 30/60/90).
+         */
+        get: operations["listExpiringContracts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/request-types": {
         parameters: {
             query?: never;
@@ -2228,6 +2402,102 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @enum {string} */
+        ContractType: "PROBATION" | "FIXED_TERM" | "INDEFINITE";
+        /** @enum {string} */
+        ContractStatus: "ACTIVE" | "EXPIRING" | "EXPIRED" | "TERMINATED";
+        ContractRequest: {
+            /** @description Unique in the company */
+            number: string;
+            type: components["schemas"]["ContractType"];
+            /** Format: date */
+            startDate: string;
+            /**
+             * Format: date
+             * @description Required after startDate unless INDEFINITE
+             */
+            endDate?: string | null;
+            /**
+             * Format: uuid
+             * @description A stored document of the same employee
+             */
+            scanDocumentId?: string | null;
+            note?: string | null;
+            /**
+             * Format: int64
+             * @description Required on change
+             */
+            version?: number | null;
+        };
+        TerminationRequest: {
+            /** Format: date */
+            terminatedOn: string;
+            reason: string;
+            /** Format: int64 */
+            version: number;
+        };
+        Contract: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            employeeId: string;
+            number: string;
+            type: components["schemas"]["ContractType"];
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate?: string | null;
+            /** Format: uuid */
+            scanDocumentId?: string | null;
+            note?: string | null;
+            /** Format: date */
+            terminatedOn?: string | null;
+            terminationReason?: string | null;
+            status: components["schemas"]["ContractStatus"];
+            /** Format: int64 */
+            version: number;
+        };
+        ExpiringContract: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            number: string;
+            type: components["schemas"]["ContractType"];
+            /** Format: date */
+            endDate: string;
+            /** Format: int64 */
+            daysRemaining: number;
+        };
+        /** @enum {string} */
+        ImportJobStatus: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
+        ImportCellError: {
+            /** @description Excel row number (the header is row 1) */
+            row: number;
+            /** @description Column title of the template */
+            column: string;
+            message: string;
+        };
+        EmployeeImportJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            fileName: string;
+            status: components["schemas"]["ImportJobStatus"];
+            totalRows: number;
+            processedRows: number;
+            createdCount: number;
+            errors: components["schemas"]["ImportCellError"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            finishedAt?: string | null;
+        };
         LeavePolicyRequest: {
             baseDays: number;
             seniorityBonusDays: number;
@@ -3669,6 +3939,256 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    downloadEmployeeImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    startEmployeeImport: {
+        parameters: {
+            query: {
+                companyId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Import accepted and queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeImportJob"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getEmployeeImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The import */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeImportJob"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    downloadEmployeeImportErrors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listContracts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The contracts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    addContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractRequest"];
+            };
+        };
+        responses: {
+            /** @description Contract added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    updateContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContractRequest"];
+            };
+        };
+        responses: {
+            /** @description Contract changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    terminateContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TerminationRequest"];
+            };
+        };
+        responses: {
+            /** @description Contract terminated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contract"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listExpiringContracts: {
+        parameters: {
+            query: {
+                companyId: string;
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contracts ending within the window, soonest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpiringContract"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     listRequestTypes: {

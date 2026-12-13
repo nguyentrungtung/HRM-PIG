@@ -19,6 +19,14 @@ public enum EmployeeErrorCode implements ErrorCode {
   COMPANY_CHANGE(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The direct manager is the record itself, of another company or not working (TASK-026). */
   INVALID_MANAGER(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Another contract of the employee is in force on some of these days (BR-06). */
+  CONTRACT_OVERLAP(HttpStatus.CONFLICT),
+  /** Another contract of the company has this number (US-07). */
+  CONTRACT_NUMBER_EXISTS(HttpStatus.CONFLICT),
+  /** The scan is not a stored document of this employee. */
+  CONTRACT_SCAN(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** A terminated contract cannot change, or the termination day is outside the contract. */
+  CONTRACT_TERMINATION(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The account has no employee record ("my profile"). */
   PROFILE_NOT_LINKED(HttpStatus.NOT_FOUND);
 
