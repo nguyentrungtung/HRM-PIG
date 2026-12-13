@@ -51,6 +51,7 @@ public class EmployeeImportService {
   private final JsonMapper json;
   private final TransactionTemplate ownTransaction;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   EmployeeImportService(
       EmployeeImportJobRepository jobs,
       EmployeeImportRunner runner,

@@ -22,6 +22,37 @@ function day(value: string | null | undefined): string {
   return value ? dayjs(value).format('DD/MM/YYYY') : '—';
 }
 
+function actionsColumn(
+  t: TFunction,
+  onEdit: (c: Contract) => void,
+  onTerminate: (c: Contract) => void,
+): ColumnsType<Contract>[number] {
+  return {
+    title: '',
+    key: 'actions',
+    align: 'right',
+    render: (_, c) =>
+      c.status === 'TERMINATED' ? null : (
+        <Space size={0}>
+          <IconButton
+            label={t('employee.contracts.edit')}
+            icon={<EditOutlined />}
+            onClick={() => {
+              onEdit(c);
+            }}
+          />
+          <IconButton
+            label={t('employee.contracts.terminate')}
+            icon={<StopOutlined />}
+            onClick={() => {
+              onTerminate(c);
+            }}
+          />
+        </Space>
+      ),
+  };
+}
+
 function columns(
   t: TFunction,
   canEdit: boolean,
@@ -59,33 +90,7 @@ function columns(
   if (!canEdit) {
     return base;
   }
-  return [
-    ...base,
-    {
-      title: '',
-      key: 'actions',
-      align: 'right',
-      render: (_, c) =>
-        c.status === 'TERMINATED' ? null : (
-          <Space size={0}>
-            <IconButton
-              label={t('employee.contracts.edit')}
-              icon={<EditOutlined />}
-              onClick={() => {
-                onEdit(c);
-              }}
-            />
-            <IconButton
-              label={t('employee.contracts.terminate')}
-              icon={<StopOutlined />}
-              onClick={() => {
-                onTerminate(c);
-              }}
-            />
-          </Space>
-        ),
-    },
-  ];
+  return [...base, actionsColumn(t, onEdit, onTerminate)];
 }
 
 /** Labour contracts of an employee with their status (US-07). */

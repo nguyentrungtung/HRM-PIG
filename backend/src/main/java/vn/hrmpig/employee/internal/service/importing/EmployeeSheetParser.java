@@ -48,27 +48,31 @@ public final class EmployeeSheetParser {
       if (header == null) {
         throw fileError("The file has no header row");
       }
-      Map<ImportColumn, Integer> positions = positions(header);
-      if (sheet.getLastRowNum() - header.getRowNum() > MAX_ROWS * 2) {
-        throw tooMany();
-      }
-      List<ImportRow> rows = new ArrayList<>();
-      for (int r = header.getRowNum() + 1; r <= sheet.getLastRowNum(); r++) {
-        Map<ImportColumn, String> cells = cells(sheet.getRow(r), positions);
-        if (!cells.isEmpty()) {
-          rows.add(new ImportRow(r + 1, cells));
-        }
-        if (rows.size() > MAX_ROWS) {
-          throw tooMany();
-        }
-      }
-      if (rows.isEmpty()) {
-        throw fileError("The file has no data rows");
-      }
-      return rows;
+      return dataRows(sheet, header.getRowNum(), positions(header));
     } catch (IOException e) {
       throw fileError("Could not read the file");
     }
+  }
+
+  private static List<ImportRow> dataRows(
+      Sheet sheet, int headerRow, Map<ImportColumn, Integer> positions) {
+    if (sheet.getLastRowNum() - headerRow > MAX_ROWS * 2) {
+      throw tooMany();
+    }
+    List<ImportRow> rows = new ArrayList<>();
+    for (int r = headerRow + 1; r <= sheet.getLastRowNum(); r++) {
+      Map<ImportColumn, String> cells = cells(sheet.getRow(r), positions);
+      if (!cells.isEmpty()) {
+        rows.add(new ImportRow(r + 1, cells));
+      }
+      if (rows.size() > MAX_ROWS) {
+        throw tooMany();
+      }
+    }
+    if (rows.isEmpty()) {
+      throw fileError("The file has no data rows");
+    }
+    return rows;
   }
 
   private static Workbook open(InputStream in) {

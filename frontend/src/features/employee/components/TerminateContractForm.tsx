@@ -4,11 +4,19 @@ import { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
-import { useTerminateContract, type Contract } from '../api/useContracts';
+import { useTerminateContract, type Contract, type TerminationRequest } from '../api/useContracts';
 
 interface Values {
   terminatedOn?: Dayjs;
   reason: string;
+}
+
+function toRequest(values: Values, version: number): TerminationRequest {
+  return {
+    terminatedOn: values.terminatedOn ? values.terminatedOn.format('YYYY-MM-DD') : '',
+    reason: values.reason.trim(),
+    version,
+  };
 }
 
 /** Ends a running contract early, with the day and the reason (US-07). */
@@ -22,14 +30,7 @@ export function TerminateContractForm(props: {
   const terminate = useTerminateContract();
   const submit = (values: Values): void => {
     terminate.mutate(
-      {
-        id: props.contract.id,
-        body: {
-          terminatedOn: values.terminatedOn ? values.terminatedOn.format('YYYY-MM-DD') : '',
-          reason: values.reason.trim(),
-          version: props.contract.version,
-        },
-      },
+      { id: props.contract.id, body: toRequest(values, props.contract.version) },
       {
         onSuccess: () => {
           notify.success('employee.contracts.terminated');

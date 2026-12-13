@@ -29,6 +29,16 @@ public final class EmployeeRowMapper {
       List.of(
           DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT),
           DateTimeFormatter.ofPattern("uuuu-MM-dd").withResolverStyle(ResolverStyle.STRICT));
+  private static final Map<String, Gender> GENDERS =
+      Map.of(
+          "nam", Gender.MALE,
+          "male", Gender.MALE,
+          "nữ", Gender.FEMALE,
+          "nu", Gender.FEMALE,
+          "female", Gender.FEMALE,
+          "khác", Gender.OTHER,
+          "khac", Gender.OTHER,
+          "other", Gender.OTHER);
   private static final Map<String, ImportColumn> PROPERTY_COLUMNS =
       Map.ofEntries(
           Map.entry("fullName", ImportColumn.FULL_NAME),
@@ -157,15 +167,11 @@ public final class EmployeeRowMapper {
     if (text == null) {
       return null;
     }
-    return switch (text.toLowerCase(Locale.ROOT)) {
-      case "nam", "male" -> Gender.MALE;
-      case "nữ", "nu", "female" -> Gender.FEMALE;
-      case "khác", "khac", "other" -> Gender.OTHER;
-      default -> {
-        errors.put(ImportColumn.GENDER, "Chỉ nhận Nam, Nữ hoặc Khác");
-        yield null;
-      }
-    };
+    Gender gender = GENDERS.get(text.toLowerCase(Locale.ROOT));
+    if (gender == null) {
+      errors.put(ImportColumn.GENDER, "Chỉ nhận Nam, Nữ hoặc Khác");
+    }
+    return gender;
   }
 
   private static UUID lookup(

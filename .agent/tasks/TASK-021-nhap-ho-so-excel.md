@@ -146,6 +146,7 @@ Người phụ thuộc/học vấn/trường tuỳ chỉnh trong file nhập (TA
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 21:48 — checkpoint cp-4: Slice 4: frontend import page, contracts tab, expiring contracts page
 - 2026-12-13 21:42 — checkpoint cp-3: Slice 3: Excel import of employee records in the background (template, header check, all-or-nothing, error report)
 - 2026-12-13 21:32 — checkpoint cp-2: Slice 1-2: labour contracts API, overlap rule, expiry scan with HR e-mail, OpenAPI
 - 2026-12-13 21:24 — checkpoint cp-1: Plan and test plan approved
