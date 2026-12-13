@@ -2,11 +2,14 @@ package vn.hrmpig.employee.internal.service.importing;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -41,6 +44,9 @@ public class EmployeeImportService {
   /** Largest accepted import file. */
   static final long MAX_BYTES = 10L * 1024 * 1024;
 
+  /** Finished imports (and their error reports) are kept this long. */
+  static final Duration KEEP = Duration.ofDays(30);
+
   private static final int MAX_NAME = 255;
 
   private final EmployeeImportJobRepository jobs;
@@ -50,6 +56,8 @@ public class EmployeeImportService {
   private final CurrentTenant tenant;
   private final JsonMapper json;
   private final TransactionTemplate ownTransaction;
+  private final TransactionTemplate transaction;
+  private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   EmployeeImportService(
@@ -59,7 +67,8 @@ public class EmployeeImportService {
       OrganizationFacade organization,
       CurrentTenant tenant,
       JsonMapper json,
-      PlatformTransactionManager transactionManager) {
+      PlatformTransactionManager transactionManager,
+      Clock clock) {
     this.jobs = jobs;
     this.runner = runner;
     this.guard = guard;
@@ -68,14 +77,16 @@ public class EmployeeImportService {
     this.json = json;
     this.ownTransaction = new TransactionTemplate(transactionManager);
     this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.transaction = new TransactionTemplate(transactionManager);
+    this.clock = clock;
   }
 
   /**
-   * Checks the file and queues its import into {@code companyId}.
+   * Checks the file and queues its import into {@code companyId}. The file is parsed before any
+   * transaction opens, so a slow parse holds no database connection.
    *
    * @return the queued import
    */
-  @Transactional
   public EmployeeImportJobResponse start(UUID companyId, MultipartFile file) {
     CallerAccess caller = guard.caller();
     if (!caller.can(companyId, Feature.EMPLOYEES, Action.CREATE)) {
@@ -89,11 +100,15 @@ public class EmployeeImportService {
           EmployeeErrorCode.IMPORT_FILE, "Upload a non-empty .xlsx file of at most 10 MB");
     }
     List<ImportRow> rows = read(file);
-    EmployeeImportJob job =
-        jobs.save(
-            new EmployeeImportJob(organization.groupId(), companyId, name(file), rows.size()));
     SecurityContext context = SecurityContextHolder.createEmptyContext();
     context.setAuthentication(SecurityContextHolder.getContext().getAuthentication());
+    return transaction.execute(status -> queue(companyId, name(file), rows, context));
+  }
+
+  private EmployeeImportJobResponse queue(
+      UUID companyId, String fileName, List<ImportRow> rows, SecurityContext context) {
+    EmployeeImportJob job =
+        jobs.save(new EmployeeImportJob(organization.groupId(), companyId, fileName, rows.size()));
     UUID jobId = job.getId();
     TransactionSynchronizationManager.registerSynchronization(
         new TransactionSynchronization() {
@@ -131,7 +146,17 @@ public class EmployeeImportService {
             ownTransaction.executeWithoutResult(status ->
                 jobs.findByStatusIn(
                         List.of(EmployeeImportJob.Status.QUEUED, EmployeeImportJob.Status.RUNNING))
-                    .forEach(job -> job.fail(body, java.time.Instant.now()))));
+                    .forEach(job -> job.fail(body, clock.instant()))));
+  }
+
+  /** Drops imports finished more than {@link #KEEP} ago, error reports included. */
+  @Scheduled(cron = "${app.employee.import-purge-cron:0 30 3 * * *}")
+  public void purgeOld() {
+    tenant.runAs(
+        TenantContext.wholeGroup(organization.groupId()),
+        () ->
+            ownTransaction.executeWithoutResult(
+                status -> jobs.deleteFinishedBefore(clock.instant().minus(KEEP))));
   }
 
   private EmployeeImportJob visible(UUID id) {

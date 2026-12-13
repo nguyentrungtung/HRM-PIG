@@ -1,32 +1,48 @@
 package vn.hrmpig.employee.internal.service.importing;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.EnumMap;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.DataFormatter;
-import org.apache.poi.ss.usermodel.DateUtil;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import javax.xml.parsers.ParserConfigurationException;
+import org.apache.poi.openxml4j.exceptions.OpenXML4JException;
+import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.openxml4j.opc.PackageAccess;
+import org.apache.poi.util.XMLHelper;
+import org.apache.poi.xssf.eventusermodel.ReadOnlySharedStringsTable;
+import org.apache.poi.xssf.eventusermodel.XSSFReader;
+import org.apache.poi.xssf.eventusermodel.XSSFSheetXMLHandler;
+import org.xml.sax.InputSource;
+import org.xml.sax.SAXException;
+import org.xml.sax.XMLReader;
 import vn.hrmpig.employee.internal.service.EmployeeErrorCode;
 import vn.hrmpig.shared.BusinessException;
 
 /**
  * Reads the first sheet of an import file (US-06): checks the header row against the template (AC3)
  * and returns the non-blank data rows. Cell checks are {@link EmployeeRowMapper}'s.
+ *
+ * <p>Hostile files are bounded before POI sees them: the upload is at most {@link #MAX_FILE_BYTES},
+ * every zip entry inflates to at most 64 MB and all of them together to at most 160 MB. The sheet
+ * is streamed (SAX), never built in memory, and reading stops past {@link #MAX_ROWS} data rows or
+ * {@link SheetRowCollector#MAX_PHYSICAL_ROWS} rows of any kind. Formula cells give their cached
+ * result; nothing is evaluated.
  */
 public final class EmployeeSheetParser {
 
   /** Most data rows one file may hold (US-06 data notes). */
   public static final int MAX_ROWS = 5000;
 
-  private static final DataFormatter FORMATTER = new DataFormatter();
+  /** Largest upload read. */
+  public static final int MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+  private static final long MAX_ENTRY_BYTES = 64L * 1024 * 1024;
+  private static final long MAX_TOTAL_BYTES = 160L * 1024 * 1024;
+  private static final int BUFFER = 64 * 1024;
 
   private EmployeeSheetParser() {}
 
@@ -39,101 +55,113 @@ public final class EmployeeSheetParser {
    *     EMPLOYEE_IMPORT_FILE for an unreadable, empty or oversized file
    */
   public static List<ImportRow> parse(InputStream in) {
-    try (Workbook workbook = open(in)) {
-      if (workbook.getNumberOfSheets() == 0) {
-        throw fileError("The file has no sheet");
+    final byte[] bytes = readBounded(in);
+    checkInflatedSize(bytes);
+    Path copy = null;
+    try {
+      copy = Files.createTempFile("employee-import", ".xlsx");
+      Files.write(copy, bytes);
+      return readFirstSheet(copy);
+    } catch (IOException e) {
+      throw fileError("Could not read the file");
+    } finally {
+      deleteQuietly(copy);
+    }
+  }
+
+  private static byte[] readBounded(InputStream in) {
+    try {
+      byte[] bytes = in.readNBytes(MAX_FILE_BYTES + 1);
+      if (bytes.length > MAX_FILE_BYTES) {
+        throw fileError("The file is larger than 10 MB");
       }
-      Sheet sheet = workbook.getSheetAt(0);
-      Row header = sheet.getRow(sheet.getFirstRowNum());
-      if (header == null) {
-        throw fileError("The file has no header row");
-      }
-      return dataRows(sheet, header.getRowNum(), positions(header));
+      return bytes;
     } catch (IOException e) {
       throw fileError("Could not read the file");
     }
   }
 
-  private static List<ImportRow> dataRows(
-      Sheet sheet, int headerRow, Map<ImportColumn, Integer> positions) {
-    if (sheet.getLastRowNum() - headerRow > MAX_ROWS * 2) {
-      throw tooMany();
-    }
-    List<ImportRow> rows = new ArrayList<>();
-    for (int r = headerRow + 1; r <= sheet.getLastRowNum(); r++) {
-      Map<ImportColumn, String> cells = cells(sheet.getRow(r), positions);
-      if (!cells.isEmpty()) {
-        rows.add(new ImportRow(r + 1, cells));
+  /** Inflates every entry once, counting bytes, so a zip bomb is refused before POI opens it. */
+  private static void checkInflatedSize(byte[] bytes) {
+    long total = 0;
+    boolean anyEntry = false;
+    byte[] buffer = new byte[BUFFER];
+    try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+      for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+        anyEntry = true;
+        total += inflatedSize(zip, buffer, MAX_TOTAL_BYTES - total);
       }
-      if (rows.size() > MAX_ROWS) {
-        throw tooMany();
-      }
+    } catch (IOException | IllegalArgumentException e) {
+      throw notWorkbook();
     }
-    if (rows.isEmpty()) {
-      throw fileError("The file has no data rows");
+    if (!anyEntry) {
+      throw notWorkbook();
     }
-    return rows;
   }
 
-  private static Workbook open(InputStream in) {
+  /** Bytes of the current entry; fails past {@link #MAX_ENTRY_BYTES} or the {@code budget} left. */
+  private static long inflatedSize(ZipInputStream zip, byte[] buffer, long budget)
+      throws IOException {
+    long limit = Math.min(MAX_ENTRY_BYTES, budget);
+    long size = 0;
+    for (int n = zip.read(buffer); n > 0; n = zip.read(buffer)) {
+      size += n;
+      if (size > limit) {
+        throw fileError("The workbook expands beyond the allowed size");
+      }
+    }
+    return size;
+  }
+
+  private static List<ImportRow> readFirstSheet(Path file) {
+    try (OPCPackage pkg = OPCPackage.open(file.toFile(), PackageAccess.READ)) {
+      XSSFReader reader = new XSSFReader(pkg);
+      XSSFReader.SheetIterator sheets = (XSSFReader.SheetIterator) reader.getSheetsData();
+      if (!sheets.hasNext()) {
+        throw fileError("The file has no sheet");
+      }
+      SheetRowCollector collector = new SheetRowCollector();
+      XMLReader xml = XMLHelper.newXMLReader();
+      xml.setContentHandler(
+          new XSSFSheetXMLHandler(
+              reader.getStylesTable(),
+              null,
+              new ReadOnlySharedStringsTable(pkg),
+              collector,
+              new IsoDateFormatter(),
+              false));
+      try (InputStream sheet = sheets.next()) {
+        xml.parse(new InputSource(sheet));
+      }
+      return collector.rows();
+    } catch (BusinessException e) {
+      throw e;
+    } catch (IOException
+        | OpenXML4JException
+        | SAXException
+        | ParserConfigurationException
+        | RuntimeException e) {
+      // POI reports a non-OOXML or broken package as various runtime exceptions
+      throw notWorkbook();
+    }
+  }
+
+  private static void deleteQuietly(Path file) {
+    if (file == null) {
+      return;
+    }
     try {
-      return new XSSFWorkbook(in);
-    } catch (IOException | RuntimeException e) {
-      // POI reports a non-OOXML or broken zip as various runtime exceptions
-      throw fileError("The file is not an .xlsx workbook");
+      Files.deleteIfExists(file);
+    } catch (IOException ignored) {
+      file.toFile().deleteOnExit();
     }
   }
 
-  private static Map<ImportColumn, Integer> positions(Row header) {
-    Map<ImportColumn, Integer> positions = new EnumMap<>(ImportColumn.class);
-    for (Cell cell : header) {
-      ImportColumn.ofHeader(FORMATTER.formatCellValue(cell))
-          .ifPresent(c -> positions.putIfAbsent(c, cell.getColumnIndex()));
-    }
-    List<String> missing = new ArrayList<>();
-    for (ImportColumn column : ImportColumn.values()) {
-      if (column.required() && !positions.containsKey(column)) {
-        missing.add(column.title());
-      }
-    }
-    if (!missing.isEmpty()) {
-      throw new BusinessException(
-          EmployeeErrorCode.IMPORT_COLUMNS,
-          "The header row lacks template columns: " + String.join(", ", missing),
-          Map.of("missingColumns", List.copyOf(missing)));
-    }
-    return positions;
+  private static BusinessException notWorkbook() {
+    return fileError("The file is not an .xlsx workbook");
   }
 
-  private static Map<ImportColumn, String> cells(Row row, Map<ImportColumn, Integer> positions) {
-    Map<ImportColumn, String> cells = new EnumMap<>(ImportColumn.class);
-    if (row == null) {
-      return cells;
-    }
-    positions.forEach((column, index) -> {
-      String text = text(row.getCell(index));
-      if (!text.isBlank()) {
-        cells.put(column, text.strip());
-      }
-    });
-    return cells;
-  }
-
-  private static String text(Cell cell) {
-    if (cell == null) {
-      return "";
-    }
-    if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
-      return cell.getLocalDateTimeCellValue().toLocalDate().toString();
-    }
-    return FORMATTER.formatCellValue(cell);
-  }
-
-  private static BusinessException tooMany() {
-    return fileError("The file has more than " + MAX_ROWS + " data rows");
-  }
-
-  private static BusinessException fileError(String detail) {
+  static BusinessException fileError(String detail) {
     return new BusinessException(EmployeeErrorCode.IMPORT_FILE, detail);
   }
 }

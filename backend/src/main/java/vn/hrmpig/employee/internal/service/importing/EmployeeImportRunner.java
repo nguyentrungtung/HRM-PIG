@@ -130,7 +130,7 @@ class EmployeeImportRunner {
     try {
       update(jobId, EmployeeImportJob::start);
       List<ImportCellError> errors = new ArrayList<>();
-      List<Candidate> candidates = check(companyId, rows, errors);
+      List<Candidate> candidates = check(jobId, companyId, rows, errors);
       if (!errors.isEmpty()) {
         fail(jobId, errors);
         return;
@@ -147,7 +147,8 @@ class EmployeeImportRunner {
     }
   }
 
-  private List<Candidate> check(UUID companyId, List<ImportRow> rows, List<ImportCellError> out) {
+  private List<Candidate> check(
+      UUID jobId, UUID companyId, List<ImportRow> rows, List<ImportCellError> out) {
     EmployeeRowMapper mapper =
         transaction.execute(status ->
             new EmployeeRowMapper(
@@ -166,7 +167,13 @@ class EmployeeImportRunner {
     Map<String, Integer> emails = new HashMap<>();
     Map<String, Integer> attendanceCodes = new HashMap<>();
     List<Candidate> candidates = new ArrayList<>();
+    int checked = 0;
     for (ImportRow row : rows) {
+      checked++;
+      if (checked % PROGRESS_EVERY == 0) {
+        int processed = checked / 2; // checking is the first half of the bar
+        update(jobId, job -> job.progress(processed));
+      }
       EmployeeRowMapper.Result result = mapper.map(row);
       out.addAll(result.errors());
       EmployeeRequest request = result.request();
@@ -251,8 +258,10 @@ class EmployeeImportRunner {
         }
         done++;
         if (done % PROGRESS_EVERY == 0) {
+          // flush first: pending audit and event-publication inserts must not be discarded
+          entityManager.flush();
           entityManager.clear(); // keeps flushes cheap: no growing persistence context
-          int processed = done;
+          int processed = (candidates.size() + done) / 2;
           update(jobId, job -> job.progress(processed));
         }
       }

@@ -66,11 +66,17 @@ public class EmployeeImportJob extends CompanyScopedEntity {
 
   /** Rows handled so far. */
   public void progress(int processed) {
+    if (isFinished()) {
+      return;
+    }
     this.processedRows = processed;
   }
 
   /** Every row was created. */
   public void succeed(int created, Instant at) {
+    if (isFinished()) {
+      return;
+    }
     this.status = Status.SUCCEEDED;
     this.processedRows = totalRows;
     this.createdCount = created;
@@ -79,11 +85,19 @@ public class EmployeeImportJob extends CompanyScopedEntity {
 
   /** Nothing was created; {@code errorsJson} is the JSON list of invalid cells. */
   public void fail(String errorsJson, Instant at) {
+    if (isFinished()) {
+      return;
+    }
     this.status = Status.FAILED;
     this.processedRows = totalRows;
     this.createdCount = 0;
     this.errors = errorsJson;
     this.finishedAt = at;
+  }
+
+  /** Succeeded or failed: its outcome never changes again. */
+  public boolean isFinished() {
+    return status == Status.SUCCEEDED || status == Status.FAILED;
   }
 
   public String getFileName() {

@@ -71,12 +71,12 @@ TASK-022 — Source: US-07 (Quản lý hợp đồng và cảnh báo hết hạn
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given file mẫu có 1.200 dòng đều hợp lệ When tôi tải lên Then hệ thống tạo 1.200 hồ sơ và báo "Đã nhập 1.200 dòng"
-- [ ] AC2 — Given file có dòng 15 thiếu CCCD và dòng 40 trùng email When tôi tải lên Then không hồ sơ nào được tạo và báo cáo lỗi liệt kê dòng 15 cột CCCD, dòng 40 cột Email (negative)
-- [ ] AC3 — Given file sai cột so với mẫu When tôi tải lên Then hệ thống từ chối ngay và chỉ ra cột thiếu (negative)
-- [ ] AC4 — Given nhân viên X có hợp đồng xác định thời hạn hết hạn ngày 30/06 When tới ngày 31/05 Then hợp đồng có nhãn "Sắp hết hạn" và HR công ty nhận thông báo
-- [ ] AC5 — Given X có hợp đồng hiệu lực tới 30/06 When tôi thêm hợp đồng bắt đầu 15/06 Then hệ thống từ chối vì chồng ngày (negative)
-- [ ] AC6 — Given tôi chọn loại "xác định thời hạn" When tôi lưu mà không nhập ngày kết thúc Then báo lỗi tại trường ngày kết thúc (negative)
+- [x] AC1 — Given file mẫu có 1.200 dòng đều hợp lệ When tôi tải lên Then hệ thống tạo 1.200 hồ sơ và báo "Đã nhập 1.200 dòng"
+- [x] AC2 — Given file có dòng 15 thiếu CCCD và dòng 40 trùng email When tôi tải lên Then không hồ sơ nào được tạo và báo cáo lỗi liệt kê dòng 15 cột CCCD, dòng 40 cột Email (negative)
+- [x] AC3 — Given file sai cột so với mẫu When tôi tải lên Then hệ thống từ chối ngay và chỉ ra cột thiếu (negative)
+- [x] AC4 — Given nhân viên X có hợp đồng xác định thời hạn hết hạn ngày 30/06 When tới ngày 31/05 Then hợp đồng có nhãn "Sắp hết hạn" và HR công ty nhận thông báo
+- [x] AC5 — Given X có hợp đồng hiệu lực tới 30/06 When tôi thêm hợp đồng bắt đầu 15/06 Then hệ thống từ chối vì chồng ngày (negative)
+- [x] AC6 — Given tôi chọn loại "xác định thời hạn" When tôi lưu mà không nhập ngày kết thúc Then báo lỗi tại trường ngày kết thúc (negative)
 
 ## Out of scope
 Người phụ thuộc/học vấn/trường tuỳ chỉnh trong file nhập (TASK-018) · nhập HĐ/quỹ phép đầu kỳ (TASK-036) · thông báo trong ứng dụng (TASK-030) · khoá tài khoản khi nghỉ việc (TASK-023).
@@ -136,16 +136,39 @@ Người phụ thuộc/học vấn/trường tuỳ chỉnh trong file nhập (TA
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Migration `emp_contract` + RLS; `ContractService` (thêm/sửa/chấm dứt, khoá hàng hồ sơ, luật chồng ngày, kiểm bản scan qua
+   `DocumentFacade.belongsTo`), `ContractExpiryService` (quét hằng ngày, sự kiện `ContractExpiring`, e-mail HR). → cp-2
+2. Migration `emp_import_job`; `EmployeeSheetParser`, `EmployeeRowMapper`, `EmployeeImportRunner` (`@Async`, kiểm toàn bộ rồi
+   tạo trong một transaction), mẫu và báo cáo lỗi `.xlsx`. → cp-3
+3. Frontend: trang nhập Excel (tiến độ, bảng lỗi), tab Hợp đồng ở hồ sơ, trang hợp đồng sắp hết hạn, menu. → cp-4
+4. Hợp đồng của tôi (FR-06) ở "Hồ sơ của tôi", dữ liệu mẫu hợp đồng, tài liệu module, RTM, QA. → cp-5
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+- Hành vi: HR nhập hồ sơ từ file Excel theo mẫu hệ thống (job nền, tất cả hoặc không, báo cáo lỗi theo dòng/cột); quản lý
+  hợp đồng lao động (thử việc / xác định thời hạn / không xác định), không cho chồng ngày, chấm dứt sớm; nhãn
+  "Sắp hết hạn" (≤ 30 ngày), quét 08:00 hằng ngày → sự kiện `ContractExpiring` + e-mail HR công ty; nhân viên xem hợp đồng của mình.
+- API: `/employees/import-template`, `/employees/imports[/{id}[/errors]]`, `/employees/{id}/contracts`, `/contracts/{id}`,
+  `/contracts/{id}/termination`, `/contracts/expiring`, `/employees/me/contracts`.
+- Kiểm chứng: `kit-run format_check lint typecheck arch` xanh; backend `mvn verify` 165/165 (ContractIntegrationTest 8,
+  EmployeeImportIntegrationTest 6, EmployeeSheetParserTest 6, ContractRulesTest 2); frontend 156/156.
+- Docs: `docs/api/openapi.yaml` (+ `schema.d.ts`), `docs/modules/employee.md`, `docs/qa/TASK-021.md`, `docs/ba/RTM.md`
+  (FR-07…FR-10 done, FR-06 phần hợp đồng).
+- Follow-up: thông báo trong ứng dụng cho `ContractExpiring` → TASK-030; quá trình công tác (FR-06) → TASK-018.
 
 ## Risks / rollback notes
+- Rollback: revert PR; hai migration chỉ thêm bảng mới (`emp_contract`, `emp_import_job`), không đổi bảng cũ.
+- Review (code-reviewer) còn để lại, chấp nhận ở quy mô M1 (một instance, ≤ 5.000 dòng):
+  - `failInterrupted` khi khởi động đánh FAILED cả lượt của instance khác — chỉ sai khi chạy nhiều instance (rolling deploy);
+    đã chặn ghi đè kết quả (`EmployeeImportJob.isFinished`). Cần heartbeat/owner khi lên nhiều instance (TASK-044).
+  - Mỗi dòng nhập phát một `LinkPending` (liên kết tài khoản) → tối đa 5.000 tác vụ async sau commit.
+  - `ContractExpiryService.listExpiring` gọi `findById` theo từng nhân viên (N+1) — nhỏ ở cửa sổ 30–90 ngày.
+  - Chưa có test: dòng ngoài phạm vi dữ liệu, khởi động lại → FAILED, hai lần thêm HĐ chồng ngày đồng thời.
 
 ## Progress log
+- 2026-12-13 22:14 — checkpoint cp-6: Review fixes: drop test shadow copies, stream xlsx with zip-bomb limits, flush before clear, purge old imports
 - 2026-12-13 22:02 — checkpoint cp-5: Slice 5: own contracts (FR-06), demo contracts seed, module docs, RTM, QA
 - 2026-12-13 21:48 — checkpoint cp-4: Slice 4: frontend import page, contracts tab, expiring contracts page
 - 2026-12-13 21:42 — checkpoint cp-3: Slice 3: Excel import of employee records in the background (template, header check, all-or-nothing, error report)

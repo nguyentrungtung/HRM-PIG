@@ -87,6 +87,8 @@ erDiagram
     emp_employee ||--o{ emp_dependent : "có"
     emp_employee ||--o{ emp_education : "có"
     org_company ||--|| emp_code_counter : "đếm mã"
+    emp_employee ||--o{ emp_contract : "hợp đồng (TASK-021)"
+    org_company ||--o{ emp_import_job : "lượt nhập Excel (TASK-021)"
     org_company ||--o{ audit_log : "ghi"
     emp_employee {
         uuid id PK
@@ -122,6 +124,28 @@ erDiagram
         uuid company_id PK
         bigint last_value
     }
+    emp_contract {
+        uuid id PK
+        uuid company_id FK
+        uuid employee_id FK
+        varchar number
+        varchar type
+        date start_date
+        date end_date
+        uuid scan_document_id
+        date terminated_on
+        timestamptz expiry_notified_at
+    }
+    emp_import_job {
+        uuid id PK
+        uuid company_id FK
+        varchar status
+        int total_rows
+        int processed_rows
+        int created_rows
+        text errors
+        timestamptz finished_at
+    }
     audit_log {
         uuid id PK
         uuid company_id FK
@@ -136,7 +160,9 @@ erDiagram
 ```
 Trường nhạy cảm (BR-03) mã hoá ở tầng ứng dụng (ADR-0013): `bytea` = `key_version (1 byte) ‖ IV (12) ‖ bản mã + tag`, khoá
 `APP_FIELD_ENC_KEY`; `national_id_hash` = HMAC-SHA256 (khoá `APP_FIELD_HMAC_KEY`) để kiểm trùng CCCD toàn tập đoàn mà không giải mã.
-RLS: `emp_employee`, `emp_code_counter`, `audit_log` theo `app_company_visible`; `emp_dependent`/`emp_education` theo hồ sơ cha.
+RLS: `emp_employee`, `emp_code_counter`, `emp_contract`, `emp_import_job`, `audit_log` theo `app_company_visible`; `emp_dependent`/`emp_education` theo hồ sơ cha.
+`emp_contract`: số hợp đồng unique `(company_id, lower(number))`; `end_date` bắt buộc với PROBATION/FIXED_TERM, để trống với INDEFINITE (check); luật không chồng ngày
+kiểm ở ứng dụng (khoá hàng `emp_employee`). `scan_document_id` trỏ giấy tờ module document, không có khoá ngoại (khác module).
 `audit_log` chỉ thêm: `hrm_app` có `INSERT, SELECT`, không có `UPDATE/DELETE/TRUNCATE` (BR-20); chỉ ghi tên trường, không ghi giá trị.
 
 ### workflow (TASK-026, `V202612112130__workflow_create_request_types.sql`)

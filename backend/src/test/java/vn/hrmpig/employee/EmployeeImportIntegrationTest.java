@@ -93,6 +93,15 @@ class EmployeeImportIntegrationTest extends IntegrationTestSupport {
                     String.class,
                     company))
         .isEqualTo(prefix + "01200");
+    // BR-20: every created record is audited, including those right before a persistence clear
+    assertThat(
+            HrFixture.owner()
+                .queryForObject(
+                    "select count(*) from audit_log a join emp_employee e on e.id = a.entity_id"
+                        + " where e.company_id = ?::uuid and a.action = 'CREATE'",
+                    Long.class,
+                    company))
+        .isEqualTo(1200L);
   }
 
   @Test

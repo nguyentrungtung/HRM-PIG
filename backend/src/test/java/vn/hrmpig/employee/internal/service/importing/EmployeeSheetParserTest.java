@@ -13,6 +13,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -67,6 +69,54 @@ class EmployeeSheetParserTest {
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
+  }
+
+  @Test
+  void readsFormulaResultsAndIgnoresFormattedBlankRows() {
+    try (XSSFWorkbook wb = new XSSFWorkbook()) {
+      Sheet sheet = wb.createSheet("Hồ sơ");
+      header(sheet, ImportColumn.titles());
+      Row row = sheet.createRow(1);
+      String[] values = row("A", "01/05/1990", "Nam", "", "0912345678");
+      for (int i = 0; i < values.length; i++) {
+        row.createCell(i).setCellValue(values[i]);
+      }
+      row.getCell(ImportColumn.NATIONAL_ID.ordinal()).setCellFormula("\"00109000000\"&\"1\"");
+      wb.getCreationHelper().createFormulaEvaluator().evaluateAll();
+      CellStyle bold = wb.createCellStyle();
+      bold.setFillPattern(org.apache.poi.ss.usermodel.FillPatternType.SOLID_FOREGROUND);
+      for (int r = 2; r < 20_000; r++) {
+        sheet.createRow(r).createCell(0).setCellStyle(bold);
+      }
+
+      List<ImportRow> rows = EmployeeSheetParser.parse(new ByteArrayInputStream(bytes(wb)));
+
+      assertThat(rows).hasSize(1);
+      assertThat(rows.get(0).get(ImportColumn.NATIONAL_ID)).isEqualTo("001090000001");
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  @Test
+  void rejectsZipBombBeforeReadingIt() throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try (ZipOutputStream zip = new ZipOutputStream(out)) {
+      zip.putNextEntry(new ZipEntry("xl/worksheets/sheet1.xml"));
+      byte[] zeros = new byte[1024 * 1024];
+      for (int i = 0; i < 70; i++) {
+        zip.write(zeros);
+      }
+      zip.closeEntry();
+    }
+
+    assertThatThrownBy(() -> EmployeeSheetParser.parse(new ByteArrayInputStream(out.toByteArray())))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> {
+              assertThat(e.getErrorCode().code()).isEqualTo("EMPLOYEE_IMPORT_FILE");
+              assertThat(e.getMessage()).contains("expands");
+            });
   }
 
   @Test

@@ -129,7 +129,13 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
 - Vai trò phạm vi GROUP không tự mang quyền sang công ty chưa được giao quyền.
 - Đọc chéo công ty phải chạy transaction mới; RLS đặt lúc lấy connection.
 - Job `@Async` mất SecurityContext nếu không truyền: quyền và RLS sẽ thành "không ai" — luôn đặt rồi xoá trong `try/finally`.
-- Nhập 5.000 dòng trong một transaction: `entityManager.clear()` mỗi 100 dòng, nếu không mỗi flush quét lại toàn bộ hồ sơ đã tạo.
+- Nhập 5.000 dòng trong một transaction: `entityManager.flush()` rồi `clear()` mỗi 100 dòng, nếu không mỗi flush quét lại toàn
+  bộ hồ sơ đã tạo. Phải `flush()` trước `clear()`: bản ghi audit và `event_publication` đang chờ ghi sẽ bị bỏ mất.
+- File Excel đọc kiểu luồng (SAX, `XSSFReader`), không dựng cả workbook: trước khi mở, đếm dung lượng giải nén từng entry
+  (≤ 64 MB, tổng ≤ 160 MB) để chặn zip bomb; dừng khi quá 5.000 dòng dữ liệu hoặc 100.000 dòng bất kỳ. Ô công thức lấy giá trị
+  đã lưu sẵn, không tính lại. Đừng thêm lớp trùng tên đầy đủ với lớp `src/main` trong `src/test` — nó che lớp thật khi test.
+- Lượt nhập đã xong giữ 30 ngày (`purgeOld`, 03:30 hằng ngày, `app.employee.import-purge-cron`). Khởi động lại máy chủ đánh
+  FAILED mọi lượt còn QUEUED/RUNNING — chỉ đúng khi chạy một instance (xem TASK-021 §Risks).
 
 ## Còn mở
 - Màn hình tra cứu nhật ký → TASK-025. Xoay khoá mã hoá (`FieldCipher` mới đọc `key_version` hiện tại) → task sau.

@@ -67,6 +67,7 @@ export function useImportJob(id: string | undefined): UseQueryResult<EmployeeImp
       return job;
     },
     refetchInterval: (query) => {
+      if (query.state.status === 'error') return false; // a 404/500 will not heal by polling
       const status = query.state.data?.status;
       return status === 'SUCCEEDED' || status === 'FAILED' ? false : POLL_MS;
     },
