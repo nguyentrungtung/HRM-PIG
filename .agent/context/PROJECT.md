@@ -18,7 +18,7 @@ quyền, cách tính công/lương mà không phải sửa code. Repo bắt đ�
 | G2 | Đơn từ và luồng phê duyệt cấu hình được (nghỉ phép và các loại đơn khác), thông báo nội bộ | Thời gian duyệt đơn < 1 ngày | Mốc M1 — hết tháng 2 |
 | G3 | Chấm công và ca làm: nhân viên tự chấm trên web (giới hạn IP/vị trí công ty) và nhập file từ máy chấm công | Bảng công tháng lập được từ dữ liệu chấm công trên hệ thống | Mốc M1 — hết tháng 2 |
 | G4 | Tính lương cơ bản: công thức tính công/lương cấu hình bằng cây JSON; khấu trừ BHXH/BHYT/BHTN, thuế TNCN luỹ tiến; phiếu lương | Chạy được kỳ lương đầu tiên trên hệ thống | Mốc M2 — hết tháng 3 |
-| G5 | Chức năng văn phòng: quản lý tài sản/thiết bị cấp phát, đặt phòng họp, công văn đến/đi | Ba chức năng dùng được trên môi trường thật | Mốc M2 — hết tháng 3 |
+| G5 | Chức năng văn phòng: quản lý tài sản/thiết bị (in tem mã, người giữ), tạm ứng mua sắm và quyết toán, đặt phòng họp, công văn đến/đi | Ba chức năng dùng được trên môi trường thật | Mốc M2 — hết tháng 3 |
 | G6 | Phân quyền linh động: vai trò tuỳ chỉnh (RBAC), phạm vi dữ liệu theo công ty/đơn vị; nhân viên tự phục vụ | Mỗi công ty tự tạo vai trò và gán quyền không cần sửa code | Mốc M1 — hết tháng 2 |
 | G7 | Kho tài liệu số: giấy tờ, hợp đồng scan theo loại trong hồ sơ nhân viên; kho tài liệu công ty dạng thư mục, phân quyền theo thư mục, có phiên bản (BRIEF câu 13–15) | 100% hợp đồng và giấy tờ bắt buộc của nhân viên có bản số hoá trên hệ thống | Mốc M1 — hết tháng 2 |
 | G8 | Lịch & nhắc nhở: lịch công ty, ghi chú/nhắc việc cá nhân, tự hiện ngày phép, ngày lễ, sinh nhật, hạn hợp đồng; đặt phòng họp trên cùng lịch (BRIEF câu 16, 23) | Sự kiện và đặt phòng họp được tạo và nhắc trên hệ thống | Mốc M2 — hết tháng 3 |
@@ -27,7 +27,7 @@ quyền, cách tính công/lương mà không phải sửa code. Repo bắt đ�
 ## 4. Non-goals (explicitly out of scope)
 - Tuyển dụng và đánh giá KPI — giai đoạn 2 (câu 7).
 - Ký số / trình ký điện tử tài liệu; đồng bộ Google/Outlook Calendar — giai đoạn 2 (BRIEF câu 14, 16).
-- Khấu hao, bảo trì tài sản, vật tư tiêu hao/văn phòng phẩm — giai đoạn 2 (BRIEF câu 17).
+- Khấu hao, bảo trì, kiểm kê tài sản; biên bản cấp phát có xác nhận; tồn kho vật tư tiêu hao/văn phòng phẩm — giai đoạn 2 (BRIEF câu 17; người dùng, 2026-12-13). Bản đầu chỉ quản lý tiền tạm ứng mua sắm và chứng từ (US-54, US-55), không theo dõi tồn kho.
 - Lương theo sản phẩm/doanh số; khen thưởng – kỷ luật; đào tạo; đặt xe công — giai đoạn 2 (BRIEF câu 18, 19).
 - Kết nối/nộp tự động với cơ quan BHXH, thuế — chỉ tính và xuất phiếu lương (câu 8).
 - Tính lương chuyên sâu (các chính sách đặc thù hiếm gặp) — bản đầu chỉ làm các cách tính phổ biến (câu 2).
