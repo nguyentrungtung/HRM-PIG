@@ -44,12 +44,28 @@ Ngày bắt đầu tính: 09/12/2026 (người dùng không đặt ngày khác).
 | Nhóm | Stories | Phụ thuộc M1 | Đầu vào người dùng cần trước |
 |---|---|---|---|
 | Lương | US-30, US-31, US-32, US-33, US-34, US-35, US-36 | TASK-017, TASK-036, TASK-029 | **Bộ số liệu lương đối chiếu**, **mẫu file chi lương ngân hàng** |
-| Tài sản | US-37, US-39, US-38 | TASK-017 | — |
+| ~~Tài sản~~ → đã lập task (TASK-060, TASK-061, xem bên dưới) | US-37, US-39 (US-38 giai đoạn 2); US-54, US-55 | TASK-017 | — |
 | Phòng họp & lịch | US-40, US-41, US-44, US-45 | TASK-029 | — |
 | Công văn | US-42, US-43 | TASK-029, TASK-038 | — |
-| Tiếp nhận/nghỉ việc & tổng quan | US-46, US-47, US-48 | tài sản, TASK-037 | — |
+| Tiếp nhận/nghỉ việc & tổng quan | US-46, US-47, US-48 | TASK-060 (`AssetFacade`), TASK-037 | — |
 | Quyền riêng tư & dữ liệu đầu kỳ (phần 2) | US-52, US-53 (AC3) | TASK-017, TASK-034, lương, tài sản | — |
 | Kiểm tra trước release M2 | — | tất cả | — |
+
+## Task breakdown (M2 — tài sản & tạm ứng mua sắm)
+> kit-plan TASK-059 (2026-12-13): người dùng chốt tài sản theo luồng đơn giản (danh mục + tem QR + người giữ/vị trí + lịch sử;
+> kiểm kê US-38 và biên bản để giai đoạn 2) và thêm tạm ứng mua sắm (US-54, US-55, BR-45). Thiết kế module: ADR-0022 (proposed).
+| Task | Phase | Story | Depends on | Size | Parallel? | Status | Nội dung |
+|---|---|---|---|---|---|---|---|
+| TASK-060 | M2 | US-37, US-39 | - (TASK-017 đã xong) | M | Yes — chạy song song với TASK-021 | todo | Module `asset`: loại tài sản, danh mục, mã tự sinh, in tem QR A4, giao/thu hồi người giữ hoặc vị trí, lịch sử, "Tài sản của tôi"; dựng `AttachmentFacade` (document) và `AssetFacade` |
+| TASK-061 | M2 | US-54, US-55 | TASK-060 | M | sau TASK-060 | todo | Module `advance`: đề nghị tạm ứng qua loại đơn `ADVANCE_PURCHASE` (`WorkflowFacade`), HR ghi chi, quyết toán kèm chứng từ, hoàn lại/chi bù, tạo tài sản từ dòng quyết toán, danh sách chưa quyết toán |
+
+```mermaid
+flowchart LR
+  TASK017["TASK-017: Hồ sơ nhân sự cơ bản (đã xong)"] --> TASK060["TASK-060: Tài sản — danh mục, tem QR, người giữ"]
+  TASK028["TASK-028: Gửi và duyệt đơn (đã xong)"] --> TASK061
+  TASK060 --> TASK061["TASK-061: Tạm ứng mua sắm và quyết toán"]
+  TASK060 -.-> ONB["onboarding US-47 (chưa lập task)"]
+```
 
 ## Dependency graph (M1)
 ```mermaid
@@ -124,4 +140,6 @@ flowchart LR
 | Chưa có bộ số liệu lương (M2) | Không chứng minh được NFR-08 | H | Yêu cầu trước khi lập kế hoạch M2 |
 | Task vượt ngân sách 500 dòng (size M) | Hook dừng task | M | Tách tiếp thành luồng đọc / luồng ghi khi plan task |
 | Một người duyệt PR cho ~37 task | Chậm merge | M | Gom review theo ngày; chạy song song các nhánh độc lập |
+| TASK-061 gần trần 6000 dòng (2 module mới chạm workflow + document + asset) | Hook dừng task | M | Dựng `AttachmentFacade` ở TASK-060; nếu vượt thì hỏi người dùng nâng ngân sách, không tự tách |
+| Thêm API công khai cho `workflow` (`WorkflowFacade`) khi TASK-030 cũng sửa workflow | Xung đột merge | L | TASK-061 chỉ thêm file mới + một mẫu trong `RequestTypeTemplate`; rebase trước khi finish |
 | R-05, R-06 (không giám sát, chỉ snapshot) | Sự cố phát hiện muộn / mất ≤ 24 giờ dữ liệu | L | Snapshot VPS hằng ngày; xem lại khi quy mô tăng |

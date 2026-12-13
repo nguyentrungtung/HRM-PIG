@@ -88,7 +88,8 @@ erDiagram
 | BANG_BH_THUE | công ty*, loại bảng* (tỉ lệ BH, mức trần, biểu thuế, giảm trừ), hiệu lực từ*, dữ liệu* | BR-28 |
 | THONG_TIN_LUONG | nhân viên*, hiệu lực từ*, lương cơ bản*, lương đóng BH*, phụ cấp, số người phụ thuộc*, tài khoản nhận lương — nhạy cảm | BR-03, BR-28 |
 | KY_LUONG / PHIEU_LUONG | kỳ: công ty*, tháng*, trạng thái*, phiên bản công thức*, bảng BH/thuế dùng*; phiếu: nhân viên*, giá trị từng khoản*, thực lĩnh* — nhạy cảm | BR-29, BR-30 |
-| TAI_SAN / BIEN_BAN_TAI_SAN | tài sản: mã*, tên*, loại*, serial, giá trị, ngày mua, tình trạng*, trạng thái*, ảnh; biên bản: loại*, tài sản*, nhân viên*, người giao*, ngày*, tình trạng*, xác nhận của nhân viên | BR-31 |
+| LOAI_TAI_SAN / TAI_SAN / LICH_SU_TAI_SAN | loại: công ty*, tên*, tiền tố mã*; tài sản: mã*, tên*, loại*, serial, giá trị, ngày mua, nhà cung cấp, trạng thái*, người giữ (nhân viên) hoặc vị trí (đơn vị + ghi chú), ảnh, ghi chú, dòng quyết toán nguồn; lịch sử: tài sản*, hành động*, người giữ/vị trí, tình trạng, ngày*, người thao tác*, ghi chú — chỉ thêm | BR-31 |
+| TAM_UNG / DONG_QUYET_TOAN | tạm ứng: mã*, công ty*, người đề nghị*, danh mục*, mục đích*, số đề nghị*, ngày cần tiền, đơn duyệt*, số đã chi, ngày chi, hình thức chi, người chi, hạn quyết toán, tổng quyết toán, chênh lệch, người xác nhận, lý do trả về, trạng thái*; dòng: tạm ứng*, nội dung*, ngày*, số tiền*, file chứng từ, lý do không có chứng từ, tài sản tạo ra | BR-45 |
 | DOT_KIEM_KE / KET_QUA_KIEM_KE | đợt: đơn vị*, ngày*, trạng thái*; kết quả: tài sản, kết quả* (khớp/thiếu/thừa/sai tình trạng), ghi chú | BR-32 |
 | PHONG_HOP / DAT_PHONG | phòng: tên*, sức chứa*, thiết bị, chi nhánh*, cần duyệt*; đặt: phòng*, người đặt*, từ*, đến*, tiêu đề*, trạng thái*, người tham dự | BR-33 |
 | SO_CONG_VAN / CONG_VAN | sổ: loại* (đến/đi), năm*, số hiện tại*; công văn: số*, số/ký hiệu gốc, ngày*, nơi gửi/nhận*, trích yếu*, file*, người xử lý, ý kiến chỉ đạo, hạn, trạng thái* | BR-34, BR-35 |

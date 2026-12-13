@@ -9,7 +9,8 @@
 | E5 Thông báo & báo cáo (G1, G2) | US-17, US-23 | — |
 | E6 Tài liệu số & danh bạ (G7, G9) — M1 | US-24, US-25, US-26, US-27, US-28 | US-29 |
 | E7 Lương (G4) — M2 | US-30, US-31, US-32, US-33, US-34, US-35, US-36 | — |
-| E8 Tài sản (G5) — M2 | US-37, US-39 | US-38 |
+| E8 Tài sản (G5) — M2 | US-37, US-39 | — (US-38 kiểm kê: giai đoạn 2) |
+| E12 Mua sắm & tạm ứng (G5) — M2 | US-54, US-55 | — |
 | E9 Phòng họp & công văn (G5) — M2 | US-40, US-42, US-43 | US-41 |
 | E10 Lịch & nhắc nhở (G8) — M2 | US-44, US-45 | — |
 | E11 Tiếp nhận/nghỉ việc & tổng quan (G9) — M2 | US-46, US-47 | US-48 |
@@ -23,7 +24,7 @@ Lát cắt đề xuất cho kit-plan (walking skeleton trước):
 5. Báo cáo: US-23.
 6. Tài liệu số & danh bạ (M1): US-24, US-25, US-26, US-27, US-28, US-29.
 7. Lương (M2): US-33, US-30, US-32, US-31, US-34, US-35, US-36.
-8. Tài sản (M2): US-37, US-39, US-38.
+8. Tài sản (M2): US-37, US-39 (luồng đơn giản, 2026-12-13); rồi tạm ứng mua sắm US-54, US-55. US-38 để giai đoạn 2.
 9. Lịch & phòng họp (M2): US-44, US-45, US-40, US-41.
 10. Công văn (M2): US-42, US-43.
 11. Tiếp nhận/nghỉ việc & tổng quan (M2): US-46, US-47, US-48.

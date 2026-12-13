@@ -47,8 +47,11 @@
 | Khoản lương | Một dòng trên phiếu lương: thu nhập chịu thuế, không chịu thuế, hoặc khấu trừ. |
 | Kỳ lương | Lần tính lương một tháng của một công ty: Nháp → Chờ duyệt → Đã duyệt → Đã chốt. |
 | File chi lương | File Excel gửi ngân hàng để chuyển lương. |
-| Biên bản tài sản | Ghi nhận cấp phát hoặc thu hồi tài sản, có xác nhận của nhân viên. |
-| Kiểm kê | Đợt đối chiếu tài sản thực tế với danh mục. |
+| Tem tài sản | Nhãn in khổ A4 dán lên tài sản: QR trỏ tới trang tài sản trên hệ thống, mã và tên ngắn. |
+| Người giữ tài sản | Nhân viên đang giữ tài sản, hoặc vị trí (đơn vị + ghi chú) nơi đặt tài sản dùng chung. Bản đầu không có biên bản tài sản. |
+| Kiểm kê | Đợt đối chiếu tài sản thực tế với danh mục (giai đoạn 2). |
+| Tạm ứng mua sắm | Tiền công ty ứng trước cho nhân viên đi mua đồ dùng chung (văn phòng phẩm, đồ sinh hoạt, giấy tờ, thiết bị); đề nghị đi luồng duyệt đơn. |
+| Quyết toán tạm ứng | Kê các khoản đã mua kèm chứng từ để đóng khoản tạm ứng; chênh lệch dương thì nhân viên hoàn lại, âm thì công ty chi bù. |
 | Sổ công văn | Sổ đến hoặc sổ đi theo năm, cấp số liên tục cho công văn. |
 | Checklist tiếp nhận / nghỉ việc | Danh sách việc phải làm khi nhân viên vào làm hoặc nghỉ việc, có người phụ trách và hạn. |
 | Mã nhân viên | Mã duy nhất trong công ty = tiền tố của công ty + 5 chữ số tăng dần (vd. PIG00001); cấp khi tạo hồ sơ, không sửa được. |
