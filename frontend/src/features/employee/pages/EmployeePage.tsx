@@ -8,6 +8,7 @@ import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import { errorKey } from '../api/errors';
 import { useEmployee } from '../api/useEmployees';
+import { ContractsTab } from '../components/ContractsTab';
 import { EmployeeDetails } from '../components/EmployeeDetails';
 import { EmployeeForm } from '../components/EmployeeForm';
 import { paths } from '../../../shared/paths';
@@ -44,36 +45,44 @@ function renderBody(params: {
   record: NonNullable<ReturnType<typeof useEmployee>['data']>;
   editing: boolean;
   canViewDocs: boolean;
-  profileLabel: string;
-  documentsLabel: string;
+  canEditContracts: boolean;
+  labels: { profile: string; contracts: string; documents: string };
   onSaved: () => void;
   onCancel: () => void;
 }): ReactElement {
-  const profileBody = params.editing ? (
-    <EmployeeForm employee={params.record} onSaved={params.onSaved} onCancel={params.onCancel} />
-  ) : (
-    <EmployeeDetails employee={params.record} />
-  );
-  if (!params.canViewDocs || params.editing) {
-    return profileBody;
+  if (params.editing) {
+    return (
+      <EmployeeForm employee={params.record} onSaved={params.onSaved} onCancel={params.onCancel} />
+    );
   }
-  return (
-    <Tabs
-      items={[
-        { key: 'profile', label: params.profileLabel, children: profileBody },
-        {
-          key: 'documents',
-          label: params.documentsLabel,
-          children: (
-            <EmployeeDocumentsTab
-              employeeId={params.record.id}
-              companyId={params.record.companyId}
-            />
-          ),
-        },
-      ]}
-    />
-  );
+  const tabs = [
+    {
+      key: 'profile',
+      label: params.labels.profile,
+      children: <EmployeeDetails employee={params.record} />,
+    },
+    {
+      key: 'contracts',
+      label: params.labels.contracts,
+      children: (
+        <ContractsTab
+          employeeId={params.record.id}
+          canEdit={params.canEditContracts}
+          canViewDocs={params.canViewDocs}
+        />
+      ),
+    },
+  ];
+  if (params.canViewDocs) {
+    tabs.push({
+      key: 'documents',
+      label: params.labels.documents,
+      children: (
+        <EmployeeDocumentsTab employeeId={params.record.id} companyId={params.record.companyId} />
+      ),
+    });
+  }
+  return <Tabs items={tabs} />;
 }
 
 /** One record (US-02): read-only, then "Edit" for people who may change it and see it in full. */
@@ -115,8 +124,12 @@ export function EmployeePage(): ReactElement {
         record,
         editing,
         canViewDocs,
-        profileLabel: t('document.tabs.profile'),
-        documentsLabel: t('document.tabs.documents'),
+        canEditContracts: can(me.data, record.companyId, 'EMPLOYEES:UPDATE'),
+        labels: {
+          profile: t('document.tabs.profile'),
+          contracts: t('employee.contracts.tab'),
+          documents: t('document.tabs.documents'),
+        },
         onSaved: () => {
           notify.success('employee.form.saved');
           setEditing(false);

@@ -52,6 +52,16 @@ const MENU: readonly MenuEntry[] = [
     items: [
       { to: paths.employees, label: 'layout.items.employeeList', authority: 'EMPLOYEES:VIEW' },
       {
+        to: paths.employeeImports,
+        label: 'employee.import.title',
+        authority: 'EMPLOYEES:CREATE',
+      },
+      {
+        to: paths.expiringContracts,
+        label: 'employee.contracts.expiringTitle',
+        authority: 'EMPLOYEES:VIEW',
+      },
+      {
         to: paths.documentLibrary,
         label: 'document.nav.library',
         authority: 'DOCUMENTS:VIEW',

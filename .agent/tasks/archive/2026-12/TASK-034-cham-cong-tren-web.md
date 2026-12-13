@@ -1,7 +1,7 @@
 ---
 id: TASK-034
 title: Chấm công trên web (IP/GPS) + Nhập file máy chấm công
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: tungnt 2026-12-12 21:46
 started: 2026-12-12
-done:
+done: 2026-12-13
 ---
 # TASK-034 — Chấm công trên web (IP/GPS) + Nhập file máy chấm công
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

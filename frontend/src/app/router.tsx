@@ -41,6 +41,12 @@ const page = {
   employee: (async () => ({
     Component: (await import('../features/employee')).EmployeePage,
   })) satisfies Lazy,
+  employeeImports: (async () => ({
+    Component: (await import('../features/employee')).EmployeeImportPage,
+  })) satisfies Lazy,
+  expiringContracts: (async () => ({
+    Component: (await import('../features/employee')).ExpiringContractsPage,
+  })) satisfies Lazy,
   requestTypes: (async () => ({
     Component: (await import('../features/workflow')).RequestTypesPage,
   })) satisfies Lazy,
@@ -115,6 +121,11 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, lazy: page.employees },
           { path: 'new', lazy: page.newEmployee, handle: { crumb: 'employee.list.add' } },
+          {
+            path: 'imports',
+            lazy: page.employeeImports,
+            handle: { crumb: 'employee.import.title' },
+          },
           { path: ':id', lazy: page.employee, handle: { crumb: 'layout.crumbs.employee' } },
         ],
       },
@@ -168,6 +179,11 @@ export const routes: RouteObject[] = [
         path: paths.documentLibrary,
         lazy: page.documentLibrary,
         handle: { crumb: 'document.nav.library' },
+      },
+      {
+        path: paths.expiringContracts,
+        lazy: page.expiringContracts,
+        handle: { crumb: 'employee.contracts.expiringTitle' },
       },
       {
         path: paths.expiringDocuments,

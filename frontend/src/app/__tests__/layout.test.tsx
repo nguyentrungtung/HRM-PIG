@@ -363,6 +363,8 @@ describe('visibleMenu', () => {
       '/me',
       '/my-attendance',
       '/employees',
+      '/employees/imports',
+      '/contracts/expiring',
       '/library-documents',
       '/documents/expiring',
       '/requests',

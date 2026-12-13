@@ -52,11 +52,21 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
   @Override
   @Transactional(readOnly = true)
   public List<String> companyDocumentHrEmails(UUID companyId) {
+    return companyEmails(companyId, Feature.DOCUMENTS, Action.VIEW);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<String> companyEmployeeHrEmails(UUID companyId) {
+    return companyEmails(companyId, Feature.EMPLOYEES, Action.UPDATE);
+  }
+
+  private List<String> companyEmails(UUID companyId, Feature feature, Action action) {
     Set<UUID> ids =
         assignments.findAccountIdsGranting(
             companyId,
-            Feature.DOCUMENTS,
-            Action.VIEW,
+            feature,
+            action,
             List.of(RoleScope.COMPANY, RoleScope.GROUP),
             AccountStatus.ACTIVE);
     if (ids.isEmpty()) {

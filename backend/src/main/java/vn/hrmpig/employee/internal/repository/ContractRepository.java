@@ -1,0 +1,33 @@
+package vn.hrmpig.employee.internal.repository;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import vn.hrmpig.employee.internal.entity.EmploymentContract;
+
+/** Labour contracts; RLS limits every query to the caller's companies. */
+public interface ContractRepository extends JpaRepository<EmploymentContract, UUID> {
+
+  /** Contracts of one employee, oldest first. */
+  List<EmploymentContract> findByEmployeeIdOrderByStartDateAsc(UUID employeeId);
+
+  /** Whether the company already has a contract with this number (case-insensitive). */
+  boolean existsByCompanyIdAndNumberIgnoreCase(UUID companyId, String number);
+
+  /** Running contracts whose end date lies in {@code [from, to]}, soonest first. */
+  @Query(
+      "select c from EmploymentContract c where c.terminatedOn is null and c.endDate between"
+          + " :from and :to order by c.endDate asc")
+  List<EmploymentContract> findEndingBetween(
+      @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+  /** Running contracts of a company whose end date lies in {@code [from, to]}, soonest first. */
+  @Query(
+      "select c from EmploymentContract c where c.companyId = :companyId and c.terminatedOn is"
+          + " null and c.endDate between :from and :to order by c.endDate asc")
+  List<EmploymentContract> findEndingBetween(
+      @Param("companyId") UUID companyId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+}

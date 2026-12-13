@@ -50,6 +50,12 @@ public class DocumentTypeService implements DocumentFacade {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public boolean belongsTo(UUID documentId, UUID employeeId) {
+    return files.findById(documentId).map(f -> f.getEmployeeId().equals(employeeId)).orElse(false);
+  }
+
+  @Override
   @Transactional
   public void ensureDefaultTypes(UUID groupId, UUID companyId) {
     if (types.existsByCompanyId(companyId)) {

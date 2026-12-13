@@ -34,6 +34,15 @@ public interface IdentityFacade {
    */
   List<String> companyDocumentHrEmails(UUID companyId);
 
+  /**
+   * Active e-mail addresses of company HR who manage employee records (accounts with {@code
+   * EMPLOYEES:UPDATE} at company or group scope, TASK-021 contract reminders).
+   *
+   * @param companyId the company
+   * @return distinct sorted e-mail addresses
+   */
+  List<String> companyEmployeeHrEmails(UUID companyId);
+
   /** Role ids assigned to {@code accountId} inside {@code companyId} (TASK-040). */
   Set<UUID> callerRoleIds(UUID accountId, UUID companyId);
 

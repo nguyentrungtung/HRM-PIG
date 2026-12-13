@@ -924,6 +924,277 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /employees/import-template:
+    get:
+      tags: [employee]
+      operationId: downloadEmployeeImportTemplate
+      summary: Excel template for importing employee records
+      description: >-
+        The .xlsx template of US-06: sheet "Hồ sơ" with the fixed Vietnamese header row (required columns marked *) and a
+        sheet "Hướng dẫn" describing each column. Needs an authenticated caller.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+            $ref: "#/components/responses/Problem"
+  /employees/imports:
+    post:
+      tags: [employee]
+      operationId: startEmployeeImport
+      summary: Upload an Excel file of employee records
+      description: >-
+        Needs EMPLOYEES:CREATE in the company (403). The file must be the .xlsx template (≤ 10 MB, ≤ 5 000 data rows); a
+        wrong header row is refused at once with 422 EMPLOYEE_IMPORT_COLUMNS and the missing column names in
+        `missingColumns`, an unreadable file with 422 EMPLOYEE_IMPORT_FILE. Otherwise the import runs in the background
+        (NFR-06): poll the returned job. Every row is checked before any is written (BR-08: all-or-nothing).
+      parameters:
+        - { name: companyId, in: query, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "202":
+          description: Import accepted and queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeImportJob" }
+        "400":
+            $ref: "#/components/responses/Problem"
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "404":
+            $ref: "#/components/responses/Problem"
+        "422":
+            $ref: "#/components/responses/Problem"
+  /employees/imports/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [employee]
+      operationId: getEmployeeImport
+      summary: Progress and result of an import
+      description: >-
+        Visible to the uploader and to callers with EMPLOYEES:CREATE in the company (404 otherwise). FAILED with `errors`
+        lists every invalid cell as row/column/message; SUCCEEDED gives `createdCount`.
+      responses:
+        "200":
+          description: The import
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeImportJob" }
+        "401":
+            $ref: "#/components/responses/Problem"
+        "404":
+            $ref: "#/components/responses/Problem"
+  /employees/imports/{id}/errors:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [employee]
+      operationId: downloadEmployeeImportErrors
+      summary: Error report of a failed import as .xlsx
+      description: Rows Dòng / Cột / Lý do of every invalid cell; same visibility as the import (404).
+      responses:
+        "200":
+          description: The report
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+            $ref: "#/components/responses/Problem"
+        "404":
+            $ref: "#/components/responses/Problem"
+  /employees/me/contracts:
+    get:
+      tags: [employee]
+      operationId: listMyContracts
+      summary: Labour contracts of the caller's own record
+      description: >-
+        Read-only, like "my profile" (FR-06, BR-21): needs only a signed-in account linked to a record, no role in its
+        company (404 EMPLOYEE_PROFILE_NOT_LINKED otherwise).
+      responses:
+        "200":
+          description: The caller's contracts, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Contract" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /employees/{employeeId}/contracts:
+    parameters:
+      - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [employee]
+      operationId: listContracts
+      summary: Labour contracts of an employee
+      description: >-
+        Needs EMPLOYEES:VIEW on the record (403; 404 outside the caller's companies). Oldest first; `status` is derived
+        from the dates on the day of reading (EXPIRING within 30 days of the end, BR-06).
+      responses:
+        "200":
+          description: The contracts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Contract" }
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "404":
+            $ref: "#/components/responses/Problem"
+    post:
+      tags: [employee]
+      operationId: addContract
+      summary: Add a labour contract
+      description: >-
+        Needs EMPLOYEES:UPDATE on the record (403). PROBATION and FIXED_TERM need an end date after the start, INDEFINITE
+        has none (400, error on field endDate). Refused when another contract of the employee is in force on any of these
+        days (409 EMPLOYEE_CONTRACT_OVERLAP; a terminated contract ends on its termination day), when the number is taken in
+        the company (409 EMPLOYEE_CONTRACT_NUMBER_EXISTS) or the scan is not a document of this employee (422
+        EMPLOYEE_CONTRACT_SCAN).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContractRequest" }
+      responses:
+        "201":
+          description: Contract added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contract" }
+        "400":
+            $ref: "#/components/responses/Problem"
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "404":
+            $ref: "#/components/responses/Problem"
+        "409":
+            $ref: "#/components/responses/Problem"
+        "422":
+            $ref: "#/components/responses/Problem"
+  /contracts/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [employee]
+      operationId: updateContract
+      summary: Change a running labour contract
+      description: >-
+        Same rules as adding; send the version you saw (409 COMMON_CONFLICT when stale). A terminated contract cannot change
+        (422 EMPLOYEE_CONTRACT_TERMINATION). A new end date opens a new expiry reminder.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ContractRequest" }
+      responses:
+        "200":
+          description: Contract changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contract" }
+        "400":
+            $ref: "#/components/responses/Problem"
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "404":
+            $ref: "#/components/responses/Problem"
+        "409":
+            $ref: "#/components/responses/Problem"
+        "422":
+            $ref: "#/components/responses/Problem"
+  /contracts/{id}/termination:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [employee]
+      operationId: terminateContract
+      summary: End a labour contract early
+      description: >-
+        Needs EMPLOYEES:UPDATE. The day must lie inside a running contract (422 EMPLOYEE_CONTRACT_TERMINATION); send the
+        version you saw (409 when stale).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TerminationRequest" }
+      responses:
+        "200":
+          description: Contract terminated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Contract" }
+        "400":
+            $ref: "#/components/responses/Problem"
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "404":
+            $ref: "#/components/responses/Problem"
+        "409":
+            $ref: "#/components/responses/Problem"
+        "422":
+            $ref: "#/components/responses/Problem"
+  /contracts/expiring:
+    get:
+      tags: [employee]
+      operationId: listExpiringContracts
+      summary: Running contracts ending soon
+      description: >-
+        Needs EMPLOYEES:VIEW in the company (403); only employees inside the caller's data scope. `days` is clamped to
+        1–365 (the UI offers 30/60/90).
+      parameters:
+        - { name: companyId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: days, in: query, schema: { type: integer, default: 30 } }
+      responses:
+        "200":
+          description: Contracts ending within the window, soonest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ExpiringContract" }
+        "400":
+            $ref: "#/components/responses/Problem"
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
   /companies/{companyId}/request-types:
     get:
       tags: [workflow]
@@ -3474,6 +3745,85 @@ components:
         id: { type: string, format: uuid }
         code: { type: string }
         version: { type: integer, format: int64 }
+    ContractType:
+      type: string
+      enum: [PROBATION, FIXED_TERM, INDEFINITE]
+    ContractStatus:
+      type: string
+      enum: [ACTIVE, EXPIRING, EXPIRED, TERMINATED]
+    ContractRequest:
+      type: object
+      required: [number, type, startDate]
+      properties:
+        number: { type: string, maxLength: 50, description: Unique in the company, case-insensitive }
+        type: { $ref: "#/components/schemas/ContractType" }
+        startDate: { type: string, format: date }
+        endDate: { type: [string, "null"], format: date, description: Required after startDate unless INDEFINITE }
+        scanDocumentId: { type: [string, "null"], format: uuid, description: A stored document of the same employee }
+        note: { type: [string, "null"], maxLength: 1000 }
+        version: { type: [integer, "null"], format: int64, minimum: 0, description: Required on change }
+    TerminationRequest:
+      type: object
+      required: [terminatedOn, reason, version]
+      properties:
+        terminatedOn: { type: string, format: date }
+        reason: { type: string, maxLength: 500 }
+        version: { type: integer, format: int64, minimum: 0 }
+    Contract:
+      type: object
+      required: [id, companyId, employeeId, number, type, startDate, status, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        number: { type: string }
+        type: { $ref: "#/components/schemas/ContractType" }
+        startDate: { type: string, format: date }
+        endDate: { type: [string, "null"], format: date }
+        scanDocumentId: { type: [string, "null"], format: uuid }
+        note: { type: [string, "null"] }
+        terminatedOn: { type: [string, "null"], format: date }
+        terminationReason: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/ContractStatus" }
+        version: { type: integer, format: int64 }
+    ExpiringContract:
+      type: object
+      required: [id, employeeId, employeeCode, employeeName, number, type, endDate, daysRemaining]
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        number: { type: string }
+        type: { $ref: "#/components/schemas/ContractType" }
+        endDate: { type: string, format: date }
+        daysRemaining: { type: integer, format: int64 }
+    ImportJobStatus:
+      type: string
+      enum: [QUEUED, RUNNING, SUCCEEDED, FAILED]
+    ImportCellError:
+      type: object
+      required: [row, column, message]
+      properties:
+        row: { type: integer, description: Excel row number (the header is row 1) }
+        column: { type: string, description: Column title of the template, empty for the whole row }
+        message: { type: string }
+    EmployeeImportJob:
+      type: object
+      required: [id, companyId, fileName, status, totalRows, processedRows, createdCount, errors, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        fileName: { type: string }
+        status: { $ref: "#/components/schemas/ImportJobStatus" }
+        totalRows: { type: integer }
+        processedRows: { type: integer }
+        createdCount: { type: integer }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/ImportCellError" }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: [string, "null"], format: date-time }
     LeavePolicyRequest:
       type: object
       required: [baseDays, seniorityBonusDays, seniorityStepYears, accrueMonthly, carryOverExpiryMonth, carryOverExpiryDay, version]
