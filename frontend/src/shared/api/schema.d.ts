@@ -1088,7 +1088,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get signed-in employee's monthly attendance calendar */
+        /**
+         * Get signed-in employee's monthly attendance calendar
+         * @description Returns daily punches, shift info, late/early minutes, and workdays for the signed-in employee in the requested month.
+         */
         get: operations["myAttendanceCalendar"];
         put?: never;
         post?: never;
@@ -4768,6 +4771,7 @@ export interface operations {
                     "application/json": components["schemas"]["MyAttendanceCalendarResponse"];
                 };
             };
+            400: components["responses"]["Problem"];
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };

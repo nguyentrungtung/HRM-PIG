@@ -1959,6 +1959,7 @@ paths:
       tags: [attendance]
       operationId: myAttendanceCalendar
       summary: Get signed-in employee's monthly attendance calendar
+      description: Returns daily punches, shift info, late/early minutes, and workdays for the signed-in employee in the requested month.
       parameters:
         - name: month
           in: query
@@ -1970,6 +1971,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MyAttendanceCalendarResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
         "401":
           $ref: "#/components/responses/Problem"
         "404":
