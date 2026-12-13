@@ -1,13 +1,13 @@
 ---
 id: TASK-059
-title: Plan M2: tai san va tam ung mua sam
+title: Plan M2: tài sản và tạm ứng mua sắm
 status: in-progress
 type: docs
 priority: P1
 tags: []
 size: M
 template: 4
-goal_ref: G?
+goal_ref: G5
 change: 
 depends_on: []
 assignee:
@@ -19,7 +19,7 @@ plan_approved:
 started: 2026-12-13
 done:
 ---
-# TASK-059 — Plan M2: tai san va tam ung mua sam
+# TASK-059 — Plan M2: tài sản và tạm ứng mua sắm
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ size_loc_s changed lines, one obvious approach) · M (one vertical slice, ≤ size_loc_m) · L (too big: kit-plan splits it
@@ -31,10 +31,11 @@ done:
      unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
 
 ## 1. Understand
-<!-- In your own words: the problem, who is affected, expected outcome. Link the source: issue / request / doc / plugin spec
-     (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
-     Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
-     from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Lập kế hoạch (kit-plan) cho module tài sản theo luồng đơn giản và nghiệp vụ mới tạm ứng mua sắm (văn phòng phẩm, đồ sinh hoạt,
+giấy tờ, đồ mua cho công ty): cập nhật BA, đề xuất ADR, tạo task tính năng, cập nhật roadmap.
+
+Source: yêu cầu của người dùng trong phiên 2026-12-13 ("kit-plan module Tài sản, ứng tiền mua sắm trước…; quản lý tài sản luồng
+đơn giản, chỉ in mã tài sản để dán và quản lý trên hệ thống"); US-37, US-38, US-39 (`docs/ba/stories/`).
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -110,6 +111,7 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 21:36 — checkpoint cp-1: kit-plan tai san va tam ung: BA, ADR-0022, TASK-060/061, roadmap
 - 2026-12-13 21:31 — started in worktree ../HRM-TASK-059 on docs/TASK-059-plan-m2-tai-san-va-tam-ung-mua-sam (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-13 — created

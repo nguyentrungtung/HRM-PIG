@@ -160,20 +160,36 @@ stateDiagram-v2
   DaChot --> Nhap: mở lại + lý do
 ```
 
-## Trạng thái tài sản (BR-31, BR-32)
+## Trạng thái tài sản (BR-31; kiểm kê BR-32 để giai đoạn 2)
 ```mermaid
 stateDiagram-v2
-  [*] --> TrongKho: nhập danh mục
-  TrongKho --> DangCapPhat: cấp phát
-  DangCapPhat --> TrongKho: thu hồi, tình trạng tốt
-  DangCapPhat --> Hong: thu hồi, hỏng
-  DangCapPhat --> Mat: kiểm kê thiếu, xác nhận mất
-  TrongKho --> Mat: kiểm kê thiếu, xác nhận mất
+  [*] --> TrongKho: thêm vào danh mục
+  TrongKho --> DangDung: giao người giữ / vị trí
+  DangDung --> TrongKho: thu hồi, tình trạng tốt
+  DangDung --> Hong: thu hồi, hỏng
+  DangDung --> Mat: thu hồi, mất
+  TrongKho --> Mat: báo mất
   Hong --> TrongKho: sửa xong
   TrongKho --> ThanhLy: thanh lý
   Hong --> ThanhLy: thanh lý
   ThanhLy --> [*]
   Mat --> [*]
+```
+
+## Trạng thái tạm ứng mua sắm (BR-45)
+```mermaid
+stateDiagram-v2
+  [*] --> ChoDuyet: gửi đề nghị (đơn Tạm ứng mua sắm)
+  ChoDuyet --> TuChoi: người duyệt từ chối
+  ChoDuyet --> ChoChi: duyệt bước cuối
+  ChoChi --> DaHuy: người đề nghị huỷ
+  ChoChi --> DaChi: HR ghi đã chi
+  DaChi --> ChoXacNhan: nộp quyết toán
+  ChoXacNhan --> DaChi: HR trả về kèm lý do
+  ChoXacNhan --> DaQuyetToan: HR xác nhận (đã nhận hoàn / đã chi bù)
+  TuChoi --> [*]
+  DaHuy --> [*]
+  DaQuyetToan --> [*]
 ```
 
 ## Trạng thái công văn đến (BR-34)

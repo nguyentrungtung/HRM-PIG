@@ -4,12 +4,14 @@ title: Kiểm kê tài sản
 status: draft               # draft | ready | in-progress | done
 epic: E8
 use_case: UC-22
-priority: Should              # MoSCoW
+priority: Won't              # MoSCoW — giai đoạn 2
 estimate:
 rules: [BR-32]
-updated: 2026-12-08
+updated: 2026-12-13
 ---
 # US-38 Kiểm kê tài sản
+
+> 2026-12-13 (người dùng, TASK-059): để giai đoạn 2 — bản đầu quản lý tài sản theo luồng đơn giản (US-37, US-39).
 
 **As a** HR (hành chính) **I want** mở đợt kiểm kê, ghi kết quả và chốt **so that** số liệu tài sản khớp thực tế.
 

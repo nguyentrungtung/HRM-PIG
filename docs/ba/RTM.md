@@ -61,10 +61,10 @@
 | G4 | FR-44 | US-34 | AC1–AC3 | — | — | planned |
 | G4 | FR-45 | US-35 | AC1–AC4 | — | — | planned |
 | G4 | FR-46 | US-36 | AC1–AC3 | — | — | planned |
-| G5 | FR-47 | US-39 | AC1–AC4 | — | — | planned |
-| G5 | FR-48 | US-39 | AC1–AC4 | — | — | planned |
+| G5 | FR-47 | US-39 | AC1–AC5 | TASK-060 | — | planned |
+| G5 | FR-48 | US-39 | AC1–AC5 | TASK-060 | — | planned |
 | G5 | FR-48 | US-47 | AC1–AC3 | — | — | planned |
-| G5 | FR-49 | US-38 | AC1–AC2 | — | — | planned |
+| G5 | FR-49 | US-38 | AC1–AC2 | — | — | deferred (giai đoạn 2) |
 | G5 | FR-50 | US-40 | AC1–AC3 | — | — | planned |
 | G5 | FR-51 | US-41 | AC1–AC3 | — | — | planned |
 | G5 | FR-52 | US-42 | AC1–AC3 | — | — | planned |
@@ -85,3 +85,9 @@
 | G6 | FR-65 | US-52 | AC1–AC4 | — | — | planned |
 | G6 | FR-66 | US-52 | AC1–AC4 | — | — | planned |
 | G1 | FR-67 | US-53 | AC1–AC3 | TASK-036 | — | planned |
+| G5 | FR-68 | US-37 | AC1–AC6 | TASK-060 | — | planned |
+| G5 | FR-69 | US-54 | AC1–AC6 | TASK-061 | — | planned |
+| G5 | FR-70 | US-54 | AC1–AC6 | TASK-061 | — | planned |
+| G5 | FR-71 | US-55 | AC1–AC7 | TASK-061 | — | planned |
+| G5 | FR-72 | US-55 | AC1–AC7 | TASK-061 | — | planned |
+| G5 | FR-73 | US-55 | AC6 | TASK-061 | — | planned |

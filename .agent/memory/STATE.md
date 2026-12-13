@@ -18,6 +18,8 @@
    Quyền: dùng `CallerAccess` (`can`/`reaches`) — quyền theo từng công ty, kể cả vai trò GROUP. Module mới có dữ liệu mẫu →
    thêm một `DevSeedStep` (`@DevSeedOnly`, kiểm request bằng `DevSeedValidation`).
 3. TASK-044 Hạ tầng prod (compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook) — giữ `APP_SEED_DEMO=false`.
+3b. M2 tài sản & tạm ứng (kit-plan TASK-059, 2026-12-13): TASK-060 tài sản (chạy song song TASK-021 được) → TASK-061 tạm ứng
+   mua sắm. Cần người dùng quyết ADR-0022 (`kit-adr accept|reject`) và các ASSUMPTION trong hai task trước khi plan-ok.
 4. TASK-023 Đổi/quên mật khẩu, quản lý phiên — kèm quyết định: người không phải quản trị có được thêm tài khoản đã có
    (công ty khác) vào công ty mình không (ghi ở TASK-015 §7).
 
