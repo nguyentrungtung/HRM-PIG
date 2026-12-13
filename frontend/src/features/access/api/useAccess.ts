@@ -30,6 +30,7 @@ export const FEATURES: readonly Feature[] = [
   'ANNOUNCEMENTS',
   'REPORTS',
   'USERS',
+  'ASSETS',
 ];
 export const ACTIONS: readonly PermissionAction[] = [
   'VIEW',

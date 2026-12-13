@@ -93,6 +93,7 @@ export const en: Messages = {
       ANNOUNCEMENTS: 'Announcements',
       REPORTS: 'Reports',
       USERS: 'Users & permissions',
+      ASSETS: 'Assets',
     },
     actions: {
       title: 'Actions',

@@ -15,7 +15,7 @@ branch: feature/TASK-060-tai-san-danh-muc-in-tem-qr-nguoi-giu-va
 worktree: ../HRM-TASK-060
 issue:
 created: 2026-12-13
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-13 22:55
 started: 2026-12-13
 done:
 ---
@@ -49,14 +49,14 @@ Quyền theo công ty qua `CallerAccess` (`can`/`reaches`); thêm chức năng m
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — chức năng mới `ASSETS` (VIEW/CREATE/UPDATE/DELETE) theo công ty; HR mẫu đủ quyền, Quản trị mọi quyền; nhân viên chỉ `/assets/mine`. Không quyền → 403, công ty khác → 404 (RLS)
+- [x] Data & validation — BR-31, data-model LOAI_TAI_SAN/TAI_SAN/LICH_SU_TAI_SAN; mã ≤ 40, duy nhất trong công ty không phân biệt hoa thường; tiền tố 2–6 chữ hoa/số; giá trị VND ≥ 0
+- [x] Edge cases — trùng mã, sinh mã đồng thời (khoá dòng loại), giao khi đang giữ, thanh lý khi đang giữ, ảnh sai loại / nhiễm virus
+- [x] Errors — RFC 9457: 400 theo trường, 403, 404, 409 `ASSET_CODE_TAKEN` / `ASSET_NOT_IN_STOCK` / `ASSET_HELD` / `ASSET_INVALID_TRANSITION`
+- [x] Numbers — vài nghìn tài sản/công ty; danh sách phân trang 20 (tối đa 100); in tối đa 240 tem/lần (10 tờ); ảnh ≤ 5 MB
+- [x] State — BR-31 + `docs/ba/process.md` (Trong kho, Đang dùng, Hỏng, Mất, Thanh lý)
+- [x] Integrations — asset → employee (`EmployeeFacade.summary/profileByAccount`), organization (`unitCompanyId`), document (`AttachmentFacade` mới, ADR-0022); ClamAV không chạy → từ chối tải ảnh
+- [x] Scope — xem Out of scope
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -94,27 +94,60 @@ CONFIRMED: quyền: HR (vai trò có chức năng Tài sản) xem/thêm/sửa/gi
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+**Backend — module mới `asset`** (`vn.hrmpig.asset`, `allowedDependencies = shared, audit, organization, identity, employee, document`):
+1. Migration `V202612131500__asset_module.sql`: `ast_asset_type` (company, name, code_prefix, next_seq, active), `ast_asset` (type, code, name,
+   serial, value bigint, purchase_date, supplier, status, holder_employee_id, location_unit_id, location_note, photo_attachment_id, note,
+   source_ref, audit cols, version; unique `(company_id, upper(code))`), `ast_asset_event` (asset, action, holder/location, condition,
+   event_date, actor_account_id, note) + trigger chặn UPDATE/DELETE. RLS `app_company_visible(group_id, company_id)` như `doc_file`.
+   Migration thứ hai `V202612131510__iam_add_assets_permission.sql` cấp `ASSETS` cho vai trò mẫu ADMIN (mọi action) và HR (VIEW/CREATE/UPDATE/DELETE),
+   theo mẫu `V202612112120__iam_add_request_types_permission.sql`; thêm `Feature.ASSETS` và vào `RoleTemplate.hr()`.
+2. `AssetRules` (thuần, unit test): bảng chuyển trạng thái BR-31 — assign chỉ từ IN_STOCK; return GOOD→IN_STOCK / BROKEN / LOST;
+   mark BROKEN|LOST từ IN_STOCK; repaired BROKEN→IN_STOCK; dispose từ IN_STOCK|BROKEN và không có người giữ.
+3. `AssetCodeGenerator`: `select … for update` dòng loại, lấy `next_seq`, bỏ qua mã đã có (mã nhập tay), định dạng `PREFIX-%04d`.
+4. `AssetService` / `AssetTypeService` / `AssetGuard` (`CallerAccess.can(company, ASSETS, action)`; company = công ty đang làm việc),
+   `AssetController`, `AssetTypeController`. Mỗi thao tác giao/thu hồi/đổi trạng thái ghi `ast_asset_event` cùng transaction.
+5. `AssetFacade` (public): `heldBy(employeeId)` cho checklist nghỉ việc (US-47), `linkSource(assetId, sourceRef)` cho TASK-061.
+6. `document` công bố `AttachmentFacade` (store/read/delete) dùng lại `FileValidator`, `VirusScannerPort`, `FileStoragePort`;
+   bảng `doc_attachment` (RLS) trong migration `V202612131505__document_attachments.sql`. Ảnh tài sản: JPG/PNG/WebP ≤ 5 MB.
+7. `AssetDevSeed` (`DevSeedStep`, `@DevSeedOnly`): 4 loại (LT, MH, MI, BG), ~12 tài sản, vài cái đã giao.
+
+**API (contract-first, `docs/api/openapi.yaml`, tag `assets`)** rồi `kit-run apigen`:
+`GET|POST /asset-types`, `PUT /asset-types/{id}`; `GET /assets` (lọc typeId, status, unitId, holderEmployeeId, q, ids; phân trang),
+`POST /assets`, `GET|PUT /assets/{id}`, `POST /assets/{id}/assignment`, `POST /assets/{id}/return`, `POST /assets/{id}/status`,
+`GET /assets/{id}/events`, `PUT|GET /assets/{id}/photo`, `GET /assets/mine`.
+
+**Frontend — `features/asset`:** `AssetListPage` (`/assets`: lọc, chọn nhiều, nút "In tem"), `AssetDetailPage` (`/assets/:id`: thông tin, ảnh,
+giao/thu hồi/đổi trạng thái, lịch sử; 403 → "Không có quyền xem tài sản"), `AssetLabelsPage` (`/assets/labels?ids=`: lưới A4 3×8 bằng
+`QRCode` có sẵn của antd 6 + CSS `@page`, không thêm thư viện), `MyAssetsPage` (`/my-assets`), modal loại tài sản và form tài sản.
+`shared/paths.ts`, route + `handle.crumb`, `app/navigation.ts` (nhóm mới "Văn phòng" → Tài sản, quyền `ASSETS:VIEW`; nhóm Cá nhân → Tài sản của tôi),
+i18n vi/en, toast qua `useNotify`, nút icon dùng `IconButton`.
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- Sinh QR/PDF tem ở server (thư viện ZXing + PDF): loại — thêm 2 phụ thuộc Java, khó chỉnh khổ tem; in HTML từ trình duyệt đủ cho decal A4 và `QRCode` của antd có sẵn.
+- Lưu ảnh tài sản bằng `FileStoragePort` gọi thẳng từ `asset`: loại — vi phạm ranh giới module (port internal của `document`); ADR-0022 chọn `AttachmentFacade`.
+- Mã tài sản bằng sequence Postgres riêng mỗi loại: loại — số sequence không quay lui được khi nhập tay; `next_seq` + khoá dòng đơn giản và kiểm thử được.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- Mới: `backend/src/main/java/vn/hrmpig/asset/**`, `backend/src/test/java/vn/hrmpig/asset/**`, `frontend/src/features/asset/**`, 3 migration.
+- Sửa: `identity/Feature.java`, `identity/internal/entity/RoleTemplate.java`; `document/` (+ `AttachmentFacade`, entity/repo `doc_attachment`, `package-info` không đổi phụ thuộc);
+  `docs/api/openapi.yaml` + client sinh; `frontend/src/shared/paths.ts`, router, `app/navigation.ts`, i18n; `docs/modules/asset.md`.
+- Ai phụ thuộc: TASK-061 (`AssetFacade.linkSource`, `AttachmentFacade`), onboarding US-47 (`heldBy`). Các vai trò đang có nhận quyền mới qua migration.
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- Migration cấp quyền chạy trên DB dev/staging đang có dữ liệu: `on conflict do nothing`, chỉ thêm dòng → an toàn; rollback = migration xoá dòng `ASSETS`.
+- In tem phụ thuộc trình duyệt (lề mặc định): đặt `@page { size: A4; margin: … }` và hướng dẫn tắt header/footer khi in; kiểm tra bằng mắt trên Chrome.
+- `navigation.ts`, `paths.ts`, `openapi.yaml` cũng bị TASK-021 sửa → conflict khi merge sau; chỉ thêm khối mới, rebase trước finish.
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. `AttachmentFacade` + `doc_attachment` (test tích hợp ảnh). 2. Schema + quyền + loại tài sản + tạo/sửa/sinh mã (AC1, AC2, AC12).
+3. Giao/thu hồi/trạng thái/lịch sử + `/assets/mine` (AC3, AC7–AC11). 4. Frontend danh sách, chi tiết, form, quyền (AC5, AC6).
+5. Trang in tem (AC4) + dev seed + docs/modules/asset.md. Checkpoint sau mỗi lát.
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-060.md (create: .agent/scripts/kit-new testplan TASK-060) — part of the plan the human approves (size S: before verify).
-     Tests are written and seen failing BEFORE the code. -->
+`docs/qa/TASK-060.md` (TC-01…TC-18): test tích hợp `AssetIntegrationTest`, unit `AssetRulesTest`, component `asset.test.tsx`, ArchitectureTest.
 
 ## 5. Implementation steps
-<!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. OpenAPI + apigen. 2. Test đỏ theo TC. 3. Lát 1→5 ở §3 Slices, `kit-run check` + checkpoint mỗi lát. 4. `kit-run testcov`, review, verify, finish.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
@@ -138,6 +171,8 @@ CONFIRMED: quyền: HR (vai trò có chức năng Tài sản) xem/thêm/sửa/gi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 23:04 — checkpoint cp-1: backend asset module + AttachmentFacade, OpenAPI, tests xanh
+- 2026-12-13 22:55 — Plan approved by Tùng Nguyễn
 - 2026-12-13 22:46 — started in worktree ../HRM-TASK-060 on feature/TASK-060-tai-san-danh-muc-in-tem-qr-nguoi-giu-va (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-13 — created

@@ -1601,6 +1601,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/asset-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List asset types of a company
+         * @description Asset types with their code prefix (BR-31). Needs ASSETS:VIEW in the company.
+         */
+        get: operations["listAssetTypes"];
+        put?: never;
+        /**
+         * Create an asset type
+         * @description Needs ASSETS:CREATE. The code prefix is unique in the company (409 ASSET_TYPE_PREFIX_TAKEN).
+         */
+        post: operations["createAssetType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/asset-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename, re-prefix or deactivate an asset type
+         * @description Needs ASSETS:UPDATE. Existing asset codes do not change.
+         */
+        put: operations["updateAssetType"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assets of a company
+         * @description Sorted by code. Needs ASSETS:VIEW in the company. `ids` returns exactly those assets (label printing, at most 240).
+         */
+        get: operations["listAssets"];
+        put?: never;
+        /**
+         * Add an asset
+         * @description Needs ASSETS:CREATE. Without `code` the code is generated as the type prefix + "-" + 4 digits (BR-31). The asset starts In stock.
+         */
+        post: operations["createAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Assets the caller holds
+         * @description Assets held by the employee record linked to the caller's account (US-39 AC5). Read-only; needs no ASSETS right.
+         */
+        get: operations["listMyAssets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One asset
+         * @description The page a label's QR code opens. Needs ASSETS:VIEW in the asset's company; another company's asset is 404.
+         */
+        get: operations["getAsset"];
+        /**
+         * Edit an asset's details
+         * @description Needs ASSETS:UPDATE. Status and holder change only through assignment, return and status actions. `version` is required.
+         */
+        put: operations["updateAsset"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give an asset to an employee or place it at a location
+         * @description Needs ASSETS:UPDATE. Only an In stock asset (409 ASSET_NOT_IN_STOCK). Exactly one of `employeeId` and `unitId`. Adds a history row (BR-31).
+         */
+        post: operations["assignAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an asset back
+         * @description Needs ASSETS:UPDATE. Only an In use asset. The condition decides the new status (Good → In stock).
+         */
+        post: operations["returnAsset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark broken, lost, repaired or disposed
+         * @description Needs ASSETS:UPDATE (DELETE for DISPOSE). Disposing an asset someone holds is 409 ASSET_HELD; other invalid moves are 409 ASSET_INVALID_TRANSITION.
+         */
+        post: operations["changeAssetStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * History of an asset
+         * @description Newest first; rows are never changed or deleted (BR-31). Needs ASSETS:VIEW.
+         */
+        get: operations["listAssetEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assets/{id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The asset's photo
+         * @description Needs ASSETS:VIEW, or holding the asset.
+         */
+        get: operations["getAssetPhoto"];
+        put?: never;
+        /**
+         * Set or replace the asset's photo
+         * @description Needs ASSETS:UPDATE. JPEG or PNG, at most 5 MB, virus-scanned (fail-closed).
+         */
+        post: operations["uploadAssetPhoto"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2726,6 +2942,149 @@ export interface components {
             skippedDuplicates: number;
             /** Format: int32 */
             errorCount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /**
+         * @description IN_STOCK Trong kho · IN_USE Đang dùng · BROKEN Hỏng · LOST Mất · DISPOSED Thanh lý (BR-31)
+         * @enum {string}
+         */
+        AssetStatus: "IN_STOCK" | "IN_USE" | "BROKEN" | "LOST" | "DISPOSED";
+        /**
+         * @description Condition at return; GOOD puts the asset back In stock
+         * @enum {string}
+         */
+        AssetCondition: "GOOD" | "BROKEN" | "LOST";
+        /**
+         * @description MARK_BROKEN / MARK_LOST from In stock · REPAIRED Broken → In stock · DISPOSE from In stock or Broken
+         * @enum {string}
+         */
+        AssetStatusChange: "MARK_BROKEN" | "MARK_LOST" | "REPAIRED" | "DISPOSE";
+        /** @enum {string} */
+        AssetEventAction: "CREATED" | "ASSIGNED" | "RETURNED" | "STATUS_CHANGED";
+        AssetTypeRequest: {
+            name: string;
+            /** @description Upper-case letters or digits */
+            codePrefix: string;
+            /** @description Only on update; null keeps it */
+            active?: boolean | null;
+        };
+        AssetTypeResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            name: string;
+            codePrefix: string;
+            active: boolean;
+        };
+        AssetRequest: {
+            /** Format: uuid */
+            typeId: string;
+            /** @description Empty on create = generated */
+            code?: string | null;
+            name: string;
+            serial?: string | null;
+            /**
+             * Format: int64
+             * @description VND
+             */
+            value?: number | null;
+            /** Format: date */
+            purchaseDate?: string | null;
+            supplier?: string | null;
+            note?: string | null;
+            /** @description Where the asset came from, e.g. an advance settlement line (create only) */
+            sourceRef?: string | null;
+            /**
+             * Format: int64
+             * @description Required on update
+             */
+            version?: number | null;
+        };
+        AssetResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            typeId: string;
+            typeName: string;
+            code: string;
+            name: string;
+            serial?: string | null;
+            /** Format: int64 */
+            value?: number | null;
+            /** Format: date */
+            purchaseDate?: string | null;
+            supplier?: string | null;
+            status: components["schemas"]["AssetStatus"];
+            /** Format: uuid */
+            holderEmployeeId?: string | null;
+            holderName?: string | null;
+            holderCode?: string | null;
+            /** Format: uuid */
+            locationUnitId?: string | null;
+            locationNote?: string | null;
+            /**
+             * Format: date
+             * @description Date of the current assignment
+             */
+            since?: string | null;
+            hasPhoto: boolean;
+            note?: string | null;
+            sourceRef?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        AssetPage: {
+            content: components["schemas"]["AssetResponse"][];
+            /** @description Zero-based */
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        /** @description Exactly one of employeeId (a holder) and unitId (a location) */
+        AssetAssignRequest: {
+            /** Format: uuid */
+            employeeId?: string | null;
+            /** Format: uuid */
+            unitId?: string | null;
+            locationNote?: string | null;
+            /** Format: date */
+            date: string;
+            note?: string | null;
+        };
+        AssetReturnRequest: {
+            condition: components["schemas"]["AssetCondition"];
+            /** Format: date */
+            date: string;
+            note?: string | null;
+        };
+        AssetStatusRequest: {
+            change: components["schemas"]["AssetStatusChange"];
+            /** Format: date */
+            date: string;
+            note?: string | null;
+        };
+        AssetEventResponse: {
+            /** Format: uuid */
+            id: string;
+            action: components["schemas"]["AssetEventAction"];
+            status: components["schemas"]["AssetStatus"];
+            /** Format: uuid */
+            holderEmployeeId?: string | null;
+            holderName?: string | null;
+            /** Format: uuid */
+            locationUnitId?: string | null;
+            locationNote?: string | null;
+            condition?: components["schemas"]["AssetCondition"] | null;
+            /** Format: date */
+            eventDate: string;
+            actorEmail: string;
+            note?: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -5668,6 +6027,415 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    listAssetTypes: {
+        parameters: {
+            query: {
+                companyId: string;
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Asset types sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetTypeResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createAssetType: {
+        parameters: {
+            query: {
+                companyId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetTypeResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updateAssetType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetTypeRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetTypeResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listAssets: {
+        parameters: {
+            query: {
+                companyId: string;
+                typeId?: string;
+                status?: components["schemas"]["AssetStatus"];
+                /** @description Location unit */
+                unitId?: string;
+                holderEmployeeId?: string;
+                /** @description Part of the code, name or serial, case ignored */
+                q?: string;
+                ids?: string[];
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 240, so one page holds a whole label print) */
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of assets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createAsset: {
+        parameters: {
+            query: {
+                companyId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listMyAssets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Held assets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    getAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The asset */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    assignAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetAssignRequest"];
+            };
+        };
+        responses: {
+            /** @description Assigned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    returnAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description Returned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    changeAssetStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description Status changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listAssetEvents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description History rows */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetEventResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getAssetPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG or PNG bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    uploadAssetPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Photo stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
 }

@@ -89,6 +89,7 @@ export const vi = {
       ANNOUNCEMENTS: 'Thông báo',
       REPORTS: 'Báo cáo',
       USERS: 'Người dùng & phân quyền',
+      ASSETS: 'Tài sản',
     },
     actions: {
       title: 'Thao tác',
