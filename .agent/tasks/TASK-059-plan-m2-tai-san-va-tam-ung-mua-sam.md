@@ -1,7 +1,7 @@
 ---
 id: TASK-059
 title: Plan M2: tài sản và tạm ứng mua sắm
-status: in-progress
+status: review
 type: docs
 priority: P1
 tags: []
@@ -119,6 +119,7 @@ Kế hoạch xong: TASK-060 (tài sản) chạy được ngay, TASK-061 (tạm �
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 22:00 — finished, PR to develop
 - 2026-12-13 21:55 — checkpoint cp-2: chot gia dinh, ADR-0022 accepted, hoan thien TASK-059
 - 2026-12-13 21:36 — checkpoint cp-1: kit-plan tai san va tam ung: BA, ADR-0022, TASK-060/061, roadmap
 - 2026-12-13 21:31 — started in worktree ../HRM-TASK-059 on docs/TASK-059-plan-m2-tai-san-va-tam-ung-mua-sam (base: origin/develop)
