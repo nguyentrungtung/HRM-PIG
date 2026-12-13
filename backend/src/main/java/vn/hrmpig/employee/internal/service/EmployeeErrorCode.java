@@ -27,6 +27,10 @@ public enum EmployeeErrorCode implements ErrorCode {
   CONTRACT_SCAN(HttpStatus.UNPROCESSABLE_CONTENT),
   /** A terminated contract cannot change, or the termination day is outside the contract. */
   CONTRACT_TERMINATION(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The header row of an import file lacks template columns ({@code missingColumns}). */
+  IMPORT_COLUMNS(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The import file is not a readable .xlsx, is empty, too big or has too many rows. */
+  IMPORT_FILE(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The account has no employee record ("my profile"). */
   PROFILE_NOT_LINKED(HttpStatus.NOT_FOUND);
 

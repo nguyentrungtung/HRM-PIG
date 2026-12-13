@@ -1,6 +1,7 @@
 package vn.hrmpig.organization;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -16,6 +17,14 @@ public interface OrganizationFacade {
 
   /** True when the company exists and the caller may see it. */
   boolean companyVisible(UUID companyId);
+
+  /**
+   * Units of a visible company by lower-case unit code (TASK-021 import resolves "Mã đơn vị").
+   *
+   * @param companyId the company
+   * @return lower-case code to unit id; empty for unknown or invisible companies
+   */
+  Map<String, UUID> unitIdsByCode(UUID companyId);
 
   /** Company of a visible unit; empty for unknown or invisible units. */
   Optional<UUID> unitCompanyId(UUID unitId);

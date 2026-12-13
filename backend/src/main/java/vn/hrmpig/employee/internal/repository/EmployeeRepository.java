@@ -23,6 +23,27 @@ public interface EmployeeRepository
   @Query("select e from Employee e where e.id = :id")
   Optional<Employee> findLockedById(@Param("id") UUID id);
 
+  /**
+   * National-id blind indexes among {@code hashes} already held by a working employee (BR-04).
+   * Called with the group-wide tenant context: the rule spans companies.
+   */
+  @Query(
+      "select e.nationalIdHash from Employee e where e.status = vn.hrmpig.employee.EmployeeStatus"
+          + ".ACTIVE and e.nationalIdHash in :hashes")
+  java.util.List<String> findTakenNationalIdHashes(
+      @Param("hashes") java.util.Collection<String> hashes);
+
+  /** Lower-case e-mails among {@code emails} already used in the group (group-wide context). */
+  @Query("select lower(e.email) from Employee e where lower(e.email) in :emails")
+  java.util.List<String> findTakenEmails(@Param("emails") java.util.Collection<String> emails);
+
+  /** Lower-case attendance codes among {@code codes} already used in the company. */
+  @Query(
+      "select lower(e.attendanceCode) from Employee e where e.companyId = :companyId and"
+          + " lower(e.attendanceCode) in :codes")
+  java.util.List<String> findTakenAttendanceCodes(
+      @Param("companyId") UUID companyId, @Param("codes") java.util.Collection<String> codes);
+
   /** The record linked to a login account. */
   Optional<Employee> findByAccountId(UUID accountId);
 
