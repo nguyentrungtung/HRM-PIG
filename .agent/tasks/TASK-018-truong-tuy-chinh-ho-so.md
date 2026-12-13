@@ -1,7 +1,7 @@
 ---
 id: TASK-018
 title: Trường tuỳ chỉnh cho hồ sơ + Điều chuyển và kiêm nhiệm
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-017]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-018-truong-tuy-chinh-cho-ho-so-dieu-chuyen-v
+worktree: ../HRM-TASK-018
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-13
 done:
 ---
 # TASK-018 — Trường tuỳ chỉnh cho hồ sơ + Điều chuyển và kiêm nhiệm
@@ -107,6 +107,7 @@ TASK-019 — Source: US-04 (Điều chuyển và kiêm nhiệm, `docs/ba/stories
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 23:01 — started in worktree ../HRM-TASK-018 on feature/TASK-018-truong-tuy-chinh-cho-ho-so-dieu-chuyen-v (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
