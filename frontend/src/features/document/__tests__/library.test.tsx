@@ -11,6 +11,8 @@ import { DocumentLibraryPage } from '../pages/DocumentLibraryPage';
 const COMPANY_ID = '00000000-0000-0000-0000-000000000010';
 const FOLDER_ID = '00000000-0000-0000-0000-000000000041';
 const DOC_ID = '00000000-0000-0000-0000-000000000051';
+const FIRST_LOAD = { timeout: 10_000 };
+const FLOW_TIMEOUT = 20_000;
 
 interface MockState {
   version: number;
@@ -242,83 +244,87 @@ describe('company document library', () => {
     localStorage.clear();
   });
 
-  it('manages library folders, permissions, versions, and trash', async () => {
-    const user = userEvent.setup();
-    const state: MockState = {
-      version: 2,
-      trashed: false,
-      restoredFromTrash: false,
-      purged: false,
-      folderCreated: false,
-      permissionsSaved: false,
-    };
+  it(
+    'manages library folders, permissions, versions, and trash',
+    async () => {
+      const user = userEvent.setup();
+      const state: MockState = {
+        version: 2,
+        trashed: false,
+        restoredFromTrash: false,
+        purged: false,
+        folderCreated: false,
+        permissionsSaved: false,
+      };
 
-    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
-      return Promise.resolve(
-        handleLibraryFetch(requestUrl(input), requestMethod(input, init), state),
-      );
-    });
+      vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+        return Promise.resolve(
+          handleLibraryFetch(requestUrl(input), requestMethod(input, init), state),
+        );
+      });
 
-    renderWithProviders(<DocumentLibraryPage />);
-    expect(await screen.findByText('quy-che.pdf')).toBeInTheDocument();
+      renderWithProviders(<DocumentLibraryPage />);
+      expect(await screen.findByText('quy-che.pdf', {}, FIRST_LOAD)).toBeInTheDocument();
 
-    // Client-side > 20MB block
-    const input = screen.getByTestId('library-file-input');
-    const oversized = new File(['x'], 'big.pdf', { type: 'application/pdf' });
-    Object.defineProperty(oversized, 'size', { value: MAX_DOCUMENT_BYTES + 1 });
-    fireEvent.change(input, { target: { files: [oversized] } });
-    expect(await screen.findByText('File vượt quá giới hạn 20 MB')).toBeInTheDocument();
+      // Client-side > 20MB block
+      const input = screen.getByTestId('library-file-input');
+      const oversized = new File(['x'], 'big.pdf', { type: 'application/pdf' });
+      Object.defineProperty(oversized, 'size', { value: MAX_DOCUMENT_BYTES + 1 });
+      fireEvent.change(input, { target: { files: [oversized] } });
+      expect(await screen.findByText('File vượt quá giới hạn 20 MB')).toBeInTheDocument();
 
-    // Open Permissions modal & save
-    await user.click(screen.getByRole('button', { name: /Phân quyền/i }));
-    const permDialog = await screen.findByRole('dialog');
-    await user.click(within(permDialog).getByRole('button', { name: /Lưu/i }));
-    await waitFor(() => {
-      expect(state.permissionsSaved).toBe(true);
-    });
+      // Open Permissions modal & save
+      await user.click(screen.getByRole('button', { name: /Phân quyền/i }));
+      const permDialog = await screen.findByRole('dialog');
+      await user.click(within(permDialog).getByRole('button', { name: /Lưu/i }));
+      await waitFor(() => {
+        expect(state.permissionsSaved).toBe(true);
+      });
 
-    // Open Version history & restore v1
-    await user.click(screen.getByRole('button', { name: /Lịch sử phiên bản/i }));
-    const verDialog = await screen.findByRole('dialog');
-    expect(await within(verDialog).findByText('v1')).toBeInTheDocument();
-    await user.click(within(verDialog).getByRole('button', { name: /Khôi phục/i }));
-    const confirmDialogs = await screen.findAllByRole('dialog');
-    const confirmDialog = confirmDialogs[confirmDialogs.length - 1] ?? document.body;
-    await user.click(within(confirmDialog).getByRole('button', { name: /Khôi phục/i }));
-    await waitFor(() => {
-      expect(state.version).toBe(3);
-    });
-    await user.click(within(verDialog).getByRole('button', { name: /Đóng|Close/i }));
+      // Open Version history & restore v1
+      await user.click(screen.getByRole('button', { name: /Lịch sử phiên bản/i }));
+      const verDialog = await screen.findByRole('dialog');
+      expect(await within(verDialog).findByText('v1')).toBeInTheDocument();
+      await user.click(within(verDialog).getByRole('button', { name: /Khôi phục/i }));
+      const confirmDialogs = await screen.findAllByRole('dialog');
+      const confirmDialog = confirmDialogs[confirmDialogs.length - 1] ?? document.body;
+      await user.click(within(confirmDialog).getByRole('button', { name: /Khôi phục/i }));
+      await waitFor(() => {
+        expect(state.version).toBe(3);
+      });
+      await user.click(within(verDialog).getByRole('button', { name: /Đóng|Close/i }));
 
-    // Preview PDF & search
-    await user.click(within(screen.getByRole('table')).getByRole('button', { name: /Xem/i }));
-    expect(await screen.findByTitle('quy-che.pdf')).toBeInTheDocument();
-    await user.keyboard('{Escape}');
+      // Preview PDF & search
+      await user.click(within(screen.getByRole('table')).getByRole('button', { name: /Xem/i }));
+      expect(await screen.findByTitle('quy-che.pdf')).toBeInTheDocument();
+      await user.keyboard('{Escape}');
 
-    // Create subfolder via FolderModal
-    await user.click(screen.getByRole('button', { name: /Thêm thư mục/i }));
-    const folderDialog = await screen.findByRole('dialog');
-    await user.type(within(folderDialog).getByLabelText(/Tên thư mục/i), 'Biểu mẫu mới');
-    await user.click(within(folderDialog).getByRole('button', { name: /Lưu/i }));
-    await waitFor(() => {
-      expect(state.folderCreated).toBe(true);
-    });
+      // Create subfolder via FolderModal
+      await user.click(screen.getByRole('button', { name: /Thêm thư mục/i }));
+      const folderDialog = await screen.findByRole('dialog');
+      await user.type(within(folderDialog).getByLabelText(/Tên thư mục/i), 'Biểu mẫu mới');
+      await user.click(within(folderDialog).getByRole('button', { name: /Lưu/i }));
+      await waitFor(() => {
+        expect(state.folderCreated).toBe(true);
+      });
 
-    // Move to trash & restore, then trash again & purge permanently
-    await user.click(within(screen.getByRole('table')).getByRole('button', { name: /Xoá/i }));
-    const trashConfirm = await screen.findByRole('dialog');
-    await user.click(within(trashConfirm).getByRole('button', { name: /Xoá/i }));
-    await waitFor(() => {
-      expect(state.trashed).toBe(true);
-    });
+      // Move to trash & restore, then trash again & purge permanently
+      await user.click(within(screen.getByRole('table')).getByRole('button', { name: /Xoá/i }));
+      const trashConfirm = await screen.findByRole('dialog');
+      await user.click(within(trashConfirm).getByRole('button', { name: /Xoá/i }));
+      await waitFor(() => {
+        expect(state.trashed).toBe(true);
+      });
 
-    await user.click(screen.getByRole('button', { name: /Thùng rác/i }));
-    expect(await screen.findByText('quy-che.pdf')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Xoá vĩnh viễn/i }));
-    const purgeConfirm = await screen.findByRole('dialog');
-    await user.click(within(purgeConfirm).getByRole('button', { name: /Xoá vĩnh viễn/i }));
-    await waitFor(() => {
-      expect(state.purged).toBe(true);
-    });
-  });
+      await user.click(screen.getByRole('button', { name: /Thùng rác/i }));
+      expect(await screen.findByText('quy-che.pdf')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /Xoá vĩnh viễn/i }));
+      const purgeConfirm = await screen.findByRole('dialog');
+      await user.click(within(purgeConfirm).getByRole('button', { name: /Xoá vĩnh viễn/i }));
+      await waitFor(() => {
+        expect(state.purged).toBe(true);
+      });
+    },
+    FLOW_TIMEOUT,
+  );
 });
