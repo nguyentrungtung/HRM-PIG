@@ -15,6 +15,7 @@ public enum EmployeeField {
   UNIT,
   MANAGER,
   JOB_TITLE,
+  ATTENDANCE_CODE,
   ADDRESS,
   TAX_CODE,
   SOCIAL_INSURANCE_NO,

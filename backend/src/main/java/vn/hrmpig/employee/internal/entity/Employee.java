@@ -70,6 +70,9 @@ public class Employee extends CompanyScopedEntity {
   @Column(name = "job_title", nullable = false)
   private String jobTitle;
 
+  @Column(name = "attendance_code")
+  private String attendanceCode;
+
   @Column(name = "address")
   private String address;
 
@@ -143,6 +146,8 @@ public class Employee extends CompanyScopedEntity {
     email = changes.set(EmployeeField.EMAIL, email, request.email().strip());
     hireDate = changes.set(EmployeeField.HIRE_DATE, hireDate, request.hireDate());
     jobTitle = changes.set(EmployeeField.JOB_TITLE, jobTitle, request.jobTitle().strip());
+    attendanceCode =
+        changes.set(EmployeeField.ATTENDANCE_CODE, attendanceCode, text(request.attendanceCode()));
     address = changes.set(EmployeeField.ADDRESS, address, text(request.address()));
     taxCode = changes.set(EmployeeField.TAX_CODE, taxCode, text(request.taxCode()));
     socialInsuranceNo =
@@ -256,6 +261,10 @@ public class Employee extends CompanyScopedEntity {
 
   public String getJobTitle() {
     return jobTitle;
+  }
+
+  public String getAttendanceCode() {
+    return attendanceCode;
   }
 
   public String getAddress() {

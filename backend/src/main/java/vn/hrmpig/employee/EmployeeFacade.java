@@ -1,6 +1,7 @@
 package vn.hrmpig.employee;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,4 +39,13 @@ public interface EmployeeFacade {
    * @return active employees of the company
    */
   List<EmployeeSummary> activeEmployees(UUID companyId);
+
+  /**
+   * Lookup map of lowercase attendance code (falling back to employee code when attendanceCode is
+   * blank) to employee id for active employees of {@code companyId} (TASK-034).
+   *
+   * @param companyId company id
+   * @return map of lowercase code to employee id
+   */
+  Map<String, UUID> attendanceCodeMap(UUID companyId);
 }

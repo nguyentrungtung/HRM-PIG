@@ -62,6 +62,12 @@ const page = {
   shifts: (async () => ({
     Component: (await import('../features/attendance')).ShiftsPage,
   })) satisfies Lazy,
+  myAttendance: (async () => ({
+    Component: (await import('../features/attendance')).MyAttendancePage,
+  })) satisfies Lazy,
+  attendanceImports: (async () => ({
+    Component: (await import('../features/attendance')).AttendanceImportsPage,
+  })) satisfies Lazy,
   leaveBalances: (async () => ({
     Component: (await import('../features/leave')).LeaveBalancesPage,
   })) satisfies Lazy,
@@ -143,6 +149,16 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: paths.shifts, lazy: page.shifts, handle: { crumb: 'attendance.nav.shifts' } },
+      {
+        path: paths.myAttendance,
+        lazy: page.myAttendance,
+        handle: { crumb: 'attendance.nav.myAttendance' },
+      },
+      {
+        path: paths.attendanceImports,
+        lazy: page.attendanceImports,
+        handle: { crumb: 'attendance.nav.imports' },
+      },
       {
         path: paths.leaveBalances,
         lazy: page.leaveBalances,

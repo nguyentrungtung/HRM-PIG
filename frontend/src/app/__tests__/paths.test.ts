@@ -8,7 +8,7 @@ import { routes } from '../router';
  * separate edit form. The test guards the language and form of each segment; whether a page uses the right resource
  * word for what it shows is checked in review.
  */
-const UI_WORDS = ['login', 'activate', 'me', 'new', 'edit', 'system-status'];
+const UI_WORDS = ['login', 'activate', 'me', 'my-attendance', 'new', 'edit', 'system-status'];
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Every fixed segment of the API paths in the contract: `/companies/{companyId}/units` → companies, units. */

@@ -20,7 +20,21 @@ public enum AttendanceErrorCode implements ErrorCode {
   /** Target unit or employee is missing, mismatched, or not in the company. */
   INVALID_ASSIGNMENT_TARGET(HttpStatus.UNPROCESSABLE_CONTENT),
   /** End date is earlier than start date. */
-  INVALID_DATE_RANGE(HttpStatus.UNPROCESSABLE_CONTENT);
+  INVALID_DATE_RANGE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Web punch IP and GPS are outside the allowed branch area or unconfigured (US-20, BR-18). */
+  OUTSIDE_ALLOWED_AREA(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Caller account is not linked to an employee record. */
+  EMPLOYEE_NOT_LINKED(HttpStatus.NOT_FOUND),
+  /** Attendance location CIDR or GPS configuration is invalid. */
+  INVALID_LOCATION_CONFIG(HttpStatus.BAD_REQUEST),
+  /** Unit is missing or does not belong to the company. */
+  INVALID_UNIT(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Another import mapping in the company already uses this name. */
+  DUPLICATE_MAPPING_NAME(HttpStatus.CONFLICT),
+  /** Uploaded attendance file is empty, too large, or unsupported format. */
+  INVALID_IMPORT_FILE(HttpStatus.BAD_REQUEST),
+  /** Import mapping configuration is invalid or referenced columns are missing in the file. */
+  INVALID_IMPORT_MAPPING(HttpStatus.UNPROCESSABLE_CONTENT);
 
   private final HttpStatus status;
 

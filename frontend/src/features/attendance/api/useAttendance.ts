@@ -5,7 +5,7 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { api, ApiError, ensureCsrf } from '../../../shared/api/client';
+import { api, ApiError, ensureCsrf, withCsrf } from '../../../shared/api/client';
 import type { components } from '../../../shared/api/schema';
 
 export type Shift = components['schemas']['Shift'];
@@ -16,6 +16,17 @@ export type WorkSchedule = components['schemas']['WorkSchedule'];
 export type ShiftAssignment = components['schemas']['ShiftAssignment'];
 export type ShiftAssignmentRequest = components['schemas']['ShiftAssignmentRequest'];
 export type ShiftAssignmentPage = components['schemas']['ShiftAssignmentPage'];
+export type AttendanceLocation = components['schemas']['AttendanceLocationResponse'];
+export type AttendanceLocationRequest = components['schemas']['AttendanceLocationRequest'];
+export type WebPunchRequest = components['schemas']['WebPunchRequest'];
+export type Punch = components['schemas']['PunchResponse'];
+export type MyAttendanceDay = components['schemas']['MyAttendanceDayDto'];
+export type MyAttendanceCalendar = components['schemas']['MyAttendanceCalendarResponse'];
+export type ImportMapping = components['schemas']['ImportMappingResponse'];
+export type ImportMappingRequest = components['schemas']['ImportMappingRequest'];
+export type ImportRowError = components['schemas']['ImportRowErrorDto'];
+export type AttendanceImportResult = components['schemas']['AttendanceImportResultResponse'];
+export type ImportBatchSummary = components['schemas']['ImportBatchSummaryResponse'];
 type Problem = components['schemas']['Problem'];
 
 export const attendanceKeys = { all: ['attendance'] as const };
@@ -190,5 +201,176 @@ export function useDeleteAssignment(): UseMutationResult<void, Error, string> {
       params: { path: { id } },
     });
     check(response, error);
+  });
+}
+
+/** Monthly punch & workday calendar of the signed-in employee (US-20 AC3). */
+export function useMyAttendanceCalendar(month: string): UseQueryResult<MyAttendanceCalendar> {
+  return useQuery({
+    queryKey: [...attendanceKeys.all, 'my-calendar', month],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/attendance/my-calendar', {
+        params: { query: { month } },
+      });
+      return data ?? fail(response, error);
+    },
+  });
+}
+
+/** Records a web attendance punch at server time (US-20 AC1, AC2). */
+export function useWebPunch(): UseMutationResult<Punch, Error, WebPunchRequest> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: WebPunchRequest) => {
+      await ensureCsrf();
+      const { data, error, response } = await api.POST('/attendance/punches', { body });
+      return data ?? fail(response, error);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: attendanceKeys.all }),
+  });
+}
+
+/** Lists branch/unit IP & GPS location rules of a company (BR-18). */
+export function useAttendanceLocations(
+  companyId: string | undefined,
+): UseQueryResult<AttendanceLocation[]> {
+  return useQuery({
+    queryKey: [...attendanceKeys.all, 'locations', companyId],
+    enabled: companyId !== undefined,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET(
+        '/companies/{companyId}/attendance-locations',
+        {
+          params: { path: { companyId: companyId ?? '' } },
+        },
+      );
+      return data ?? fail(response, error);
+    },
+  });
+}
+
+export interface UpsertLocationInput {
+  companyId: string;
+  unitId: string;
+  body: AttendanceLocationRequest;
+}
+
+export function useUpsertAttendanceLocation(): UseMutationResult<void, Error, UpsertLocationInput> {
+  return useChange(async ({ companyId, unitId, body }: UpsertLocationInput) => {
+    const { error, response } = await api.PUT(
+      '/companies/{companyId}/attendance-locations/{unitId}',
+      {
+        params: { path: { companyId, unitId } },
+        body,
+      },
+    );
+    check(response, error);
+  });
+}
+
+export function useDeleteAttendanceLocation(): UseMutationResult<void, Error, string> {
+  return useChange(async (id: string) => {
+    const { error, response } = await api.DELETE('/attendance-locations/{id}', {
+      params: { path: { id } },
+    });
+    check(response, error);
+  });
+}
+
+/** Lists timekeeper column-mapping templates of a company (US-21). */
+export function useImportMappings(companyId: string | undefined): UseQueryResult<ImportMapping[]> {
+  return useQuery({
+    queryKey: [...attendanceKeys.all, 'mappings', companyId],
+    enabled: companyId !== undefined,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET(
+        '/companies/{companyId}/attendance-import-mappings',
+        { params: { path: { companyId: companyId ?? '' } } },
+      );
+      return data ?? fail(response, error);
+    },
+  });
+}
+
+export interface SaveMappingInput {
+  companyId: string;
+  id?: string;
+  body: ImportMappingRequest;
+}
+
+export function useSaveImportMapping(): UseMutationResult<void, Error, SaveMappingInput> {
+  return useChange(async ({ companyId, id, body }: SaveMappingInput) => {
+    if (id === undefined) {
+      const { error, response } = await api.POST(
+        '/companies/{companyId}/attendance-import-mappings',
+        { params: { path: { companyId } }, body },
+      );
+      check(response, error);
+      return;
+    }
+    const { error, response } = await api.PUT('/attendance-import-mappings/{id}', {
+      params: { path: { id } },
+      body,
+    });
+    check(response, error);
+  });
+}
+
+export function useDeleteImportMapping(): UseMutationResult<void, Error, string> {
+  return useChange(async (id: string) => {
+    const { error, response } = await api.DELETE('/attendance-import-mappings/{id}', {
+      params: { path: { id } },
+    });
+    check(response, error);
+  });
+}
+
+/** Lists recent timekeeper import batches of a company (US-21). */
+export function useRecentImports(
+  companyId: string | undefined,
+): UseQueryResult<ImportBatchSummary[]> {
+  return useQuery({
+    queryKey: [...attendanceKeys.all, 'imports', companyId],
+    enabled: companyId !== undefined,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/companies/{companyId}/attendance-imports', {
+        params: { path: { companyId: companyId ?? '' } },
+      });
+      return data ?? fail(response, error);
+    },
+  });
+}
+
+export interface ImportFileInput {
+  companyId: string;
+  mappingId: string;
+  file: File;
+}
+
+/** Uploads a .xlsx or .csv timekeeper file for batch import (US-21 AC1-AC3). */
+export function useImportAttendanceFile(): UseMutationResult<
+  AttendanceImportResult,
+  Error,
+  ImportFileInput
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ companyId, mappingId, file }: ImportFileInput) => {
+      await ensureCsrf();
+      const form = new FormData();
+      form.append('file', file);
+      const url = `${window.location.origin}/api/v1/companies/${encodeURIComponent(companyId)}/attendance-imports?mappingId=${encodeURIComponent(mappingId)}`;
+      const req = withCsrf(
+        new Request(url, { method: 'POST', credentials: 'include', body: form }),
+        document.cookie,
+      );
+      const res = await globalThis.fetch(req);
+      if (!res.ok) {
+        const problem = (await res.json().catch(() => undefined)) as Problem | undefined;
+        fail(res, problem);
+      }
+      return (await res.json()) as AttendanceImportResult;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: attendanceKeys.all }),
   });
 }

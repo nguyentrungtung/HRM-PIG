@@ -56,6 +56,22 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
 
   @Override
   @Transactional(readOnly = true)
+  public Map<String, UUID> attendanceCodeMap(UUID companyId) {
+    Map<String, UUID> map = new java.util.LinkedHashMap<>();
+    List<Employee> active =
+        employees.findByCompanyIdAndStatusOrderByCodeAsc(companyId, EmployeeStatus.ACTIVE);
+    for (Employee e : active) {
+      String key =
+          e.getAttendanceCode() != null && !e.getAttendanceCode().isBlank()
+              ? e.getAttendanceCode().strip().toLowerCase(java.util.Locale.ROOT)
+              : e.getCode().strip().toLowerCase(java.util.Locale.ROOT);
+      map.putIfAbsent(key, e.getId());
+    }
+    return map;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public boolean mayHead(UUID companyId, UUID employeeId) {
     return employees
         .findById(employeeId)
