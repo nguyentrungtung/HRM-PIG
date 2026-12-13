@@ -67,11 +67,11 @@ Thông báo trong ứng dụng chưa có (TASK-030) → báo bằng email qua jo
 | 3 | Ai chi tiền? | HR công ty (không thêm vai trò Kế toán) | người dùng, 2026-12-13 |
 | 4 | Có quản lý tồn kho văn phòng phẩm? | Không — chỉ tiền ứng và chứng từ (non-goal giai đoạn 2) | người dùng, 2026-12-13 |
 
-ASSUMPTION: danh mục cố định: Văn phòng phẩm · Đồ sinh hoạt · Giấy tờ/lệ phí · Thiết bị · Khác (chưa cho HR tự thêm).
-ASSUMPTION: hạn quyết toán mặc định 15 ngày sau ngày chi, cấu hình theo công ty.
-ASSUMPTION: được đề nghị tạm ứng mới dù còn khoản chưa quyết toán (chỉ hiện cảnh báo, không chặn).
-ASSUMPTION: chứng từ: ảnh JPG/PNG hoặc PDF, ≤ 10 MB mỗi file, quét virus như giấy tờ nhân viên.
-ASSUMPTION: thông báo (cần chi, đã chi, trả về, đã quyết toán) gửi email; chuông trong ứng dụng thêm khi TASK-030 xong.
+CONFIRMED: danh mục cố định: Văn phòng phẩm · Đồ sinh hoạt · Giấy tờ/lệ phí · Thiết bị · Khác (chưa cho HR tự thêm). (Tùng Nguyễn, 2026-12-13)
+CONFIRMED: hạn quyết toán mặc định 15 ngày sau ngày chi, cấu hình theo công ty. (Tùng Nguyễn, 2026-12-13)
+CONFIRMED: được đề nghị tạm ứng mới dù còn khoản chưa quyết toán (chỉ hiện cảnh báo, không chặn). (Tùng Nguyễn, 2026-12-13)
+CONFIRMED: chứng từ: ảnh JPG/PNG hoặc PDF, ≤ 10 MB mỗi file, quét virus như giấy tờ nhân viên. (Tùng Nguyễn, 2026-12-13)
+CONFIRMED: thông báo (cần chi, đã chi, trả về, đã quyết toán) gửi email; chuông trong ứng dụng thêm khi TASK-030 xong. (Tùng Nguyễn, 2026-12-13)
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.

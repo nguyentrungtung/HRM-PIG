@@ -1,9 +1,9 @@
 ---
 id: ADR-0022
 title: Module advance cho tạm ứng mua sắm, duyệt qua loại đơn workflow
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: Tùng Nguyễn
+decided: 2026-12-13
 date: 2026-12-13
 task: TASK-059
 ---
@@ -49,3 +49,5 @@ Chọn **A**.
 ## Enforcement
 Spring Modulith `ApplicationModules.verify()` (ModularityTest): `allowedDependencies` trong `package-info.java` của `advance`, `asset`
 khớp bảng `.agent/rules/project/modules.md`.
+
+> 2026-12-13 accepted by Tùng Nguyễn: Duyệt kế hoạch TASK-059 trong phiên 2026-12-13

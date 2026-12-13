@@ -63,10 +63,10 @@ Quyền theo công ty qua `CallerAccess` (`can`/`reaches`); thêm chức năng m
 | 1 | Luồng tài sản gồm những gì? | Danh mục + tem + người giữ/vị trí + lịch sử; không biên bản, không xác nhận, không kiểm kê | người dùng, 2026-12-13 |
 | 2 | Tem in kiểu gì? | QR + mã chữ (+ tên ngắn), nhiều tem trên tờ A4; QR mở trang tài sản, cần đăng nhập | người dùng, 2026-12-13 |
 
-ASSUMPTION: lưới tem mặc định 3 × 8 = 24 tem/tờ A4 (decal 70 × 37 mm), in bằng trang HTML + CSS `@page` qua hộp in của trình duyệt (không sinh PDF phía server).
-ASSUMPTION: QR sinh ở frontend (thư viện QR nhỏ, ghi lý do khi thêm phụ thuộc); nội dung QR = URL tuyệt đối `/assets/{id}` của hệ thống.
-ASSUMPTION: mã tự sinh = tiền tố loại + "-" + 4 chữ số tăng dần theo công ty và loại; HR sửa được mã, vẫn phải duy nhất trong công ty.
-ASSUMPTION: quyền: HR (vai trò có chức năng Tài sản) xem/thêm/sửa/giao/thu hồi trong phạm vi công ty; nhân viên chỉ thấy "Tài sản của tôi".
+CONFIRMED: lưới tem mặc định 3 × 8 = 24 tem/tờ A4 (decal 70 × 37 mm), in bằng trang HTML + CSS `@page` qua hộp in của trình duyệt (không sinh PDF phía server). (Tùng Nguyễn, 2026-12-13)
+CONFIRMED: QR sinh ở frontend (thư viện QR nhỏ, ghi lý do khi thêm phụ thuộc); nội dung QR = URL tuyệt đối `/assets/{id}` của hệ thống. (Tùng Nguyễn, 2026-12-13)
+CONFIRMED: mã tự sinh = tiền tố loại + "-" + 4 chữ số tăng dần theo công ty và loại; HR sửa được mã, vẫn phải duy nhất trong công ty. (Tùng Nguyễn, 2026-12-13)
+CONFIRMED: quyền: HR (vai trò có chức năng Tài sản) xem/thêm/sửa/giao/thu hồi trong phạm vi công ty; nhân viên chỉ thấy "Tài sản của tôi". (Tùng Nguyễn, 2026-12-13)
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
