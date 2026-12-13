@@ -21,6 +21,7 @@ export const CONTRACT_TYPES: readonly ContractType[] = ['PROBATION', 'FIXED_TERM
 export const contractKeys = {
   all: ['contracts'] as const,
   ofEmployee: (employeeId: string) => ['contracts', 'employee', employeeId] as const,
+  mine: () => ['contracts', 'mine'] as const,
   expiring: (companyId: string | undefined, days: number) =>
     ['contracts', 'expiring', companyId, days] as const,
 };
@@ -30,14 +31,16 @@ function fail(response: Response, error: Problem | undefined): never {
   throw new ApiError(response.status, code, properties);
 }
 
-/** Contracts of one employee, oldest first (US-07). */
-export function useContracts(employeeId: string): UseQueryResult<Contract[]> {
+/** Contracts of one employee, oldest first (US-07); `mine` reads the caller's own (FR-06). */
+export function useContracts(employeeId: string, mine = false): UseQueryResult<Contract[]> {
   return useQuery({
-    queryKey: contractKeys.ofEmployee(employeeId),
+    queryKey: mine ? contractKeys.mine() : contractKeys.ofEmployee(employeeId),
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/employees/{employeeId}/contracts', {
-        params: { path: { employeeId } },
-      });
+      const { data, error, response } = mine
+        ? await api.GET('/employees/me/contracts')
+        : await api.GET('/employees/{employeeId}/contracts', {
+            params: { path: { employeeId } },
+          });
       return data ?? fail(response, error);
     },
   });

@@ -97,6 +97,12 @@ public final class HrFixture implements AutoCloseable {
     return email;
   }
 
+  /** A new account without any role, with {@code email} (links to the record of that e-mail). */
+  public String accountWithEmail(String email) {
+    accounts.save(new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE));
+    return email;
+  }
+
   /** A logged-in client of an existing account. */
   public ApiClient login(String email) {
     ApiClient client = new ApiClient(port).login(email, PASSWORD);

@@ -184,6 +184,35 @@ class ContractIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void employeeSeesOwnContractsReadOnly() {
+    String email = fx.accountWithEmail(HrFixture.email()); // first, so the record links to it
+    fx.admin()
+        .post(
+            "/api/v1/employees",
+            fx.write(HrFixture.profile(company, unit, HrFixture.nationalId(), email)));
+    String own =
+        HrFixture.owner()
+            .queryForObject(
+                "select id::text from emp_employee where lower(email) = lower(?)",
+                String.class,
+                email);
+    assertThat(
+            hr.post(
+                    "/api/v1/employees/" + own + "/contracts",
+                    fx.write(contract("INDEFINITE", "2026-01-01", null)))
+                .statusCode())
+        .isEqualTo(201);
+    ApiClient self = fx.login(email);
+
+    HttpResponse<String> mine = self.get("/api/v1/employees/me/contracts");
+
+    assertThat(mine.statusCode()).as(mine.body()).isEqualTo(200);
+    assertThat(fx.read(mine)).hasSize(1);
+    assertThat(fx.read(mine).get(0).get("employeeId").asString()).isEqualTo(own);
+    assertThat(self.get(contractsPath()).statusCode()).isIn(403, 404);
+  }
+
+  @Test
   void expiringContractIsLabelledAndHrNotified() {
     LocalDate today = LocalDate.now();
     final String hrEmail = fx.accountWithRole(company, "HR");

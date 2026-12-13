@@ -73,6 +73,8 @@ function backend(sent: ContractRequest[]): HttpHandler[] {
         },
       ]),
     ),
+    http.get(`${api}/employees/me`, () => HttpResponse.json(employee)),
+    http.get(`${api}/employees/me/contracts`, () => HttpResponse.json([expiring])),
     http.get(`${api}/employees/:id`, () => HttpResponse.json(employee)),
     http.get(`${api}/employees/:id/contracts`, () => HttpResponse.json([expiring])),
     http.post(`${api}/employees/:id/contracts`, async ({ request }) => {
@@ -150,6 +152,22 @@ describe('contracts', () => {
         startDate: '2026-06-15',
         endDate: '2027-06-14',
       });
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'shows my own contracts read-only',
+    async () => {
+      server.use(...backend([]));
+      const user = userEvent.setup();
+      renderAt('/me');
+
+      // FR-06: "Hồ sơ của tôi" lists my contracts without edit actions
+      await user.click(await screen.findByRole('tab', { name: 'Hợp đồng' }, FIRST_LOAD));
+      expect(await screen.findByText('HD-01')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Thêm hợp đồng/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Sửa hợp đồng' })).not.toBeInTheDocument();
     },
     FLOW_TIMEOUT,
   );

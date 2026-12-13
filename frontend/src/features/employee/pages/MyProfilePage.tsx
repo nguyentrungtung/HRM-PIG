@@ -1,11 +1,12 @@
-import { Alert, Skeleton } from 'antd';
+import { Alert, Skeleton, Tabs } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorKey, isNotLinked } from '../api/errors';
 import { useMyEmployee } from '../api/useEmployees';
+import { ContractsTab } from '../components/ContractsTab';
 import { EmployeeDetails } from '../components/EmployeeDetails';
 
-/** "Hồ sơ của tôi" (US-05): the caller's own record, read-only; corrections go through HR. */
+/** "Hồ sơ của tôi" (US-05, FR-06): own record and contracts, read-only; corrections go through HR. */
 export function MyProfilePage(): ReactElement {
   const { t } = useTranslation();
   const mine = useMyEmployee();
@@ -25,7 +26,22 @@ export function MyProfilePage(): ReactElement {
     <section>
       <h1 className="mb-2 text-xl font-semibold">{t('employee.mine.title')}</h1>
       <p className="mb-4 text-sm text-text-muted">{t('employee.mine.contactHr')}</p>
-      <EmployeeDetails employee={mine.data} />
+      <Tabs
+        items={[
+          {
+            key: 'profile',
+            label: t('document.tabs.profile'),
+            children: <EmployeeDetails employee={mine.data} />,
+          },
+          {
+            key: 'contracts',
+            label: t('employee.contracts.tab'),
+            children: (
+              <ContractsTab employeeId={mine.data.id} canEdit={false} canViewDocs={false} mine />
+            ),
+          },
+        ]}
+      />
     </section>
   );
 }

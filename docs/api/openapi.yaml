@@ -1018,6 +1018,26 @@ paths:
             $ref: "#/components/responses/Problem"
         "404":
             $ref: "#/components/responses/Problem"
+  /employees/me/contracts:
+    get:
+      tags: [employee]
+      operationId: listMyContracts
+      summary: Labour contracts of the caller's own record
+      description: >-
+        Read-only, like "my profile" (FR-06, BR-21): needs only a signed-in account linked to a record, no role in its
+        company (404 EMPLOYEE_PROFILE_NOT_LINKED otherwise).
+      responses:
+        "200":
+          description: The caller's contracts, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Contract" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /employees/{employeeId}/contracts:
     parameters:
       - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }

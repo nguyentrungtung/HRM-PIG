@@ -33,6 +33,11 @@ class ContractController {
     this.expiry = expiry;
   }
 
+  @GetMapping("/employees/me/contracts")
+  List<ContractResponse> mine() {
+    return service.mine();
+  }
+
   @GetMapping("/employees/{employeeId}/contracts")
   List<ContractResponse> list(@PathVariable UUID employeeId) {
     return service.list(employeeId);

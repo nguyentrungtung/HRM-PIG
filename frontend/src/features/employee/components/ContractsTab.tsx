@@ -98,9 +98,11 @@ export function ContractsTab(props: {
   employeeId: string;
   canEdit: boolean;
   canViewDocs: boolean;
+  /** The caller's own record ("Hồ sơ của tôi"): read-only. */
+  mine?: boolean;
 }): ReactElement {
   const { t } = useTranslation();
-  const contracts = useContracts(props.employeeId);
+  const contracts = useContracts(props.employeeId, props.mine);
   const [editing, setEditing] = useState<Contract | 'new' | null>(null);
   const [terminating, setTerminating] = useState<Contract | null>(null);
   if (contracts.error) {

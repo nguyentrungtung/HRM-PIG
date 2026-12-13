@@ -8,7 +8,10 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.audit.AuditEntry;
 import vn.hrmpig.audit.AuditFacade;
@@ -24,9 +27,12 @@ import vn.hrmpig.employee.internal.service.EmployeeErrorCode;
 import vn.hrmpig.employee.internal.service.EmployeeGuard;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.StaleEdits;
+import vn.hrmpig.shared.tenant.CurrentTenant;
+import vn.hrmpig.shared.tenant.TenantContext;
 
 /**
  * Labour contracts of an employee (US-07, BR-06). Viewing needs EMPLOYEES:VIEW on the record,
@@ -34,6 +40,7 @@ import vn.hrmpig.shared.StaleEdits;
  * overlapping contracts are never both accepted.
  */
 @Service
+@SuppressWarnings("PMD.ExcessiveImports")
 public class ContractService {
 
   static final String ENTITY_TYPE = "CONTRACT";
@@ -43,20 +50,32 @@ public class ContractService {
   private final EmployeeGuard guard;
   private final DocumentFacade documents;
   private final AuditFacade audit;
+  private final OrganizationFacade organization;
+  private final CurrentTenant tenant;
+  private final TransactionTemplate ownTransaction;
   private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   ContractService(
       ContractRepository contracts,
       EmployeeRepository employees,
       EmployeeGuard guard,
       DocumentFacade documents,
       AuditFacade audit,
+      OrganizationFacade organization,
+      CurrentTenant tenant,
+      PlatformTransactionManager transactionManager,
       Clock clock) {
     this.contracts = contracts;
     this.employees = employees;
     this.guard = guard;
     this.documents = documents;
     this.audit = audit;
+    this.organization = organization;
+    this.tenant = tenant;
+    // own transaction: the group-wide tenant context applies when the connection is taken
+    this.ownTransaction = new TransactionTemplate(transactionManager);
+    this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     this.clock = clock;
   }
 
@@ -72,6 +91,28 @@ public class ContractService {
     return contracts.findByEmployeeIdOrderByStartDateAsc(employeeId).stream()
         .map(c -> toResponse(c, today))
         .toList();
+  }
+
+  /**
+   * Contracts of the caller's own record, read-only (FR-06, BR-21): no role is needed in its
+   * company, like "my profile".
+   */
+  public List<ContractResponse> mine() {
+    UUID accountId = guard.caller().accountId();
+    LocalDate today = LocalDate.now(clock);
+    return tenant.callAs(
+        TenantContext.wholeGroup(organization.groupId()),
+        () ->
+            ownTransaction.execute(status ->
+                employees
+                    .findByAccountId(accountId)
+                    .map(e ->
+                        contracts.findByEmployeeIdOrderByStartDateAsc(e.getId()).stream()
+                            .map(c -> toResponse(c, today))
+                            .toList())
+                    .orElseThrow(() ->
+                        new BusinessException(
+                            EmployeeErrorCode.PROFILE_NOT_LINKED, "No employee record for you"))));
   }
 
   /** Adds a contract to an employee. */
