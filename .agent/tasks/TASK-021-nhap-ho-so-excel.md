@@ -168,6 +168,8 @@ Người phụ thuộc/học vấn/trường tuỳ chỉnh trong file nhập (TA
   - Chưa có test: dòng ngoài phạm vi dữ liệu, khởi động lại → FAILED, hai lần thêm HĐ chồng ngày đồng thời.
 
 ## Progress log
+- 2026-12-13 22:26 — checkpoint cp-7: Review recorded; QA plan references fixed
+- 2026-12-13 22:15 — Review: BLOCKER 1 fixed (test shadow copies) · MAJOR 2 fixed (flush before clear; streamed xlsx + zip-bomb limits) · MINOR 6 fixed, 4 accepted → §Risks — by code-reviewer [code fc2c3959bf2c]
 - 2026-12-13 22:14 — checkpoint cp-6: Review fixes: drop test shadow copies, stream xlsx with zip-bomb limits, flush before clear, purge old imports
 - 2026-12-13 22:02 — checkpoint cp-5: Slice 5: own contracts (FR-06), demo contracts seed, module docs, RTM, QA
 - 2026-12-13 21:48 — checkpoint cp-4: Slice 4: frontend import page, contracts tab, expiring contracts page
