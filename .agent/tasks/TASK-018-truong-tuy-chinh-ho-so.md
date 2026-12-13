@@ -15,7 +15,7 @@ branch: feature/TASK-018-truong-tuy-chinh-cho-ho-so-dieu-chuyen-v
 worktree: ../HRM-TASK-018
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-13 23:13
 started: 2026-12-13
 done:
 ---
@@ -41,6 +41,16 @@ Source: US-03 (Khai báo trường tuỳ chỉnh cho hồ sơ, `docs/ba/stories/
 
 Gộp TASK-019 vào task này (2026-12-09, người dùng yêu cầu task lớn gấp đôi, ngân sách M = 1000 dòng): Điều chuyển và kiêm nhiệm.
 TASK-019 — Source: US-04 (Điều chuyển và kiêm nhiệm, `docs/ba/stories/US-04-dieu-chuyen-va-kiem-nhiem.md`); docs/plan/ROADMAP.md (TASK-008, 2026-12-09).
+Thêm: FR-06 phần "quá trình công tác" trong "Hồ sơ của tôi" (RTM giao TASK-018). FR-04, FR-05; BR-05, BR-07.
+
+Facts (đọc code, 2026-12-13):
+- `emp_employee` giữ `company_id`, `unit_id`, `job_title`, `manager_id` trực tiếp; chưa có bảng quá trình công tác hay trường tuỳ chỉnh.
+- Nhiều module đọc đơn vị hiện tại của nhân viên (identity `AccessService`, workflow `ApproverResolver`, attendance,
+  document) → giữ `emp_employee.unit_id/job_title/manager_id` là "vị trí chính hiện tại", lịch sử nằm ở bảng mới.
+- `EmployeeService.update` đã từ chối đổi công ty (`EMPLOYEE_COMPANY_CHANGE`, "is a transfer"); hiện vẫn cho đổi đơn vị,
+  chức danh, quản lý ngay trên form.
+- `EmployeeRequest` dùng chung cho tạo, sửa và nhập Excel (TASK-021).
+- Lỗi theo trường: RFC 9457 `errors[] {field, message}` (`GlobalExceptionHandler`).
 
 
 ## 2. Clarifications
@@ -50,17 +60,28 @@ TASK-019 — Source: US-04 (Điều chuyển và kiêm nhiệm, `docs/ba/stories
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — khai báo trường, điều chuyển, kiêm nhiệm: `EMPLOYEES:UPDATE` ở công ty + với tới hồ sơ (và đơn vị
+  đích); xem: `EMPLOYEES:VIEW`; nhân viên xem quá trình công tác của mình (FR-06). Thiếu quyền → 403, ngoài phạm vi → 404 (Q4).
+- [x] Data & validation — trường: tên ≤ 100, duy nhất trong công ty (không phân biệt hoa thường, trong số trường đang dùng);
+  kiểu TEXT (≤ 500 ký tự) / NUMBER (số thập phân) / DATE (ISO) / SELECT (1 giá trị, 1–50 lựa chọn ≤ 100 ký tự); ≤ 30 trường đang
+  dùng mỗi công ty. Công tác: ngày hiệu lực bắt buộc, đơn vị cùng công ty, chức danh ≤ 100, quản lý như hồ sơ (Q1, Q4).
+- [x] Edge cases — 2 điều chuyển cùng lúc: khoá hàng `emp_employee`; chỉ 1 điều chuyển chờ; không chèn vào giữa lịch sử (Q2);
+  bật "bắt buộc" khi đã có hồ sơ trống: chỉ kiểm ở lần lưu sau (Q4); trường ẩn: giữ giá trị, không kiểm.
+- [x] Errors — 422 `EMPLOYEE_CUSTOM_VALUE` (errors theo `customValues.<id>`), 409 `EMPLOYEE_CUSTOM_FIELD_EXISTS`, 422
+  `EMPLOYEE_CUSTOM_FIELD` (đổi kiểu, quá 30, lựa chọn sai), 422 `EMPLOYEE_ASSIGNMENT_COMPANY` (AC5), 422
+  `EMPLOYEE_TRANSFER_DATE`, 409 `EMPLOYEE_TRANSFER_PENDING`, 422 `EMPLOYEE_TRANSFER_REQUIRED` (sửa đơn vị trên form).
+- [x] Numbers — ≤ 30 trường/công ty; lịch sử công tác vài chục dòng/người → không phân trang; job áp dụng điều chuyển 00:05 hằng ngày.
+- [x] State — dòng công tác chính: đã áp dụng (start ≤ hôm nay) / chờ hiệu lực (start > hôm nay, huỷ được) / đã kết thúc
+  (có end_date). Kiêm nhiệm: đang giữ / đã kết thúc. Trường: đang dùng / đã ẩn (không bật lại trong task này).
+- [x] Integrations — n/a: không gọi ngoài; module khác tiếp tục đọc `emp_employee.unit_id` (đơn vị chính hiện tại).
+- [x] Scope — xem "Out of scope".
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| Q1 | Điều chuyển sang công ty khác? | CONFIRMED: chỉ trong cùng công ty; sang công ty khác = nghỉ ở công ty cũ + hồ sơ mới (làm sau) | Tùng Nguyễn, 2026-12-13 |
+| Q2 | Ngày hiệu lực điều chuyển? | CONFIRMED: ≥ ngày bắt đầu dòng chính hiện tại; ≤ hôm nay áp dụng ngay; tương lai chờ, job 00:05 áp dụng; tối đa 1 điều chuyển chờ, huỷ được trước ngày hiệu lực | Tùng Nguyễn, 2026-12-13 |
+| Q3 | Kiêm nhiệm ảnh hưởng phạm vi dữ liệu/duyệt? | CONFIRMED: chỉ ghi nhận; phạm vi dữ liệu, người duyệt, ca làm theo đơn vị chính | Tùng Nguyễn, 2026-12-13 |
+| Q4 | Ai khai báo trường, sửa định nghĩa? | CONFIRMED: EMPLOYEES:UPDATE; đổi tên/bắt buộc/thứ tự/thêm lựa chọn, không đổi kiểu; xoá = ẩn giữ giá trị; ≤ 30 trường; danh sách chọn 1 giá trị; bắt buộc kiểm ở lần lưu sau; không có trong file nhập Excel | Tùng Nguyễn, 2026-12-13 |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
@@ -72,28 +93,84 @@ TASK-019 — Source: US-04 (Điều chuyển và kiêm nhiệm, `docs/ba/stories
 - [ ] AC5 — Given X thuộc công ty A When tôi gán kiêm nhiệm cho X ở một đơn vị của công ty B Then hệ thống từ chối vì kiêm nhiệm chỉ trong cùng công ty (negative)
 
 ## Out of scope
+- Điều chuyển sang công ty khác (Q1); kiêm nhiệm tính vào phạm vi dữ liệu / người duyệt (Q3).
+- Trường tuỳ chỉnh trong file nhập Excel (Q4): nhập Excel không kiểm trường tuỳ chỉnh bắt buộc.
+- Bật lại trường đã ẩn; xoá hẳn giá trị; trường nhiều giá trị.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+**Trường tuỳ chỉnh (US-03)**
+- Bảng `emp_custom_field` (group_id, company_id, name, type TEXT/NUMBER/DATE/SELECT, options jsonb, required, position,
+  active, audit, version; unique `(company_id, lower(name)) where active`; RLS `app_company_visible`).
+- Giá trị: cột `emp_employee.custom_values jsonb` (`{fieldId: "giá trị"}`) — không cần bảng EAV, đọc cùng hồ sơ.
+- `CustomFieldService`: list/add/update/hide; luật Q4. `CustomValueValidator`: với các trường đang dùng của công ty, kiểm
+  bắt buộc, kiểu, lựa chọn; id lạ (công ty khác, không tồn tại) → lỗi; trường ẩn giữ giá trị cũ. Lỗi 422 có `errors[]` theo
+  `customValues.<id>` → frontend hiện tại ô. Nhập Excel gọi `create` với `customValues` rỗng và bỏ kiểm bắt buộc.
+- `EmployeeRequest.customValues` (tuỳ chọn), `EmployeeProfile.customValues`; audit ghi tên trường `CUSTOM_VALUES`.
+- API: `GET/POST /api/v1/employees/custom-fields?companyId=`, `PUT/DELETE /api/v1/employees/custom-fields/{id}`.
+
+**Quá trình công tác (US-04, FR-05, FR-06)**
+- Bảng `emp_assignment` (employee_id, company_id, kind PRIMARY/CONCURRENT, unit_id, job_title, manager_id, start_date,
+  end_date, audit, version; RLS). Migration tạo 1 dòng PRIMARY cho mỗi hồ sơ hiện có (start = hire_date).
+- `emp_employee.unit_id/job_title/manager_id` = vị trí chính hiện tại (giữ nguyên cho module khác). Tạo hồ sơ → dòng PRIMARY đầu.
+  Sửa hồ sơ đổi đơn vị/chức danh/quản lý → 422 `EMPLOYEE_TRANSFER_REQUIRED` (nhập Excel chỉ tạo mới nên không ảnh hưởng).
+- `AssignmentService.transfer(employeeId, date, unit, title, manager)`: khoá hàng nhân viên; date > start dòng chính đang/đã
+  áp dụng gần nhất và ≥ ngày vào làm; không có điều chuyển chờ; đơn vị thuộc cùng công ty và trong phạm vi người làm. Dòng chính cũ
+  `end_date = date − 1`; date ≤ hôm nay → cập nhật `emp_employee` ngay; tương lai → chờ.
+- `cancel(assignmentId)`: chỉ điều chuyển chờ; mở lại dòng trước (`end_date = null`).
+- `@Scheduled` 00:05 `applyDueTransfers(today)`: toàn tập đoàn (như quét hợp đồng), áp dụng dòng chờ tới ngày; chạy lại an toàn.
+- Kiêm nhiệm: `addConcurrent` (đơn vị cùng công ty — AC5, chức danh, từ ngày, đến ngày tuỳ chọn), `endConcurrent`; không đổi
+  vị trí chính (Q3).
+- API: `GET /employees/{id}/assignments`, `POST /employees/{id}/transfers`, `POST /employees/{id}/concurrent-posts`,
+  `PUT /assignments/{id}` (kết thúc kiêm nhiệm), `DELETE /assignments/{id}` (huỷ điều chuyển chờ), `GET /employees/me/assignments`.
+- Audit `ASSIGNMENT` CREATE/UPDATE. Dữ liệu mẫu: trường "Size áo" + 1 điều chuyển và 1 kiêm nhiệm cho công ty mẫu.
+
+**Frontend**
+- Trang "Trường tuỳ chỉnh" (`/employees/custom-fields`, menu Nhân sự, `EMPLOYEES:UPDATE`): bảng + modal thêm/sửa.
+- Form hồ sơ: mục "Thông tin khác" sinh ô theo kiểu; ô đơn vị/chức danh/quản lý chỉ đọc khi sửa (nút "Điều chuyển").
+- Hồ sơ nhân viên: tab "Quá trình công tác" (bảng theo wireframe US-04, nhãn Chính/Kiêm nhiệm/Chờ hiệu lực, nút Điều
+  chuyển, Kiêm nhiệm, huỷ, kết thúc). "Hồ sơ của tôi": tab chỉ xem + trường tuỳ chỉnh chỉ xem.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- Giá trị trường tuỳ chỉnh ở bảng EAV `emp_custom_value` — thua: luôn đọc cùng hồ sơ, ≤ 30 giá trị, không cần truy vấn
+  theo giá trị; jsonb gọn hơn và lưu cùng optimistic lock của hồ sơ.
+- Bỏ `unit_id` trên `emp_employee`, tính đơn vị hiện tại từ `emp_assignment` — thua: sửa mọi module đang đọc
+  `unit_id` (identity, workflow, attendance, document) và chậm hơn; giữ cột làm bản sao vị trí chính hiện tại.
+- Áp dụng điều chuyển tương lai lúc đọc (không job) — thua: module khác đọc thẳng `unit_id`, sẽ thấy đơn vị cũ.
 
 ### Touches
 <!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- DB: 2 migration (`emp_custom_field`, `emp_assignment` + backfill, cột `emp_employee.custom_values`).
+- Backend employee: entity/repository/service/controller mới; `EmployeeService` (create/update), `EmployeeRequest`,
+  `EmployeeProfile`, mapper, `EmployeeErrorCode`, import runner (bỏ kiểm bắt buộc), dev seed. Organization facade: kiểm đơn vị
+  thuộc công ty (đã có `guard.checkUnit`).
+- `docs/api/openapi.yaml` + `schema.d.ts`; `docs/modules/employee.md`; `docs/architecture/data-model.md`; RTM; QA.
+- Frontend employee: form, trang hồ sơ, hồ sơ của tôi, trang mới, menu, i18n.
+- Người phụ thuộc: identity/workflow/attendance/document đọc `unit_id` — nay đổi theo ngày hiệu lực thay vì lúc sửa form.
 
 ### Risks
 <!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- Backfill dòng công tác cho dữ liệu đang có: migration đơn giản (1 dòng/hồ sơ), test migration bằng Testcontainers.
+- Form sửa hồ sơ không còn đổi đơn vị: test cũ của TASK-017 sửa đơn vị qua PUT sẽ phải đổi sang điều chuyển.
+- Job 00:05 không chạy (máy tắt) → lần chạy sau áp dụng mọi dòng tới hạn (`start_date ≤ hôm nay`), không mất.
+- Rollback: revert PR; migration chỉ thêm bảng/cột.
 
 ### Slices
 <!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. Trường tuỳ chỉnh backend: migration, định nghĩa + kiểm giá trị trên hồ sơ, OpenAPI, test TC-01…TC-05.
+2. Quá trình công tác backend: migration + backfill, điều chuyển/kiêm nhiệm/huỷ, job, chặn sửa đơn vị, của tôi, TC-06…TC-10.
+3. Frontend: trang trường tuỳ chỉnh, form hồ sơ động, tab quá trình công tác, hồ sơ của tôi, TC-11…TC-13.
+4. Dữ liệu mẫu, tài liệu module, data model, RTM, review.
 
 ## 4. Test plan
 <!-- Link docs/qa/TASK-018.md (create: .agent/scripts/kit-new testplan TASK-018) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+docs/qa/TASK-018.md — TC-01…TC-13 (backend integration `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`; frontend
+`customFields.test.tsx`, `assignments.test.tsx`).
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -107,6 +184,8 @@ TASK-019 — Source: US-04 (Điều chuyển và kiêm nhiệm, `docs/ba/stories
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 23:13 — checkpoint cp-1: Plan and test plan approved
+- 2026-12-13 23:13 — Plan approved by Tùng Nguyễn
 - 2026-12-13 23:01 — started in worktree ../HRM-TASK-018 on feature/TASK-018-truong-tuy-chinh-cho-ho-so-dieu-chuyen-v (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
