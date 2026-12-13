@@ -1,7 +1,7 @@
 ---
 id: TASK-021
 title: Nhập hồ sơ nhân sự từ Excel + Hợp đồng lao động và cảnh báo hết hạn
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-017]
 assignee:
-branch:
+branch: feature/TASK-021-nhap-ho-so-nhan-su-tu-excel-hop-dong-lao
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-13
 done:
 ---
 # TASK-021 — Nhập hồ sơ nhân sự từ Excel + Hợp đồng lao động và cảnh báo hết hạn
@@ -108,6 +108,7 @@ TASK-022 — Source: US-07 (Quản lý hợp đồng và cảnh báo hết hạn
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-13 21:18 — started on feature/TASK-021-nhap-ho-so-nhan-su-tu-excel-hop-dong-lao (base: develop @ 7a35172)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
