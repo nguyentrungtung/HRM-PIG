@@ -57,7 +57,7 @@ import vn.hrmpig.support.IntegrationTestSupport;
 class AssetIntegrationTest extends IntegrationTestSupport {
 
   private static final String PASSWORD = "asset-test-password-123"; // kit:allow-secret
-  private static final AtomicLong SEQ = new AtomicLong(960_000_000_000L);
+  private static final AtomicLong SEQ = new AtomicLong(970_000_000_000L);
   private static final byte[] PNG_BYTES = {
     (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, 0, 0, 13, 'I', 'H', 'D', 'R'
   };
