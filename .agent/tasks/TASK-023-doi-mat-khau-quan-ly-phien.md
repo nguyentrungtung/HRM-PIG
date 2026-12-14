@@ -15,7 +15,7 @@ branch: feature/TASK-023-doi-mat-khau-quan-ly-phien-canh-bao-dang
 worktree:
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-14 22:20
 started: 2026-12-14
 done:
 ---
@@ -177,6 +177,8 @@ Tổng ước tính ~3.200 dòng (dưới ngân sách M 6.000).
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 22:25 — checkpoint cp-2: Slice 1: password policy (common list), change password API, activation policy
+- 2026-12-14 22:20 — Plan approved by Tùng Nguyễn
 - 2026-12-14 22:14 — checkpoint cp-1: Plan TASK-023: facts, clarifications Q1-Q9, ACs 1-16, solution, test plan
 - 2026-12-14 22:08 — started on feature/TASK-023-doi-mat-khau-quan-ly-phien-canh-bao-dang (base: develop @ aafc8de)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->

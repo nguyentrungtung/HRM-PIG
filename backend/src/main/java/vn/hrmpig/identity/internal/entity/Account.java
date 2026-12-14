@@ -66,6 +66,12 @@ public class Account extends BaseEntity {
     recordSuccess();
   }
 
+  /** The owner chose a new password (TASK-023, BR-39). */
+  public void changePassword(String newPasswordHash) {
+    this.passwordHash = newPasswordHash;
+    recordSuccess();
+  }
+
   /** Locks the account: its sessions end on their next request (US-09 AC2). */
   public void disable() {
     this.status = AccountStatus.DISABLED;

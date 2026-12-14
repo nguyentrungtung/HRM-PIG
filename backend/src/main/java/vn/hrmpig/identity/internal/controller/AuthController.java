@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.hrmpig.identity.internal.dto.ActivateRequest;
+import vn.hrmpig.identity.internal.dto.ChangePasswordRequest;
 import vn.hrmpig.identity.internal.dto.CompanyPermissionsDto;
 import vn.hrmpig.identity.internal.dto.LoginRequest;
 import vn.hrmpig.identity.internal.dto.MeResponse;
@@ -28,6 +29,7 @@ import vn.hrmpig.identity.internal.service.AccountAccess;
 import vn.hrmpig.identity.internal.service.ActivationService;
 import vn.hrmpig.identity.internal.service.AuthenticatedAccount;
 import vn.hrmpig.identity.internal.service.LoginService;
+import vn.hrmpig.identity.internal.service.PasswordService;
 
 /** Session login for the web app (ADR-0004); contract in docs/api/openapi.yaml (tag identity). */
 @RestController
@@ -37,14 +39,17 @@ class AuthController {
   private final LoginService loginService;
   private final SecurityContextRepository contextRepository;
   private final ActivationService activation;
+  private final PasswordService passwords;
 
   AuthController(
       LoginService loginService,
       SecurityContextRepository contextRepository,
-      ActivationService activation) {
+      ActivationService activation,
+      PasswordService passwords) {
     this.loginService = loginService;
     this.contextRepository = contextRepository;
     this.activation = activation;
+    this.passwords = passwords;
   }
 
   /** Issues the {@code XSRF-TOKEN} cookie the SPA echoes in {@code X-XSRF-TOKEN}. */
@@ -75,6 +80,18 @@ class AuthController {
   @PostMapping("/activate")
   ResponseEntity<Void> activate(@Valid @RequestBody ActivateRequest body) {
     activation.activate(body.token(), body.password());
+    return ResponseEntity.noContent().build();
+  }
+
+  /** Changes the password of the signed-in account (US-49 AC1, AC2); this session gets a new id. */
+  @PostMapping("/password")
+  ResponseEntity<Void> changePassword(
+      @Valid @RequestBody ChangePasswordRequest body,
+      Authentication authentication,
+      HttpServletRequest request) {
+    AuthenticatedAccount account = (AuthenticatedAccount) authentication.getPrincipal();
+    passwords.change(account.id(), body.currentPassword(), body.newPassword());
+    request.changeSessionId();
     return ResponseEntity.noContent().build();
   }
 

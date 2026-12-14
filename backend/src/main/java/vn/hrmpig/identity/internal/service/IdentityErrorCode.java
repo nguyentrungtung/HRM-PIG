@@ -20,7 +20,14 @@ public enum IdentityErrorCode implements ErrorCode {
   /** The caller may not grant more than they hold, nor the group scope (TASK-015 AC7). */
   PRIVILEGE_ESCALATION(HttpStatus.FORBIDDEN),
   /** Role of another company, or a unit missing / outside the role's company. */
-  INVALID_ASSIGNMENT(HttpStatus.UNPROCESSABLE_CONTENT);
+  INVALID_ASSIGNMENT(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The current password given to change it is wrong (TASK-023 AC9). */
+  WRONG_PASSWORD(HttpStatus.BAD_REQUEST),
+  /**
+   * The new password breaks BR-39; {@code reason} is TOO_SHORT, TOO_LONG, COMMON or
+   * SAME_AS_CURRENT.
+   */
+  WEAK_PASSWORD(HttpStatus.BAD_REQUEST);
 
   private final HttpStatus status;
 
