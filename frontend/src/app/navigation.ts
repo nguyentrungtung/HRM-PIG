@@ -1,6 +1,7 @@
 import {
   ApartmentOutlined,
   ClockCircleOutlined,
+  DesktopOutlined,
   FileTextOutlined,
   HomeOutlined,
   SafetyOutlined,
@@ -43,6 +44,7 @@ const MENU: readonly MenuEntry[] = [
     items: [
       { to: paths.me, label: 'employee.nav.mine' },
       { to: paths.myAttendance, label: 'attendance.nav.myAttendance' },
+      { to: paths.myAssets, label: 'asset.nav.mine' },
     ],
   },
   {
@@ -101,6 +103,12 @@ const MENU: readonly MenuEntry[] = [
       },
       { to: paths.leaveBalances, label: 'leave.nav.balances', authority: 'ATTENDANCE:VIEW' },
     ],
+  },
+  {
+    key: 'office',
+    label: 'layout.groups.office',
+    icon: DesktopOutlined,
+    items: [{ to: paths.assets, label: 'asset.nav.list', authority: 'ASSETS:VIEW' }],
   },
   {
     key: 'organization',

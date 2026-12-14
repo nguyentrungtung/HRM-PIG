@@ -33,6 +33,7 @@ asvs_level: L2
 | Bảng mã tái định danh (bút danh hoá) | Rất cao | PostgreSQL `emp_reidentification`, mã hoá khoá riêng (ADR-0015) |
 | Khoá: AES trường, HMAC, tái định danh, (RSA JWT khi bật) | Rất cao | biến môi trường/secret do người vận hành cấp |
 | Bản sao lưu DB, Garage | Cao | vùng sao lưu (kit-devops) |
+| Tài sản công ty, ảnh tài sản (`doc_attachment`), tem QR | Thấp (QR chỉ chứa URL `/assets/{id}`, mở cần đăng nhập + `ASSETS:VIEW` hoặc là người giữ; ảnh qua kiểm magic bytes + ClamAV, TASK-060) | PostgreSQL, Garage |
 | Nhật ký truy cập `audit_log` | Cao (bằng chứng pháp lý) | PostgreSQL, chỉ thêm, ≥ 2 năm (BR-20) |
 
 ## Data-flow diagram (trust boundaries)
