@@ -1,7 +1,7 @@
 ---
 id: TASK-060
 title: Tài sản: danh mục, in tem QR, người giữ và lịch sử
-status: done
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-13
 plan_approved: Tùng Nguyễn 2026-12-13 22:55
 started: 2026-12-13
-done: 2026-12-14
+done:
 ---
 # TASK-060 — Tài sản: danh mục, in tem QR, người giữ và lịch sử
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

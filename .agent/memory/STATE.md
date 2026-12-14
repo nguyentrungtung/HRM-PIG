@@ -5,7 +5,8 @@
 
 ## Now
 - Đã merge vào `develop` (`8346381`): `TASK-021` (#35: nhập Excel + hợp đồng lao động), `TASK-059` (#34: plan M2), `TASK-060` (#36: tài sản, tem QR, người giữ), `TASK-018` (#37: trường tuỳ chỉnh, điều chuyển, kiêm nhiệm), `TASK-062` (#38: rà soát form, TipTap, dữ liệu mẫu), `TASK-061` (#39: tạm ứng mua sắm → tạo tài sản).
-- Cả 6 task đã `done` và chuyển vào `.agent/tasks/archive/2026-12/`. Không có task đang mở; worktree `HRM-TASK-061`, `HRM-TASK-062` đã dọn.
+- 5 task đã `done` và chuyển vào `.agent/tasks/archive/2026-12/`; worktree `HRM-TASK-061`, `HRM-TASK-062` đã dọn.
+- `TASK-060`: code đã merge (#36, qua đủ gate) nhưng task file trên develop còn `in-progress` (commit "ready for review" `be7d710` làm sau khi merge). PR docs đóng nó bị gate `kit-ci task-gates` chặn (diff chỉ có docs) → chờ người quyết (merge PR riêng bằng admin hoặc để nguyên). Không phải việc đang làm dở.
 
 ## Next up (ordered)
 1. Task P1 sẵn sàng (`kit-board --ready`): `TASK-023` (đổi mật khẩu, phiên, tự khoá khi nghỉ), `TASK-036` (bảng công tháng + dữ liệu đầu kỳ), `TASK-044` (hạ tầng prod), rồi `TASK-045` (kiểm tra bảo mật/hiệu năng trước go-live M1).
@@ -15,6 +16,7 @@
 <!-- kit:questions:start (kit-questions --state, 2026-12-14 19:53; edits inside are overwritten) -->
 - none open
 <!-- kit:questions:end -->
+- Đóng `TASK-060` (task file `in-progress` dù code đã merge #36): merge PR đóng task bằng admin, hay để nguyên?
 - File mẫu máy chấm công (`TASK-034`) · danh sách cột dữ liệu hiện có (`TASK-043`)
 - Bộ số liệu lương đối chiếu + mẫu file chi lương ngân hàng (trước khi lập kế hoạch lương)
 
