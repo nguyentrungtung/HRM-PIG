@@ -195,6 +195,8 @@ CONFIRMED: thông báo (cần chi, đã chi, trả về, đã quyết toán) g�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 19:21 — checkpoint cp-9: Record post-merge review
+- 2026-12-14 19:21 — Review: Post-merge review (develop incl. TASK-062/TASK-018): clean auto-merge, no migration version clash, schema.d.ts unchanged; fixed semantic clash in DevSeedIntegrationTest (advance requests excluded from per-status counts). BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent [code 278ee76becc9]
 - 2026-12-14 19:09 — checkpoint cp-8: Dev seed test excludes advance requests from per-status request counts after develop merge
 - 2026-12-14 19:00 — finished, PR to develop
 - 2026-12-14 18:56 — checkpoint cp-7: Record post-format review
