@@ -46,6 +46,7 @@
 | G7 | FR-33 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
 | G7 | FR-34 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
 | G7 | FR-34 | US-27 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |
+| G7 | FR-34 | US-24, US-27 | AC2 (BR-22 đổi: thêm định dạng, 200 MB) | TASK-063 | [docs/qa/TASK-063.md](../qa/TASK-063.md) TC-01…TC-13 | review |
 | G7 | FR-35 | US-25 | AC1–AC2 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
 | G7 | FR-36 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
 | G7 | FR-37 | US-26 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |

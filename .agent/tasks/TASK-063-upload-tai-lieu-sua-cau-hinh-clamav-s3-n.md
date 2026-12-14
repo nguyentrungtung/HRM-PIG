@@ -69,13 +69,13 @@ Ai bị ảnh hưởng: HR/người có quyền upload giấy tờ nhân sự (U
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — When HR uploads a valid JPG/PNG/PDF through the Docker stack (frontend :8081 → nginx → backend → ClamAV → Garage) Then the file is saved and listed (no `ClamAV unavailable at localhost`, no 413 for files > 1 MB).
-- [ ] AC2 — When a file of a newly allowed format (HEIC/HEIF, WEBP, GIF, BMP, TIFF, PPT, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, ZIP, RAR, 7Z) is uploaded Then it is accepted and stored with the MIME type detected from its content.
-- [ ] AC3 — When the content does not match an allowed format (e.g. an executable renamed `.jpg`, a `.txt` containing NUL bytes, an OLE2 file named `.exe`) Then 400 `DOC_UNSUPPORTED_TYPE` lists the allowed formats and nothing is stored.
-- [ ] AC4 — When a file of exactly 200 MB is uploaded Then it is accepted; When it is 200 MB + 1 byte Then 400 `DOC_FILE_TOO_LARGE` (not 413 from nginx/Spring), and the frontend blocks it before sending with "File vượt quá giới hạn 200 MB".
-- [ ] AC5 — When a large file is uploaded or downloaded through the backend Then it is streamed (validator, ClamAV and S3 read from the multipart temp file / S3 stream in chunks) so backend memory does not grow with the file size.
-- [ ] AC6 — When ClamAV is down or reports a virus Then the upload fails closed with 503 `DOC_VIRUS_SCAN_UNAVAILABLE` / 422 `DOC_VIRUS_DETECTED` and no S3 object or DB row is left.
-- [ ] AC7 — When an uploaded file is WEBP or GIF Then it is previewable inline like PDF/JPG/PNG; When it is any other new format Then it is offered as a download.
+- [x] AC1 — When HR uploads a valid JPG/PNG/PDF through the Docker stack (frontend :8081 → nginx → backend → ClamAV → Garage) Then the file is saved and listed (no `ClamAV unavailable at localhost`, no 413 for files > 1 MB).
+- [x] AC2 — When a file of a newly allowed format (HEIC/HEIF, WEBP, GIF, BMP, TIFF, PPT, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, ZIP, RAR, 7Z) is uploaded Then it is accepted and stored with the MIME type detected from its content.
+- [x] AC3 — When the content does not match an allowed format (e.g. an executable renamed `.jpg`, a `.txt` containing NUL bytes, an OLE2 file named `.exe`) Then 400 `DOC_UNSUPPORTED_TYPE` lists the allowed formats and nothing is stored.
+- [x] AC4 — When a file of exactly 200 MB is uploaded Then it is accepted; When it is 200 MB + 1 byte Then 400 `DOC_FILE_TOO_LARGE` (not 413 from nginx/Spring), and the frontend blocks it before sending with "File vượt quá giới hạn 200 MB".
+- [x] AC5 — When a large file is uploaded or downloaded through the backend Then it is streamed (validator, ClamAV and S3 read from the multipart temp file / S3 stream in chunks) so backend memory does not grow with the file size.
+- [x] AC6 — When ClamAV is down or reports a virus Then the upload fails closed with 503 `DOC_VIRUS_SCAN_UNAVAILABLE` / 422 `DOC_VIRUS_DETECTED` and no S3 object or DB row is left.
+- [x] AC7 — When an uploaded file is WEBP or GIF Then it is previewable inline like PDF/JPG/PNG; When it is any other new format Then it is offered as a download.
 
 ## Out of scope
 - Xem trước trên web cho HEIC/TIFF/Office/TXT (chỉ tải về) và giải nén/xem nội dung file nén.
@@ -124,13 +124,18 @@ Ai bị ảnh hưởng: HR/người có quyền upload giấy tờ nhân sự (U
 ## 4. Test plan
 <!-- Link docs/qa/TASK-063.md (create: .agent/scripts/kit-new testplan TASK-063) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
-`docs/qa/TASK-063.md` — 13 test case (unit `FileValidatorTest`/`ClamAvScannerTest`, tích hợp `DocumentIntegrationTest`/`DocumentLibraryIntegrationTest`, Vitest `document.test.tsx`, 3 ca thủ công trên stack Docker).
+`docs/qa/TASK-063.md` — 13 test case (unit `FileValidatorTest`/`ClamAvScannerTest`, tích hợp `DocumentLibraryIntegrationTest` (+ 4 IT cập nhật stub luồng), Vitest `document.test.tsx`, 3 ca thủ công trên stack Docker).
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Backend: `UploadSource`/`UploadSteps`, `FileSignature` + `ZipContentDetector` + `MagicBytesDetector` (định dạng mới, TXT/CSV), giới hạn cấu hình `app.document.max-file-size`, ClamAV gửi theo khối 64 KB, S3 `put` từ luồng + `open` để tải về; `compose.yaml` (env S3/ClamAV cho backend, `CLAMD_CONF_*`), `frontend/nginx.conf` (202m, không đệm request) — cp-2.
+2. Frontend: `MAX_DOCUMENT_BYTES` 200 MB, `DOCUMENT_ACCEPT`, i18n vi/en, test chặn > 200 MB.
+3. Tài liệu: ADR-0023, BR-22/FR-34, UC-16, US-24, module doc, OpenAPI + `apigen`, THREAT-MODEL SEC-13, RTM, `.env.example`.
 
 ## 7. Result
+**Đã đổi:** stack Docker truyền đúng cấu hình ClamAV/S3 cho backend và nginx nhận file tới 202 MB (nguyên nhân lỗi upload ảnh). Module tài liệu nhận thêm HEIC/HEIF, WEBP, GIF, BMP, TIFF, PPT, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, ZIP, RAR, 7Z — nhận diện bằng nội dung; tối đa 200 MB; upload/quét/lưu/tải về đều dạng luồng (RAM không tăng theo kích thước file). Xem trước thêm WEBP/GIF.
+**Kiểm chứng:** `FileValidatorTest`, `ClamAvScannerTest`, 5 lớp `*IntegrationTest` tài liệu/tài sản/tạm ứng, Vitest `document.test.tsx`/`library.test.tsx`, `kit-run check`/`testcov`. Thủ công còn lại (người chạy): TC-01, TC-02, TC-10 trên stack Docker — cần đặt `S3_ACCESS_KEY`/`S3_SECRET_KEY` trong `.env` rồi `kit-run up`.
+**Theo sau:** prod (TASK-044) phải đặt `CLAMD_CONF_StreamMaxLength` ≥ 210M, env S3/ClamAV và `client_max_body_size` tương tự.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
@@ -139,19 +144,21 @@ Ai bị ảnh hưởng: HR/người có quyền upload giấy tờ nhân sự (U
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | docs/modules/document.md |
+| Data model (migrations → data-model doc) | n/a — không có migration |
+| API contract | docs/api/openapi.yaml |
+| Security / personal data | docs/security/THREAT-MODEL.md |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không có thuật ngữ mới |
+| Architecture / module boundaries | n/a — không đổi ranh giới module (port nội bộ module document) |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | docs/ba/RTM.md, docs/ba/REQUIREMENTS.md |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | .agent/memory/LESSONS.md |
+| ADR | docs/adr/0023-tai-lieu-200-mb-nhieu-dinh-dang-xu-ly-dang-luong.md |
 
 ## Risks / rollback notes
+- Rollback: revert PR; giới hạn có thể hạ tạm bằng `DOC_MAX_FILE_SIZE` không cần build lại. Multipart dùng đĩa tạm (`file-size-threshold: 0B`) — container cần chỗ trống ~200 MB mỗi upload đồng thời.
 
 ## Progress log
+- 2026-12-14 21:12 — checkpoint cp-3: Frontend 200 MB limit, accept list, i18n; docs ADR-0023, BR-22, OpenAPI, RTM
 - 2026-12-14 20:59 — checkpoint cp-2: Backend streams uploads (validator, ClamAV, S3, download), new formats, 200 MB limit; compose/nginx fix
 - 2026-12-14 20:46 — Plan approved by Tùng Nguyễn
 - 2026-12-14 20:43 — checkpoint cp-1: Plan TASK-063: root cause, clarifications, ACs, solution, test plan

@@ -23,3 +23,4 @@
 | ADR-0020 | 2026-12-11 | Công ty đang làm việc trên header và một vai trò mỗi công ty | accepted | docs/adr/0020-cong-ty-dang-lam-viec-tren-header-va-mot-vai-tro-m.md |
 | ADR-0021 | 2026-12-11 | Xác định người duyệt bằng hàm thuần trên cây đơn vị | accepted | docs/adr/0021-xac-dinh-nguoi-duyet-bang-ham-thuan-tren-cay-don-v.md |
 | ADR-0022 | 2026-12-13 | Module advance cho tạm ứng mua sắm, duyệt qua loại đơn workflow | accepted | docs/adr/0022-module-advance-cho-tam-ung-mua-sam-duyet-qua-loai.md |
+| ADR-0023 | 2026-12-14 | Tài liệu tới 200 MB, nhiều định dạng, xử lý dạng luồng | proposed | docs/adr/0023-tai-lieu-200-mb-nhieu-dinh-dang-xu-ly-dang-luong.md |

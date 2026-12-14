@@ -990,7 +990,8 @@ export const en: Messages = {
     },
     upload: {
       title: 'Upload document',
-      dropHint: 'Drop or pick a file (PDF, JPG, PNG, DOC, DOCX, XLS, XLSX · max 20 MB)',
+      dropHint:
+        'Drop or pick a file (PDF, JPG/PNG/HEIC/WEBP/GIF/BMP/TIFF images, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ZIP/RAR/7Z · max 200 MB)',
       selectFile: 'Choose file',
       docType: 'Document type',
       issuedDate: 'Issued date',
@@ -1029,8 +1030,9 @@ export const en: Messages = {
     },
     errors: {
       emptyFile: 'Uploaded file is empty',
-      fileTooLarge: 'File exceeds the 20 MB limit',
-      unsupportedType: 'Unsupported format (allowed: PDF, JPG, PNG, DOC, DOCX, XLS, XLSX)',
+      fileTooLarge: 'File exceeds the 200 MB limit',
+      unsupportedType:
+        'Unsupported format (accepted: PDF, JPG, PNG, HEIC, WEBP, GIF, BMP, TIFF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, ZIP, RAR, 7Z)',
       virusDetected: 'Malware detected in uploaded file',
       scannerUnavailable: 'Virus scanner is temporarily unavailable',
       sensitiveForbidden: 'You do not have permission to view this sensitive document',

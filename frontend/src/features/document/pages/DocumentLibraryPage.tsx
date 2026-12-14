@@ -33,7 +33,7 @@ import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
-import { MAX_DOCUMENT_BYTES, type DownloadUrl } from '../api/useDocuments';
+import { DOCUMENT_ACCEPT, MAX_DOCUMENT_BYTES, type DownloadUrl } from '../api/useDocuments';
 import {
   fetchLibraryDownloadUrl,
   type FolderTree,
@@ -234,6 +234,7 @@ function UploadButton(props: {
       <input
         ref={fileInputRef}
         type="file"
+        accept={DOCUMENT_ACCEPT}
         className="hidden"
         data-testid="library-file-input"
         onChange={props.onFileChange}

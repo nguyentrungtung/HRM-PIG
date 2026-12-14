@@ -1612,7 +1612,7 @@ export interface paths {
         put?: never;
         /**
          * Upload employee document
-         * @description Validates magic bytes and 20 MB limit, scans via ClamAV, stores in Garage S3, and saves metadata.
+         * @description Validates the file type by content (PDF, images, Office, TXT/CSV, ZIP/RAR/7Z) and the 200 MB limit, scans via ClamAV, stores in Garage S3, and saves metadata.
          */
         post: operations["uploadEmployeeDocument"];
         delete?: never;

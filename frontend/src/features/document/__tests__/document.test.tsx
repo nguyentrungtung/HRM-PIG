@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '../../../app/providers';
+import { MAX_DOCUMENT_BYTES } from '../api/useDocuments';
 import { EmployeeDocumentsTab } from '../components/EmployeeDocumentsTab';
 import { ExpiringDocumentsPage } from '../pages/ExpiringDocumentsPage';
 
@@ -167,7 +168,44 @@ describe('document feature', () => {
     localStorage.clear();
   });
 
-  it('lists documents, blocks >20MB client-side, hides sensitive actions, previews PDF, handles virus error, and deletes via confirm', async () => {
+  it('blocks files over 200 MB before upload and offers the new formats', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+      return Promise.resolve(
+        handleTabFetch(requestUrl(input), requestMethod(input, init), { deleted: false }),
+      );
+    });
+
+    renderWithProviders(<EmployeeDocumentsTab employeeId={EMPLOYEE_ID} companyId={COMPANY_ID} />);
+    expect(await screen.findByText('bang-cap.pdf')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tải lên/i }));
+    const fileInput = screen.getByLabelText<HTMLInputElement>('Chọn file');
+    expect(fileInput.accept.split(',')).toEqual(
+      expect.arrayContaining([
+        '.heic',
+        '.webp',
+        '.pptx',
+        '.odt',
+        '.txt',
+        '.csv',
+        '.zip',
+        '.rar',
+        '.7z',
+      ]),
+    );
+
+    const atLimit = new File(['x'], 'scan.pdf', { type: 'application/pdf' });
+    Object.defineProperty(atLimit, 'size', { value: MAX_DOCUMENT_BYTES });
+    fireEvent.change(fileInput, { target: { files: [atLimit] } });
+    expect(screen.queryByText('File vượt quá giới hạn 200 MB')).not.toBeInTheDocument();
+
+    const overLimit = new File(['x'], 'scan-lon.pdf', { type: 'application/pdf' });
+    Object.defineProperty(overLimit, 'size', { value: MAX_DOCUMENT_BYTES + 1 });
+    fireEvent.change(fileInput, { target: { files: [overLimit] } });
+    expect(await screen.findByText('File vượt quá giới hạn 200 MB')).toBeInTheDocument();
+    expect(MAX_DOCUMENT_BYTES).toBe(200 * 1024 * 1024);
+  });
+
+  it('lists documents, blocks >200MB client-side, hides sensitive actions, previews PDF, handles virus error, and deletes via confirm', async () => {
     const state = { deleted: false };
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       return Promise.resolve(handleTabFetch(requestUrl(input), requestMethod(input, init), state));
@@ -178,14 +216,14 @@ describe('document feature', () => {
     expect(await screen.findByText('bang-cap.pdf')).toBeInTheDocument();
     expect(screen.getByText('Dữ liệu nhạy cảm (không có quyền xem)')).toBeInTheDocument();
 
-    // AC2: picking > 20 MB shows error alert without calling upload endpoint
+    // AC2: picking > 200 MB shows error alert without calling upload endpoint
     fireEvent.click(screen.getByRole('button', { name: /Tải lên/i }));
     const fileInput = screen.getByLabelText<HTMLInputElement>('Chọn file');
     const bigFile = new File(['x'], 'too-big.pdf', { type: 'application/pdf' });
-    Object.defineProperty(bigFile, 'size', { value: 25 * 1024 * 1024 });
+    Object.defineProperty(bigFile, 'size', { value: 250 * 1024 * 1024 });
     fireEvent.change(fileInput, { target: { files: [bigFile] } });
 
-    expect(await screen.findByText('File vượt quá giới hạn 20 MB')).toBeInTheDocument();
+    expect(await screen.findByText('File vượt quá giới hạn 200 MB')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalledWith(expect.objectContaining({ method: 'POST' }));
 
     // Upload valid file + select type -> server returns DOC_VIRUS_DETECTED -> error banner shown & form stays open

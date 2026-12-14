@@ -990,7 +990,8 @@ export const vi = {
     },
     upload: {
       title: 'Tải giấy tờ lên hồ sơ',
-      dropHint: 'Kéo thả hoặc chọn file (PDF, JPG, PNG, DOC, DOCX, XLS, XLSX · tối đa 20 MB)',
+      dropHint:
+        'Kéo thả hoặc chọn file (PDF, ảnh JPG/PNG/HEIC/WEBP/GIF/BMP/TIFF, Word, Excel, PowerPoint, OpenDocument, RTF, TXT, CSV, ZIP/RAR/7Z · tối đa 200 MB)',
       selectFile: 'Chọn file',
       docType: 'Loại giấy tờ',
       issuedDate: 'Ngày cấp',
@@ -1029,8 +1030,9 @@ export const vi = {
     },
     errors: {
       emptyFile: 'File tải lên đang rỗng',
-      fileTooLarge: 'File vượt quá giới hạn 20 MB',
-      unsupportedType: 'Định dạng không hỗ trợ (chỉ nhận PDF, JPG, PNG, DOC, DOCX, XLS, XLSX)',
+      fileTooLarge: 'File vượt quá giới hạn 200 MB',
+      unsupportedType:
+        'Định dạng không hỗ trợ (nhận PDF, JPG, PNG, HEIC, WEBP, GIF, BMP, TIFF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ODT, ODS, ODP, RTF, TXT, CSV, ZIP, RAR, 7Z)',
       virusDetected: 'Phát hiện mã độc trong file tải lên',
       scannerUnavailable: 'Dịch vụ quét mã độc tạm thời không khả dụng',
       sensitiveForbidden: 'Bạn không có quyền xem giấy tờ nhạy cảm này',

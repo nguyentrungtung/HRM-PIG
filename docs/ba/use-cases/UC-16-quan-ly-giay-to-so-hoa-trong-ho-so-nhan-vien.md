@@ -34,7 +34,7 @@ updated: 2026-12-08
 - A2: nhân viên xem giấy tờ của mình (chỉ xem)
 
 ## Exception flows
-- E1 (bước 3): sai định dạng hoặc > 20 MB → từ chối
+- E1 (bước 3): sai định dạng hoặc > 200 MB → từ chối
 - E2: không có quyền với loại giấy tờ nhạy cảm → không thấy nội dung
 
 ## Activity diagram
@@ -51,7 +51,7 @@ flowchart TD
   n3 --> n4
   z([Kết thúc])
   n4 --> z
-  n3 -. ngoại lệ .-> e1["E1 (bước 3): sai định dạng hoặc > 20 MB → từ chối"]
+  n3 -. ngoại lệ .-> e1["E1 (bước 3): sai định dạng hoặc > 200 MB → từ chối"]
 ```
 
 ## Sequence (system interaction)

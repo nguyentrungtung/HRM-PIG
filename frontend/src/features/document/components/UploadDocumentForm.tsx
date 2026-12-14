@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../shared/api/client';
 import { DATE_FORMAT } from '../../../shared/ui/dates';
 import { endNotBefore } from '../../../shared/ui/formRules';
-import { MAX_DOCUMENT_BYTES, type DocumentType } from '../api/useDocuments';
+import { DOCUMENT_ACCEPT, MAX_DOCUMENT_BYTES, type DocumentType } from '../api/useDocuments';
 
 export interface UploadFormValues {
   docTypeId: string;
@@ -66,7 +66,7 @@ export function UploadDocumentForm(props: UploadDocumentFormProps): ReactElement
     setPickedFile(file);
     props.onClientError(
       file && file.size > MAX_DOCUMENT_BYTES
-        ? new ApiError(400, 'DOC_FILE_TOO_LARGE', { detail: 'File exceeds 20 MB limit' })
+        ? new ApiError(400, 'DOC_FILE_TOO_LARGE', { detail: 'File exceeds 200 MB limit' })
         : null,
     );
   };
@@ -102,7 +102,7 @@ export function UploadDocumentForm(props: UploadDocumentFormProps): ReactElement
         <input
           aria-label={t('document.upload.selectFile')}
           type="file"
-          accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+          accept={DOCUMENT_ACCEPT}
           onChange={handleFileChange}
         />
       </div>
