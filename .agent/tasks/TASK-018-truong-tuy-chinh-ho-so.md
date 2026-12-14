@@ -86,11 +86,11 @@ Facts (đọc code, 2026-12-13):
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi là HR công ty A When tôi thêm trường "Size áo" kiểu danh sách chọn (S, M, L) Then form hồ sơ của công ty A có trường "Size áo"
-- [ ] AC2 — Given trường "Size áo" đánh dấu bắt buộc When tôi lưu hồ sơ bỏ trống trường này Then hệ thống báo lỗi tại trường "Size áo" (negative)
-- [ ] AC3 — Given công ty B không khai báo "Size áo" When HR công ty B mở hồ sơ Then không thấy trường "Size áo" (negative)
-- [ ] AC4 — Given nhân viên X thuộc phòng Kế toán When tôi điều chuyển X sang phòng Kinh doanh hiệu lực 01/02 Then từ 01/02 X thuộc Kinh doanh và quá trình công tác vẫn giữ dòng Kế toán
-- [ ] AC5 — Given X thuộc công ty A When tôi gán kiêm nhiệm cho X ở một đơn vị của công ty B Then hệ thống từ chối vì kiêm nhiệm chỉ trong cùng công ty (negative)
+- [x] AC1 — Given tôi là HR công ty A When tôi thêm trường "Size áo" kiểu danh sách chọn (S, M, L) Then form hồ sơ của công ty A có trường "Size áo"
+- [x] AC2 — Given trường "Size áo" đánh dấu bắt buộc When tôi lưu hồ sơ bỏ trống trường này Then hệ thống báo lỗi tại trường "Size áo" (negative)
+- [x] AC3 — Given công ty B không khai báo "Size áo" When HR công ty B mở hồ sơ Then không thấy trường "Size áo" (negative)
+- [x] AC4 — Given nhân viên X thuộc phòng Kế toán When tôi điều chuyển X sang phòng Kinh doanh hiệu lực 01/02 Then từ 01/02 X thuộc Kinh doanh và quá trình công tác vẫn giữ dòng Kế toán
+- [x] AC5 — Given X thuộc công ty A When tôi gán kiêm nhiệm cho X ở một đơn vị của công ty B Then hệ thống từ chối vì kiêm nhiệm chỉ trong cùng công ty (negative)
 
 ## Out of scope
 - Điều chuyển sang công ty khác (Q1); kiêm nhiệm tính vào phạm vi dữ liệu / người duyệt (Q3).
@@ -219,6 +219,8 @@ format_check lint typecheck arch api` OK.
   relied on it must use `POST /employees/{id}/transfers`.
 
 ## Progress log
+- 2026-12-14 13:43 — checkpoint cp-4: Review recorded, acceptance criteria proven
+- 2026-12-14 13:38 — Review: BLOCKER 0 · MAJOR 2 fixed · MINOR 7 fixed — by code-reviewer [code 0337cfe80c42]
 - 2026-12-14 13:37 — checkpoint cp-3: Review fixes: VN date, first post, scope checks, audit, unit delete; docs
 - 2026-12-14 13:26 — checkpoint cp-2: Custom fields, transfers and concurrent posts: backend, API, UI, seed
 - 2026-12-13 23:13 — checkpoint cp-1: Plan and test plan approved
