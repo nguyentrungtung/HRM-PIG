@@ -1,3 +1,5 @@
+// Shared test fixtures for the employee feature tests. Named *.spec so tooling treats it as test code;
+// vitest only runs *.test files, so it is not a suite itself.
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';

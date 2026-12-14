@@ -13,7 +13,7 @@ import {
   renderAt,
   sessionHandlers,
   UNIT_ID,
-} from './fixtures';
+} from './fixtures.spec';
 
 function problem(status: number, code: string) {
   return HttpResponse.json(

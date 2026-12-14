@@ -12,7 +12,7 @@ import {
   mswServer,
   renderAt,
   sessionHandlers,
-} from './fixtures';
+} from './fixtures.spec';
 
 const EMPLOYEE_ID = 'e-1';
 const employee = employeeRecord({ unitId: 'u-1' });

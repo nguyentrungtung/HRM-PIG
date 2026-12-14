@@ -15,7 +15,7 @@ import {
   renderAt,
   sessionHandlers,
   UNIT_ID,
-} from './fixtures';
+} from './fixtures.spec';
 
 const SIZE_ID = 'f-size';
 const PLATE_ID = 'f-plate';
