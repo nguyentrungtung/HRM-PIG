@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 import org.owasp.html.HtmlPolicyBuilder;
 import org.owasp.html.PolicyFactory;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
 
 /**
  * Cleans the HTML of formatted text fields (TASK-062 AC6) with a whitelist: paragraphs, line
@@ -12,6 +14,9 @@ import org.owasp.html.PolicyFactory;
  * (no leading tag) is escaped and kept line by line as paragraphs, so every stored value is HTML.
  */
 public final class HtmlSanitizer {
+
+  /** Most characters of stored HTML (the columns of formatted text fields). */
+  public static final int MAX_LENGTH = 5000;
 
   private static final PolicyFactory POLICY =
       new HtmlPolicyBuilder()
@@ -29,6 +34,8 @@ public final class HtmlSanitizer {
    *
    * @param input HTML from the editor, or plain text; may be {@code null}
    * @return the cleaned HTML, or {@code null} when nothing visible is left
+   * @throws BusinessException VALIDATION_FAILED when the cleaned HTML is longer than {@link
+   *     #MAX_LENGTH}
    */
   public static String clean(String input) {
     if (input == null || input.isBlank()) {
@@ -36,7 +43,15 @@ public final class HtmlSanitizer {
     }
     String html = input.stripLeading().startsWith("<") ? input : paragraphs(input);
     String cleaned = POLICY.sanitize(html);
-    return hasText(cleaned) ? cleaned : null;
+    if (!hasText(cleaned)) {
+      return null;
+    }
+    if (cleaned.length() > MAX_LENGTH) {
+      throw new BusinessException(
+          CommonErrorCode.VALIDATION_FAILED,
+          "Formatted text is longer than " + MAX_LENGTH + " characters");
+    }
+    return cleaned;
   }
 
   private static String paragraphs(String text) {

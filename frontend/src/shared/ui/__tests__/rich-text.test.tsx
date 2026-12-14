@@ -6,13 +6,6 @@ import { RichTextEditor } from '../richText/RichTextEditor';
 import { RichTextView } from '../richText/RichTextView';
 import { toEditorHtml } from '../richText/toEditorHtml';
 
-// jsdom has no layout: ProseMirror asks for rectangles when it scrolls the caret into view.
-const emptyRects = (): DOMRectList => Object.assign([], { item: () => null });
-Range.prototype.getClientRects = emptyRects;
-Range.prototype.getBoundingClientRect = () => new DOMRect();
-Element.prototype.getClientRects = emptyRects;
-document.elementFromPoint = () => null;
-
 describe('RichTextEditor (TASK-062 AC5)', () => {
   it('shows the stored formatting and a labelled toolbar', async () => {
     render(<RichTextEditor id="note" value="<p><strong>Xin</strong> chào</p>" max={100} />);

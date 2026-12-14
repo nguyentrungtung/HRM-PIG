@@ -2522,6 +2522,7 @@ export interface components {
         RequestTypeRequest: {
             /** @description Unique in the company */
             name: string;
+            /** @description Formatted text (HTML); cleaned on the server */
             description?: string | null;
             fields: components["schemas"]["RequestTypeFieldRequest"][];
             steps: components["schemas"]["RouteStep"][];
@@ -2592,6 +2593,7 @@ export interface components {
         SubmitRequestRequest: {
             /** Format: uuid */
             requestTypeId: string;
+            /** @description Field values by field id. DATE is yyyy-MM-dd, DATE_RANGE is yyyy-MM-dd/yyyy-MM-dd; TEXT is formatted text (HTML) and is stored cleaned like other formatted text fields. */
             values?: {
                 [key: string]: string;
             };
@@ -2943,6 +2945,7 @@ export interface components {
              * @description A stored document of the same employee
              */
             scanDocumentId?: string | null;
+            /** @description Formatted text (HTML); cleaned on the server */
             note?: string | null;
             /**
              * Format: int64
@@ -3568,6 +3571,7 @@ export interface components {
             /** Format: date */
             purchaseDate?: string | null;
             supplier?: string | null;
+            /** @description Formatted text (HTML); cleaned on the server */
             note?: string | null;
             /** @description Where the asset came from, e.g. an advance settlement line (create only) */
             sourceRef?: string | null;

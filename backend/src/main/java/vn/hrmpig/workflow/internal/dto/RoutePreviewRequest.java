@@ -12,4 +12,4 @@ import java.util.UUID;
  * @param values field values by field id, numbers as text; absent = empty
  */
 public record RoutePreviewRequest(
-    @NotNull UUID employeeId, @Size(max = 30) Map<UUID, @Size(max = 500) String> values) {}
+    @NotNull UUID employeeId, @Size(max = 30) Map<UUID, @Size(max = 5000) String> values) {}

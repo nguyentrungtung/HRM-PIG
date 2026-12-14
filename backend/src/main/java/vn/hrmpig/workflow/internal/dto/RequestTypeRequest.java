@@ -18,7 +18,7 @@ import java.util.List;
  */
 public record RequestTypeRequest(
     @NotBlank @Size(max = 100) String name,
-    @Size(max = 500) String description,
+    @Size(max = 5000) String description,
     @NotNull @Size(max = 30) List<@Valid @NotNull FieldRequest> fields,
     @NotNull @Size(max = 10) List<@Valid @NotNull StepDto> steps,
     @Min(0) Long version) {}

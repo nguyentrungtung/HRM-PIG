@@ -7,4 +7,4 @@ import java.util.UUID;
 
 /** Payload to send a request (US-13). */
 public record SubmitRequestRequest(
-    @NotNull UUID requestTypeId, @Size(max = 30) Map<UUID, @Size(max = 1000) String> values) {}
+    @NotNull UUID requestTypeId, @Size(max = 30) Map<UUID, @Size(max = 5000) String> values) {}

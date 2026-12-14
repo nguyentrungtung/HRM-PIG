@@ -33,6 +33,7 @@ import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.StaleEdits;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
+import vn.hrmpig.shared.text.HtmlSanitizer;
 
 /**
  * Labour contracts of an employee (US-07, BR-06). Viewing needs EMPLOYEES:VIEW on the record,
@@ -134,7 +135,7 @@ public class ContractService {
             request.startDate(),
             request.endDate(),
             request.scanDocumentId(),
-            request.note());
+            HtmlSanitizer.clean(request.note()));
     EmploymentContract saved = save(contract);
     record(AuditAction.CREATE, saved, fields);
     return toResponse(saved, LocalDate.now(clock));
@@ -164,7 +165,7 @@ public class ContractService {
             request.startDate(),
             request.endDate(),
             request.scanDocumentId(),
-            request.note());
+            HtmlSanitizer.clean(request.note()));
     EmploymentContract saved = save(contract);
     record(AuditAction.UPDATE, saved, fields);
     return toResponse(saved, LocalDate.now(clock));

@@ -150,6 +150,7 @@ Xem [docs/qa/TASK-062.md](../../docs/qa/TASK-062.md). Test viết trước và t
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 15:21 — checkpoint cp-2: Backend cleans formatted text (contract note, asset note, request type description, TEXT values), 5000-char columns, OpenAPI
 - 2026-12-14 15:17 — checkpoint cp-1: Shared form rules, date helpers, TipTap rich text editor and view, backend HTML sanitizer
 - 2026-12-14 15:09 — Plan approved by Tùng Nguyễn
 - 2026-12-14 15:05 — started in worktree ../HRM-TASK-062 on feature/TASK-062-ra-soat-form-nhap-lieu-trinh-soan-thao-t (base: origin/develop)
