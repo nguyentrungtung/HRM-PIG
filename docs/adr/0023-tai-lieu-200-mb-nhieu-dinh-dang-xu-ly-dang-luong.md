@@ -1,9 +1,9 @@
 ---
 id: ADR-0023
 title: Tài liệu tới 200 MB, nhiều định dạng, xử lý dạng luồng
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: Tùng Nguyễn
+decided: 2026-12-14
 date: 2026-12-14
 task: TASK-063
 ---
