@@ -86,8 +86,8 @@
 | G6 | FR-66 | US-52 | AC1–AC4 | — | — | planned |
 | G1 | FR-67 | US-53 | AC1–AC3 | TASK-036 | — | planned |
 | G5 | FR-68 | US-37 | AC1–AC6 | TASK-060 | [docs/qa/TASK-060.md](../qa/TASK-060.md) | done |
-| G5 | FR-69 | US-54 | AC1–AC6 | TASK-061 | — | planned |
-| G5 | FR-70 | US-54 | AC1–AC6 | TASK-061 | — | planned |
-| G5 | FR-71 | US-55 | AC1–AC7 | TASK-061 | — | planned |
-| G5 | FR-72 | US-55 | AC1–AC7 | TASK-061 | — | planned |
-| G5 | FR-73 | US-55 | AC6 | TASK-061 | — | planned |
+| G5 | FR-69 | US-54 | AC1–AC6 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |
+| G5 | FR-70 | US-54 | AC1–AC6 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |
+| G5 | FR-71 | US-55 | AC1–AC7 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |
+| G5 | FR-72 | US-55 | AC1–AC7 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |
+| G5 | FR-73 | US-55 | AC6 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |

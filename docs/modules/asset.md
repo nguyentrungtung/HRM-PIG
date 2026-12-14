@@ -39,3 +39,4 @@ Quản lý tài sản, máy móc của công ty theo luồng đơn giản (`US-3
 - Chuyển trạng thái nằm trong `AssetRules` (thuần, có unit test); đổi luật thì sửa ở đó và `allowedChanges` phía frontend.
 - Ảnh chỉ JPEG/PNG vì `MagicBytesDetector` chỉ nhận diện hai định dạng ảnh này.
 - Dữ liệu mẫu: `AssetDevSeed` (thứ tự 55) tạo 3 loại LT/MH/MC và 4 tài sản mỗi công ty, sự kiện ghi dưới tài khoản HR demo.
+- Tích hợp từ module `advance` (TASK-061): `AssetFacade.createFromSource(companyId, NewAsset)` tạo tài sản từ dòng quyết toán với `sourceRef = "advance-line:" + lineId` và trả về `CreatedAsset(id, code)`.

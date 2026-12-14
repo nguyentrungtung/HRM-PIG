@@ -170,7 +170,7 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
                   company,
                   "quanly" + suffix))
           .as(code)
-          .isEqualTo(1);
+          .isEqualTo(4);
     }
   }
 

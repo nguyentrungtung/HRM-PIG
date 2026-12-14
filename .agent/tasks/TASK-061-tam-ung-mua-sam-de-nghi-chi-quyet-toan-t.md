@@ -76,20 +76,20 @@ CONFIRMED: thông báo (cần chi, đã chi, trả về, đã quyết toán) g�
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi gửi đề nghị 2.000.000 đ danh mục "Văn phòng phẩm" mục đích "Mua giấy in quý 1" When người duyệt cuối duyệt Then khoản tạm ứng "Chờ chi" và HR công ty nhận email cần chi
-- [ ] AC2 — Given khoản "Chờ chi" When HR ghi đã chi 2.000.000 đ chuyển khoản ngày 05/01 Then khoản "Đã chi", hạn quyết toán = 05/01 + số ngày cấu hình và người đề nghị nhận email
-- [ ] AC3 — Given số tiền 0 đ hoặc mục đích trống When tôi gửi Then báo lỗi tại trường đó, không tạo đề nghị (negative)
-- [ ] AC4 — Given khoản "Đã chi" When người đề nghị bấm huỷ Then hệ thống không cho (negative)
-- [ ] AC5 — Given luồng duyệt "Tạm ứng mua sắm" có điều kiện số tiền > 5.000.000 thêm bước Giám đốc When tôi đề nghị 8.000.000 đ Then đơn đi qua bước Giám đốc
-- [ ] AC6 — Given người duyệt từ chối đơn When tôi mở khoản tạm ứng Then khoản ở trạng thái "Từ chối" kèm lý do
-- [ ] AC7 — Given đã nhận 2.000.000 đ When tôi nộp quyết toán 1.200.000 đ + 650.000 đ kèm ảnh hoá đơn Then khoản "Chờ xác nhận quyết toán", chênh lệch "Hoàn lại 150.000 đ"
-- [ ] AC8 — Given quyết toán hoàn lại 150.000 đ When HR xác nhận đã nhận lại tiền Then khoản "Đã quyết toán" và không sửa được nữa
-- [ ] AC9 — Given đã nhận 2.000.000 đ, chi 2.300.000 đ When HR xác nhận và ghi đã chi bù 300.000 đ Then khoản "Đã quyết toán", chênh lệch "Chi bù 300.000 đ"
-- [ ] AC10 — Given một dòng không có chứng từ và không có lý do When tôi nộp quyết toán Then báo lỗi ở dòng đó (negative)
-- [ ] AC11 — Given HR trả quyết toán về với lý do "Thiếu hoá đơn đỏ" When tôi mở khoản tạm ứng Then thấy lý do, sửa và nộp lại được
-- [ ] AC12 — Given dòng "Máy in Canon LBP 2900, 3.500.000 đ, 06/01" When HR bấm "Tạo tài sản" và lưu Then tài sản mới có tên, giá trị, ngày mua điền sẵn và liên kết với dòng đó
-- [ ] AC13 — Given HR mở "Tạm ứng chưa quyết toán" When lọc theo người đề nghị Then thấy số đã chi, hạn quyết toán và nhãn "Quá hạn" với khoản quá hạn
-- [ ] AC14 — Given nhân viên không phải người đề nghị và không có quyền Tạm ứng When gọi API xem khoản tạm ứng Then bị từ chối 403 (negative)
+- [x] AC1 — Given tôi gửi đề nghị 2.000.000 đ danh mục "Văn phòng phẩm" mục đích "Mua giấy in quý 1" When người duyệt cuối duyệt Then khoản tạm ứng "Chờ chi" và HR công ty nhận email cần chi
+- [x] AC2 — Given khoản "Chờ chi" When HR ghi đã chi 2.000.000 đ chuyển khoản ngày 05/01 Then khoản "Đã chi", hạn quyết toán = 05/01 + số ngày cấu hình và người đề nghị nhận email
+- [x] AC3 — Given số tiền 0 đ hoặc mục đích trống When tôi gửi Then báo lỗi tại trường đó, không tạo đề nghị (negative)
+- [x] AC4 — Given khoản "Đã chi" When người đề nghị bấm huỷ Then hệ thống không cho (negative)
+- [x] AC5 — Given luồng duyệt "Tạm ứng mua sắm" có điều kiện số tiền > 5.000.000 thêm bước Giám đốc When tôi đề nghị 8.000.000 đ Then đơn đi qua bước Giám đốc
+- [x] AC6 — Given người duyệt từ chối đơn When tôi mở khoản tạm ứng Then khoản ở trạng thái "Từ chối" kèm lý do
+- [x] AC7 — Given đã nhận 2.000.000 đ When tôi nộp quyết toán 1.200.000 đ + 650.000 đ kèm ảnh hoá đơn Then khoản "Chờ xác nhận quyết toán", chênh lệch "Hoàn lại 150.000 đ"
+- [x] AC8 — Given quyết toán hoàn lại 150.000 đ When HR xác nhận đã nhận lại tiền Then khoản "Đã quyết toán" và không sửa được nữa
+- [x] AC9 — Given đã nhận 2.000.000 đ, chi 2.300.000 đ When HR xác nhận và ghi đã chi bù 300.000 đ Then khoản "Đã quyết toán", chênh lệch "Chi bù 300.000 đ"
+- [x] AC10 — Given một dòng không có chứng từ và không có lý do When tôi nộp quyết toán Then báo lỗi ở dòng đó (negative)
+- [x] AC11 — Given HR trả quyết toán về với lý do "Thiếu hoá đơn đỏ" When tôi mở khoản tạm ứng Then thấy lý do, sửa và nộp lại được
+- [x] AC12 — Given dòng "Máy in Canon LBP 2900, 3.500.000 đ, 06/01" When HR bấm "Tạo tài sản" và lưu Then tài sản mới có tên, giá trị, ngày mua điền sẵn và liên kết với dòng đó
+- [x] AC13 — Given HR mở "Tạm ứng chưa quyết toán" When lọc theo người đề nghị Then thấy số đã chi, hạn quyết toán và nhãn "Quá hạn" với khoản quá hạn
+- [x] AC14 — Given nhân viên không phải người đề nghị và không có quyền Tạm ứng When gọi API xem khoản tạm ứng Then bị từ chối 403 (negative)
 
 ## Out of scope
 - Tồn kho văn phòng phẩm, nhà cung cấp, đơn mua hàng (PO), nhiều đợt chi cho một khoản tạm ứng — giai đoạn 2.
@@ -170,27 +170,32 @@ CONFIRMED: thông báo (cần chi, đã chi, trả về, đã quyết toán) g�
 3. Chạy `.agent/scripts/kit-run testcov`, rà soát lại diff (`kit-review`), điền §7 Docs impact, chạy `kit-task verify` và `kit-task finish`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Backend**:
+  - Mở rộng `identity` (`Feature.ADVANCES`, `RoleTemplate`, `IdentityFacade.companyAdvanceHrEmails` & `emailByAccountId`), `workflow` (`RequestTypeTemplate.ADVANCE_PURCHASE` systemOnly, `WorkflowFacade`, chặn nộp trực tiếp qua `/requests`, `RequestDecided` hỗ trợ `CANCELLED`), và `asset` (`AssetFacade.createFromSource`).
+  - Triển khai module `advance` (`vn.hrmpig.advance`) với 3 Flyway migrations (`V202612141700`..`1720`, RLS `app_company_visible`), cấu hình hạn quyết toán mặc định 15 ngày/công ty (`adv_settings`), sinh mã `TU-YYYY-NNNN` (`adv_code_counter`), vòng đời đề nghị → duyệt điều kiện → chi tiền → nộp chứng từ/quyết toán → trả về/xác nhận hoàn lại/chi bù → tạo tài sản từ dòng quyết toán, `AdvanceWorkflowListener`, `AdvanceMailer`, và `AdvanceDevSeed`.
+- **Frontend**:
+  - Thêm feature `frontend/src/features/advance/**` (`/advances`, `/advances/:id`) với tab "Chưa quyết toán", nhãn "Quá hạn", modal tạo đề nghị có cảnh báo chưa quyết toán, chi tiết + tiến trình duyệt, ghi đã chi, tải chứng từ + xem trước inline, nộp/trả về/xác nhận quyết toán, tạo tài sản điền sẵn từ dòng, cấu hình hạn quyết toán; cập nhật `router.tsx`, `navigation.ts`, `paths.ts`, `NewRequestPage.tsx`, `useAccess.ts`, i18n `vi.ts`/`en.ts`.
+- **Kiểm thử & Độ phủ**:
+  - `.agent/scripts/kit-run testcov` đạt 100% pass: backend `mvn verify` (gồm `AdvanceRulesTest`, `AdvanceIntegrationTest`, `DevSeedIntegrationTest`, `RequestTypeIntegrationTest`, `ModularityTest`, `ArchitectureTest`, JaCoCo ≥ 70%) và frontend Vitest (32 files, 168 tests, gồm `advance.test.tsx`, `paths.test.ts`, `layout.test.tsx`, c8 ≥ 70%).
+  - `.agent/scripts/kit-run lint`, `typecheck`, `arch` (ArchUnit + depcruise 229 modules, 0 violations) đều xanh.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/advance.md`, `docs/modules/workflow.md`, `docs/modules/asset.md`, `docs/modules/identity.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml`, `frontend/src/shared/api/schema.d.ts` |
+| Security / personal data | n/a — dùng lại `AttachmentFacade` (magic bytes + ClamAV fail-closed), `CallerAccess` và RLS `app_company_visible` đã mô tả trong `docs/security/THREAT-MODEL.md`, không thêm trường PII mới |
+| Glossary (`docs/GLOSSARY.md`) | n/a — thuật ngữ "Tạm ứng mua sắm" và "Quyết toán tạm ứng" đã có sẵn trong `docs/GLOSSARY.md` |
+| Architecture / module boundaries | n/a — module `advance` và `allowedDependencies` đã khai báo sẵn trong `.agent/rules/project/modules.md` và được `ModularityTest` / `ArchitectureTest` kiểm chứng |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` (FR-69..FR-73 → `done`) |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — review không phát sinh BLOCKER/MAJOR |
+| ADR | n/a — dùng lại `docs/adr/0022-tam-ung-mua-sam-dung-workflow-va-attachment.md` đã có |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 17:43 — checkpoint cp-4: Slice 5: DevSeedIntegrationTest, living docs, QA matrix, TASK-061 result
 - 2026-12-14 17:33 — checkpoint cp-3: Slice 4: advance frontend UI, routing, i18n, and Vitest suite
 - 2026-12-14 17:14 — checkpoint cp-2: Slice 2-3: advance module backend, workflow/asset integration, tests
 - 2026-12-14 16:52 — checkpoint cp-1: Slice 1: identity ADVANCES, workflow ADVANCE_PURCHASE + WorkflowFacade, AssetFacade, migrations, OpenAPI + apigen
