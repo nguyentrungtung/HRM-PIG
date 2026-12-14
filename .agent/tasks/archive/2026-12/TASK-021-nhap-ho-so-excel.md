@@ -1,7 +1,7 @@
 ---
 id: TASK-021
 title: Nhập hồ sơ nhân sự từ Excel + Hợp đồng lao động và cảnh báo hết hạn
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn 2026-12-13 21:24
 started: 2026-12-13
-done:
+done: 2026-12-14
 ---
 # TASK-021 — Nhập hồ sơ nhân sự từ Excel + Hợp đồng lao động và cảnh báo hết hạn
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
