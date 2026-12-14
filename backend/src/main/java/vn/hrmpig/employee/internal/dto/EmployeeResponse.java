@@ -2,6 +2,7 @@ package vn.hrmpig.employee.internal.dto;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.Gender;
@@ -37,6 +38,7 @@ import vn.hrmpig.employee.Gender;
  * @param accountId linked login account, or null
  * @param sensitiveMasked whether sensitive fields are masked
  * @param version optimistic-lock version
+ * @param customValues custom field values by field id (US-03), hidden fields included
  */
 public record EmployeeResponse(
     UUID id,
@@ -65,4 +67,5 @@ public record EmployeeResponse(
     EmployeeStatus status,
     UUID accountId,
     boolean sensitiveMasked,
-    long version) {}
+    long version,
+    Map<String, String> customValues) {}

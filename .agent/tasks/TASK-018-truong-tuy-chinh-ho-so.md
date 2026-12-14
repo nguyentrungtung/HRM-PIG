@@ -184,6 +184,7 @@ docs/qa/TASK-018.md — TC-01…TC-13 (backend integration `CustomFieldIntegrati
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 13:26 — checkpoint cp-2: Custom fields, transfers and concurrent posts: backend, API, UI, seed
 - 2026-12-13 23:13 — checkpoint cp-1: Plan and test plan approved
 - 2026-12-13 23:13 — Plan approved by Tùng Nguyễn
 - 2026-12-13 23:01 — started in worktree ../HRM-TASK-018 on feature/TASK-018-truong-tuy-chinh-cho-ho-so-dieu-chuyen-v (base: origin/develop)

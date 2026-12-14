@@ -66,7 +66,8 @@ final class EmployeeMapper {
         e.getStatus(),
         e.getAccountId(),
         masked,
-        e.getVersion());
+        e.getVersion(),
+        e.getCustomValues());
   }
 
   static EmployeeListItem toListItem(Employee e) {

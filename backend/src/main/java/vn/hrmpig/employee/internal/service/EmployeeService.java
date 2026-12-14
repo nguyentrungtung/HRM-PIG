@@ -1,5 +1,7 @@
 package vn.hrmpig.employee.internal.service;
 
+import java.time.LocalDate;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -13,6 +15,8 @@ import vn.hrmpig.employee.internal.dto.EmployeeSaved;
 import vn.hrmpig.employee.internal.entity.Employee;
 import vn.hrmpig.employee.internal.entity.EmployeeField;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
+import vn.hrmpig.employee.internal.service.assignment.AssignmentService;
+import vn.hrmpig.employee.internal.service.custom.CustomValues;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
@@ -27,18 +31,25 @@ public class EmployeeService {
   private final EmployeeAuditor auditor;
   private final AccountLinker linker;
   private final EmployeeKeys keys;
+  private final CustomValues customValues;
+  private final AssignmentService assignments;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   EmployeeService(
       EmployeeRepository employees,
       EmployeeGuard guard,
       EmployeeAuditor auditor,
       AccountLinker linker,
-      EmployeeKeys keys) {
+      EmployeeKeys keys,
+      CustomValues customValues,
+      AssignmentService assignments) {
     this.employees = employees;
     this.guard = guard;
     this.auditor = auditor;
     this.linker = linker;
     this.keys = keys;
+    this.customValues = customValues;
+    this.assignments = assignments;
   }
 
   /**
@@ -49,16 +60,38 @@ public class EmployeeService {
    */
   @Transactional
   public EmployeeSaved create(EmployeeRequest request) {
+    return createRecord(request, true);
+  }
+
+  /**
+   * Creates a record from an Excel import row: the file carries no custom fields, so required ones
+   * are not checked (TASK-018 Q4).
+   *
+   * @param request validated row
+   * @return id, code and version of the new record
+   */
+  @Transactional
+  public EmployeeSaved createImported(EmployeeRequest request) {
+    return createRecord(request, false);
+  }
+
+  private EmployeeSaved createRecord(EmployeeRequest request, boolean enforceRequired) {
     guard.check(Action.CREATE, request.companyId(), request.unitId(), null);
     guard.checkUnit(request.companyId(), request.unitId());
     checkManager(request.companyId(), null, request.managerId());
     Employee employee =
         new Employee(keys.groupId(), request.companyId(), keys.nextCode(request.companyId()));
     Set<EmployeeField> fields = employee.apply(request, keys.nationalIdIndex(request.nationalId()));
+    Map<UUID, String> sent = request.customValues() == null ? Map.of() : request.customValues();
+    if (employee.replaceCustomValues(
+        customValues.check(request.companyId(), sent, Map.of(), enforceRequired))) {
+      fields.add(EmployeeField.CUSTOM_VALUES);
+    }
     if (employee.getAccountId() == null) {
       linker.link(employee);
     }
     Employee saved = save(employee);
+    assignments.start(saved);
     linker.recheckAfterCommit(saved);
     auditor.record(AuditAction.CREATE, saved, fields);
     return EmployeeMapper.toSaved(saved);
@@ -83,21 +116,40 @@ public class EmployeeService {
       throw new BusinessException(
           EmployeeErrorCode.COMPANY_CHANGE, "Moving to another company is a transfer");
     }
-    guard.check(Action.UPDATE, employee.getCompanyId(), request.unitId(), employee.getAccountId());
-    guard.checkUnit(employee.getCompanyId(), request.unitId());
+    checkSamePost(employee, request);
     guard.checkSeesSensitive(employee);
-    if (!Objects.equals(employee.getManagerId(), request.managerId())) {
-      checkManager(employee.getCompanyId(), id, request.managerId());
-    }
     StaleEdits.check(request.version(), employee.getVersion());
+    LocalDate hiredBefore = employee.getHireDate();
+    Map<String, String> values =
+        customValues.check(
+            employee.getCompanyId(), request.customValues(), employee.getCustomValues(), true);
     Set<EmployeeField> fields = employee.apply(request, keys.nationalIdIndex(request.nationalId()));
+    if (employee.replaceCustomValues(values)) {
+      fields.add(EmployeeField.CUSTOM_VALUES);
+    }
     if (employee.getAccountId() == null) {
       linker.link(employee);
     }
     Employee saved = save(employee);
+    if (!hiredBefore.equals(saved.getHireDate())) {
+      assignments.followHireDate(saved);
+    }
     linker.recheckAfterCommit(saved);
     auditor.record(AuditAction.UPDATE, saved, fields);
     return EmployeeMapper.toSaved(saved);
+  }
+
+  /** Unit, title and direct manager change only through a transfer (FR-05, TASK-018). */
+  private static void checkSamePost(Employee employee, EmployeeRequest request) {
+    boolean same =
+        employee.getUnitId().equals(request.unitId())
+            && employee.getJobTitle().equals(request.jobTitle().strip())
+            && Objects.equals(employee.getManagerId(), request.managerId());
+    if (!same) {
+      throw new BusinessException(
+          EmployeeErrorCode.TRANSFER_REQUIRED,
+          "Unit, title and direct manager change through a transfer");
+    }
   }
 
   /** 422 unless the manager is a working employee of the company other than the record itself. */

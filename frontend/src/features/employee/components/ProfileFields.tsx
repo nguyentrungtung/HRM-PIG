@@ -26,10 +26,10 @@ export function useRules(): {
 }
 
 /**
- * Company and unit. The company is fixed: a new record joins the working company (TASK-057), an existing one keeps
- * its company (transfers: TASK-018).
+ * Company and unit. The company is fixed: a new record joins the working company (TASK-057). On an existing record the
+ * unit is `locked`: it changes through a transfer (TASK-018).
  */
-export function PlacementFields(): ReactElement {
+export function PlacementFields({ locked = false }: { locked?: boolean }): ReactElement {
   const { t } = useTranslation();
   const form = Form.useFormInstance();
   const { pick } = useRules();
@@ -49,9 +49,15 @@ export function PlacementFields(): ReactElement {
           options={(companies.data ?? []).map((c) => ({ value: c.id, label: c.name }))}
         />
       </Form.Item>
-      <Form.Item className={ITEM} label={t('employee.fields.unit')} name="unitId" rules={[pick]}>
+      <Form.Item
+        className={ITEM}
+        label={t('employee.fields.unit')}
+        name="unitId"
+        rules={[pick]}
+        extra={locked ? t('employee.fields.transferHint') : undefined}
+      >
         <TreeSelect
-          disabled={!companyId}
+          disabled={!companyId || locked}
           treeDefaultExpandAll
           fieldNames={{ value: 'key', label: 'title' }}
           treeData={buildTree(units.data ?? [])}
@@ -129,10 +135,16 @@ interface JobFieldsProps {
   employeeId?: string;
   /** Name of the current direct manager, shown before the search loads it. */
   managerName?: string | null;
+  /** Existing record: title and manager change through a transfer (TASK-018). */
+  locked?: boolean;
 }
 
 /** Hire date (after the birth date), job title and direct manager (TASK-026 Q1). */
-export function JobFields({ employeeId, managerName }: JobFieldsProps): ReactElement {
+export function JobFields({
+  employeeId,
+  managerName,
+  locked = false,
+}: JobFieldsProps): ReactElement {
   const { t } = useTranslation();
   const companyId = Form.useWatch<string | undefined>('companyId', Form.useFormInstance());
   const { required, pick } = useRules();
@@ -162,7 +174,7 @@ export function JobFields({ employeeId, managerName }: JobFieldsProps): ReactEle
         name="jobTitle"
         rules={[required, { max: 100 }]}
       >
-        <Input />
+        <Input disabled={locked} />
       </Form.Item>
       <Form.Item
         className={ITEM}
@@ -176,9 +188,14 @@ export function JobFields({ employeeId, managerName }: JobFieldsProps): ReactEle
         className={ITEM}
         label={t('employee.fields.manager')}
         name="managerId"
-        extra={t('employee.fields.managerHint')}
+        extra={t(locked ? 'employee.fields.transferHint' : 'employee.fields.managerHint')}
       >
-        <EmployeeSelect companyId={companyId} excludeId={employeeId} selectedName={managerName} />
+        <EmployeeSelect
+          companyId={companyId}
+          excludeId={employeeId}
+          selectedName={managerName}
+          disabled={locked}
+        />
       </Form.Item>
     </>
   );

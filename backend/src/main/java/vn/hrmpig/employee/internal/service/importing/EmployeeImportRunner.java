@@ -249,7 +249,7 @@ class EmployeeImportRunner {
       int done = 0;
       for (Candidate c : candidates) {
         try {
-          service.create(c.request());
+          service.createImported(c.request());
         } catch (BusinessException e) {
           ImportColumn column = CODE_COLUMNS.get(e.getErrorCode().code());
           throw new RowRefused(

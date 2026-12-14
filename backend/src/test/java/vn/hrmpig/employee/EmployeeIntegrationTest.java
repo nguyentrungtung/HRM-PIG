@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -438,9 +439,9 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
     String manager = created(admin, profile(accounting, nationalId(), email()));
     String id = created(admin, profile(sales, nationalId(), email()));
 
-    HttpResponse<String> saved = admin.put(EMPLOYEES + "/" + id, body(edit(id, manager)));
+    HttpResponse<String> saved = admin.post(transfers(id), body(managedBy(manager)));
 
-    assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+    assertThat(saved.statusCode()).as(saved.body()).isEqualTo(201);
     JsonNode shown = read(admin.get(EMPLOYEES + "/" + id));
     assertThat(shown.get("managerId").asString()).isEqualTo(manager);
     assertThat(shown.get("managerName").asString()).isEqualTo("Nguyễn Văn An");
@@ -455,20 +456,25 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
     String id = created(admin, profile(sales, nationalId(), email()));
 
     for (String manager : List.of(id, stranger, leaver)) {
-      HttpResponse<String> refused = admin.put(EMPLOYEES + "/" + id, body(edit(id, manager)));
+      HttpResponse<String> refused = admin.post(transfers(id), body(managedBy(manager)));
       assertThat(refused.statusCode()).as(refused.body()).isEqualTo(422);
       assertThat(refused.body()).contains("EMPLOYEE_INVALID_MANAGER");
     }
     assertThat(read(admin.get(EMPLOYEES + "/" + id)).get("managerId").isNull()).isTrue();
   }
 
-  private Map<String, Object> edit(String id, String managerId) {
-    JsonNode current = read(admin.get(EMPLOYEES + "/" + id));
-    Map<String, Object> changed =
-        profile(sales, current.get("nationalId").asString(), current.get("email").asString());
-    changed.put("managerId", managerId);
-    changed.put("version", current.get("version").asLong());
-    return changed;
+  /** The manager changes through a transfer (TASK-018): same unit and title, effective today. */
+  private Map<String, Object> managedBy(String managerId) {
+    Map<String, Object> transfer = new LinkedHashMap<>();
+    transfer.put("effectiveDate", LocalDate.now().toString());
+    transfer.put("unitId", sales);
+    transfer.put("jobTitle", "Nhân viên");
+    transfer.put("managerId", managerId);
+    return transfer;
+  }
+
+  private static String transfers(String id) {
+    return EMPLOYEES + "/" + id + "/transfers";
   }
 
   private Map<String, Object> otherCompanyProfile(String otherCompany) {

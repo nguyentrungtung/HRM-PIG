@@ -8,9 +8,15 @@ import java.util.Locale;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.employee.ContractType;
+import vn.hrmpig.employee.internal.dto.ConcurrentPostRequest;
 import vn.hrmpig.employee.internal.dto.ContractRequest;
+import vn.hrmpig.employee.internal.dto.CustomFieldRequest;
+import vn.hrmpig.employee.internal.dto.TransferRequest;
+import vn.hrmpig.employee.internal.entity.CustomFieldType;
 import vn.hrmpig.employee.internal.service.EmployeeService;
+import vn.hrmpig.employee.internal.service.assignment.AssignmentService;
 import vn.hrmpig.employee.internal.service.contract.ContractService;
+import vn.hrmpig.employee.internal.service.custom.CustomFieldService;
 import vn.hrmpig.shared.devseed.DevSeedContext;
 import vn.hrmpig.shared.devseed.DevSeedOnly;
 import vn.hrmpig.shared.devseed.DevSeedStep;
@@ -22,7 +28,8 @@ import vn.hrmpig.shared.devseed.DevSeedValidation;
  * first four of each company carry the e-mails of the demo accounts and so get linked to them
  * (AC2). The staff of the demo manager's unit have him as direct manager (TASK-026). Each person
  * gets one labour contract (TASK-021); every fifth one ends within 30 days, so the expiry list and
- * the "Sắp hết hạn" label have data.
+ * the "Sắp hết hạn" label have data. Each company has a "Size áo" custom field, one person
+ * transferred a month ago and one with a concurrent post (TASK-018).
  */
 @Component
 @DevSeedOnly
@@ -46,16 +53,29 @@ class EmployeeDevSeed implements DevSeedStep {
 
   private static final int EXPIRING_EVERY = 5;
   private static final int EXPIRING_IN_DAYS = 20;
+  private static final int TRANSFERRED = 7;
+  private static final int CONCURRENT = 8;
+  private static final int TRANSFER_DAYS_AGO = 30;
+  private static final int CONCURRENT_DAYS_AGO = 60;
 
   private final EmployeeService employees;
   private final ContractService contracts;
+  private final CustomFieldService customFields;
+  private final AssignmentService assignments;
   private final Validator validator;
   private final Clock clock;
 
   EmployeeDevSeed(
-      EmployeeService employees, ContractService contracts, Validator validator, Clock clock) {
+      EmployeeService employees,
+      ContractService contracts,
+      CustomFieldService customFields,
+      AssignmentService assignments,
+      Validator validator,
+      Clock clock) {
     this.employees = employees;
     this.contracts = contracts;
+    this.customFields = customFields;
+    this.assignments = assignments;
     this.validator = validator;
     this.clock = clock;
   }
@@ -69,9 +89,35 @@ class EmployeeDevSeed implements DevSeedStep {
   public void seed(DevSeedContext context) {
     DemoPeople people = new DemoPeople(PEOPLE_SEED);
     for (String company : context.companyCodes()) {
+      customFields.add(
+          new CustomFieldRequest(
+              context.company(company),
+              "Size áo",
+              CustomFieldType.SELECT,
+              List.of("S", "M", "L", "XL"),
+              false,
+              1,
+              null));
       for (int i = 0; i < PER_COMPANY; i++) {
         create(context, company, i, people);
       }
+    }
+  }
+
+  /** A past transfer and a concurrent post, so the work history has data (TASK-018). */
+  private void history(DevSeedContext context, String company, int i, UUID id, String title) {
+    List<String> units = context.unitCodes(company);
+    LocalDate today = LocalDate.now(clock);
+    if (i == TRANSFERRED) {
+      UUID next = context.unit(company, units.get((i + 1) % units.size()));
+      assignments.transfer(
+          id, new TransferRequest(today.minusDays(TRANSFER_DAYS_AGO), next, title, null));
+    } else if (i == CONCURRENT) {
+      UUID second = context.unit(company, units.get((i + 2) % units.size()));
+      assignments.addConcurrent(
+          id,
+          new ConcurrentPostRequest(
+              second, "Phụ trách an toàn lao động", today.minusDays(CONCURRENT_DAYS_AGO), null));
     }
   }
 
@@ -97,6 +143,7 @@ class EmployeeDevSeed implements DevSeedStep {
       context.putAccountHolder(company, prefix, id);
     }
     contracts.add(id, contract(company, i));
+    history(context, company, i, id, title);
   }
 
   /** Every fifth contract ends soon; the others run for a year or without end. */

@@ -2,6 +2,7 @@ package vn.hrmpig.organization.internal.service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -58,6 +59,16 @@ class OrganizationFacadeImpl implements OrganizationFacade {
         .collect(
             Collectors.toUnmodifiableMap(
                 u -> u.getCode().toLowerCase(Locale.ROOT), Unit::getId, (a, b) -> a));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, String> unitNames(Collection<UUID> unitIds) {
+    if (unitIds.isEmpty()) {
+      return Map.of();
+    }
+    return units.findAllById(Set.copyOf(unitIds)).stream()
+        .collect(Collectors.toUnmodifiableMap(Unit::getId, Unit::getName, (a, b) -> a));
   }
 
   @Override

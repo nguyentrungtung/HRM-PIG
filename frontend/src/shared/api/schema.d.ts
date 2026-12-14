@@ -503,7 +503,7 @@ export interface paths {
         get: operations["getEmployee"];
         /**
          * Change an employee record
-         * @description Needs EMPLOYEES:UPDATE and the record and its new unit inside the caller's data scope (403), and the right to see its sensitive fields (403 COMMON_FORBIDDEN otherwise: masked values cannot be edited). An existing account link is kept; an unlinked record is linked by e-mail (409 EMPLOYEE_ACCOUNT_LINKED). The company cannot change (422 EMPLOYEE_COMPANY_CHANGE; transfers come in TASK-018). Send the version you saw (400 without it, 409 COMMON_CONFLICT when stale). The audit log gets the names of the changed fields, never their values (AC9).
+         * @description Needs EMPLOYEES:UPDATE and the record inside the caller's data scope (403), and the right to see its sensitive fields (403 COMMON_FORBIDDEN otherwise: masked values cannot be edited). An existing account link is kept; an unlinked record is linked by e-mail (409 EMPLOYEE_ACCOUNT_LINKED). The company cannot change (422 EMPLOYEE_COMPANY_CHANGE); unit, job title and direct manager change only through a transfer (422 EMPLOYEE_TRANSFER_REQUIRED, TASK-018). A new hire date moves the start of the first post (422 EMPLOYEE_TRANSFER_DATE when not before the first transfer). Send the version you saw (400 without it, 409 COMMON_CONFLICT when stale). The audit log gets the names of the changed fields, never their values (AC9).
          */
         put: operations["updateEmployee"];
         post?: never;
@@ -592,6 +592,188 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active custom fields of a company
+         * @description US-03, FR-04. Needs EMPLOYEES:VIEW in the company (403; 404 for a company outside the caller's). In form order (position, then name). Hidden fields are not listed.
+         */
+        get: operations["listCustomFields"];
+        put?: never;
+        /**
+         * Declare a custom field
+         * @description Needs EMPLOYEES:UPDATE in the company. At most 30 active fields per company and options only for SELECT (1 to 50, distinct) — else 422 EMPLOYEE_CUSTOM_FIELD; a name already used by an active field of the company (case ignored) is 409 EMPLOYEE_CUSTOM_FIELD_EXISTS.
+         */
+        post: operations["addCustomField"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/custom-fields/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change a custom field
+         * @description Name, options, required flag and position may change; company and type never (422 EMPLOYEE_CUSTOM_FIELD), and options already offered cannot be removed (422). Making a field required is checked on the next save of each record. `version` is required (409 on a stale edit).
+         */
+        put: operations["updateCustomField"];
+        post?: never;
+        /**
+         * Hide a custom field
+         * @description The field is no longer shown nor checked; values already stored stay on the records (TASK-018 Q4).
+         */
+        delete: operations["hideCustomField"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/me/custom-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active custom fields of the caller's own company
+         * @description For "my profile" (FR-06): needs only a signed-in account linked to a record (404 EMPLOYEE_PROFILE_NOT_LINKED otherwise).
+         */
+        get: operations["listMyCustomFields"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/me/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Work history of the caller's own record
+         * @description Read-only, like "my profile" (FR-06): needs only a signed-in account linked to a record (404 EMPLOYEE_PROFILE_NOT_LINKED otherwise).
+         */
+        get: operations["listMyAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/{employeeId}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * Work history of an employee
+         * @description Needs EMPLOYEES:VIEW on the record (403; 404 outside the caller's companies). Main posts (PRIMARY) follow each other from the hire date; concurrent posts are listed with them. Oldest first; `status` is derived from the dates on the day of reading.
+         */
+        get: operations["listAssignments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/{employeeId}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transfer an employee inside the company
+         * @description Needs EMPLOYEES:UPDATE on the record and on the new unit (403). The unit and manager must belong to the employee's company (422 EMPLOYEE_ASSIGNMENT_COMPANY, 422 EMPLOYEE_INVALID_MANAGER). The effective date must be after the start of the current post (422 EMPLOYEE_TRANSFER_DATE); a day up to today moves the record at once, a later day leaves a PENDING row that a daily job applies on that day. Only one pending transfer at a time (409 EMPLOYEE_TRANSFER_PENDING); the same post again is refused (422 EMPLOYEE_ASSIGNMENT).
+         */
+        post: operations["transferEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/{employeeId}/concurrent-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a concurrent post
+         * @description Needs EMPLOYEES:UPDATE on the record and on the unit (403). Recorded only: it changes neither the record's unit nor data scope or approvals. The unit must belong to the employee's company (422 EMPLOYEE_ASSIGNMENT_COMPANY); the first day is not before the hire date and the last not before the first (422 EMPLOYEE_ASSIGNMENT).
+         */
+        post: operations["addConcurrentPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/assignments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the last day of a concurrent post
+         * @description Needs EMPLOYEES:UPDATE. Only concurrent posts (422 EMPLOYEE_ASSIGNMENT; a main post ends with the next transfer); the last day is not before the first; send the version you saw (409 when stale).
+         */
+        put: operations["endConcurrentPost"];
+        post?: never;
+        /**
+         * Cancel a post that has not started
+         * @description Needs EMPLOYEES:UPDATE. Only PENDING rows (422 EMPLOYEE_ASSIGNMENT); cancelling a pending transfer reopens the current main post.
+         */
+        delete: operations["cancelAssignment"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2340,6 +2522,10 @@ export interface components {
              * @description Required on update
              */
             version?: number | null;
+            /** @description Values of the company's active custom fields by field id (US-03). Absent or null leaves the stored values unchanged and unchecked. Checked against each field (required, number, ISO date, SELECT option, text ≤ 500); failures are 422 EMPLOYEE_CUSTOM_VALUE with `errors[].field` = `customValues.<fieldId>`. Excel imports do not check required custom fields. */
+            customValues?: {
+                [key: string]: string;
+            } | null;
         };
         Employee: {
             /** Format: uuid */
@@ -2388,6 +2574,10 @@ export interface components {
             sensitiveMasked: boolean;
             /** Format: int64 */
             version: number;
+            /** @description Custom field values by field id, hidden fields included (the UI shows the active ones) */
+            customValues: {
+                [key: string]: string;
+            };
         };
         EmployeeListItem: {
             /** Format: uuid */
@@ -2426,6 +2616,101 @@ export interface components {
         ContractType: "PROBATION" | "FIXED_TERM" | "INDEFINITE";
         /** @enum {string} */
         ContractStatus: "ACTIVE" | "EXPIRING" | "EXPIRED" | "TERMINATED";
+        /**
+         * @description Text ≤ 500 characters, decimal number, ISO date, or one of the options
+         * @enum {string}
+         */
+        CustomFieldType: "TEXT" | "NUMBER" | "DATE" | "SELECT";
+        CustomFieldRequest: {
+            /**
+             * Format: uuid
+             * @description Cannot change on update
+             */
+            companyId: string;
+            /** @description Unique among the company's active fields */
+            name: string;
+            type: components["schemas"]["CustomFieldType"];
+            /** @description Choices of a SELECT field (at least one, distinct); empty for other types */
+            options?: string[];
+            required: boolean;
+            /** @description Order on the form */
+            position: number;
+            /**
+             * Format: int64
+             * @description Required on update
+             */
+            version?: number | null;
+        };
+        CustomField: {
+            /**
+             * Format: uuid
+             * @description Key of the value in customValues
+             */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            name: string;
+            type: components["schemas"]["CustomFieldType"];
+            options: string[];
+            required: boolean;
+            position: number;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @enum {string} */
+        AssignmentKind: "PRIMARY" | "CONCURRENT";
+        /** @enum {string} */
+        AssignmentStatus: "PENDING" | "CURRENT" | "ENDED";
+        TransferRequest: {
+            /**
+             * Format: date
+             * @description First day of the new post
+             */
+            effectiveDate: string;
+            /** Format: uuid */
+            unitId: string;
+            jobTitle: string;
+            /** Format: uuid */
+            managerId?: string | null;
+        };
+        ConcurrentPostRequest: {
+            /** Format: uuid */
+            unitId: string;
+            jobTitle: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate?: string | null;
+        };
+        AssignmentEndRequest: {
+            /**
+             * Format: date
+             * @description Absent to leave the post open
+             */
+            endDate?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        WorkAssignment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            kind: components["schemas"]["AssignmentKind"];
+            /** Format: uuid */
+            unitId: string;
+            unitName?: string | null;
+            jobTitle: string;
+            /** Format: uuid */
+            managerId?: string | null;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            endDate?: string | null;
+            status: components["schemas"]["AssignmentStatus"];
+            /** Format: int64 */
+            version: number;
+        };
         ContractRequest: {
             /** @description Unique in the company */
             number: string;
@@ -4062,6 +4347,304 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    listCustomFields: {
+        parameters: {
+            query: {
+                companyId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The company's active fields */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomField"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    addCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldRequest"];
+            };
+        };
+        responses: {
+            /** @description Declared */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomField"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    updateCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomFieldRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomField"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    hideCustomField: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hidden */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listMyCustomFields: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The fields, in form order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomField"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listMyAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's posts, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkAssignment"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAssignments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The posts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkAssignment"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    transferEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferRequest"];
+            };
+        };
+        responses: {
+            /** @description Transfer recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkAssignment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    addConcurrentPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConcurrentPostRequest"];
+            };
+        };
+        responses: {
+            /** @description Concurrent post recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkAssignment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    endConcurrentPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignmentEndRequest"];
+            };
+        };
+        responses: {
+            /** @description Post changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkAssignment"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    cancelAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     listMyContracts: {

@@ -34,6 +34,7 @@ const employee: Employee = {
   status: 'ACTIVE',
   sensitiveMasked: true,
   version: 0,
+  customValues: {},
 };
 
 const expiring: Contract = {
@@ -73,6 +74,8 @@ function backend(sent: ContractRequest[]): HttpHandler[] {
         },
       ]),
     ),
+    // before /employees/:id, which would match this path too
+    http.get(`${api}/employees/custom-fields`, () => HttpResponse.json([])),
     http.get(`${api}/employees/me`, () => HttpResponse.json(employee)),
     http.get(`${api}/employees/me/contracts`, () => HttpResponse.json([expiring])),
     http.get(`${api}/employees/:id`, () => HttpResponse.json(employee)),

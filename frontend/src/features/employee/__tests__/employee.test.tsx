@@ -40,6 +40,7 @@ function record(id: string, overrides: Partial<Employee> = {}): Employee {
     status: 'ACTIVE',
     sensitiveMasked: true,
     version: 0,
+    customValues: {},
     ...overrides,
   };
 }
@@ -111,6 +112,8 @@ function employeeBackend(permissions: string[], mine: Employee | null): Backend 
       });
       return HttpResponse.json({ id, code, version: 0 }, { status: 201 });
     }),
+    // before /employees/:id, which would match this path too
+    http.get(`${api}/employees/custom-fields`, () => HttpResponse.json([])),
     http.get(`${api}/employees/me`, () =>
       mine ? HttpResponse.json(mine) : problem(404, 'EMPLOYEE_PROFILE_NOT_LINKED'),
     ),

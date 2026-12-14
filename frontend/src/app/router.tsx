@@ -44,6 +44,9 @@ const page = {
   employeeImports: (async () => ({
     Component: (await import('../features/employee')).EmployeeImportPage,
   })) satisfies Lazy,
+  employeeCustomFields: (async () => ({
+    Component: (await import('../features/employee')).CustomFieldsPage,
+  })) satisfies Lazy,
   expiringContracts: (async () => ({
     Component: (await import('../features/employee')).ExpiringContractsPage,
   })) satisfies Lazy,
@@ -125,6 +128,11 @@ export const routes: RouteObject[] = [
             path: 'imports',
             lazy: page.employeeImports,
             handle: { crumb: 'employee.import.title' },
+          },
+          {
+            path: 'custom-fields',
+            lazy: page.employeeCustomFields,
+            handle: { crumb: 'employee.custom.title' },
           },
           { path: ':id', lazy: page.employee, handle: { crumb: 'layout.crumbs.employee' } },
         ],
