@@ -155,6 +155,27 @@ i18n vi/en, toast qua `useNotify`, nút icon dùng `IconButton`.
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
 
+**Đã làm:**
+- Backend module mới `asset` (Spring Modulith): bảng `ast_asset_type` / `ast_asset` / `ast_asset_event` (lịch sử chỉ thêm, trigger chặn sửa/xoá, RLS theo công ty), quyền `ASSETS:*`.
+  - Mã tự sinh theo tiền tố loại (`LT-0001`, khoá hàng loại khi cấp số).
+  - Giao / thu hồi / đặt tại đơn vị. Chuyển trạng thái viết dạng bảng `AssetRules`: thanh lý cần quyền DELETE và tài sản không còn người giữ.
+  - Ảnh tài sản lưu qua `AttachmentFacade` mới của module `document` (bảng `doc_attachment`, quét virus).
+  - API `GET /assets/mine` cho nhân viên. Seed dữ liệu dev trong `AssetDevSeed`.
+- Frontend `features/asset`:
+  - Danh sách có bộ lọc, chọn nhiều để in tem.
+  - Trang in tem QR A4 (3×8 tem 70×37 mm, lấy dữ liệu theo lô 50 id vì giới hạn header 8 KB).
+  - Trang chi tiết có lịch sử và ảnh. Mở link QR mà không có quyền thì hiện màn hình 403.
+  - Trang "Tài sản của tôi" chỉ xem.
+  - Thêm nhóm menu "Hành chính".
+- Sửa sau review: ô tìm kiếm không escape ký tự `\` nên trả lỗi 500 (đã thêm TC-19); `SEQ` của `AssetIntegrationTest` trùng dải với `AttendancePunchIntegrationTest` (đã đổi sang `970_000_000_000L`).
+
+**Kiểm chứng:**
+- `kit-run lint`: checkstyle + PMD + eslint, sạch.
+- `kit-run testcov`: backend 180 integration test (Failsafe) + JaCoCo xanh. Frontend 161/161 với c8 ≥ 70%: xanh khi chạy riêng; lượt chạy chung có vài test timeout do máy tải nặng, không liên quan module tài sản.
+- `AssetIntegrationTest`: 16/16. `AssetRulesTest`: 8/8. `asset.test.tsx`: 5/5.
+
+**Follow-up:** TASK-061 (tạm ứng mua sắm, tạo tài sản từ khoản mua qua `sourceRef`).
+
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
@@ -171,6 +192,8 @@ i18n vi/en, toast qua `useNotify`, nút icon dùng `IconButton`.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 13:22 — checkpoint cp-6: test plan refs and result
+- 2026-12-14 13:21 — Review: BLOCKER 0 · MAJOR 1 fixed (asset search did not escape backslash → 500; TC-19) · MINOR 0 — self-review against code-review checklist [code c5ea4a34f4ce]
 - 2026-12-14 13:19 — checkpoint cp-5: escape backslash in asset search
 - 2026-12-14 13:15 — checkpoint cp-4: fix asset test SEQ clash, merge develop
 - 2026-12-14 13:01 — checkpoint cp-3: asset: PMD refactor, docs impact, RTM, ACs ticked
