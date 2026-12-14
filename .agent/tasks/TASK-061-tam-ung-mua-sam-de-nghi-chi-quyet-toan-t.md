@@ -195,6 +195,8 @@ CONFIRMED: thông báo (cần chi, đã chi, trả về, đã quyết toán) g�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 17:45 — checkpoint cp-5: Finalize TASK-061 verify gates and QA matrix
+- 2026-12-14 17:44 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — verified with testcov, arch, lint, typecheck [code 86c409f3124d]
 - 2026-12-14 17:43 — checkpoint cp-4: Slice 5: DevSeedIntegrationTest, living docs, QA matrix, TASK-061 result
 - 2026-12-14 17:33 — checkpoint cp-3: Slice 4: advance frontend UI, routing, i18n, and Vitest suite
 - 2026-12-14 17:14 — checkpoint cp-2: Slice 2-3: advance module backend, workflow/asset integration, tests
