@@ -1,7 +1,7 @@
 ---
 id: TASK-023
 title: Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ + Tự khoá tài khoản khi nghỉ việc
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G6
 change: 
 depends_on: [TASK-015, TASK-017]
 assignee:
-branch:
+branch: feature/TASK-023-doi-mat-khau-quan-ly-phien-canh-bao-dang
 worktree:
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-14
 done:
 ---
 # TASK-023 — Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ + Tự khoá tài khoản khi nghỉ việc
@@ -110,6 +110,7 @@ TASK-024 — Source: US-50 (Tự khoá tài khoản khi nghỉ việc, `docs/ba/
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 22:08 — started on feature/TASK-023-doi-mat-khau-quan-ly-phien-canh-bao-dang (base: develop @ aafc8de)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
