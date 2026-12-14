@@ -80,6 +80,18 @@ const page = {
   expiringDocuments: (async () => ({
     Component: (await import('../features/document')).ExpiringDocumentsPage,
   })) satisfies Lazy,
+  assets: (async () => ({
+    Component: (await import('../features/asset')).AssetListPage,
+  })) satisfies Lazy,
+  asset: (async () => ({
+    Component: (await import('../features/asset')).AssetDetailPage,
+  })) satisfies Lazy,
+  assetLabels: (async () => ({
+    Component: (await import('../features/asset')).AssetLabelsPage,
+  })) satisfies Lazy,
+  myAssets: (async () => ({
+    Component: (await import('../features/asset')).MyAssetsPage,
+  })) satisfies Lazy,
   documentLibrary: (async () => ({
     Component: (await import('../features/document')).DocumentLibraryPage,
   })) satisfies Lazy,
@@ -190,6 +202,16 @@ export const routes: RouteObject[] = [
         lazy: page.expiringDocuments,
         handle: { crumb: 'document.nav.expiring' },
       },
+      {
+        path: paths.assets,
+        handle: { crumb: 'asset.nav.list' },
+        children: [
+          { index: true, lazy: page.assets },
+          { path: 'labels', lazy: page.assetLabels, handle: { crumb: 'asset.labels.title' } },
+          { path: ':id', lazy: page.asset, handle: { crumb: 'layout.crumbs.asset' } },
+        ],
+      },
+      { path: paths.myAssets, lazy: page.myAssets, handle: { crumb: 'asset.nav.mine' } },
       {
         path: paths.systemStatus,
         lazy: page.systemStatus,

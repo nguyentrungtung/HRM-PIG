@@ -5,10 +5,20 @@ import { routes } from '../router';
 
 /**
  * Page-only words a URL may use besides the API resources (frontend.md "URLs", TASK-056): `new` / `edit` for a create /
- * separate edit form. The test guards the language and form of each segment; whether a page uses the right resource
+ * separate edit form, `labels` for a print sheet (TASK-060). The test guards the language and form of each segment; whether a page uses the right resource
  * word for what it shows is checked in review.
  */
-const UI_WORDS = ['login', 'activate', 'me', 'my-attendance', 'new', 'edit', 'system-status'];
+const UI_WORDS = [
+  'login',
+  'activate',
+  'me',
+  'my-attendance',
+  'my-assets',
+  'new',
+  'edit',
+  'labels',
+  'system-status',
+];
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** Every fixed segment of the API paths in the contract: `/companies/{companyId}/units` → companies, units. */

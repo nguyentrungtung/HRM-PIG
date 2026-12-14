@@ -23,5 +23,7 @@ public enum Feature {
   /** Reports. */
   REPORTS,
   /** Users, roles and permissions (US-08, US-09). */
-  USERS
+  USERS,
+  /** Company assets, their labels, holders and history (US-37, US-39; TASK-060). */
+  ASSETS
 }

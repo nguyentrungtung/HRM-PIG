@@ -84,6 +84,9 @@ public enum RoleTemplate {
       granted.add(new RolePermission(Feature.REQUEST_TYPES, action));
     }
     granted.add(new RolePermission(Feature.REPORTS, VIEW));
+    for (Action action : new Action[] {VIEW, CREATE, UPDATE, DELETE}) {
+      granted.add(new RolePermission(Feature.ASSETS, action));
+    }
     granted.add(new RolePermission(Feature.ORGANIZATION, VIEW));
     return granted;
   }

@@ -31,5 +31,11 @@ export const paths = {
   documentLibrary: '/library-documents',
   expiringDocuments: '/documents/expiring',
   expiringContracts: '/contracts/expiring',
+  assets: '/assets',
+  asset: (id: string): string => `/assets/${encodeURIComponent(id)}`,
+  /** The label sheet for the chosen assets (`ids` comma-separated). */
+  assetLabels: (ids: readonly string[]): string =>
+    `/assets/labels?ids=${ids.map(encodeURIComponent).join(',')}`,
+  myAssets: '/my-assets',
   systemStatus: '/system-status',
 } as const;
