@@ -1,7 +1,7 @@
 ---
 id: TASK-061
 title: Tạm ứng mua sắm: đề nghị, chi, quyết toán, tạo tài sản từ khoản mua
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G5
 change: 
 depends_on: [TASK-060]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-061-tam-ung-mua-sam-de-nghi-chi-quyet-toan-t
+worktree: ../HRM-TASK-061
 issue:
 created: 2026-12-13
 plan_approved:
-started:
+started: 2026-12-14
 done:
 ---
 # TASK-061 — Tạm ứng mua sắm: đề nghị, chi, quyết toán, tạo tài sản từ khoản mua
@@ -146,6 +146,7 @@ CONFIRMED: thông báo (cần chi, đã chi, trả về, đã quyết toán) g�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 16:23 — started in worktree ../HRM-TASK-061 on feature/TASK-061-tam-ung-mua-sam-de-nghi-chi-quyet-toan-t (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-13 — created
 
