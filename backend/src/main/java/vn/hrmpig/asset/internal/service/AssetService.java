@@ -36,6 +36,7 @@ import vn.hrmpig.asset.internal.dto.AssetReturnRequest;
 import vn.hrmpig.asset.internal.dto.AssetStatusRequest;
 import vn.hrmpig.asset.internal.entity.Asset;
 import vn.hrmpig.asset.internal.entity.AssetCondition;
+import vn.hrmpig.asset.internal.entity.AssetDetails;
 import vn.hrmpig.asset.internal.entity.AssetEvent;
 import vn.hrmpig.asset.internal.entity.AssetEventAction;
 import vn.hrmpig.asset.internal.entity.AssetStatus;
@@ -73,6 +74,7 @@ public class AssetService implements AssetFacade {
   private final AttachmentFacade attachments;
   private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   AssetService(
       AssetRepository assets,
       AssetTypeRepository types,
@@ -119,10 +121,7 @@ public class AssetService implements AssetFacade {
   @Transactional
   public AssetResponse create(UUID companyId, AssetRequest request) {
     final CallerAccess caller = guard.require(companyId, Action.CREATE);
-    AssetType type = types.lockById(request.typeId()).orElse(null);
-    if (type == null || !type.getCompanyId().equals(companyId)) {
-      throw new BusinessException(AssetErrorCode.ASSET_TYPE_NOT_FOUND, "Asset type not found");
-    }
+    AssetType type = typeOf(types.lockById(request.typeId()), companyId);
     if (!type.isActive()) {
       throw new BusinessException(AssetErrorCode.ASSET_TYPE_INACTIVE, "Asset type is inactive");
     }
@@ -148,10 +147,7 @@ public class AssetService implements AssetFacade {
     if (request.version() == null || request.version() != asset.getVersion()) {
       throw new OptimisticLockingFailureException("Asset was changed by someone else");
     }
-    AssetType type = types.findById(request.typeId()).orElse(null);
-    if (type == null || !type.getCompanyId().equals(asset.getCompanyId())) {
-      throw new BusinessException(AssetErrorCode.ASSET_TYPE_NOT_FOUND, "Asset type not found");
-    }
+    AssetType type = typeOf(types.findById(request.typeId()), asset.getCompanyId());
     String code = blankToNull(request.code());
     if (code == null) {
       code = asset.getCode();
@@ -167,22 +163,7 @@ public class AssetService implements AssetFacade {
   public AssetResponse assign(UUID id, AssetAssignRequest request) {
     Asset asset = find(id);
     final CallerAccess caller = guard.require(asset.getCompanyId(), Action.UPDATE);
-    if ((request.employeeId() == null) == (request.unitId() == null)) {
-      throw new BusinessException(
-          AssetErrorCode.ASSET_INVALID_PLACE, "Give exactly one of employeeId and unitId");
-    }
-    if (request.employeeId() != null) {
-      EmployeeSummary holder = employees.summary(request.employeeId()).orElse(null);
-      if (holder == null || !holder.companyId().equals(asset.getCompanyId()) || !holder.working()) {
-        throw new BusinessException(
-            AssetErrorCode.ASSET_INVALID_PLACE, "Employee is not working in this company");
-      }
-    } else if (!orgs.unitCompanyId(request.unitId())
-        .map(asset.getCompanyId()::equals)
-        .orElse(false)) {
-      throw new BusinessException(
-          AssetErrorCode.ASSET_INVALID_PLACE, "Unit does not belong to this company");
-    }
+    checkPlace(asset.getCompanyId(), request);
     AssetStatus next = AssetRules.assign(asset.getStatus());
     asset.place(
         next,
@@ -331,6 +312,32 @@ public class AssetService implements AssetFacade {
         .orElse(false);
   }
 
+  private static AssetType typeOf(Optional<AssetType> found, UUID companyId) {
+    return found
+        .filter(type -> type.getCompanyId().equals(companyId))
+        .orElseThrow(() ->
+            new BusinessException(AssetErrorCode.ASSET_TYPE_NOT_FOUND, "Asset type not found"));
+  }
+
+  /** Exactly one place, and it belongs to the asset's company (a working employee or a unit). */
+  private void checkPlace(UUID companyId, AssetAssignRequest request) {
+    if ((request.employeeId() == null) == (request.unitId() == null)) {
+      throw new BusinessException(
+          AssetErrorCode.ASSET_INVALID_PLACE, "Give exactly one of employeeId and unitId");
+    }
+    boolean valid =
+        request.employeeId() != null
+            ? employees
+                .summary(request.employeeId())
+                .map(e -> e.companyId().equals(companyId) && e.working())
+                .orElse(false)
+            : orgs.unitCompanyId(request.unitId()).map(companyId::equals).orElse(false);
+    if (!valid) {
+      throw new BusinessException(
+          AssetErrorCode.ASSET_INVALID_PLACE, "The holder or unit is not in this company");
+    }
+  }
+
   private String nextCode(AssetType type) {
     String code;
     do {
@@ -344,12 +351,13 @@ public class AssetService implements AssetFacade {
     asset.describe(
         typeId,
         code,
-        request.name().trim(),
-        blankToNull(request.serial()),
-        request.value(),
-        request.purchaseDate(),
-        blankToNull(request.supplier()),
-        blankToNull(request.note()));
+        new AssetDetails(
+            request.name().trim(),
+            blankToNull(request.serial()),
+            request.value(),
+            request.purchaseDate(),
+            blankToNull(request.supplier()),
+            blankToNull(request.note())));
   }
 
   private Asset saveChecked(Asset asset) {
@@ -400,19 +408,7 @@ public class AssetService implements AssetFacade {
             .map(Asset::getHolderEmployeeId)
             .filter(Objects::nonNull)
             .collect(Collectors.toSet());
-    Map<UUID, EmployeeSummary> holders = new HashMap<>();
-    if (holderIds.size() > 3) {
-      for (EmployeeSummary s : employees.activeEmployees(companyId)) {
-        if (holderIds.contains(s.id())) {
-          holders.put(s.id(), s);
-        }
-      }
-    }
-    for (UUID holderId : holderIds) {
-      if (!holders.containsKey(holderId)) {
-        employees.summary(holderId).ifPresent(s -> holders.put(holderId, s));
-      }
-    }
+    Map<UUID, EmployeeSummary> holders = holdersOf(companyId, holderIds);
     return asset -> {
       EmployeeSummary holder =
           asset.getHolderEmployeeId() == null ? null : holders.get(asset.getHolderEmployeeId());
@@ -439,6 +435,20 @@ public class AssetService implements AssetFacade {
           asset.getSourceRef(),
           asset.getVersion());
     };
+  }
+
+  /** Holders by id: one company lookup for a large batch, else one lookup each. */
+  private Map<UUID, EmployeeSummary> holdersOf(UUID companyId, Set<UUID> holderIds) {
+    Map<UUID, EmployeeSummary> holders = new HashMap<>();
+    if (holderIds.size() > 3) {
+      employees.activeEmployees(companyId).stream()
+          .filter(s -> holderIds.contains(s.id()))
+          .forEach(s -> holders.put(s.id(), s));
+    }
+    holderIds.stream()
+        .filter(id -> !holders.containsKey(id))
+        .forEach(id -> employees.summary(id).ifPresent(s -> holders.put(id, s)));
+    return holders;
   }
 
   private static Specification<Asset> matching(UUID companyId, AssetFilter f) {

@@ -23,13 +23,13 @@ updated: 2026-12-08
 |---|---|---|---|
 | org_group, org_company, org_unit | organization | Company, Unit | mọi module qua `OrganizationFacade` |
 | iam_account, iam_role, iam_role_permission, iam_role_assignment | identity | Account, Role | mọi module qua `CurrentUser`/`AccessPolicy` |
-| doc_file, doc_type, doc_folder, doc_document, doc_version | document | Document, Folder | employee, correspondence qua `DocumentFacade` |
+| doc_file, doc_type, doc_folder, doc_document, doc_version, doc_attachment | document | Document, Folder | employee, correspondence qua `DocumentFacade`; asset qua `AttachmentFacade` |
 | emp_employee, emp_custom_field, emp_assignment, emp_contract | employee | Employee | workflow, leave, attendance, payroll, asset, calendar, reporting |
 | wf_request_type, wf_request_field, wf_route_step, wf_request, wf_approval, wf_delegation | workflow | RequestType, Request | leave, attendance, payroll, calendar, correspondence (sự kiện) |
 | lv_policy, lv_balance, lv_adjustment | leave | LeaveBalance | attendance, reporting |
 | att_shift, att_shift_assignment, att_holiday, att_punch, att_timesheet, att_timesheet_day | attendance | Timesheet | payroll |
 | pay_formula_set, pay_tax_table, pay_employee_salary, pay_run, pay_payslip | payroll | PayrollRun | notification (sự kiện) |
-| ast_asset, ast_handover, ast_stocktake, ast_stocktake_line | asset | Asset, Stocktake | onboarding |
+| ast_asset_type, ast_asset, ast_asset_event (TASK-060); ast_stocktake, ast_stocktake_line (giai đoạn 2) | asset | Asset, Stocktake | onboarding, advance qua `AssetFacade` |
 | onb_template, onb_checklist, onb_item | onboarding | Checklist | — |
 | cal_event, cal_attendee, cal_room, cal_booking | calendar | Event, Booking | notification |
 | cor_register, cor_letter, cor_assignment | correspondence | Letter | notification |

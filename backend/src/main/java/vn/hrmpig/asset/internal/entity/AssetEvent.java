@@ -76,6 +76,7 @@ public class AssetEvent {
   protected AssetEvent() {}
 
   /** Records what just happened to {@code asset}, with its state after the change. */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   public AssetEvent(
       Asset asset,
       AssetEventAction action,

@@ -40,6 +40,7 @@ public class DocumentAttachment extends CompanyScopedEntity {
   protected DocumentAttachment() {}
 
   /** Records a stored file. */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   public DocumentAttachment(
       UUID groupId,
       UUID companyId,

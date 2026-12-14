@@ -71,18 +71,18 @@ CONFIRMED: quyền: HR (vai trò có chức năng Tài sản) xem/thêm/sửa/gi
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi thêm laptop loại "Laptop" (tiền tố "LT") serial "SN123" để trống mã When lưu Then tài sản có mã "LT-0001" và trạng thái Trong kho
-- [ ] AC2 — Given đã có mã "LT-0001" trong công ty When tôi thêm hoặc sửa tài sản thành mã "LT-0001" Then hệ thống báo trùng mã (negative)
-- [ ] AC3 — Given "LT-0001" đang có người giữ When tôi thanh lý Then hệ thống từ chối, yêu cầu thu hồi trước (negative)
-- [ ] AC4 — Given tôi chọn 30 tài sản When bấm "In tem" Then trang in A4 có 30 tem, mỗi tem có QR, mã và tên ngắn
-- [ ] AC5 — Given tôi có quyền xem tài sản When mở đường dẫn trong QR của "LT-0001" Then thấy trang chi tiết "LT-0001"
-- [ ] AC6 — Given người dùng không có quyền xem tài sản của công ty đó When mở đường dẫn trong QR Then hệ thống không hiện thông tin tài sản (negative)
-- [ ] AC7 — Given "LT-0001" Trong kho When tôi giao cho nhân viên X Then tài sản Đang dùng, người giữ là X và lịch sử có dòng giao (ngày, người thao tác)
-- [ ] AC8 — Given "LT-0001" đang do X giữ When tôi giao cho Y mà chưa thu hồi Then hệ thống từ chối (negative)
-- [ ] AC9 — Given tôi thu hồi "LT-0001" với tình trạng Hỏng When lưu Then tài sản Hỏng, không còn người giữ và lịch sử có dòng thu hồi
-- [ ] AC10 — Given máy chiếu "MC-0002" When tôi đặt vị trí "Phòng họp tầng 3" thuộc đơn vị Văn phòng Then tài sản Đang dùng tại vị trí đó
-- [ ] AC11 — Given X đang giữ 2 tài sản When X mở "Tài sản của tôi" Then thấy đúng 2 tài sản đó, chỉ xem
-- [ ] AC12 — Given HR công ty A When gọi API danh sách tài sản Then không thấy tài sản của công ty B (negative, RLS)
+- [x] AC1 — Given tôi thêm laptop loại "Laptop" (tiền tố "LT") serial "SN123" để trống mã When lưu Then tài sản có mã "LT-0001" và trạng thái Trong kho
+- [x] AC2 — Given đã có mã "LT-0001" trong công ty When tôi thêm hoặc sửa tài sản thành mã "LT-0001" Then hệ thống báo trùng mã (negative)
+- [x] AC3 — Given "LT-0001" đang có người giữ When tôi thanh lý Then hệ thống từ chối, yêu cầu thu hồi trước (negative)
+- [x] AC4 — Given tôi chọn 30 tài sản When bấm "In tem" Then trang in A4 có 30 tem, mỗi tem có QR, mã và tên ngắn
+- [x] AC5 — Given tôi có quyền xem tài sản When mở đường dẫn trong QR của "LT-0001" Then thấy trang chi tiết "LT-0001"
+- [x] AC6 — Given người dùng không có quyền xem tài sản của công ty đó When mở đường dẫn trong QR Then hệ thống không hiện thông tin tài sản (negative)
+- [x] AC7 — Given "LT-0001" Trong kho When tôi giao cho nhân viên X Then tài sản Đang dùng, người giữ là X và lịch sử có dòng giao (ngày, người thao tác)
+- [x] AC8 — Given "LT-0001" đang do X giữ When tôi giao cho Y mà chưa thu hồi Then hệ thống từ chối (negative)
+- [x] AC9 — Given tôi thu hồi "LT-0001" với tình trạng Hỏng When lưu Then tài sản Hỏng, không còn người giữ và lịch sử có dòng thu hồi
+- [x] AC10 — Given máy chiếu "MC-0002" When tôi đặt vị trí "Phòng họp tầng 3" thuộc đơn vị Văn phòng Then tài sản Đang dùng tại vị trí đó
+- [x] AC11 — Given X đang giữ 2 tài sản When X mở "Tài sản của tôi" Then thấy đúng 2 tài sản đó, chỉ xem
+- [x] AC12 — Given HR công ty A When gọi API danh sách tài sản Then không thấy tài sản của công ty B (negative, RLS)
 
 ## Out of scope
 - Kiểm kê (US-38), biên bản cấp phát/thu hồi và xác nhận của nhân viên, khấu hao, bảo trì — giai đoạn 2.
@@ -158,19 +158,20 @@ i18n vi/en, toast qua `useNotify`, nút icon dùng `IconButton`.
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | docs/modules/asset.md (mới), docs/modules/document.md (AttachmentFacade, doc_attachment), docs/modules/README.md |
+| Data model (migrations → data-model doc) | docs/architecture/data-model.md (ast_asset_type/ast_asset/ast_asset_event, doc_attachment) |
+| API contract | docs/api/openapi.yaml (tag asset, Feature ASSETS) + frontend/src/shared/api/schema.d.ts |
+| Security / personal data | docs/security/THREAT-MODEL.md (tài sản, ảnh, tem QR) |
+| Glossary (`docs/GLOSSARY.md`) | n/a — thuật ngữ tài sản / tem đã thêm ở TASK-059 |
+| Architecture / module boundaries | n/a — ranh giới module asset/document đã ghi ở TASK-059 (modules.md, ADR-0022); ArchitectureTest/ModularityTest xanh |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | docs/ba/RTM.md (FR-47, FR-48, FR-68 → done) |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | .agent/memory/LESSONS.md |
+| ADR | n/a — theo ADR-0022 (đã chấp nhận ở TASK-059) |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 13:01 — checkpoint cp-3: asset: PMD refactor, docs impact, RTM, ACs ticked
 - 2026-12-13 23:20 — checkpoint cp-2: asset: frontend pages, label sheet, dev seed, module docs
 - 2026-12-13 23:04 — checkpoint cp-1: backend asset module + AttachmentFacade, OpenAPI, tests xanh
 - 2026-12-13 22:55 — Plan approved by Tùng Nguyễn

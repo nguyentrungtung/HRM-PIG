@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.asset.internal.entity.Asset;
+import vn.hrmpig.asset.internal.entity.AssetDetails;
 import vn.hrmpig.asset.internal.entity.AssetEvent;
 import vn.hrmpig.asset.internal.entity.AssetEventAction;
 import vn.hrmpig.asset.internal.entity.AssetStatus;
@@ -87,7 +88,8 @@ class AssetDevSeed implements DevSeedStep {
     String code = String.format(Locale.ROOT, "%s-%04d", type.getCodePrefix(), type.takeNextSeq());
     types.save(type);
     Asset asset = new Asset(type.getGroupId(), type.getCompanyId(), type.getId(), code, null);
-    asset.describe(type.getId(), code, name, serial, value, actor.since(), null, null);
+    asset.describe(
+        type.getId(), code, new AssetDetails(name, serial, value, actor.since(), null, null));
     asset = assets.save(asset);
     log(actor, asset, AssetEventAction.CREATED);
     return asset;

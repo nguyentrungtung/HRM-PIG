@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.asset.internal.dto.AssetAssignRequest;
 import vn.hrmpig.asset.internal.dto.AssetEventResponse;
-import vn.hrmpig.asset.internal.dto.AssetFilter;
+import vn.hrmpig.asset.internal.dto.AssetQuery;
 import vn.hrmpig.asset.internal.dto.AssetRequest;
 import vn.hrmpig.asset.internal.dto.AssetResponse;
 import vn.hrmpig.asset.internal.dto.AssetReturnRequest;
@@ -67,18 +67,9 @@ class AssetController {
   }
 
   @GetMapping("/assets")
-  PageResponse<AssetResponse> list(
-      @RequestParam UUID companyId,
-      @RequestParam(required = false) UUID typeId,
-      @RequestParam(required = false) String status,
-      @RequestParam(required = false) UUID unitId,
-      @RequestParam(required = false) UUID holderEmployeeId,
-      @RequestParam(required = false) String q,
-      @RequestParam(required = false) List<UUID> ids,
-      @RequestParam(defaultValue = "0") int page,
-      @RequestParam(defaultValue = "20") int size) {
+  PageResponse<AssetResponse> list(@RequestParam UUID companyId, AssetQuery query) {
     return assetService.list(
-        companyId, AssetFilter.of(typeId, status, unitId, holderEmployeeId, q, ids), page, size);
+        companyId, query.filter(), query.pageOrDefault(), query.sizeOrDefault());
   }
 
   @PostMapping("/assets")

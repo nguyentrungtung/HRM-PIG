@@ -72,23 +72,15 @@ public class Asset extends CompanyScopedEntity {
   }
 
   /** Sets the details HR may edit. */
-  public void describe(
-      UUID typeId,
-      String code,
-      String name,
-      String serial,
-      Long value,
-      LocalDate purchaseDate,
-      String supplier,
-      String note) {
+  public void describe(UUID typeId, String code, AssetDetails details) {
     this.typeId = typeId;
     this.code = code;
-    this.name = name;
-    this.serial = serial;
-    this.value = value;
-    this.purchaseDate = purchaseDate;
-    this.supplier = supplier;
-    this.note = note;
+    this.name = details.name();
+    this.serial = details.serial();
+    this.value = details.value();
+    this.purchaseDate = details.purchaseDate();
+    this.supplier = details.supplier();
+    this.note = details.note();
   }
 
   /** Gives the asset to an employee or places it at a unit; status becomes {@code next}. */

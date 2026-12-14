@@ -28,6 +28,7 @@ class AttachmentService implements AttachmentFacade {
   private final CurrentAccess access;
   private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   AttachmentService(
       DocumentAttachmentRepository attachments,
       FileValidator validator,

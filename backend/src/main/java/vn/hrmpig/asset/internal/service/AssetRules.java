@@ -1,5 +1,8 @@
 package vn.hrmpig.asset.internal.service;
 
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
 import vn.hrmpig.asset.internal.entity.AssetCondition;
 import vn.hrmpig.asset.internal.entity.AssetStatus;
 import vn.hrmpig.asset.internal.entity.AssetStatusChange;
@@ -7,6 +10,20 @@ import vn.hrmpig.shared.BusinessException;
 
 /** Status moves of BR-31, without I/O so every move is unit-tested. */
 final class AssetRules {
+
+  /** A status change: allowed from these statuses, ends in {@code to}. */
+  private record Move(Set<AssetStatus> from, AssetStatus to) {}
+
+  private static final Map<AssetStatusChange, Move> MOVES =
+      Map.of(
+          AssetStatusChange.MARK_BROKEN,
+          new Move(EnumSet.of(AssetStatus.IN_STOCK), AssetStatus.BROKEN),
+          AssetStatusChange.MARK_LOST,
+          new Move(EnumSet.of(AssetStatus.IN_STOCK), AssetStatus.LOST),
+          AssetStatusChange.REPAIRED,
+          new Move(EnumSet.of(AssetStatus.BROKEN), AssetStatus.IN_STOCK),
+          AssetStatusChange.DISPOSE,
+          new Move(EnumSet.of(AssetStatus.IN_STOCK, AssetStatus.BROKEN), AssetStatus.DISPOSED));
 
   private AssetRules() {}
 
@@ -38,21 +55,12 @@ final class AssetRules {
       throw new BusinessException(
           AssetErrorCode.ASSET_HELD, "Take the asset back before disposing of it");
     }
-    AssetStatus next =
-        switch (change) {
-          case MARK_BROKEN -> current == AssetStatus.IN_STOCK ? AssetStatus.BROKEN : null;
-          case MARK_LOST -> current == AssetStatus.IN_STOCK ? AssetStatus.LOST : null;
-          case REPAIRED -> current == AssetStatus.BROKEN ? AssetStatus.IN_STOCK : null;
-          case DISPOSE ->
-              current == AssetStatus.IN_STOCK || current == AssetStatus.BROKEN
-                  ? AssetStatus.DISPOSED
-                  : null;
-        };
-    if (next == null) {
+    Move move = MOVES.get(change);
+    if (!move.from().contains(current)) {
       throw new BusinessException(
           AssetErrorCode.ASSET_INVALID_TRANSITION,
           "Cannot apply " + change + " to an asset that is " + current);
     }
-    return next;
+    return move.to();
   }
 }
