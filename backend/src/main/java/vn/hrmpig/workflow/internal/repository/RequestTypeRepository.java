@@ -21,6 +21,10 @@ public interface RequestTypeRepository extends JpaRepository<RequestType, UUID> 
   /** The company already has this template. */
   boolean existsByCompanyIdAndTemplateCode(UUID companyId, RequestTypeTemplate templateCode);
 
+  /** Loads the company's template type, if present. */
+  Optional<RequestType> findByCompanyIdAndTemplateCode(
+      UUID companyId, RequestTypeTemplate templateCode);
+
   /** A type to change, locked until commit; version still bumps on field/step edits. */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   Optional<RequestType> findForUpdateById(UUID id);

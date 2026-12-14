@@ -41,7 +41,17 @@ public enum RequestTypeTemplate {
           system("period", "Từ ngày – đến ngày", FieldType.DATE_RANGE, List.of()),
           system("days", "Số ngày", FieldType.NUMBER, List.of()),
           free("Địa điểm", FieldType.TEXT, true),
-          free("Mục đích", FieldType.TEXT, false)));
+          free("Mục đích", FieldType.TEXT, false))),
+  ADVANCE_PURCHASE(
+      "Tạm ứng mua sắm",
+      List.of(
+          system("amount", "Số tiền (VND)", FieldType.NUMBER, List.of()),
+          system(
+              "category",
+              "Danh mục",
+              FieldType.SELECT,
+              List.of("Văn phòng phẩm", "Đồ sinh hoạt", "Giấy tờ/lệ phí", "Thiết bị", "Khác")),
+          system("purpose", "Mục đích", FieldType.TEXT, List.of())));
 
   private final String displayName;
   private final List<FieldSpec> fields;
@@ -59,6 +69,11 @@ public enum RequestTypeTemplate {
   /** Fields in order. */
   public List<FieldSpec> fields() {
     return fields;
+  }
+
+  /** Whether this template may only be submitted via its owning module (TASK-061). */
+  public boolean systemOnly() {
+    return this == ADVANCE_PURCHASE;
   }
 
   /** Every template starts with one step: the direct manager (TASK-026). */

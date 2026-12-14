@@ -1,0 +1,94 @@
+package vn.hrmpig.workflow.internal.service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.workflow.WorkflowFacade;
+import vn.hrmpig.workflow.internal.dto.RequestApproverResponse;
+import vn.hrmpig.workflow.internal.dto.RequestResponse;
+import vn.hrmpig.workflow.internal.dto.RequestStepResponse;
+import vn.hrmpig.workflow.internal.entity.RequestStatus;
+import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
+import vn.hrmpig.workflow.internal.entity.StepState;
+import vn.hrmpig.workflow.internal.repository.RequestRepository;
+
+/** Delegates {@link WorkflowFacade} to internal workflow services. */
+@Service
+class WorkflowFacadeImpl implements WorkflowFacade {
+
+  private final RequestService requestService;
+  private final RequestDecisionService decisionService;
+  private final RequestRepository requests;
+
+  WorkflowFacadeImpl(
+      RequestService requestService,
+      RequestDecisionService decisionService,
+      RequestRepository requests) {
+    this.requestService = requestService;
+    this.decisionService = decisionService;
+    this.requests = requests;
+  }
+
+  @Override
+  @Transactional
+  public SubmittedRequest submitSystemRequest(
+      UUID companyId,
+      UUID submitterAccountId,
+      String templateCode,
+      Map<String, String> systemValues) {
+    RequestTypeTemplate template = RequestTypeTemplate.valueOf(templateCode);
+    RequestResponse response =
+        requestService.submitForSystem(companyId, submitterAccountId, template, systemValues);
+    return new SubmittedRequest(
+        response.id(), response.status() == RequestStatus.APPROVED, toStepInfos(response.steps()));
+  }
+
+  @Override
+  @Transactional
+  public void cancelSystemRequest(UUID requestId, UUID actorAccountId) {
+    decisionService.cancelSystem(requestId, actorAccountId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<SystemRequestInfo> requestInfo(UUID requestId) {
+    return requests
+        .findById(requestId)
+        .map(r -> {
+          RequestResponse response = RequestMapper.toResponse(r, null);
+          String rejectionReason =
+              response.steps().stream()
+                  .filter(s -> s.state() == StepState.REJECTED && s.reason() != null)
+                  .map(RequestStepResponse::reason)
+                  .findFirst()
+                  .orElse(null);
+          return new SystemRequestInfo(
+              response.id(),
+              response.status().name(),
+              response.currentStep(),
+              rejectionReason,
+              toStepInfos(response.steps()));
+        });
+  }
+
+  private static List<StepInfo> toStepInfos(List<RequestStepResponse> steps) {
+    return steps.stream()
+        .map(s ->
+            new StepInfo(
+                s.position(),
+                s.kind().name(),
+                s.state().name(),
+                s.approvers().stream()
+                    .map(RequestApproverResponse::name)
+                    .filter(Objects::nonNull)
+                    .toList(),
+                s.decidedByName(),
+                s.decidedAt(),
+                s.reason()))
+        .toList();
+  }
+}

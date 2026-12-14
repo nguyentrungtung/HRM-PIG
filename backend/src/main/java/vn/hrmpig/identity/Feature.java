@@ -25,5 +25,7 @@ public enum Feature {
   /** Users, roles and permissions (US-08, US-09). */
   USERS,
   /** Company assets, their labels, holders and history (US-37, US-39; TASK-060). */
-  ASSETS
+  ASSETS,
+  /** Purchasing advances and settlements (US-54, US-55; TASK-061). */
+  ADVANCES
 }

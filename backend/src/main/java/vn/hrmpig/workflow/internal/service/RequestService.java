@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -16,9 +18,11 @@ import vn.hrmpig.workflow.RequestSubmitted;
 import vn.hrmpig.workflow.internal.dto.RequestResponse;
 import vn.hrmpig.workflow.internal.dto.SubmitRequestRequest;
 import vn.hrmpig.workflow.internal.entity.Request;
+import vn.hrmpig.workflow.internal.entity.RequestField;
 import vn.hrmpig.workflow.internal.entity.RequestStatus;
 import vn.hrmpig.workflow.internal.entity.RequestType;
 import vn.hrmpig.workflow.internal.entity.RequestTypeStatus;
+import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
 import vn.hrmpig.workflow.internal.repository.RequestRepository;
 
 /** Sends requests (US-13): validates values, checks leave/period locks, freezes route. */
@@ -60,7 +64,38 @@ public class RequestService {
     guard.checkSubmit(companyId);
     CallerAccess caller = guard.caller();
     EmployeeProfile submitter = policies.loadSubmitter(caller.accountId(), companyId);
+    RequestType type = loadActiveType(companyId, body.requestTypeId());
+    if (type.getTemplateCode() != null && type.getTemplateCode().systemOnly()) {
+      throw new BusinessException(
+          WorkflowErrorCode.SYSTEM_MANAGED_TYPE,
+          "Use the dedicated module to submit this request type");
+    }
     return submitFor(submitter, companyId, body);
+  }
+
+  /**
+   * Submits a system-managed template request on behalf of {@code submitterAccountId} (ADR-0022).
+   */
+  @Transactional
+  public RequestResponse submitForSystem(
+      UUID companyId,
+      UUID submitterAccountId,
+      RequestTypeTemplate template,
+      Map<String, String> bySystemKey) {
+    EmployeeProfile submitter = policies.loadSubmitter(submitterAccountId, companyId);
+    RequestType type = types.loadTemplate(companyId, template);
+    if (type.getStatus() != RequestTypeStatus.ACTIVE) {
+      throw new BusinessException(WorkflowErrorCode.TYPE_INACTIVE, "Request type is inactive");
+    }
+    Map<UUID, String> values = new HashMap<>();
+    if (bySystemKey != null) {
+      for (RequestField field : type.getFields()) {
+        if (field.getSystemKey() != null && bySystemKey.containsKey(field.getSystemKey())) {
+          values.put(field.getFieldId(), bySystemKey.get(field.getSystemKey()));
+        }
+      }
+    }
+    return submitFor(submitter, companyId, new SubmitRequestRequest(type.getId(), values));
   }
 
   /** Submits a request on behalf of {@code submitter}; also used by demo seeding. */
