@@ -1,7 +1,7 @@
 ---
 id: TASK-040
 title: Thư mục và phân quyền kho tài liệu công ty + Phiên bản và thùng rác tài liệu
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn 2026-12-12 19:54
 started: 2026-12-12
-done:
+done: 2026-12-13
 ---
 # TASK-040 — Thư mục và phân quyền kho tài liệu công ty + Phiên bản và thùng rác tài liệu
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

@@ -3,6 +3,7 @@ package vn.hrmpig.organization.internal.service;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -48,6 +49,15 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Transactional(readOnly = true)
   public boolean companyVisible(UUID companyId) {
     return companies.existsById(companyId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<String, UUID> unitIdsByCode(UUID companyId) {
+    return units.findByCompanyIdOrderByNameAsc(companyId).stream()
+        .collect(
+            Collectors.toUnmodifiableMap(
+                u -> u.getCode().toLowerCase(Locale.ROOT), Unit::getId, (a, b) -> a));
   }
 
   @Override

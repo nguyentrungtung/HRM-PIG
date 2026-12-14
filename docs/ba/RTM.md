@@ -7,11 +7,11 @@
 | G1 | FR-03 | US-02 | AC1–AC4 | TASK-017 | docs/qa/TASK-017.md TC-01…TC-05, TC-08…TC-15 | done |
 | G1 | FR-04 | US-03 | AC1–AC3 | TASK-018 | — | planned |
 | G1 | FR-05 | US-04 | AC1–AC2 | TASK-018 | — | planned |
-| G6 | FR-06 | US-05 | AC1–AC2 | TASK-017, TASK-018, TASK-021 | docs/qa/TASK-017.md TC-06, TC-07, TC-15, TC-16, TC-20 | partial (hồ sơ xong; quá trình công tác → TASK-018, hợp đồng → TASK-021) |
-| G1 | FR-07 | US-06 | AC1–AC3 | TASK-021 | — | planned |
-| G1 | FR-08 | US-06 | AC1–AC3 | TASK-021 | — | planned |
-| G1 | FR-09 | US-07 | AC1–AC3 | TASK-021 | — | planned |
-| G1 | FR-10 | US-07 | AC1–AC3 | TASK-021 | — | planned |
+| G6 | FR-06 | US-05 | AC1–AC2 | TASK-017, TASK-018, TASK-021 | docs/qa/TASK-017.md TC-06, TC-07, TC-15, TC-16, TC-20; docs/qa/TASK-021.md TC-15, TC-16 | partial (hồ sơ, hợp đồng xong; quá trình công tác → TASK-018) |
+| G1 | FR-07 | US-06 | AC1–AC3 | TASK-021 | docs/qa/TASK-021.md TC-01…TC-03, TC-07…TC-09, TC-13 | done |
+| G1 | FR-08 | US-06 | AC1–AC3 | TASK-021 | docs/qa/TASK-021.md TC-02, TC-07 | done |
+| G1 | FR-09 | US-07 | AC1–AC3 | TASK-021 | docs/qa/TASK-021.md TC-05, TC-06, TC-10…TC-12, TC-14 | done |
+| G1 | FR-10 | US-07 | AC1–AC3 | TASK-021 | docs/qa/TASK-021.md TC-04, TC-11 | done (thông báo trong ứng dụng → TASK-030) |
 | G6 | FR-11 | US-08 | AC1–AC3 | TASK-015 | docs/qa/TASK-015.md TC-01…TC-05, TC-10…TC-14 | done (lọc danh sách nhân sự theo phạm vi → TASK-017) |
 | G6 | FR-12 | US-08 | AC1–AC3 | TASK-015 | docs/qa/TASK-015.md TC-01…TC-05, TC-10…TC-14 | done |
 | G6 | FR-12 | US-09 | AC1–AC3 | TASK-015 | docs/qa/TASK-015.md TC-06…TC-09, TC-15…TC-18 | done (liên kết tài khoản ↔ nhân viên → TASK-017) |

@@ -26,7 +26,7 @@ import vn.hrmpig.shared.CommonErrorCode;
  * being the record's own account (US-05).
  */
 @Component
-class EmployeeGuard {
+public class EmployeeGuard {
 
   private static final CompanyReach WHOLE_COMPANY = new CompanyReach(true, Set.of(), false);
 
@@ -39,14 +39,14 @@ class EmployeeGuard {
   }
 
   /** The caller; 401 outside an authenticated request. */
-  CallerAccess caller() {
+  public CallerAccess caller() {
     return currentAccess
         .get()
         .orElseThrow(() -> new BusinessException(CommonErrorCode.UNAUTHENTICATED));
   }
 
   /** 403 unless the caller may {@code action} a record of {@code companyId} in {@code unitId}. */
-  void check(Action action, UUID companyId, UUID unitId, UUID ownerAccountId) {
+  public void check(Action action, UUID companyId, UUID unitId, UUID ownerAccountId) {
     CallerAccess caller = caller();
     if (!caller.can(companyId, Feature.EMPLOYEES, action)
         || !caller.reaches(companyId, unitId, ownerAccountId)) {

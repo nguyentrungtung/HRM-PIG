@@ -11,6 +11,8 @@ export const paths = {
   me: '/me',
   employees: '/employees',
   newEmployee: '/employees/new',
+  /** Import of employee records from Excel (POST /employees/imports). */
+  employeeImports: '/employees/imports',
   employee: (id: string): string => `/employees/${encodeURIComponent(id)}`,
   units: '/units',
   companies: '/companies',
@@ -28,6 +30,7 @@ export const paths = {
   leaveBalances: '/leave-balances',
   documentLibrary: '/library-documents',
   expiringDocuments: '/documents/expiring',
+  expiringContracts: '/contracts/expiring',
   assets: '/assets',
   asset: (id: string): string => `/assets/${encodeURIComponent(id)}`,
   /** The label sheet for the chosen assets (`ids` comma-separated). */
