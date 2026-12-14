@@ -1,14 +1,36 @@
-import { Button, Card, Form, Input, InputNumber, Select, Space, Typography } from 'antd';
+import {
+  Button,
+  Card,
+  DatePicker,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Space,
+  Typography,
+  type FormRule,
+} from 'antd';
+import type { Dayjs } from 'dayjs';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { paths } from '../../../shared/paths';
+import { DATE_FORMAT, toIsoDate, toIsoRange } from '../../../shared/ui/dates';
+import { richTextMax } from '../../../shared/ui/formRules';
+import { RichTextDisplay } from '../../../shared/ui/RichTextDisplay';
+import { RichTextInput } from '../../../shared/ui/RichTextInput';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { useWorkingCompany } from '../../workspace';
 import { useSubmitRequest } from '../api/useRequests';
 import { useRequestTypes, type RequestType, type RequestTypeField } from '../api/useRequestTypes';
 import { ErrorAlert } from '../components/ErrorAlert';
+
+/** Most visible characters of a TEXT field (its HTML is cleaned and stored by the server, TASK-062). */
+const TEXT_MAX = 1000;
+
+type FieldValue = string | number | Dayjs | [Dayjs | null, Dayjs | null] | null | undefined;
+type FieldValues = Record<string, FieldValue>;
 
 function fieldControl(field: RequestTypeField, t: TFunction): ReactElement {
   switch (field.type) {
@@ -22,26 +44,51 @@ function fieldControl(field: RequestTypeField, t: TFunction): ReactElement {
         />
       );
     case 'DATE':
-      return <Input placeholder={t('workflow.requests.dateHint')} />;
+      return <DatePicker className="w-full" format={DATE_FORMAT} />;
     case 'DATE_RANGE':
-      return <Input placeholder={t('workflow.requests.dateRangeHint')} />;
+      return <DatePicker.RangePicker className="w-full" format={DATE_FORMAT} />;
     case 'FILE':
       return <Input disabled placeholder={t('workflow.requests.fileUnsupported')} />;
     case 'TEXT':
-      return <Input.TextArea rows={2} maxLength={1000} />;
+      return <RichTextInput max={TEXT_MAX} ariaLabel={field.label} />;
   }
 }
 
+function fieldRules(field: RequestTypeField, t: TFunction): FormRule[] {
+  const rules: FormRule[] = [];
+  if (field.required && field.type !== 'FILE') {
+    rules.push({ required: true, message: t('workflow.required') });
+  }
+  if (field.type === 'TEXT') {
+    rules.push(richTextMax(TEXT_MAX, t));
+  }
+  return rules;
+}
+
+/** A form value as the API text: dates as yyyy-MM-dd, ranges as yyyy-MM-dd/yyyy-MM-dd (TASK-062 AC1). */
+function apiText(type: RequestTypeField['type'], value: FieldValue): string | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (type === 'DATE') {
+    return toIsoDate(value as Dayjs);
+  }
+  if (type === 'DATE_RANGE') {
+    return toIsoRange(value as [Dayjs | null, Dayjs | null]);
+  }
+  const text = String(value).trim();
+  return text === '' ? undefined : text;
+}
+
 function cleanValues(
-  values: Record<string, string | number | undefined> | undefined,
+  fields: readonly RequestTypeField[],
+  values: FieldValues | undefined,
 ): Record<string, string> {
   const cleaned: Record<string, string> = {};
-  for (const [k, v] of Object.entries(values ?? {})) {
-    if (v !== undefined) {
-      const text = String(v).trim();
-      if (text !== '') {
-        cleaned[k] = text;
-      }
+  for (const field of fields) {
+    const text = apiText(field.type, values?.[field.id]);
+    if (text !== undefined) {
+      cleaned[field.id] = text;
     }
   }
   return cleaned;
@@ -61,11 +108,7 @@ function RequestFields({
           key={field.id}
           name={['values', field.id]}
           label={field.label}
-          rules={
-            field.required && field.type !== 'FILE'
-              ? [{ required: true, message: t('workflow.required') }]
-              : undefined
-          }
+          rules={fieldRules(field, t)}
         >
           {fieldControl(field, t)}
         </Form.Item>
@@ -90,15 +133,12 @@ function RequestFormCard({
   submitting: boolean;
   t: TFunction;
   onTypeChange: (value: string) => void;
-  onFinish: (raw: {
-    requestTypeId: string;
-    values?: Record<string, string | number | undefined>;
-  }) => void;
+  onFinish: (raw: { requestTypeId: string; values?: FieldValues }) => void;
   onCancel: () => void;
 }): ReactElement {
   const [form] = Form.useForm<{
     requestTypeId: string;
-    values: Record<string, string | number | undefined>;
+    values: FieldValues;
   }>();
   return (
     <Card loading={loading}>
@@ -117,6 +157,11 @@ function RequestFormCard({
             options={activeTypes.map((item) => ({ value: item.id, label: item.name }))}
           />
         </Form.Item>
+        {selectedType?.description && (
+          <div className="mb-4 text-text-muted">
+            <RichTextDisplay html={selectedType.description} />
+          </div>
+        )}
         {selectedType && <RequestFields fields={selectedType.fields} t={t} />}
         <Space>
           <Button onClick={onCancel}>{t('workflow.cancel')}</Button>
@@ -144,12 +189,12 @@ export function NewRequestPage(): ReactElement {
 
   const handleFinish = async (raw: {
     requestTypeId: string;
-    values?: Record<string, string | number | undefined>;
+    values?: FieldValues;
   }): Promise<void> => {
     try {
       const created = await submit.mutateAsync({
         requestTypeId: raw.requestTypeId,
-        values: cleanValues(raw.values),
+        values: cleanValues(selectedType?.fields ?? [], raw.values),
       });
       notify.success(t('workflow.requests.done.submit'));
       void navigate(paths.request(created.id));

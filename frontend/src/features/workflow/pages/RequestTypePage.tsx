@@ -2,6 +2,8 @@ import { Button, Form, Input, Skeleton, Tabs, Tag, type TabsProps } from 'antd';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { richTextMax } from '../../../shared/ui/formRules';
+import { RichTextInput } from '../../../shared/ui/RichTextInput';
 import { useParams } from 'react-router';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
@@ -11,6 +13,9 @@ import { FieldsEditor } from '../components/FieldsEditor';
 import { RouteEditor } from '../components/RouteEditor';
 import { RoutePreviewPanel } from '../components/RoutePreviewPanel';
 import { toForm, toRequest, type TypeForm } from '../components/typeForm';
+
+/** Most visible characters of a request type description (TASK-062). */
+const DESCRIPTION_MAX = 500;
 
 function Header({ type }: { type: RequestType }): ReactElement {
   const { t } = useTranslation();
@@ -37,8 +42,17 @@ function General({ editable }: { editable: boolean }): ReactElement {
       >
         <Input disabled={!editable} />
       </Form.Item>
-      <Form.Item label={t('workflow.types.description')} name="description" rules={[{ max: 500 }]}>
-        <Input.TextArea rows={2} disabled={!editable} />
+      <Form.Item
+        label={t('workflow.types.description')}
+        name="description"
+        tooltip={t('workflow.types.descriptionHint')}
+        rules={[richTextMax(DESCRIPTION_MAX, t)]}
+      >
+        <RichTextInput
+          max={DESCRIPTION_MAX}
+          ariaLabel={t('workflow.types.description')}
+          disabled={!editable}
+        />
       </Form.Item>
     </>
   );

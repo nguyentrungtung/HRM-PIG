@@ -82,7 +82,20 @@ describe('contracts', () => {
       ).toBeInTheDocument();
       expect(sent).toHaveLength(0);
 
+      // TASK-062 AC3: an end before the start is refused on the form
+      await user.type(within(dialog).getByLabelText('Đến ngày'), '01/06/2026{Enter}');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+      expect(
+        await within(dialog).findByText('Ngày kết thúc phải sau ngày bắt đầu'),
+      ).toBeInTheDocument();
+      expect(sent).toHaveLength(0);
+
+      // TASK-062 AC5: the note is formatted text
+      await user.click(await within(dialog).findByRole('textbox', { name: 'Ghi chú' }));
+      await user.keyboard('Có thử việc');
+
       // AC5: an overlapping contract is refused by the server
+      await user.clear(within(dialog).getByLabelText('Đến ngày'));
       await user.type(within(dialog).getByLabelText('Đến ngày'), '14/06/2027{Enter}');
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
       expect(
@@ -93,6 +106,7 @@ describe('contracts', () => {
         type: 'FIXED_TERM',
         startDate: '2026-06-15',
         endDate: '2027-06-14',
+        note: '<p>Có thử việc</p>',
       });
     },
     FLOW_TIMEOUT,

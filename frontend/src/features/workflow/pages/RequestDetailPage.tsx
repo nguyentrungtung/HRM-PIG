@@ -1,8 +1,11 @@
 import { Button, Card, Descriptions, Space, Tag, Timeline, Typography } from 'antd';
+import dayjs from 'dayjs';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
+import { DATE_FORMAT } from '../../../shared/ui/dates';
+import { RichTextDisplay } from '../../../shared/ui/RichTextDisplay';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { useMe } from '../../identity';
@@ -27,6 +30,21 @@ const STEP_COLOR: Record<StepState, string> = {
   REJECTED: 'red',
   SKIPPED: 'gray',
 };
+
+/** A stored field value as the reader expects it: Vietnamese dates, formatted text (TASK-062). */
+function FieldValueText({ type, value }: { type: string; value: string }): ReactElement {
+  if (type === 'TEXT') {
+    return <RichTextDisplay html={value} />;
+  }
+  if (type === 'DATE') {
+    return <>{dayjs(value).format(DATE_FORMAT)}</>;
+  }
+  if (type === 'DATE_RANGE') {
+    const [from, to] = value.split('/');
+    return <>{`${dayjs(from).format(DATE_FORMAT)} – ${dayjs(to).format(DATE_FORMAT)}`}</>;
+  }
+  return <>{value}</>;
+}
 
 function StepTimelineItem({ step, t }: { step: RequestStep; t: TFunction }): ReactElement {
   return (
@@ -86,7 +104,7 @@ function RequestValuesCard({
           )}
           {req.values.map((v) => (
             <Descriptions.Item key={v.fieldId} label={v.label}>
-              {v.value}
+              <FieldValueText type={v.type} value={v.value} />
             </Descriptions.Item>
           ))}
         </Descriptions>

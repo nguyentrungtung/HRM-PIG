@@ -1,8 +1,21 @@
-import { Button, Card, Checkbox, Form, Input, Select, Table, Tooltip, Typography } from 'antd';
+import {
+  Button,
+  Card,
+  Checkbox,
+  DatePicker,
+  Form,
+  Input,
+  Select,
+  Table,
+  Tooltip,
+  Typography,
+} from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import type { Dayjs } from 'dayjs';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DATE_FORMAT, formatDate, toIsoDate } from '../../../shared/ui/dates';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import {
@@ -76,15 +89,15 @@ function WeeklyDaysOff({
 function AddHoliday({ companyId }: { companyId: string }): ReactElement {
   const { t } = useTranslation();
   const notify = useNotify();
-  const [form] = Form.useForm<{ holidayDate: string; name: string }>();
+  const [form] = Form.useForm<{ holidayDate: Dayjs; name: string }>();
   const add = useAddHoliday(companyId);
 
-  const submit = (values: { holidayDate: string; name: string }): void => {
+  const submit = (values: { holidayDate: Dayjs; name: string }): void => {
     if (add.isPending) {
       return;
     }
     add.mutate(
-      { holidayDate: values.holidayDate, name: values.name.trim() },
+      { holidayDate: toIsoDate(values.holidayDate) ?? '', name: values.name.trim() },
       {
         onSuccess: () => {
           notify.success('attendance.done.holiday');
@@ -103,12 +116,12 @@ function AddHoliday({ companyId }: { companyId: string }): ReactElement {
           label={t('attendance.schedule.holidayDate')}
           rules={[{ required: true }]}
         >
-          <Input type="date" />
+          <DatePicker format={DATE_FORMAT} />
         </Form.Item>
         <Form.Item
           name="name"
           label={t('attendance.schedule.holidayName')}
-          rules={[{ required: true, whitespace: true }]}
+          rules={[{ required: true, whitespace: true }, { max: 200 }]}
         >
           <Input maxLength={200} />
         </Form.Item>
@@ -126,7 +139,11 @@ function holidayColumns(
   onDelete: (row: Holiday) => void,
 ): ColumnsType<Holiday> {
   const base: ColumnsType<Holiday> = [
-    { title: t('attendance.schedule.holidayDate'), dataIndex: 'holidayDate' },
+    {
+      title: t('attendance.schedule.holidayDate'),
+      dataIndex: 'holidayDate',
+      render: (v: string) => formatDate(v),
+    },
     { title: t('attendance.schedule.holidayName'), dataIndex: 'name' },
   ];
   return canManage

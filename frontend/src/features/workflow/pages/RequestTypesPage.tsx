@@ -2,6 +2,8 @@ import { Button, Form, Input, Modal, Space, Table, Tag, type TableColumnsType } 
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { richTextMax } from '../../../shared/ui/formRules';
+import { RichTextInput } from '../../../shared/ui/RichTextInput';
 import { Link, useNavigate } from 'react-router';
 import { paths } from '../../../shared/paths';
 import { useConfirm } from '../../../shared/ui/useConfirm';
@@ -10,6 +12,9 @@ import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import { useChangeRequestType, useRequestTypes, type RequestType } from '../api/useRequestTypes';
 import { ErrorAlert } from '../components/ErrorAlert';
+
+/** Most visible characters of a request type description (TASK-062). */
+const DESCRIPTION_MAX = 500;
 
 interface Rights {
   update: boolean;
@@ -193,9 +198,10 @@ function CreateDialog({
         <Form.Item
           label={t('workflow.types.description')}
           name="description"
-          rules={[{ max: 500 }]}
+          tooltip={t('workflow.types.descriptionHint')}
+          rules={[richTextMax(DESCRIPTION_MAX, t)]}
         >
-          <Input.TextArea rows={3} />
+          <RichTextInput max={DESCRIPTION_MAX} ariaLabel={t('workflow.types.description')} />
         </Form.Item>
       </Form>
     </Modal>

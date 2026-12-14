@@ -8,6 +8,8 @@ export const en: Messages = {
     delete: 'Delete',
     cancel: 'Cancel',
     validation: {
+      allOrNone: 'Fill in all the related fields or leave them all empty',
+      startRequired: 'Choose the start date',
       endBeforeStart: 'The end date cannot be before the start date',
       maxText: 'At most {{max}} characters',
       tooMuchFormatting: 'Too much formatting: remove some formatting or shorten the text',
@@ -270,6 +272,9 @@ export const en: Messages = {
       editTitle: 'Edit labour contract',
       edit: 'Edit contract',
       terminate: 'Terminate',
+      numberHint: 'The contract number must be unique in the company.',
+      typeHint: 'Probation and fixed-term contracts need an end date; indefinite ones have none.',
+      scanHint: 'Pick one of the documents uploaded to the employee record.',
       terminateTitle: 'Terminate contract {{number}}',
       terminatedOn: 'Termination date',
       reason: 'Reason',
@@ -493,6 +498,8 @@ export const en: Messages = {
       add: 'Add request type',
       name: 'Name',
       description: 'Description',
+      descriptionHint:
+        'Shown on the new-request form to guide the sender; bold, lists and links are allowed',
       template: 'Template',
       status: 'Status',
       fields: 'Fields',
@@ -631,8 +638,6 @@ export const en: Messages = {
       decidedBy: 'Decided by {{name}}',
       reasonLabel: 'Reason',
       fileUnsupported: 'File attachments will be supported later',
-      dateRangeHint: 'Format: YYYY-MM-DD/YYYY-MM-DD',
-      dateHint: 'Format: YYYY-MM-DD',
       emptyMine: 'You have not submitted any requests yet',
       emptyApprovals: 'No requests are waiting for your approval',
       actions: 'Actions',
@@ -721,6 +726,10 @@ export const en: Messages = {
       breakMinutes: 'Break (minutes)',
       lateGrace: 'Late grace (minutes)',
       earlyGrace: 'Early-leave grace (minutes)',
+      timeHint: 'An end before the start means an overnight shift (it ends the next day).',
+      breakHint: 'Break time during the shift; not counted as work time.',
+      lateGraceHint: 'Arriving late by up to this many minutes still counts as on time.',
+      earlyGraceHint: 'Leaving early by up to this many minutes still counts as a full shift.',
       overnight: 'Overnight',
       add: 'Add shift',
       modalAdd: 'Add shift',
@@ -767,6 +776,10 @@ export const en: Messages = {
       employee: 'Employee',
       from: 'From',
       to: 'To (empty = open-ended)',
+      period: 'Applies',
+      periodHint: 'Choose the start; leave the end empty if it applies until further notice.',
+      targetHint:
+        'A unit assignment applies to every employee of the unit (and of sub-units without their own shift).',
       delete: 'Delete assignment',
       empty: 'No shift assignments yet',
       deleteConfirm: 'Delete the assignment of "{{name}}"?',
@@ -833,6 +846,13 @@ export const en: Messages = {
       createdAt: 'Imported at',
     },
     mappings: {
+      columnHint:
+        'Type the column header exactly as in the timekeeper file (case does not matter).',
+      formatHint:
+        'Pattern as in the file: dd = day, MM = month, yyyy = year, HH = hour, mm = minute, ss = second. Leave empty for the default.',
+      headerRowHint: 'Number of the row holding the column names (the first row is 1).',
+      timeModeHint:
+        'Whether the file has one column with date and time, or separate date and time columns.',
       add: 'Add mapping',
       edit: 'Edit',
       delete: 'Delete',
@@ -854,6 +874,12 @@ export const en: Messages = {
       deleteDescription: 'Previously imported punches are preserved.',
     },
     locations: {
+      cidrsHint:
+        'Web punches from these IP ranges are accepted. One range per line, e.g. 192.168.1.0/24. Leave empty to use GPS only.',
+      gpsHint:
+        'Centre of the area (in Google Maps: right-click the place). Fill in latitude, longitude and radius, or leave all three empty.',
+      radiusHint:
+        'Most distance (metres) from the centre at which a GPS punch is accepted, 10 to 10,000.',
       add: 'Configure location',
       edit: 'Edit',
       delete: 'Delete',

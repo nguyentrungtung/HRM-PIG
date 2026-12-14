@@ -23,3 +23,26 @@ export function toIsoRange(
   const to = toIsoDate(value?.[1]);
   return from && to ? `${from}/${to}` : undefined;
 }
+
+/** An API time of day (`HH:mm` or `HH:mm:ss`) as a time picker value. */
+export function fromTime(value: string | null | undefined): Dayjs | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const [hour, minute] = value.split(':').map(Number);
+  return dayjs()
+    .hour(hour ?? 0)
+    .minute(minute ?? 0)
+    .second(0)
+    .millisecond(0);
+}
+
+/** A time picker value as the API's `HH:mm`. */
+export function toTime(value: Dayjs | null | undefined): string | undefined {
+  return value ? value.format(TIME_FORMAT) : undefined;
+}
+
+/** An API date shown as DD/MM/YYYY in tables and details; empty shows a dash. */
+export function formatDate(value: string | null | undefined): string {
+  return value ? dayjs(value).format(DATE_FORMAT) : '—';
+}

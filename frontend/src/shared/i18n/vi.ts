@@ -6,6 +6,8 @@ export const vi = {
     delete: 'Xoá',
     cancel: 'Huỷ',
     validation: {
+      allOrNone: 'Nhập đủ các ô liên quan hoặc để trống tất cả',
+      startRequired: 'Vui lòng chọn ngày bắt đầu',
       endBeforeStart: 'Ngày kết thúc không được trước ngày bắt đầu',
       maxText: 'Tối đa {{max}} ký tự',
       tooMuchFormatting: 'Nội dung có quá nhiều định dạng, hãy bớt định dạng hoặc rút gọn',
@@ -269,6 +271,9 @@ export const vi = {
       editTitle: 'Sửa hợp đồng lao động',
       edit: 'Sửa hợp đồng',
       terminate: 'Chấm dứt',
+      numberHint: 'Số hợp đồng không được trùng trong công ty.',
+      typeHint: 'Thử việc và xác định thời hạn phải có ngày kết thúc; không xác định thời hạn thì không có.',
+      scanHint: 'Chọn từ các giấy tờ đã tải lên trong hồ sơ của nhân viên.',
       terminateTitle: 'Chấm dứt hợp đồng {{number}}',
       terminatedOn: 'Ngày chấm dứt',
       reason: 'Lý do',
@@ -493,6 +498,8 @@ export const vi = {
       add: 'Thêm loại đơn',
       name: 'Tên loại đơn',
       description: 'Mô tả',
+      descriptionHint:
+        'Hiện trên form tạo đơn để hướng dẫn người gửi; có thể in đậm, gạch đầu dòng, chèn liên kết',
       template: 'Mẫu',
       status: 'Trạng thái',
       fields: 'Số trường',
@@ -634,8 +641,6 @@ export const vi = {
       decidedBy: 'Xử lý bởi {{name}}',
       reasonLabel: 'Lý do',
       fileUnsupported: 'Đính kèm tệp sẽ được hỗ trợ sau',
-      dateRangeHint: 'Định dạng: YYYY-MM-DD/YYYY-MM-DD',
-      dateHint: 'Định dạng: YYYY-MM-DD',
       emptyMine: 'Bạn chưa gửi đơn nào',
       emptyApprovals: 'Không có đơn nào đang chờ bạn duyệt',
       actions: 'Thao tác',
@@ -724,6 +729,10 @@ export const vi = {
       breakMinutes: 'Nghỉ giữa ca (phút)',
       lateGrace: 'Dung sai muộn (phút)',
       earlyGrace: 'Dung sai sớm (phút)',
+      timeHint: 'Giờ ra sớm hơn giờ vào nghĩa là ca qua đêm (ra vào ngày hôm sau).',
+      breakHint: 'Thời gian nghỉ giữa ca, không tính vào giờ làm.',
+      lateGraceHint: 'Vào muộn trong số phút này vẫn tính là đúng giờ.',
+      earlyGraceHint: 'Về sớm trong số phút này vẫn tính là đủ giờ.',
       overnight: 'Qua đêm',
       add: 'Thêm ca',
       modalAdd: 'Thêm ca làm',
@@ -770,6 +779,10 @@ export const vi = {
       employee: 'Nhân viên',
       from: 'Từ ngày',
       to: 'Đến ngày (để trống = vô thời hạn)',
+      period: 'Thời gian áp dụng',
+      periodHint: 'Chọn ngày bắt đầu; để trống ngày kết thúc nếu áp dụng vô thời hạn.',
+      targetHint:
+        'Gán cho đơn vị thì mọi nhân viên trong đơn vị (và đơn vị con chưa có ca riêng) dùng ca này.',
       delete: 'Xoá gán ca',
       empty: 'Chưa có gán ca nào',
       deleteConfirm: 'Xoá gán ca "{{name}}"?',
@@ -836,6 +849,11 @@ export const vi = {
       createdAt: 'Thời gian nhập',
     },
     mappings: {
+      columnHint: 'Gõ đúng tên tiêu đề cột trong file máy chấm công (không phân biệt hoa thường).',
+      formatHint:
+        'Mẫu định dạng như trong file: dd = ngày, MM = tháng, yyyy = năm, HH = giờ, mm = phút, ss = giây. Để trống để dùng mặc định.',
+      headerRowHint: 'Số thứ tự dòng chứa tên cột trong file (dòng đầu tiên là 1).',
+      timeModeHint: 'File có 1 cột chứa cả ngày và giờ, hay 2 cột ngày và giờ riêng.',
       add: 'Thêm mẫu cột',
       edit: 'Sửa',
       delete: 'Xoá',
@@ -857,6 +875,12 @@ export const vi = {
       deleteDescription: 'Các lượt chấm đã nhập trước đó vẫn được giữ nguyên.',
     },
     locations: {
+      cidrsHint:
+        'Nhân viên chấm công web từ các dải IP này được chấp nhận. Mỗi dòng một dải, ví dụ 192.168.1.0/24. Để trống nếu chỉ dùng GPS.',
+      gpsHint:
+        'Toạ độ tâm của vùng (lấy từ Google Maps: nhấp chuột phải vào vị trí). Nhập đủ vĩ độ, kinh độ và bán kính, hoặc để trống cả ba.',
+      radiusHint:
+        'Khoảng cách tối đa (mét) từ tâm vùng mà chấm công GPS được chấp nhận, từ 10 đến 10.000.',
       add: 'Cấu hình vùng',
       edit: 'Sửa',
       delete: 'Xoá',

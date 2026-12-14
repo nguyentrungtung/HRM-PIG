@@ -3,6 +3,8 @@ import dayjs, { type Dayjs } from 'dayjs';
 import type { TFunction } from 'i18next';
 import { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { richTextMax } from '../../../shared/ui/formRules';
+import { RichTextInput } from '../../../shared/ui/RichTextInput';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { useEmployeeDocuments } from '../../document';
 import { errorKey, fieldErrors } from '../api/errors';
@@ -16,6 +18,8 @@ import {
 
 const DATE_FORMAT = 'DD/MM/YYYY';
 const ISO = 'YYYY-MM-DD';
+/** Most visible characters of the note (formatted text, TASK-062). */
+const NOTE_MAX = 1000;
 
 interface Values {
   number: string;
@@ -41,7 +45,7 @@ function toRequest(values: Values, version: number | undefined): ContractRequest
     startDate: values.startDate ? values.startDate.format(ISO) : '',
     endDate: values.type === 'INDEFINITE' || !values.endDate ? null : values.endDate.format(ISO),
     scanDocumentId: values.scanDocumentId ?? null,
-    note: values.note?.trim() ? values.note.trim() : null,
+    note: values.note ?? null,
     version: version ?? null,
   };
 }
@@ -84,7 +88,11 @@ function ScanField({ employeeId }: { employeeId: string }): ReactElement {
   const { t } = useTranslation();
   const documents = useEmployeeDocuments(employeeId);
   return (
-    <Form.Item name="scanDocumentId" label={t('employee.contracts.scan')}>
+    <Form.Item
+      name="scanDocumentId"
+      label={t('employee.contracts.scan')}
+      tooltip={t('employee.contracts.scanHint')}
+    >
       <Select
         allowClear
         loading={documents.isLoading}
@@ -109,11 +117,20 @@ function ContractFields(props: {
       <Form.Item
         name="number"
         label={t('employee.contracts.number')}
-        rules={[{ required: true, whitespace: true, message: t('employee.form.required') }]}
+        tooltip={t('employee.contracts.numberHint')}
+        rules={[
+          { required: true, whitespace: true, message: t('employee.form.required') },
+          { max: 50 },
+        ]}
       >
         <Input maxLength={50} />
       </Form.Item>
-      <Form.Item name="type" label={t('employee.contracts.type')} rules={[{ required: true }]}>
+      <Form.Item
+        name="type"
+        label={t('employee.contracts.type')}
+        tooltip={t('employee.contracts.typeHint')}
+        rules={[{ required: true }]}
+      >
         <Select
           options={CONTRACT_TYPES.map((value) => ({
             value,
@@ -131,14 +148,19 @@ function ContractFields(props: {
       <Form.Item
         name="endDate"
         label={t('employee.contracts.endDate')}
+        required={type !== 'INDEFINITE'}
         dependencies={['type', 'startDate']}
         rules={[endDateRule(t)]}
       >
         <DatePicker className="w-full" format={DATE_FORMAT} disabled={type === 'INDEFINITE'} />
       </Form.Item>
       {canViewDocs && <ScanField employeeId={props.employeeId} />}
-      <Form.Item name="note" label={t('employee.contracts.note')}>
-        <Input.TextArea maxLength={1000} rows={2} />
+      <Form.Item
+        name="note"
+        label={t('employee.contracts.note')}
+        rules={[richTextMax(NOTE_MAX, t)]}
+      >
+        <RichTextInput max={NOTE_MAX} ariaLabel={t('employee.contracts.note')} />
       </Form.Item>
     </>
   );

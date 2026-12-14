@@ -49,3 +49,36 @@ export function richTextMax(max: number, t: TFunction): FormRule {
     },
   };
 }
+
+/**
+ * A range picker whose end may stay open (e.g. "until further notice") still needs its start
+ * (TASK-062 AC3).
+ */
+export function rangeStartRequired(t: TFunction): FormRule {
+  return {
+    validator: (_rule, value: [Dayjs | null, Dayjs | null] | null | undefined) =>
+      value?.[0]
+        ? Promise.resolve()
+        : Promise.reject(new Error(t('common.validation.startRequired'))),
+  };
+}
+
+/**
+ * Fields that go together (e.g. GPS latitude, longitude and radius): fill all of them or none.
+ * Put it on each field with `dependencies` set to the others.
+ */
+export function allOrNone(fields: string[], t: TFunction): FormRule {
+  return ({ getFieldValue }) => ({
+    validator: (_rule, value: unknown) => {
+      const filled = fields.filter((name) => {
+        const v: unknown = getFieldValue(name);
+        return v !== undefined && v !== null && v !== '';
+      }).length;
+      const empty = value === undefined || value === null || value === '';
+      if (filled === 0 || filled === fields.length || !empty) {
+        return Promise.resolve();
+      }
+      return Promise.reject(new Error(t('common.validation.allOrNone')));
+    },
+  });
+}
