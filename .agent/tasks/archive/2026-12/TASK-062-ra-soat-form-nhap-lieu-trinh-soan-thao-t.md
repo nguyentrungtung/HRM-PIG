@@ -1,7 +1,7 @@
 ---
 id: TASK-062
 title: Ra soat form nhap lieu, trinh soan thao TipTap va bo sung du lieu mau
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-14
 plan_approved: Tùng Nguyễn 2026-12-14 15:09
 started: 2026-12-14
-done:
+done: 2026-12-14
 ---
 # TASK-062 — Ra soat form nhap lieu, trinh soan thao TipTap va bo sung du lieu mau
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

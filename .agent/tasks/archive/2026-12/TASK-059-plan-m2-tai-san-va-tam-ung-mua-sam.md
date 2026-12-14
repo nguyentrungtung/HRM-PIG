@@ -1,7 +1,7 @@
 ---
 id: TASK-059
 title: Plan M2: tài sản và tạm ứng mua sắm
-status: review
+status: done
 type: docs
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-13
 plan_approved:
 started: 2026-12-13
-done:
+done: 2026-12-14
 ---
 # TASK-059 — Plan M2: tài sản và tạm ứng mua sắm
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

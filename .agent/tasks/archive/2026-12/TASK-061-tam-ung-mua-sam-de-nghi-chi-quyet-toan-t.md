@@ -1,7 +1,7 @@
 ---
 id: TASK-061
 title: Tạm ứng mua sắm: đề nghị, chi, quyết toán, tạo tài sản từ khoản mua
-status: review
+status: done
 type: feature
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-13
 plan_approved: Tùng Nguyễn 2026-12-14 16:44
 started: 2026-12-14
-done:
+done: 2026-12-14
 ---
 # TASK-061 — Tạm ứng mua sắm: đề nghị, chi, quyết toán, tạo tài sản từ khoản mua
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
