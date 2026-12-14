@@ -1,7 +1,7 @@
 ---
 id: TASK-018
 title: Trường tuỳ chỉnh cho hồ sơ + Điều chuyển và kiêm nhiệm
-status: in-progress
+status: review
 type: feature
 priority: P2
 tags: []
@@ -219,6 +219,7 @@ format_check lint typecheck arch api` OK.
   relied on it must use `POST /employees/{id}/transfers`.
 
 ## Progress log
+- 2026-12-14 13:47 — finished, PR to develop
 - 2026-12-14 13:43 — checkpoint cp-4: Review recorded, acceptance criteria proven
 - 2026-12-14 13:38 — Review: BLOCKER 0 · MAJOR 2 fixed · MINOR 7 fixed — by code-reviewer [code 0337cfe80c42]
 - 2026-12-14 13:37 — checkpoint cp-3: Review fixes: VN date, first post, scope checks, audit, unit delete; docs
