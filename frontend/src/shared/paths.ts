@@ -39,5 +39,7 @@ export const paths = {
   assetLabels: (ids: readonly string[]): string =>
     `/assets/labels?ids=${ids.map(encodeURIComponent).join(',')}`,
   myAssets: '/my-assets',
+  advances: '/advances',
+  advance: (id: string): string => `/advances/${encodeURIComponent(id)}`,
   systemStatus: '/system-status',
 } as const;
