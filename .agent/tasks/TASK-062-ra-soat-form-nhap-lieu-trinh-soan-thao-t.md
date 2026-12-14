@@ -60,14 +60,14 @@ Hiện trạng (đã đọc code trên `develop` `8abf51f`):
 | Q4 | Phạm vi rà soát form? | Tất cả form của mọi module, làm trong 1 task. | Tùng Nguyễn, 2026-12-14 |
 
 ## Acceptance criteria
-- [ ] AC1 — Given một loại đơn có trường DATE và DATE_RANGE, When người dùng mở form tạo đơn, Then trường DATE là DatePicker và DATE_RANGE là RangePicker, và giá trị gửi lên đúng dạng `yyyy-MM-dd` / `yyyy-MM-dd/yyyy-MM-dd`.
-- [ ] AC2 — Given các form phân ca, lịch ca, ca làm, tài sản, When người dùng nhập ngày/giờ, Then ô dùng DatePicker/RangePicker/TimePicker của antd (không còn `Input type="date|time"`), và "từ ngày – đến ngày" của phân ca là một RangePicker.
-- [ ] AC3 — Given form có cặp ngày bắt đầu/kết thúc (hợp đồng, kiêm nhiệm, tài liệu, phân ca), When ngày kết thúc trước ngày bắt đầu, Then form báo lỗi ngay dưới ô và không gửi lên server.
-- [ ] AC4 — Given bất kỳ form nào, When form hiện ra, Then mọi ô bắt buộc có dấu *, các ô có quy tắc không hiển nhiên (mã, định dạng, đơn vị, ảnh hưởng nghiệp vụ) có tooltip (?), và lỗi bắt buộc/độ dài/định dạng hiện trước khi gửi.
-- [ ] AC5 — Given ô ghi chú hợp đồng, ghi chú tài sản, mô tả loại đơn hoặc trường TEXT của đơn, When người dùng soạn với đậm/nghiêng/danh sách/liên kết, Then nội dung lưu và hiển thị lại đúng định dạng.
-- [ ] AC6 — Given nội dung HTML chứa script, thuộc tính sự kiện hoặc liên kết `javascript:`, When gửi lên API, Then backend lọc bỏ phần độc trước khi lưu và trang hiển thị không chạy mã đó.
-- [ ] AC7 — Given DB trống và `APP_SEED_DEMO=true`, When container backend khởi động, Then có thêm dữ liệu mẫu: chấm công 2 tháng gần nhất (có đi muộn/về sớm/thiếu công), quỹ phép năm của nhân sự mẫu, đơn ở trạng thái chờ duyệt/đã duyệt/từ chối/đã huỷ, thư mục và tài liệu mẫu trong kho tài liệu và hồ sơ nhân sự.
-- [ ] AC8 — Given DB đã có dữ liệu, When container khởi động lại, Then seed không chạy lại và không nhân đôi dữ liệu.
+- [x] AC1 — Given một loại đơn có trường DATE và DATE_RANGE, When người dùng mở form tạo đơn, Then trường DATE là DatePicker và DATE_RANGE là RangePicker, và giá trị gửi lên đúng dạng `yyyy-MM-dd` / `yyyy-MM-dd/yyyy-MM-dd`.
+- [x] AC2 — Given các form phân ca, lịch ca, ca làm, tài sản, When người dùng nhập ngày/giờ, Then ô dùng DatePicker/RangePicker/TimePicker của antd (không còn `Input type="date|time"`), và "từ ngày – đến ngày" của phân ca là một RangePicker.
+- [x] AC3 — Given form có cặp ngày bắt đầu/kết thúc (hợp đồng, kiêm nhiệm, tài liệu, phân ca), When ngày kết thúc trước ngày bắt đầu, Then form báo lỗi ngay dưới ô và không gửi lên server.
+- [x] AC4 — Given bất kỳ form nào, When form hiện ra, Then mọi ô bắt buộc có dấu *, các ô có quy tắc không hiển nhiên (mã, định dạng, đơn vị, ảnh hưởng nghiệp vụ) có tooltip (?), và lỗi bắt buộc/độ dài/định dạng hiện trước khi gửi.
+- [x] AC5 — Given ô ghi chú hợp đồng, ghi chú tài sản, mô tả loại đơn hoặc trường TEXT của đơn, When người dùng soạn với đậm/nghiêng/danh sách/liên kết, Then nội dung lưu và hiển thị lại đúng định dạng.
+- [x] AC6 — Given nội dung HTML chứa script, thuộc tính sự kiện hoặc liên kết `javascript:`, When gửi lên API, Then backend lọc bỏ phần độc trước khi lưu và trang hiển thị không chạy mã đó.
+- [x] AC7 — Given DB trống và `APP_SEED_DEMO=true`, When container backend khởi động, Then có thêm dữ liệu mẫu: chấm công 2 tháng gần nhất (có đi muộn/về sớm/thiếu công), quỹ phép năm của nhân sự mẫu, đơn ở trạng thái chờ duyệt/đã duyệt/từ chối/đã huỷ, thư mục và tài liệu mẫu trong kho tài liệu và hồ sơ nhân sự.
+- [x] AC8 — Given DB đã có dữ liệu, When container khởi động lại, Then seed không chạy lại và không nhân đôi dữ liệu.
 
 ## Out of scope
 - Không đổi quyền, luồng duyệt hay API nghiệp vụ (trừ lọc HTML và nới độ dài cột chứa HTML).
@@ -126,30 +126,38 @@ Xem [docs/qa/TASK-062.md](../../docs/qa/TASK-062.md). Test viết trước và t
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Shared frontend (`formRules`, `dates`, `RichTextEditor`/`RichTextView`) & backend `HtmlSanitizer` (cp-1).
+2. Backend lọc HTML cho 4 trường văn bản dài + migration `V202612141500__formatted_text_columns.sql` + OpenAPI/apigen (cp-2).
+3. Rà soát form `workflow` và `attendance` (cp-3).
+4. Rà soát form `employee` và `asset` (cp-4).
+5. Rà soát form `access`, `organization`, `leave`, `document`, `identity` (cp-5).
+6. Bổ sung dữ liệu mẫu `LeaveDevSeed`, `AttendanceDevSeed`, `DocumentDevSeed`, `RequestDevSeed` + `DevSeedIntegrationTest` (cp-6).
+7. Cập nhật docs, QA test plan, review và chạy `kit-run testcov` + `kit-task verify`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Frontend:** thay toàn bộ `Input type="date|time"` và trường ngày/khoảng ngày dạng chữ sang `DatePicker`/`RangePicker`/`TimePicker` của antd; bổ sung `RichTextEditor`/`RichTextView` (TipTap) cho ghi chú hợp đồng, ghi chú tài sản, mô tả loại đơn và trường `TEXT` của đơn; bổ sung `formRules.ts` (`endNotBefore`, `richTextMax`, `rangeStartRequired`, `allOrNone`, `notBeforeDay`) và `tooltip` i18n (`vi`/`en`) cho các form.
+- **Backend:** thêm `HtmlSanitizer` (OWASP Java HTML Sanitizer) áp dụng cho 4 trường văn bản định dạng; migration `V202612141500__formatted_text_columns.sql` nới cột lên `varchar(5000)`; cập nhật `docs/api/openapi.yaml` + `schema.d.ts`.
+- **Dữ liệu mẫu dev:** thêm `LeaveDevSeed` (quỹ phép + điều chỉnh mẫu), mở rộng `AttendanceDevSeed` (chấm công 2 tháng gần nhất có đi muộn/về sớm/thiếu checkout), `DocumentDevSeed` (thư mục Quy chế/Biểu mẫu + file PDF/DOCX mẫu + tài liệu hồ sơ), `RequestDevSeed` (đơn ở 4 trạng thái PENDING/APPROVED/REJECTED/CANCELLED).
+- **Kiểm thử:** `kit-run testcov` (backend `mvn verify` + JaCoCo ≥ 70%, frontend `vitest` + `c8` ≥ 70%) và `kit-run lint` xanh.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/shared.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | `docs/security/THREAT-MODEL.md` |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ miền mới |
+| Architecture / module boundaries | n/a — không đổi ranh giới module hay kiến trúc tổng thể |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — rà soát UX/validation form và dữ liệu mẫu dev trên các yêu cầu hiện có |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — chưa phát sinh BLOCKER/MAJOR mới |
+| ADR | n/a — không có quyết định kiến trúc mới |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 16:02 — checkpoint cp-7: Docs, QA test plan, and task verification
+- 2026-12-14 16:01 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent [code 935ff5cd7d98]
 - 2026-12-14 15:56 — checkpoint cp-6: Dev seed: leave balances, 2-month attendance punches, 4-state requests, sample folders and documents
 - 2026-12-14 15:49 — checkpoint cp-5: Access, organization, leave, and document forms: tooltips, validation rules, and lint fixes
 - 2026-12-14 15:33 — checkpoint cp-4: Employee and asset forms: rich text notes, date pickers, end-date rules, tooltips; guard rich text against destroyed editors
