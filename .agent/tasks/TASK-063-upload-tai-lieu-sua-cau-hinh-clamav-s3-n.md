@@ -1,7 +1,7 @@
 ---
 id: TASK-063
 title: Upload tài liệu: sửa cấu hình ClamAV/S3/nginx, thêm định dạng và nâng giới hạn 200 MB
-status: in-progress
+status: review
 type: bugfix
 priority: P1
 tags: []
@@ -158,6 +158,7 @@ Ai bị ảnh hưởng: HR/người có quyền upload giấy tờ nhân sự (U
 - Rollback: revert PR; giới hạn có thể hạ tạm bằng `DOC_MAX_FILE_SIZE` không cần build lại. Multipart dùng đĩa tạm (`file-size-threshold: 0B`) — container cần chỗ trống ~200 MB mỗi upload đồng thời.
 
 ## Progress log
+- 2026-12-14 21:24 — finished, PR to develop
 - 2026-12-14 21:18 — checkpoint cp-4: Review recorded, test plan statuses, verify gates green
 - 2026-12-14 21:13 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 accepted (TXT/CSV chỉ kiểm 64 KB đầu; phần sau vẫn qua ClamAV) — self-review [code 84a2124ff6c0]
 - 2026-12-14 21:12 — checkpoint cp-3: Frontend 200 MB limit, accept list, i18n; docs ADR-0023, BR-22, OpenAPI, RTM
