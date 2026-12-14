@@ -3,6 +3,8 @@ import type { Dayjs } from 'dayjs';
 import { useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../shared/api/client';
+import { DATE_FORMAT } from '../../../shared/ui/dates';
+import { endNotBefore } from '../../../shared/ui/formRules';
 import { MAX_DOCUMENT_BYTES, type DocumentType } from '../api/useDocuments';
 
 export interface UploadFormValues {
@@ -22,6 +24,8 @@ interface UploadDocumentFormProps {
 
 function UploadMetaFields({ types }: { types: DocumentType[] }): ReactElement {
   const { t } = useTranslation();
+  const typeId = Form.useWatch<string | undefined>('docTypeId');
+  const needsExpiry = types.find((dt) => dt.id === typeId)?.requiresExpiry ?? false;
   return (
     <>
       <div className="grid gap-3 md:grid-cols-3">
@@ -33,14 +37,20 @@ function UploadMetaFields({ types }: { types: DocumentType[] }): ReactElement {
           <Select options={types.map((dt) => ({ label: dt.name, value: dt.id }))} />
         </Form.Item>
         <Form.Item name="issuedDate" label={t('document.upload.issuedDate')}>
-          <DatePicker className="w-full" />
+          <DatePicker className="w-full" format={DATE_FORMAT} />
         </Form.Item>
-        <Form.Item name="expiresAt" label={t('document.upload.expiresAt')}>
-          <DatePicker className="w-full" />
+        <Form.Item
+          name="expiresAt"
+          label={t('document.upload.expiresAt')}
+          tooltip={t('document.upload.expiresHint')}
+          dependencies={['issuedDate', 'docTypeId']}
+          rules={[{ required: needsExpiry }, endNotBefore('issuedDate', t)]}
+        >
+          <DatePicker className="w-full" format={DATE_FORMAT} />
         </Form.Item>
       </div>
-      <Form.Item name="note" label={t('document.upload.note')}>
-        <Input />
+      <Form.Item name="note" label={t('document.upload.note')} rules={[{ max: 1000 }]}>
+        <Input maxLength={1000} />
       </Form.Item>
     </>
   );

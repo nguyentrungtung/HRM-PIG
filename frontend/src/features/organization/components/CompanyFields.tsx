@@ -15,6 +15,7 @@ export function CompanyFields(): ReactElement {
       <Form.Item
         label={t('organization.companies.code')}
         name="code"
+        tooltip={t('organization.companies.codeHint')}
         rules={[required, { max: 20, pattern: CODE, message: t('organization.codeFormat') }]}
       >
         <Input />
@@ -29,6 +30,7 @@ export function CompanyFields(): ReactElement {
       <Form.Item
         label={t('organization.companies.prefix')}
         name="employeeCodePrefix"
+        tooltip={t('organization.companies.prefixHint')}
         normalize={(value: string) => value.toUpperCase()}
         rules={[required, { pattern: PREFIX, message: t('organization.companies.prefixFormat') }]}
       >
@@ -37,6 +39,7 @@ export function CompanyFields(): ReactElement {
       <Form.Item
         label={t('organization.companies.daysOff')}
         name="weeklyDaysOff"
+        tooltip={t('organization.companies.daysOffHint')}
         rules={[{ ...required, type: 'array', min: 1 }]}
       >
         <Checkbox.Group
@@ -46,6 +49,7 @@ export function CompanyFields(): ReactElement {
       <Form.Item
         label={t('organization.companies.reminder')}
         name="approvalReminderHours"
+        tooltip={t('organization.companies.reminderHint')}
         rules={[required]}
       >
         <InputNumber min={1} max={168} />

@@ -17,6 +17,7 @@ function AdjustFormFields({ form }: { form: FormInstance<AdjustForm> }): ReactEl
     <Form form={form} layout="vertical">
       <Form.Item
         name="deltaDays"
+        tooltip={t('leave.adjust.deltaHint')}
         label={t('leave.adjust.delta')}
         rules={[{ required: true, message: t('leave.adjust.deltaRequired') }]}
       >

@@ -59,14 +59,20 @@ public class RequestDecisionService {
   @Transactional
   public RequestResponse approve(UUID id, DecideRequestRequest body) {
     CallerAccess caller = guard.caller();
-    Request request = lockOpen(id, body == null ? null : body.version());
-    int stepPos = requireAssignedApprover(request, caller);
+    return approveBy(
+        id, body == null ? null : body.version(), caller.accountId(), deciderName(caller));
+  }
+
+  @Transactional
+  RequestResponse approveBy(UUID id, Long version, UUID actorAccountId, String actorName) {
+    Request request = lockOpen(id, version);
+    int stepPos = requireAssignedApprover(request, actorAccountId);
     Instant now = clock.instant();
 
     request
         .getSteps()
         .get(stepPos - 1)
-        .decide(StepState.APPROVED, caller.accountId(), deciderName(caller), now, null);
+        .decide(StepState.APPROVED, actorAccountId, actorName, now, null);
 
     int nextPos = findNextWaiting(request, stepPos);
     BigDecimal remaining = null;
@@ -113,19 +119,20 @@ public class RequestDecisionService {
   @Transactional
   public RequestResponse reject(UUID id, RejectRequestRequest body) {
     CallerAccess caller = guard.caller();
-    Request request = lockOpen(id, body.version());
-    int stepPos = requireAssignedApprover(request, caller);
+    return rejectBy(id, body.version(), caller.accountId(), deciderName(caller), body.reason());
+  }
+
+  @Transactional
+  RequestResponse rejectBy(
+      UUID id, Long version, UUID actorAccountId, String actorName, String reason) {
+    Request request = lockOpen(id, version);
+    int stepPos = requireAssignedApprover(request, actorAccountId);
     Instant now = clock.instant();
 
     request
         .getSteps()
         .get(stepPos - 1)
-        .decide(
-            StepState.REJECTED,
-            caller.accountId(),
-            deciderName(caller),
-            now,
-            body.reason().strip());
+        .decide(StepState.REJECTED, actorAccountId, actorName, now, reason.strip());
     request.moveTo(RequestStatus.REJECTED, now);
 
     Request saved = requests.saveAndFlush(request);
@@ -143,20 +150,25 @@ public class RequestDecisionService {
   @Transactional
   public RequestResponse cancel(UUID id, DecideRequestRequest body) {
     CallerAccess caller = guard.caller();
+    return cancelBy(id, body == null ? null : body.version(), caller.accountId());
+  }
+
+  @Transactional
+  RequestResponse cancelBy(UUID id, Long version, UUID actorAccountId) {
     Request request =
         requests
             .findForUpdateById(id)
             .orElseThrow(
                 () -> new BusinessException(CommonErrorCode.NOT_FOUND, "Request not found"));
-    if (!request.getSubmitterAccountId().equals(caller.accountId())) {
+    if (!request.getSubmitterAccountId().equals(actorAccountId)) {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "Không có quyền");
     }
     if (!request.getStatus().open()) {
       throw new BusinessException(
           WorkflowErrorCode.REQUEST_CLOSED, "Request is already decided or cancelled");
     }
-    if (body != null && body.version() != null) {
-      StaleEdits.check(body.version(), request.getVersion());
+    if (version != null) {
+      StaleEdits.check(version, request.getVersion());
     }
     request.moveTo(RequestStatus.CANCELLED, clock.instant());
     Request saved = requests.saveAndFlush(request);
@@ -199,15 +211,14 @@ public class RequestDecisionService {
     return request;
   }
 
-  private static int requireAssignedApprover(Request request, CallerAccess caller) {
+  private static int requireAssignedApprover(Request request, UUID actorAccountId) {
     Integer current = request.getCurrentStep();
     if (current == null) {
       throw new BusinessException(WorkflowErrorCode.REQUEST_CLOSED, "Request has no open step");
     }
     boolean assigned =
         request.getApprovers().stream()
-            .anyMatch(
-                a -> a.getPosition() == current && a.getAccountId().equals(caller.accountId()));
+            .anyMatch(a -> a.getPosition() == current && a.getAccountId().equals(actorAccountId));
     if (!assigned) {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "Không có quyền");
     }

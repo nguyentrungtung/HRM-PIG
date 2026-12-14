@@ -48,3 +48,11 @@ class NoopResizeObserver {
   }
 }
 Object.defineProperty(window, 'ResizeObserver', { writable: true, value: NoopResizeObserver });
+
+// jsdom does no layout: the formatted text editor (ProseMirror, TASK-062) asks for rectangles when it
+// scrolls the caret into view.
+const noRects = (): DOMRectList => Object.assign([] as DOMRect[], { item: () => null });
+Range.prototype.getClientRects = noRects;
+Range.prototype.getBoundingClientRect = () => new DOMRect();
+Element.prototype.getClientRects = noRects;
+document.elementFromPoint = () => null;

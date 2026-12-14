@@ -63,10 +63,20 @@ function RoleFields(): ReactElement {
       >
         <Input />
       </Form.Item>
-      <Form.Item label={t('access.roles.scope')} name="scope" rules={[{ required: true }]}>
+      <Form.Item
+        label={t('access.roles.scope')}
+        name="scope"
+        tooltip={t('access.roles.scopeHint')}
+        rules={[{ required: true }]}
+      >
         <Select options={SCOPES.map((s) => ({ value: s, label: t(`access.scopes.${s}`) }))} />
       </Form.Item>
-      <Form.Item label={t('access.roles.sensitive')} name="viewSensitive" valuePropName="checked">
+      <Form.Item
+        label={t('access.roles.sensitive')}
+        name="viewSensitive"
+        tooltip={t('access.roles.sensitiveHint')}
+        valuePropName="checked"
+      >
         <Switch />
       </Form.Item>
       <Form.Item label={t('access.roles.permissions')} name="permissions">

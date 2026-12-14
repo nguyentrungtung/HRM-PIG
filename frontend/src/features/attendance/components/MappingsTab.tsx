@@ -33,22 +33,34 @@ function SplitTimeFields({ t }: { t: TFunction }): ReactElement {
       <Form.Item
         name="dateColumn"
         label={t('attendance.mappings.dateColumn')}
-        rules={[{ required: true }]}
+        tooltip={t('attendance.mappings.columnHint')}
+        rules={[{ required: true, whitespace: true }, { max: 100 }]}
       >
-        <Input />
+        <Input maxLength={100} />
       </Form.Item>
       <Form.Item
         name="timeColumn"
         label={t('attendance.mappings.timeColumn')}
-        rules={[{ required: true }]}
+        tooltip={t('attendance.mappings.columnHint')}
+        rules={[{ required: true, whitespace: true }, { max: 100 }]}
       >
-        <Input />
+        <Input maxLength={100} />
       </Form.Item>
-      <Form.Item name="dateFormat" label={t('attendance.mappings.dateFormat')}>
-        <Input placeholder="dd/MM/yyyy" />
+      <Form.Item
+        name="dateFormat"
+        label={t('attendance.mappings.dateFormat')}
+        tooltip={t('attendance.mappings.formatHint')}
+        rules={[{ max: 60 }]}
+      >
+        <Input placeholder="dd/MM/yyyy" maxLength={60} />
       </Form.Item>
-      <Form.Item name="timeFormat" label={t('attendance.mappings.timeFormat')}>
-        <Input placeholder="HH:mm" />
+      <Form.Item
+        name="timeFormat"
+        label={t('attendance.mappings.timeFormat')}
+        tooltip={t('attendance.mappings.formatHint')}
+        rules={[{ max: 60 }]}
+      >
+        <Input placeholder="HH:mm" maxLength={60} />
       </Form.Item>
     </>
   );
@@ -60,12 +72,18 @@ function SingleTimeFields({ t }: { t: TFunction }): ReactElement {
       <Form.Item
         name="datetimeColumn"
         label={t('attendance.mappings.datetimeColumn')}
-        rules={[{ required: true }]}
+        tooltip={t('attendance.mappings.columnHint')}
+        rules={[{ required: true, whitespace: true }, { max: 100 }]}
       >
-        <Input />
+        <Input maxLength={100} />
       </Form.Item>
-      <Form.Item name="datetimeFormat" label={t('attendance.mappings.datetimeFormat')}>
-        <Input placeholder="yyyy-MM-dd HH:mm:ss" />
+      <Form.Item
+        name="datetimeFormat"
+        label={t('attendance.mappings.datetimeFormat')}
+        tooltip={t('attendance.mappings.formatHint')}
+        rules={[{ max: 60 }]}
+      >
+        <Input placeholder="yyyy-MM-dd HH:mm:ss" maxLength={60} />
       </Form.Item>
     </>
   );
@@ -81,19 +99,25 @@ function MappingFormFields({
   const timeMode = Form.useWatch('timeMode', form);
   return (
     <>
-      <Form.Item name="name" label={t('attendance.mappings.name')} rules={[{ required: true }]}>
-        <Input />
+      <Form.Item
+        name="name"
+        label={t('attendance.mappings.name')}
+        rules={[{ required: true, whitespace: true }, { max: 120 }]}
+      >
+        <Input maxLength={120} />
       </Form.Item>
       <Form.Item
         name="attendanceCodeColumn"
         label={t('attendance.mappings.codeColumn')}
-        rules={[{ required: true }]}
+        tooltip={t('attendance.mappings.columnHint')}
+        rules={[{ required: true, whitespace: true }, { max: 100 }]}
       >
-        <Input />
+        <Input maxLength={100} />
       </Form.Item>
       <Form.Item
         name="timeMode"
         label={t('attendance.mappings.timeMode')}
+        tooltip={t('attendance.mappings.timeModeHint')}
         rules={[{ required: true }]}
       >
         <Select
@@ -104,8 +128,12 @@ function MappingFormFields({
         />
       </Form.Item>
       {timeMode === 'SPLIT' ? <SplitTimeFields t={t} /> : <SingleTimeFields t={t} />}
-      <Form.Item name="headerRow" label={t('attendance.mappings.headerRow')}>
-        <InputNumber min={1} className="w-full" />
+      <Form.Item
+        name="headerRow"
+        label={t('attendance.mappings.headerRow')}
+        tooltip={t('attendance.mappings.headerRowHint')}
+      >
+        <InputNumber min={1} precision={0} className="w-full" />
       </Form.Item>
     </>
   );

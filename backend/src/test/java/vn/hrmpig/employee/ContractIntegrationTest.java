@@ -156,6 +156,31 @@ class ContractIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void noteIsStoredAsCleanedFormattedText() {
+    Map<String, Object> body = contract("PROBATION", "2025-01-01", "2025-02-28");
+    body.put(
+        "note", "<p><strong>Thử việc</strong><img src=x onerror=alert(1)></p><script>x</script>");
+
+    HttpResponse<String> created = add(body);
+
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    assertThat(fx.read(created).get("note").asString())
+        .isEqualTo("<p><strong>Thử việc</strong></p>");
+  }
+
+  @Test
+  void noteAllowsLongFormattedText() {
+    String filler = "<p><strong>x</strong></p>".repeat(200); // 5000 characters of HTML
+    Map<String, Object> ok = contract("PROBATION", "2024-01-01", "2024-02-28");
+    ok.put("note", filler);
+    Map<String, Object> tooLong = contract("PROBATION", "2024-03-01", "2024-04-28");
+    tooLong.put("note", filler + "x");
+
+    assertThat(add(ok).statusCode()).isEqualTo(201);
+    assertThat(add(tooLong).statusCode()).isEqualTo(400);
+  }
+
+  @Test
   void contractNeedsRightsAndOwnScan() {
     ApiClient plain = fx.userWithRole(company, "Nhân viên");
     assertThat(

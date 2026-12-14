@@ -139,7 +139,7 @@ describe('custom fields', () => {
         within(dialog).getByRole('combobox', { name: 'Danh sách chọn' }),
         'S{Enter}M{Enter}',
       );
-      await user.click(within(dialog).getByRole('switch', { name: 'Bắt buộc' }));
+      await user.click(within(dialog).getByRole('switch', { name: /Bắt buộc/ }));
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
 
       await waitFor(() => {

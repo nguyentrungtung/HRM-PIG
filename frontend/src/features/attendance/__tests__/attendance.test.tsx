@@ -5,6 +5,7 @@ import { delay, http, HttpResponse, type HttpHandler } from 'msw';
 import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { pickRange } from '../../../shared/ui/__tests__/pickers.spec';
 import { AppProviders } from '../../../app/providers';
 import { routes } from '../../../app/router';
 import type { Holiday, Shift, ShiftAssignment, WorkSchedule } from '../api/useAttendance';
@@ -226,7 +227,7 @@ describe('attendance schedule pages', () => {
         await screen.findByText('Phòng Kho', { selector: '.ant-select-item-option-content' }),
       );
 
-      await user.type(within(assignModal).getByLabelText('Từ ngày'), '2027-03-01');
+      await pickRange(user, 'Thời gian áp dụng', '01/03/2027', '31/12/2027');
       await user.click(within(assignModal).getByRole('button', { name: 'Lưu gán ca' }));
 
       expect(

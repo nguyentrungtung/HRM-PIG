@@ -54,6 +54,7 @@ import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.PageResponse;
+import vn.hrmpig.shared.text.HtmlSanitizer;
 
 /** Assets: catalogue, generated codes, holder or location, history and photo (BR-31). */
 @Service
@@ -377,7 +378,7 @@ public class AssetService implements AssetFacade {
             request.value(),
             request.purchaseDate(),
             blankToNull(request.supplier()),
-            blankToNull(request.note())));
+            HtmlSanitizer.clean(request.note())));
   }
 
   private Asset saveChecked(Asset asset) {

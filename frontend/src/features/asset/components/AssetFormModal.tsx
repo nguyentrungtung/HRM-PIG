@@ -1,9 +1,16 @@
-import { Form, Input, InputNumber, Modal, Select } from 'antd';
+import { DatePicker, Form, Input, InputNumber, Modal, Select } from 'antd';
+import dayjs, { type Dayjs } from 'dayjs';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DATE_FORMAT, fromIsoDate, toIsoDate } from '../../../shared/ui/dates';
+import { richTextMax } from '../../../shared/ui/formRules';
+import { RichTextInput } from '../../../shared/ui/RichTextInput';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { useAssetTypes, useSaveAsset, type Asset, type AssetRequest } from '../api/useAssets';
 import { ErrorAlert } from './ErrorAlert';
+
+/** Most visible characters of the note (formatted text, TASK-062). */
+const NOTE_MAX = 1000;
 
 interface Props {
   companyId: string;
@@ -19,7 +26,7 @@ interface Values {
   name?: string;
   serial?: string;
   value?: number | null;
-  purchaseDate?: string;
+  purchaseDate?: Dayjs;
   supplier?: string;
   note?: string;
 }
@@ -36,7 +43,7 @@ function toValues(asset: Asset | undefined): Values {
     name: asset.name,
     serial: asset.serial ?? undefined,
     value: asset.value ?? null,
-    purchaseDate: asset.purchaseDate ?? undefined,
+    purchaseDate: fromIsoDate(asset.purchaseDate),
     supplier: asset.supplier ?? undefined,
     note: asset.note ?? undefined,
   };
@@ -49,9 +56,9 @@ function toRequest(values: Values, asset: Asset | undefined): AssetRequest {
     name: (values.name ?? '').trim(),
     serial: blank(values.serial),
     value: values.value ?? null,
-    purchaseDate: blank(values.purchaseDate),
+    purchaseDate: toIsoDate(values.purchaseDate) ?? null,
     supplier: blank(values.supplier),
-    note: blank(values.note),
+    note: values.note ?? null,
     version: asset?.version ?? null,
   };
 }
@@ -68,6 +75,28 @@ function useTypeOptions(companyId: string, asset: Asset | undefined) {
   return { options, loading: types.isLoading };
 }
 
+/** Thousands as "1.000.000" (Vietnamese grouping). */
+function groupThousands(value: number | string | undefined): string {
+  return String(value ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Purchase price in whole VND. */
+function ValueField(): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <Form.Item name="value" label={t('asset.columns.value')} tooltip={t('asset.form.valueHint')}>
+      <InputNumber<number>
+        min={0}
+        precision={0}
+        className="w-full"
+        suffix="₫"
+        formatter={groupThousands}
+        parser={(v) => Number((v ?? '').replace(/\./g, ''))}
+      />
+    </Form.Item>
+  );
+}
+
 function AssetFields({ companyId, asset }: { companyId: string; asset?: Asset }): ReactElement {
   const { t } = useTranslation();
   const types = useTypeOptions(companyId, asset);
@@ -80,27 +109,42 @@ function AssetFields({ companyId, asset }: { companyId: string; asset?: Asset })
         name="code"
         label={t('asset.columns.code')}
         extra={asset ? undefined : t('asset.form.codeHint')}
-        rules={[{ required: Boolean(asset), max: 40, pattern: /^[A-Za-z0-9._-]+$/ }]}
+        tooltip={t('asset.form.codeRule')}
+        rules={[
+          { required: Boolean(asset), max: 40 },
+          { pattern: /^[A-Za-z0-9._-]+$/, message: t('asset.form.codeRule') },
+        ]}
       >
-        <Input />
+        <Input maxLength={40} />
       </Form.Item>
-      <Form.Item name="name" label={t('asset.columns.name')} rules={[{ required: true, max: 200 }]}>
-        <Input />
+      <Form.Item
+        name="name"
+        label={t('asset.columns.name')}
+        rules={[{ required: true, whitespace: true, max: 200 }]}
+      >
+        <Input maxLength={200} />
       </Form.Item>
-      <Form.Item name="serial" label={t('asset.columns.serial')} rules={[{ max: 100 }]}>
-        <Input />
+      <Form.Item
+        name="serial"
+        label={t('asset.columns.serial')}
+        tooltip={t('asset.form.serialHint')}
+        rules={[{ max: 100 }]}
+      >
+        <Input maxLength={100} />
       </Form.Item>
-      <Form.Item name="value" label={t('asset.columns.value')}>
-        <InputNumber min={0} precision={0} className="w-full" />
-      </Form.Item>
+      <ValueField />
       <Form.Item name="purchaseDate" label={t('asset.columns.purchaseDate')}>
-        <Input type="date" />
+        <DatePicker
+          className="w-full"
+          format={DATE_FORMAT}
+          disabledDate={(day) => day.isAfter(dayjs(), 'day')}
+        />
       </Form.Item>
       <Form.Item name="supplier" label={t('asset.columns.supplier')} rules={[{ max: 200 }]}>
-        <Input />
+        <Input maxLength={200} />
       </Form.Item>
-      <Form.Item name="note" label={t('asset.columns.note')} rules={[{ max: 1000 }]}>
-        <Input.TextArea rows={3} />
+      <Form.Item name="note" label={t('asset.columns.note')} rules={[richTextMax(NOTE_MAX, t)]}>
+        <RichTextInput max={NOTE_MAX} ariaLabel={t('asset.columns.note')} />
       </Form.Item>
     </>
   );

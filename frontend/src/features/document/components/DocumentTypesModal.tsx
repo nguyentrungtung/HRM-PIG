@@ -104,11 +104,19 @@ function AddTypeForm(props: {
           .catch(() => undefined);
       }}
     >
-      <Form.Item name="code" rules={[{ required: true }]}>
-        <Input aria-label={t('document.types.code')} placeholder={t('document.types.code')} />
+      <Form.Item name="code" rules={[{ required: true, whitespace: true }, { max: 64 }]}>
+        <Input
+          aria-label={t('document.types.code')}
+          placeholder={t('document.types.code')}
+          maxLength={64}
+        />
       </Form.Item>
-      <Form.Item name="name" rules={[{ required: true }]}>
-        <Input aria-label={t('document.types.name')} placeholder={t('document.types.name')} />
+      <Form.Item name="name" rules={[{ required: true, whitespace: true }, { max: 200 }]}>
+        <Input
+          aria-label={t('document.types.name')}
+          placeholder={t('document.types.name')}
+          maxLength={200}
+        />
       </Form.Item>
       <Form.Item name="sensitive" valuePropName="checked">
         <Checkbox>{t('document.types.sensitive')}</Checkbox>
