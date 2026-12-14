@@ -51,8 +51,11 @@ spring:
       enabled: true
   servlet:
     multipart:
-      max-file-size: 25MB # allow > 20 MB to reach FileValidator for a clean 400 DOC_FILE_TOO_LARGE
-      max-request-size: 26MB
+      # TASK-063: a little above app.document.max-file-size so an oversized file still reaches
+      # FileValidator for a clean 400 DOC_FILE_TOO_LARGE; uploads always go to a temp file on disk
+      max-file-size: 201MB
+      max-request-size: 202MB
+      file-size-threshold: 0B
   session:
     redis:
       namespace: hrm:session
@@ -117,7 +120,9 @@ app:
       enabled: ${CLAMAV_ENABLED:true}
       host: ${CLAMAV_HOST:localhost}
       port: ${CLAMAV_PORT:3310}
-      timeout-ms: ${CLAMAV_TIMEOUT_MS:10000}
+      # scanning a 200 MB file can take tens of seconds before clamd replies
+      timeout-ms: ${CLAMAV_TIMEOUT_MS:120000}
+    max-file-size: ${DOC_MAX_FILE_SIZE:200MB} # BR-22 (TASK-063); keep multipart limits above it
     expiry-notice-days: 30
     expiry-scan-cron: ${DOC_EXPIRY_SCAN_CRON:0 0 8 * * *}
 

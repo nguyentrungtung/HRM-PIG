@@ -4,6 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 import vn.hrmpig.shared.tenant.CompanyScopedEntity;
 
@@ -11,6 +12,9 @@ import vn.hrmpig.shared.tenant.CompanyScopedEntity;
 @Entity
 @Table(name = "doc_library_version")
 public class LibraryDocumentVersion extends CompanyScopedEntity {
+
+  private static final Set<String> PREVIEWABLE_TYPES =
+      Set.of("application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif");
 
   @Column(name = "document_id", nullable = false)
   private UUID documentId;
@@ -104,10 +108,11 @@ public class LibraryDocumentVersion extends CompanyScopedEntity {
     return uploadedAt;
   }
 
-  /** Returns whether this file type can be previewed inline in a browser. */
+  /**
+   * Returns whether this file type can be previewed inline in a browser; same list as {@code
+   * FileValidator.isPreviewable} (checked by {@code FileValidatorTest}).
+   */
   public boolean isPreviewable() {
-    return "application/pdf".equals(contentType)
-        || "image/png".equals(contentType)
-        || "image/jpeg".equals(contentType);
+    return contentType != null && PREVIEWABLE_TYPES.contains(contentType);
   }
 }

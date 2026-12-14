@@ -1,6 +1,5 @@
 package vn.hrmpig.document.internal.service;
 
-import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
@@ -139,18 +138,13 @@ public class LibraryDocumentService {
     if (file == null || file.isEmpty()) {
       throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Uploaded file is required");
     }
-    byte[] bytes;
-    try {
-      bytes = file.getBytes();
-    } catch (IOException ex) {
-      throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Could not read uploaded file");
-    }
-    FileValidator.ValidatedFile validated = validator.validate(file.getOriginalFilename(), bytes);
-    scanner.scan(validated.safeFilename(), bytes);
+    UploadSource source = UploadSource.of(file);
+    FileValidator.ValidatedFile validated = validator.validate(file.getOriginalFilename(), source);
+    UploadSteps.scan(scanner, validated.safeFilename(), source);
 
     String bucket = storage.defaultBucket();
     String key = "library/" + folder.getCompanyId() + "/" + folderId + "/" + UUID.randomUUID();
-    storage.put(bucket, key, validated.contentType(), bytes);
+    UploadSteps.put(storage, bucket, key, validated.contentType(), source);
 
     try {
       return tx.execute(status -> {
@@ -184,7 +178,7 @@ public class LibraryDocumentService {
                     key,
                     validated.safeFilename(),
                     validated.contentType(),
-                    bytes.length,
+                    source.size(),
                     caller.accountId(),
                     Instant.now(clock)));
         return toResponse(doc, folder.getName(), savedVer);
@@ -260,13 +254,16 @@ public class LibraryDocumentService {
         ver.getOriginalName());
   }
 
-  /** Streams raw bytes for a library document version. */
+  /** Opens a stream over a library document version (the caller closes it). */
   public EmployeeDocumentService.FileContent content(UUID documentId, Integer versionNumber) {
     LibraryDocumentVersion ver =
         tx.execute(status -> resolveReadableVersion(documentId, versionNumber));
-    byte[] bytes = storage.get(ver.getStorageBucket(), ver.getStorageKey());
     return new EmployeeDocumentService.FileContent(
-        ver.getOriginalName(), ver.getContentType(), ver.isPreviewable(), bytes);
+        ver.getOriginalName(),
+        ver.getContentType(),
+        ver.isPreviewable(),
+        ver.getSizeBytes(),
+        storage.open(ver.getStorageBucket(), ver.getStorageKey()));
   }
 
   private LibraryDocumentVersion resolveReadableVersion(UUID documentId, Integer versionNumber) {

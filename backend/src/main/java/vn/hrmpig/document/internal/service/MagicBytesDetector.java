@@ -1,119 +1,63 @@
 package vn.hrmpig.document.internal.service;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.io.InputStream;
+import java.util.Map;
 import vn.hrmpig.shared.BusinessException;
 
-/** Detects allowed MIME types from file magic bytes and OOXML container entries (BR-22). */
+/**
+ * Detects allowed MIME types from a file's content (BR-22, TASK-063): fixed headers ({@link
+ * FileSignature}), office files inside ZIP containers ({@link ZipContentDetector}) and, for {@code
+ * .txt}/{@code .csv} only, plain-text content. Reads at most {@value #HEADER_BYTES} bytes, except a
+ * ZIP office file whose entries are walked as a stream.
+ */
 final class MagicBytesDetector {
 
-  private static final String MIME_PDF = "application/pdf";
-  private static final String MIME_JPEG = "image/jpeg";
-  private static final String MIME_PNG = "image/png";
-  private static final String MIME_DOC = "application/msword";
-  private static final String MIME_XLS = "application/vnd.ms-excel";
-  private static final String MIME_DOCX =
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-  private static final String MIME_XLSX =
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  static final String ALLOWED_FORMATS =
+      "PDF, JPG, PNG, HEIC/HEIF, WEBP, GIF, BMP, TIFF, DOC, DOCX, XLS, XLSX, PPT, PPTX, ODT, ODS,"
+          + " ODP, RTF, TXT, CSV, ZIP, RAR, 7Z";
 
-  private static final byte[] PDF_MAGIC = "%PDF-".getBytes(StandardCharsets.US_ASCII);
-  private static final int[] PNG_MAGIC = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
-  private static final int[] JPEG_MAGIC = {0xFF, 0xD8, 0xFF};
-  private static final int[] OLE2_MAGIC = {0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1};
-  private static final int[] ZIP_MAGIC = {0x50, 0x4B, 0x03, 0x04};
+  private static final int HEADER_BYTES = 64 * 1024;
+  private static final byte[] ZIP_MAGIC = FileSignature.hex("504b0304");
+  private static final Map<String, String> TEXT_BY_EXT =
+      Map.of("txt", "text/plain", "csv", "text/csv");
 
   private MagicBytesDetector() {}
 
-  static String detect(byte[] bytes, String ext) {
-    String fixed = detectFixedHeader(bytes, ext);
-    if (fixed != null) {
-      return fixed;
+  static String detect(UploadSource source, String ext) {
+    byte[] head = readHead(source);
+    String mime = FileSignature.match(head, ext);
+    if (mime == null && FileSignature.startsAt(head, 0, ZIP_MAGIC)) {
+      mime = "zip".equals(ext) ? "application/zip" : ZipContentDetector.detect(source);
     }
-    if (matchesPrefix(bytes, ZIP_MAGIC)) {
-      String ooxml = detectOoxmlMime(bytes);
-      if (ooxml != null) {
-        return ooxml;
-      }
+    if (mime == null && TEXT_BY_EXT.containsKey(ext) && isPlainText(head)) {
+      mime = TEXT_BY_EXT.get(ext);
     }
-    throw new BusinessException(
-        DocumentErrorCode.DOC_UNSUPPORTED_TYPE,
-        "Unsupported file format; allowed: PDF, JPG, PNG, DOC, DOCX, XLS, XLSX");
+    if (mime == null) {
+      throw new BusinessException(
+          DocumentErrorCode.DOC_UNSUPPORTED_TYPE,
+          "Unsupported file format; allowed: " + ALLOWED_FORMATS);
+    }
+    return mime;
   }
 
-  private static String detectFixedHeader(byte[] bytes, String ext) {
-    if (startsWith(bytes, PDF_MAGIC)) {
-      return MIME_PDF;
-    }
-    if (matchesPrefix(bytes, PNG_MAGIC)) {
-      return MIME_PNG;
-    }
-    if (matchesPrefix(bytes, JPEG_MAGIC)) {
-      return MIME_JPEG;
-    }
-    if (matchesPrefix(bytes, OLE2_MAGIC)) {
-      return ole2Mime(ext);
-    }
-    return null;
-  }
-
-  private static String ole2Mime(String ext) {
-    if ("xls".equals(ext)) {
-      return MIME_XLS;
-    }
-    return "doc".equals(ext) ? MIME_DOC : null;
-  }
-
-  private static String detectOoxmlMime(byte[] bytes) {
-    boolean hasContentTypes = false;
-    String officeMime = null;
-    try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
-      ZipEntry entry;
-      while ((entry = zip.getNextEntry()) != null) {
-        String name = entry.getName();
-        if ("[Content_Types].xml".equals(name)) {
-          hasContentTypes = true;
-        } else if (officeMime == null) {
-          officeMime = ooxmlTypeForEntry(name);
-        }
-        if (hasContentTypes && officeMime != null) {
-          return officeMime;
-        }
-      }
+  private static byte[] readHead(UploadSource source) {
+    try (InputStream in = source.open()) {
+      return in.readNBytes(HEADER_BYTES);
     } catch (IOException ex) {
-      return null;
+      throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Could not read uploaded file");
     }
-    return null;
   }
 
-  private static String ooxmlTypeForEntry(String name) {
-    if (name.startsWith("word/")) {
-      return MIME_DOCX;
-    }
-    return name.startsWith("xl/") ? MIME_XLSX : null;
-  }
-
-  private static boolean startsWith(byte[] bytes, byte[] prefix) {
-    if (bytes.length < prefix.length) {
+  /** No NUL or other control bytes besides tab, line feed, form feed and carriage return. */
+  private static boolean isPlainText(byte[] head) {
+    if (head.length == 0) {
       return false;
     }
-    for (int i = 0; i < prefix.length; i++) {
-      if (bytes[i] != prefix[i]) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  private static boolean matchesPrefix(byte[] bytes, int... expected) {
-    if (bytes.length < expected.length) {
-      return false;
-    }
-    for (int i = 0; i < expected.length; i++) {
-      if ((bytes[i] & 0xFF) != expected[i]) {
+    for (byte b : head) {
+      int c = b & 0xFF;
+      boolean control = c < 0x20 && c != '\t' && c != '\n' && c != '\r' && c != '\f';
+      if (control || c == 0x7F) {
         return false;
       }
     }

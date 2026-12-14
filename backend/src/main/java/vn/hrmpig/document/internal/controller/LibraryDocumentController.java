@@ -3,6 +3,8 @@ package vn.hrmpig.document.internal.controller;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -85,7 +87,7 @@ class LibraryDocumentController {
   }
 
   @GetMapping("/library-documents/{documentId}/content")
-  ResponseEntity<byte[]> content(
+  ResponseEntity<Resource> content(
       @PathVariable UUID documentId, @RequestParam(required = false) Integer version) {
     FileContent content = libraryService.content(documentId, version);
     ContentDisposition disposition =
@@ -95,7 +97,8 @@ class LibraryDocumentController {
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
         .contentType(MediaType.parseMediaType(content.contentType()))
-        .body(content.bytes());
+        .contentLength(content.size())
+        .body(new InputStreamResource(content.stream()));
   }
 
   @DeleteMapping("/library-documents/{documentId}")

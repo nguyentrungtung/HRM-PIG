@@ -61,15 +61,16 @@ class AttachmentService implements AttachmentFacade {
       throw new BusinessException(
           DocumentErrorCode.DOC_FILE_TOO_LARGE, "File exceeds " + maxBytes + " bytes");
     }
-    FileValidator.ValidatedFile validated = validator.validate(filename, bytes);
+    UploadSource source = UploadSource.of(bytes);
+    FileValidator.ValidatedFile validated = validator.validate(filename, source);
     if (!allowedContentTypes.contains(validated.contentType())) {
       throw new BusinessException(
           DocumentErrorCode.DOC_UNSUPPORTED_TYPE, "File type is not accepted here");
     }
-    scanner.scan(validated.safeFilename(), bytes);
+    UploadSteps.scan(scanner, validated.safeFilename(), source);
     String bucket = storage.defaultBucket();
     String key = "attachments/" + companyId + "/" + UUID.randomUUID();
-    storage.put(bucket, key, validated.contentType(), bytes);
+    UploadSteps.put(storage, bucket, key, validated.contentType(), source);
     DocumentAttachment saved =
         attachments.save(
             new DocumentAttachment(
@@ -80,7 +81,7 @@ class AttachmentService implements AttachmentFacade {
                 key,
                 validated.safeFilename(),
                 validated.contentType(),
-                bytes.length,
+                source.size(),
                 caller.accountId(),
                 Instant.now(clock)));
     return new StoredAttachment(

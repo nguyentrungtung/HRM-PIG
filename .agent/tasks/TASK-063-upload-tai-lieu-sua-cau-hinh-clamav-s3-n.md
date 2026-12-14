@@ -15,7 +15,7 @@ branch: bugfix/TASK-063-upload-tai-lieu-sua-cau-hinh-clamav-s3-n
 worktree:
 issue:
 created: 2026-12-14
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-14 20:46
 started: 2026-12-14
 done:
 ---
@@ -152,6 +152,8 @@ Ai bị ảnh hưởng: HR/người có quyền upload giấy tờ nhân sự (U
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 20:59 — checkpoint cp-2: Backend streams uploads (validator, ClamAV, S3, download), new formats, 200 MB limit; compose/nginx fix
+- 2026-12-14 20:46 — Plan approved by Tùng Nguyễn
 - 2026-12-14 20:43 — checkpoint cp-1: Plan TASK-063: root cause, clarifications, ACs, solution, test plan
 - 2026-12-14 20:41 — started on bugfix/TASK-063-upload-tai-lieu-sua-cau-hinh-clamav-s3-n (base: develop @ 63332b5)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
