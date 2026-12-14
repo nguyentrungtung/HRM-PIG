@@ -1,7 +1,7 @@
 ---
 id: TASK-062
 title: Ra soat form nhap lieu, trinh soan thao TipTap va bo sung du lieu mau
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -156,6 +156,7 @@ Xem [docs/qa/TASK-062.md](../../docs/qa/TASK-062.md). Test viết trước và t
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 16:17 — finished, PR to develop
 - 2026-12-14 16:14 — checkpoint cp-9: Record final review after formatting
 - 2026-12-14 16:14 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent (after spotless/prettier) [code 9042d16f3884]
 - 2026-12-14 16:12 — checkpoint cp-8: Format AttendanceDevSeed and i18n/en.ts
