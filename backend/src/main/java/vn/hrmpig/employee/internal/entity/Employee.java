@@ -13,7 +13,9 @@ import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -110,6 +112,11 @@ public class Employee extends CompanyScopedEntity {
   @Column(name = "account_id")
   private UUID accountId;
 
+  /** Values of the company's custom fields by field id (US-03); hidden fields keep theirs. */
+  @Convert(converter = JsonText.StringMap.class)
+  @Column(name = "custom_values", nullable = false)
+  private Map<String, String> customValues = new LinkedHashMap<>();
+
   /** For JPA only. */
   protected Employee() {}
 
@@ -166,6 +173,43 @@ public class Employee extends CompanyScopedEntity {
     education.clear();
     education.addAll(courses);
     return changes.fields();
+  }
+
+  /**
+   * Takes the post of a work-history row that has started (TASK-018 transfer).
+   *
+   * @param post unit, title and direct manager
+   * @return names of the fields whose value changed
+   */
+  public Set<EmployeeField> moveTo(Assignment.Post post) {
+    Changes changes = new Changes();
+    unitId = changes.set(EmployeeField.UNIT, unitId, post.unitId());
+    managerId = changes.set(EmployeeField.MANAGER, managerId, post.managerId());
+    jobTitle = changes.set(EmployeeField.JOB_TITLE, jobTitle, post.jobTitle());
+    return changes.fields();
+  }
+
+  /** The current post: unit, title and direct manager. */
+  public Assignment.Post post() {
+    return new Assignment.Post(unitId, jobTitle, managerId);
+  }
+
+  /**
+   * Replaces the custom field values (already checked by the caller).
+   *
+   * @return whether any value changed
+   */
+  public boolean replaceCustomValues(Map<String, String> values) {
+    if (customValues.equals(values)) {
+      return false;
+    }
+    customValues = new LinkedHashMap<>(values);
+    return true;
+  }
+
+  /** Custom field values by field id; read-only view. */
+  public Map<String, String> getCustomValues() {
+    return Map.copyOf(customValues);
   }
 
   /** Links the record to the login account with the same e-mail (or unlinks with null). */

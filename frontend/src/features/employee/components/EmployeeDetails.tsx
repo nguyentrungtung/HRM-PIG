@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUnits } from '../../organization';
 import { useCompanies } from '../../workspace';
+import { useCustomFields, type CustomField } from '../api/useCustomFields';
 import type { Employee } from '../api/useEmployees';
 
 const DATE_FORMAT = 'DD/MM/YYYY';
@@ -53,6 +54,18 @@ function generalItems(t: TFunction, e: Employee, names: { company: string; unit:
   ] satisfies DescriptionsProps['items'];
 }
 
+/** Custom field values in field order ("Thông tin khác", US-03). */
+function customItems(e: Employee, fields: readonly CustomField[]) {
+  return fields.map((f) => {
+    const value = e.customValues[f.id];
+    return {
+      key: `custom-${f.id}`,
+      label: f.name,
+      children: f.type === 'DATE' ? date(value) : (value ?? ''),
+    };
+  }) satisfies DescriptionsProps['items'];
+}
+
 function ListTab({ e, kind }: { e: Employee; kind: 'dependents' | 'education' }): ReactElement {
   const { t } = useTranslation();
   const columns =
@@ -74,19 +87,58 @@ function ListTab({ e, kind }: { e: Employee; kind: 'dependents' | 'education' })
   );
 }
 
-/** Read-only record: general information, dependents and education in tabs (US-02, US-05). */
-export function EmployeeDetails({ employee }: { employee: Employee }): ReactElement {
+/** "Thông tin khác" of a record, when its company has custom fields (US-03). */
+function CustomDetails({
+  employee,
+  mine,
+}: {
+  employee: Employee;
+  mine: boolean;
+}): ReactElement | null {
   const { t } = useTranslation();
+  const fields = useCustomFields(employee.companyId, mine);
+  if (!fields.data || fields.data.length === 0) {
+    return null;
+  }
+  return (
+    <Descriptions
+      className="mt-4"
+      bordered
+      title={t('employee.custom.section')}
+      column={{ xs: 1, md: 2 }}
+      items={customItems(employee, fields.data)}
+    />
+  );
+}
+
+/** Names of the record's company and unit, '' until they load. */
+function useNames(employee: Employee): { company: string; unit: string } {
   const companies = useCompanies();
   const units = useUnits(employee.companyId);
-  const names = {
+  return {
     company: companies.data?.find((c) => c.id === employee.companyId)?.name ?? '',
     unit: units.data?.find((u) => u.id === employee.unitId)?.name ?? '',
   };
+}
+
+/**
+ * Read-only record: general information with the custom fields, dependents and education in tabs (US-02, US-05).
+ * `mine`: the caller's own record, whose custom fields come from "my" endpoint.
+ */
+export function EmployeeDetails({
+  employee,
+  mine = false,
+}: {
+  employee: Employee;
+  mine?: boolean;
+}): ReactElement {
+  const { t } = useTranslation();
+  const names = useNames(employee);
   const general = (
     <>
       {employee.sensitiveMasked && <Tag className="mb-3">{t('employee.view.masked')}</Tag>}
       <Descriptions bordered column={{ xs: 1, md: 2 }} items={generalItems(t, employee, names)} />
+      <CustomDetails employee={employee} mine={mine} />
     </>
   );
   return (

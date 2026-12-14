@@ -1,0 +1,36 @@
+package vn.hrmpig.employee.internal.repository;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import vn.hrmpig.employee.internal.entity.Assignment;
+import vn.hrmpig.employee.internal.entity.AssignmentKind;
+
+/** Work-history rows; RLS limits every query to the caller's companies. */
+public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
+
+  /** History of one employee, oldest first. */
+  List<Assignment> findByEmployeeIdOrderByStartDateAscKindAsc(UUID employeeId);
+
+  /** Rows of one kind of an employee, oldest first. */
+  List<Assignment> findByEmployeeIdAndKindOrderByStartDateAsc(UUID employeeId, AssignmentKind kind);
+
+  /**
+   * Main posts held on {@code today} that the employee record does not show yet: transfers whose
+   * day has come.
+   */
+  @Query(
+      "select a from Assignment a, Employee e where e.id = a.employeeId and a.kind ="
+          + " vn.hrmpig.employee.internal.entity.AssignmentKind.PRIMARY and a.startDate <= :today"
+          + " and (a.endDate is null or a.endDate >= :today) and (e.unitId <> a.unitId"
+          + " or e.jobTitle <> a.jobTitle or (e.managerId is null and a.managerId is not null)"
+          + " or (e.managerId is not null and a.managerId is null) or e.managerId <> a.managerId)")
+  List<Assignment> findDuePrimaries(@Param("today") LocalDate today);
+
+  /** Employees with any work-history row at {@code unitId}: the unit cannot be deleted. */
+  @Query("select count(distinct a.employeeId) from Assignment a where a.unitId = :unitId")
+  long countEmployeesWithHistoryAt(@Param("unitId") UUID unitId);
+}

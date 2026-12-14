@@ -1,5 +1,6 @@
 package vn.hrmpig.organization;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,6 +26,14 @@ public interface OrganizationFacade {
    * @return lower-case code to unit id; empty for unknown or invisible companies
    */
   Map<String, UUID> unitIdsByCode(UUID companyId);
+
+  /**
+   * Names of visible units (TASK-018 work history); unknown or invisible ids are left out.
+   *
+   * @param unitIds the units
+   * @return unit id to name
+   */
+  Map<UUID, String> unitNames(Collection<UUID> unitIds);
 
   /** Company of a visible unit; empty for unknown or invisible units. */
   Optional<UUID> unitCompanyId(UUID unitId);

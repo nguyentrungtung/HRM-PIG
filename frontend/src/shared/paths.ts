@@ -13,6 +13,8 @@ export const paths = {
   newEmployee: '/employees/new',
   /** Import of employee records from Excel (POST /employees/imports). */
   employeeImports: '/employees/imports',
+  /** Custom fields of employee records (GET /employees/custom-fields). */
+  employeeCustomFields: '/employees/custom-fields',
   employee: (id: string): string => `/employees/${encodeURIComponent(id)}`,
   units: '/units',
   companies: '/companies',

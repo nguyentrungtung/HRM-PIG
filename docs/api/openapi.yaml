@@ -895,10 +895,12 @@ paths:
       operationId: updateEmployee
       summary: Change an employee record
       description: >-
-        Needs EMPLOYEES:UPDATE and the record and its new unit inside the caller's data scope (403), and the right to see its
-        sensitive fields (403 COMMON_FORBIDDEN otherwise: masked values cannot be edited). An existing account link is kept;
-        an unlinked record is linked by e-mail (409 EMPLOYEE_ACCOUNT_LINKED). The company cannot change
-        (422 EMPLOYEE_COMPANY_CHANGE; transfers come in TASK-018). Send the version you saw (400 without it, 409
+        Needs EMPLOYEES:UPDATE and the record inside the caller's data scope (403), and the right to see its sensitive
+        fields (403 COMMON_FORBIDDEN otherwise: masked values cannot be edited). An existing account link is kept; an
+        unlinked record is linked by e-mail (409 EMPLOYEE_ACCOUNT_LINKED). The company cannot change (422
+        EMPLOYEE_COMPANY_CHANGE); unit, job title and direct manager change only through a transfer (422
+        EMPLOYEE_TRANSFER_REQUIRED, TASK-018). A new hire date moves the start of the first post (422
+        EMPLOYEE_TRANSFER_DATE when not before the first transfer). Send the version you saw (400 without it, 409
         COMMON_CONFLICT when stale). The audit log gets the names of the changed fields, never their values (AC9).
       security:
         - sessionCookie: []
@@ -1020,6 +1022,306 @@ paths:
             $ref: "#/components/responses/Problem"
         "404":
             $ref: "#/components/responses/Problem"
+  /employees/custom-fields:
+    get:
+      tags: [employee]
+      operationId: listCustomFields
+      summary: Active custom fields of a company
+      description: >-
+        US-03, FR-04. Needs EMPLOYEES:VIEW in the company (403; 404 for a company outside the caller's). In form order
+        (position, then name). Hidden fields are not listed.
+      parameters:
+        - { name: companyId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The company's active fields
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CustomField" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [employee]
+      operationId: addCustomField
+      summary: Declare a custom field
+      description: >-
+        Needs EMPLOYEES:UPDATE in the company. At most 30 active fields per company and options only for SELECT
+        (1 to 50, distinct) — else 422 EMPLOYEE_CUSTOM_FIELD; a name already used by an active field of the company
+        (case ignored) is 409 EMPLOYEE_CUSTOM_FIELD_EXISTS.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomFieldRequest" }
+      responses:
+        "201":
+          description: Declared
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomField" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /employees/custom-fields/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [employee]
+      operationId: updateCustomField
+      summary: Change a custom field
+      description: >-
+        Name, options, required flag and position may change; company and type never (422 EMPLOYEE_CUSTOM_FIELD), and
+        options already offered cannot be removed (422). Making a field required is checked on the next save of each
+        record. `version` is required (409 on a stale edit).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomFieldRequest" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomField" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [employee]
+      operationId: hideCustomField
+      summary: Hide a custom field
+      description: >-
+        The field is no longer shown nor checked; values already stored stay on the records (TASK-018 Q4).
+      responses:
+        "204":
+          description: Hidden
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /employees/me/custom-fields:
+    get:
+      tags: [employee]
+      operationId: listMyCustomFields
+      summary: Active custom fields of the caller's own company
+      description: >-
+        For "my profile" (FR-06): needs only a signed-in account linked to a record (404 EMPLOYEE_PROFILE_NOT_LINKED
+        otherwise).
+      responses:
+        "200":
+          description: The fields, in form order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CustomField" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /employees/me/assignments:
+    get:
+      tags: [employee]
+      operationId: listMyAssignments
+      summary: Work history of the caller's own record
+      description: >-
+        Read-only, like "my profile" (FR-06): needs only a signed-in account linked to a record (404
+        EMPLOYEE_PROFILE_NOT_LINKED otherwise).
+      responses:
+        "200":
+          description: The caller's posts, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/WorkAssignment" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /employees/{employeeId}/assignments:
+    parameters:
+      - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [employee]
+      operationId: listAssignments
+      summary: Work history of an employee
+      description: >-
+        Needs EMPLOYEES:VIEW on the record (403; 404 outside the caller's companies). Main posts (PRIMARY) follow each other
+        from the hire date; concurrent posts are listed with them. Oldest first; `status` is derived from the dates on the
+        day of reading.
+      responses:
+        "200":
+          description: The posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/WorkAssignment" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /employees/{employeeId}/transfers:
+    parameters:
+      - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [employee]
+      operationId: transferEmployee
+      summary: Transfer an employee inside the company
+      description: >-
+        Needs EMPLOYEES:UPDATE on the record and on the new unit (403). The unit and manager must belong to the employee's
+        company (422 EMPLOYEE_ASSIGNMENT_COMPANY, 422 EMPLOYEE_INVALID_MANAGER). The effective date must be after the start
+        of the current post (422 EMPLOYEE_TRANSFER_DATE); a day up to today moves the record at once, a later day leaves a
+        PENDING row that a daily job applies on that day. Only one pending transfer at a time (409
+        EMPLOYEE_TRANSFER_PENDING); the same post again is refused (422 EMPLOYEE_ASSIGNMENT).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferRequest" }
+      responses:
+        "201":
+          description: Transfer recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkAssignment" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /employees/{employeeId}/concurrent-posts:
+    parameters:
+      - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [employee]
+      operationId: addConcurrentPost
+      summary: Record a concurrent post
+      description: >-
+        Needs EMPLOYEES:UPDATE on the record and on the unit (403). Recorded only: it changes neither the record's unit nor
+        data scope or approvals. The unit must belong to the employee's company (422 EMPLOYEE_ASSIGNMENT_COMPANY); the
+        first day is not before the hire date and the last not before the first (422 EMPLOYEE_ASSIGNMENT).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConcurrentPostRequest" }
+      responses:
+        "201":
+          description: Concurrent post recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkAssignment" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /assignments/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [employee]
+      operationId: endConcurrentPost
+      summary: Set the last day of a concurrent post
+      description: >-
+        Needs EMPLOYEES:UPDATE. Only concurrent posts (422 EMPLOYEE_ASSIGNMENT; a main post ends with the next transfer);
+        the last day is not before the first; send the version you saw (409 when stale).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignmentEndRequest" }
+      responses:
+        "200":
+          description: Post changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkAssignment" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [employee]
+      operationId: cancelAssignment
+      summary: Cancel a post that has not started
+      description: >-
+        Needs EMPLOYEES:UPDATE. Only PENDING rows (422 EMPLOYEE_ASSIGNMENT); cancelling a pending transfer reopens the
+        current main post.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Cancelled
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /employees/me/contracts:
     get:
       tags: [employee]
@@ -4004,6 +4306,15 @@ components:
           maxItems: 10
           items: { $ref: "#/components/schemas/Education" }
         version: { type: [integer, "null"], format: int64, minimum: 0, description: Required on update }
+        customValues:
+          type: [object, "null"]
+          maxProperties: 50
+          description: >-
+            Values of the company's active custom fields by field id (US-03). Absent or null leaves the stored values
+            unchanged and unchecked. Checked against each field (required, number, ISO date, SELECT option, text ≤ 500);
+            failures are 422 EMPLOYEE_CUSTOM_VALUE with `errors[].field` = `customValues.<fieldId>`. Excel imports do
+            not check required custom fields.
+          additionalProperties: { type: string }
     Employee:
       type: object
       required:
@@ -4024,6 +4335,7 @@ components:
         - status
         - sensitiveMasked
         - version
+        - customValues
       properties:
         id: { type: string, format: uuid }
         code: { type: string, description: "Company prefix + 5 digits, e.g. PIG00001" }
@@ -4059,6 +4371,10 @@ components:
         accountId: { type: [string, "null"], format: uuid, description: Linked login account (same e-mail) }
         sensitiveMasked: { type: boolean }
         version: { type: integer, format: int64 }
+        customValues:
+          type: object
+          description: Custom field values by field id, hidden fields included (the UI shows the active ones)
+          additionalProperties: { type: string }
     EmployeeListItem:
       type: object
       required: [id, code, fullName, companyId, unitId, jobTitle, email, phone, hireDate, status]
@@ -4097,6 +4413,80 @@ components:
     ContractStatus:
       type: string
       enum: [ACTIVE, EXPIRING, EXPIRED, TERMINATED]
+    CustomFieldType:
+      type: string
+      enum: [TEXT, NUMBER, DATE, SELECT]
+      description: Text ≤ 500 characters, decimal number, ISO date, or one of the options
+    CustomFieldRequest:
+      type: object
+      required: [companyId, name, type, required, position]
+      properties:
+        companyId: { type: string, format: uuid, description: Cannot change on update }
+        name: { type: string, minLength: 1, maxLength: 100, description: Unique among the company's active fields }
+        type: { $ref: "#/components/schemas/CustomFieldType" }
+        options:
+          type: array
+          maxItems: 50
+          description: Choices of a SELECT field (at least one, distinct); empty for other types
+          items: { type: string, minLength: 1, maxLength: 100 }
+        required: { type: boolean }
+        position: { type: integer, minimum: 0, maximum: 999, description: Order on the form }
+        version: { type: [integer, "null"], format: int64, minimum: 0, description: Required on update }
+    CustomField:
+      type: object
+      required: [id, companyId, name, type, options, required, position, version]
+      properties:
+        id: { type: string, format: uuid, description: Key of the value in customValues }
+        companyId: { type: string, format: uuid }
+        name: { type: string }
+        type: { $ref: "#/components/schemas/CustomFieldType" }
+        options: { type: array, items: { type: string } }
+        required: { type: boolean }
+        position: { type: integer }
+        version: { type: integer, format: int64 }
+    AssignmentKind:
+      type: string
+      enum: [PRIMARY, CONCURRENT]
+    AssignmentStatus:
+      type: string
+      enum: [PENDING, CURRENT, ENDED]
+    TransferRequest:
+      type: object
+      required: [effectiveDate, unitId, jobTitle]
+      properties:
+        effectiveDate: { type: string, format: date, description: First day of the new post }
+        unitId: { type: string, format: uuid }
+        jobTitle: { type: string, maxLength: 100 }
+        managerId: { type: [string, "null"], format: uuid }
+    ConcurrentPostRequest:
+      type: object
+      required: [unitId, jobTitle, startDate]
+      properties:
+        unitId: { type: string, format: uuid }
+        jobTitle: { type: string, maxLength: 100 }
+        startDate: { type: string, format: date }
+        endDate: { type: [string, "null"], format: date }
+    AssignmentEndRequest:
+      type: object
+      required: [version]
+      properties:
+        endDate: { type: [string, "null"], format: date, description: Absent to leave the post open }
+        version: { type: integer, format: int64, minimum: 0 }
+    WorkAssignment:
+      type: object
+      required: [id, employeeId, kind, unitId, jobTitle, startDate, status, version]
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/AssignmentKind" }
+        unitId: { type: string, format: uuid }
+        unitName: { type: [string, "null"] }
+        jobTitle: { type: string }
+        managerId: { type: [string, "null"], format: uuid }
+        startDate: { type: string, format: date }
+        endDate: { type: [string, "null"], format: date }
+        status: { $ref: "#/components/schemas/AssignmentStatus" }
+        version: { type: integer, format: int64 }
     ContractRequest:
       type: object
       required: [number, type, startDate]

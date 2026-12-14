@@ -17,6 +17,7 @@ interface EmployeeSelectProps {
   excludeId?: string;
   id?: string;
   placeholder?: string;
+  disabled?: boolean;
 }
 
 /**
@@ -31,6 +32,7 @@ export function EmployeeSelect({
   excludeId,
   id,
   placeholder,
+  disabled,
 }: EmployeeSelectProps): ReactElement {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
@@ -63,6 +65,7 @@ export function EmployeeSelect({
   return (
     <Select
       id={id}
+      disabled={disabled}
       allowClear
       showSearch={{ filterOption: false, onSearch: setSearch }}
       loading={found.isFetching}

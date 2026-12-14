@@ -1,4 +1,5 @@
 import dayjs, { type Dayjs } from 'dayjs';
+import type { CustomField } from '../api/useCustomFields';
 import type { Employee, EmployeeRequest, Gender } from '../api/useEmployees';
 
 const DATE = 'YYYY-MM-DD';
@@ -27,7 +28,12 @@ export interface EmployeeFormValues {
   emergencyContact?: Contact;
   dependents?: { fullName?: string; relation?: string; dateOfBirth?: Dayjs; taxCode?: string }[];
   education?: { level?: string; school?: string; major?: string; graduationYear?: number }[];
+  /** Custom field values by field id: text, or dayjs for DATE fields (US-03). */
+  customValues?: Record<string, CustomInput>;
 }
+
+/** One custom field input: text, a number or a picked day. */
+export type CustomInput = string | number | Dayjs | null | undefined;
 
 /** Required text: trimmed, '' when missing. */
 function str(value: string | undefined): string {
@@ -74,8 +80,44 @@ function lists(values: EmployeeFormValues): Pick<EmployeeRequest, 'dependents' |
   };
 }
 
+/** One custom input → its stored text, or null when empty. */
+function customText(value: CustomInput): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (dayjs.isDayjs(value)) {
+    return value.format(DATE);
+  }
+  return text(String(value));
+}
+
+/**
+ * Custom values of the company's active fields; empty ones are left out (cleared). Without the field list nothing is
+ * sent, so the stored values stay as they are.
+ */
+function customRequest(
+  values: EmployeeFormValues,
+  fields: readonly CustomField[] | undefined,
+): Record<string, string> | null {
+  if (!fields) {
+    return null;
+  }
+  const result: Record<string, string> = {};
+  for (const f of fields) {
+    const value = customText(values.customValues?.[f.id]);
+    if (value !== null) {
+      result[f.id] = value;
+    }
+  }
+  return result;
+}
+
 /** Form values → request body; empty optional fields are sent as null. */
-export function toRequest(values: EmployeeFormValues, version?: number): EmployeeRequest {
+export function toRequest(
+  values: EmployeeFormValues,
+  version?: number,
+  fields?: readonly CustomField[],
+): EmployeeRequest {
   return {
     companyId: str(values.companyId),
     unitId: str(values.unitId),
@@ -97,6 +139,7 @@ export function toRequest(values: EmployeeFormValues, version?: number): Employe
     emergencyContact: contactRequest(values.emergencyContact),
     ...lists(values),
     version: version ?? null,
+    customValues: customRequest(values, fields),
   };
 }
 
@@ -109,8 +152,23 @@ function contactValues(e: Employee): Contact {
   };
 }
 
+/** Stored custom values → inputs (DATE fields as dayjs). */
+function customInputs(
+  e: Employee,
+  fields: readonly CustomField[] | undefined,
+): Record<string, CustomInput> {
+  const result: Record<string, CustomInput> = { ...e.customValues };
+  for (const f of fields ?? []) {
+    const value = e.customValues[f.id];
+    if (f.type === 'DATE' && value) {
+      result[f.id] = dayjs(value);
+    }
+  }
+  return result;
+}
+
 /** A record → form values (only for records shown unmasked). */
-export function fromEmployee(e: Employee): EmployeeFormValues {
+export function fromEmployee(e: Employee, fields?: readonly CustomField[]): EmployeeFormValues {
   return {
     companyId: e.companyId,
     unitId: e.unitId,
@@ -142,5 +200,6 @@ export function fromEmployee(e: Employee): EmployeeFormValues {
       major: field(c.major),
       graduationYear: field(c.graduationYear),
     })),
+    customValues: customInputs(e, fields),
   };
 }

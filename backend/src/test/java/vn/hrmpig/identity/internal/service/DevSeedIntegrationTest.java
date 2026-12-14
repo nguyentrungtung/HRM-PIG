@@ -91,6 +91,11 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
           .isEqualTo(4);
       assertThat(count("select count(*) from emp_employee where company_id = ?::uuid", company))
           .isEqualTo(20);
+      // TASK-018: one custom field; 20 first posts + 1 transfer + 1 concurrent post
+      assertThat(count("select count(*) from emp_custom_field where company_id = ?::uuid", company))
+          .isEqualTo(1);
+      assertThat(count("select count(*) from emp_assignment where company_id = ?::uuid", company))
+          .isEqualTo(22);
     }
     assertThat(unitDepth("PIG")).isEqualTo(3);
     assertThat(unitDepth("FEED")).isEqualTo(2);

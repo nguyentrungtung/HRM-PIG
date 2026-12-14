@@ -3,10 +3,11 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorKey, isNotLinked } from '../api/errors';
 import { useMyEmployee } from '../api/useEmployees';
+import { AssignmentsTab } from '../components/AssignmentsTab';
 import { ContractsTab } from '../components/ContractsTab';
 import { EmployeeDetails } from '../components/EmployeeDetails';
 
-/** "Hồ sơ của tôi" (US-05, FR-06): own record and contracts, read-only; corrections go through HR. */
+/** "Hồ sơ của tôi" (US-05, FR-06): own record, work history and contracts, read-only; corrections go through HR. */
 export function MyProfilePage(): ReactElement {
   const { t } = useTranslation();
   const mine = useMyEmployee();
@@ -31,7 +32,12 @@ export function MyProfilePage(): ReactElement {
           {
             key: 'profile',
             label: t('document.tabs.profile'),
-            children: <EmployeeDetails employee={mine.data} />,
+            children: <EmployeeDetails employee={mine.data} mine />,
+          },
+          {
+            key: 'history',
+            label: t('employee.assignments.tab'),
+            children: <AssignmentsTab employee={mine.data} canEdit={false} mine />,
           },
           {
             key: 'contracts',

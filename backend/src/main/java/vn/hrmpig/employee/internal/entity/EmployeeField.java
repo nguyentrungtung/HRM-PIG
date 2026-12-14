@@ -24,7 +24,8 @@ public enum EmployeeField {
   EMERGENCY_CONTACT,
   DEPENDENTS,
   DEPENDENT_TAX_CODE,
-  EDUCATION;
+  EDUCATION,
+  CUSTOM_VALUES;
 
   /** Fields that are encrypted and masked (BR-03). */
   public static final Set<EmployeeField> SENSITIVE =

@@ -1,40 +1,21 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
-import { setupServer } from 'msw/node';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { AppProviders } from '../../../app/providers';
-import { routes } from '../../../app/router';
+import { describe, expect, it } from 'vitest';
 import type { Contract, ContractRequest } from '../api/useContracts';
-import type { Employee } from '../api/useEmployees';
+import {
+  api,
+  COMPANY_ID,
+  employeeRecord,
+  FIRST_LOAD,
+  FLOW_TIMEOUT,
+  mswServer,
+  renderAt,
+  sessionHandlers,
+} from './fixtures.spec';
 
-const api = `${window.location.origin}/api/v1`;
-const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
 const EMPLOYEE_ID = 'e-1';
-const FIRST_LOAD = { timeout: 10_000 };
-const FLOW_TIMEOUT = 20_000;
-
-const employee: Employee = {
-  id: EMPLOYEE_ID,
-  code: 'PIG00001',
-  companyId: COMPANY_ID,
-  unitId: 'u-1',
-  fullName: 'Nguyễn Văn An',
-  dateOfBirth: '1990-05-01',
-  gender: 'MALE',
-  nationalId: '********0001',
-  phone: '0912345678',
-  email: 'an@congty.vn',
-  hireDate: '2024-01-02',
-  jobTitle: 'Kế toán viên',
-  dependents: [],
-  education: [],
-  status: 'ACTIVE',
-  sensitiveMasked: true,
-  version: 0,
-};
+const employee = employeeRecord({ unitId: 'u-1' });
 
 const expiring: Contract = {
   id: 'c-1',
@@ -50,29 +31,9 @@ const expiring: Contract = {
 
 function backend(sent: ContractRequest[]): HttpHandler[] {
   return [
-    http.get(`${api}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
-    http.get(`${api}/auth/me`, () =>
-      HttpResponse.json({
-        id: 'me',
-        email: 'hr@congty.vn',
-        systemAdmin: false,
-        companies: [{ companyId: COMPANY_ID, permissions: ['EMPLOYEES:VIEW', 'EMPLOYEES:UPDATE'] }],
-        scope: { wholeGroup: false, companies: {} },
-      }),
-    ),
-    http.get(`${api}/companies`, () =>
-      HttpResponse.json([
-        {
-          id: COMPANY_ID,
-          code: 'PIG',
-          name: 'Công ty PIG',
-          employeeCodePrefix: 'PIG',
-          weeklyDaysOff: [6, 7],
-          approvalReminderHours: 24,
-          version: 0,
-        },
-      ]),
-    ),
+    ...sessionHandlers(),
+    // before /employees/:id, which would match this path too
+    http.get(`${api}/employees/custom-fields`, () => HttpResponse.json([])),
     http.get(`${api}/employees/me`, () => HttpResponse.json(employee)),
     http.get(`${api}/employees/me/contracts`, () => HttpResponse.json([expiring])),
     http.get(`${api}/employees/:id`, () => HttpResponse.json(employee)),
@@ -92,26 +53,7 @@ function backend(sent: ContractRequest[]): HttpHandler[] {
   ];
 }
 
-const server = setupServer();
-beforeAll(() => {
-  server.listen({ onUnhandledFrame: 'error' });
-});
-afterEach(() => {
-  server.resetHandlers();
-});
-afterAll(() => {
-  server.close();
-});
-
-function renderAt(path: string): void {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <AppProviders queryClient={queryClient}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
-}
+const server = mswServer();
 
 describe('contracts', () => {
   it(

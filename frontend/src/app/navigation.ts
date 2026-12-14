@@ -59,6 +59,11 @@ const MENU: readonly MenuEntry[] = [
         authority: 'EMPLOYEES:CREATE',
       },
       {
+        to: paths.employeeCustomFields,
+        label: 'employee.custom.title',
+        authority: 'EMPLOYEES:UPDATE',
+      },
+      {
         to: paths.expiringContracts,
         label: 'employee.contracts.expiringTitle',
         authority: 'EMPLOYEES:VIEW',

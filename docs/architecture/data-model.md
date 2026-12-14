@@ -2,7 +2,7 @@
 title: Application data model
 status: draft
 owner: kit-sa (TASK-004); chi tiết từng bảng: kit-datamodel theo từng task
-updated: 2026-12-08
+updated: 2026-12-14
 ---
 # Application data model
 <!-- Owned by kit-datamodel / solution architect. Living: matches the migrations. ID strategy & multitenancy → ADRs. -->
@@ -89,6 +89,9 @@ erDiagram
     org_company ||--|| emp_code_counter : "đếm mã"
     emp_employee ||--o{ emp_contract : "hợp đồng (TASK-021)"
     org_company ||--o{ emp_import_job : "lượt nhập Excel (TASK-021)"
+    org_company ||--o{ emp_custom_field : "trường tuỳ chỉnh (TASK-018)"
+    emp_employee ||--o{ emp_assignment : "quá trình công tác (TASK-018)"
+    org_unit ||--o{ emp_assignment : "tại đơn vị"
     org_company ||--o{ audit_log : "ghi"
     emp_employee {
         uuid id PK
@@ -107,6 +110,28 @@ erDiagram
         varchar status
         uuid account_id FK
         uuid manager_id FK "TASK-026"
+        text custom_values "JSON fieldId→text, TASK-018"
+    }
+    emp_custom_field {
+        uuid id PK
+        uuid company_id FK
+        varchar name
+        varchar type "TEXT|NUMBER|DATE|SELECT"
+        text options "JSON array"
+        boolean required
+        int position
+        boolean active
+    }
+    emp_assignment {
+        uuid id PK
+        uuid company_id FK
+        uuid employee_id FK
+        varchar kind "PRIMARY|CONCURRENT"
+        uuid unit_id FK
+        varchar job_title
+        uuid manager_id FK
+        date start_date
+        date end_date
     }
     emp_dependent {
         uuid employee_id FK
@@ -160,9 +185,15 @@ erDiagram
 ```
 Trường nhạy cảm (BR-03) mã hoá ở tầng ứng dụng (ADR-0013): `bytea` = `key_version (1 byte) ‖ IV (12) ‖ bản mã + tag`, khoá
 `APP_FIELD_ENC_KEY`; `national_id_hash` = HMAC-SHA256 (khoá `APP_FIELD_HMAC_KEY`) để kiểm trùng CCCD toàn tập đoàn mà không giải mã.
-RLS: `emp_employee`, `emp_code_counter`, `emp_contract`, `emp_import_job`, `audit_log` theo `app_company_visible`; `emp_dependent`/`emp_education` theo hồ sơ cha.
+RLS: `emp_employee`, `emp_code_counter`, `emp_contract`, `emp_import_job`, `emp_custom_field`, `emp_assignment`, `audit_log` theo `app_company_visible`; `emp_dependent`/`emp_education` theo hồ sơ cha.
 `emp_contract`: số hợp đồng unique `(company_id, lower(number))`; `end_date` bắt buộc với PROBATION/FIXED_TERM, để trống với INDEFINITE (check); luật không chồng ngày
 kiểm ở ứng dụng (khoá hàng `emp_employee`). `scan_document_id` trỏ giấy tờ module document, không có khoá ngoại (khác module).
+`emp_custom_field` (TASK-018): tên unique `(company_id, lower(name))` giữa các trường `active`; xoá = `active = false`.
+`emp_employee.custom_values` và `emp_custom_field.options` là JSON trong cột **`text`** (không dùng `jsonb`: Jackson 3, chưa
+có mapper JSON của Hibernate cho nó; không truy vấn theo giá trị trường tuỳ chỉnh).
+`emp_assignment` (TASK-018): dòng `PRIMARY` nối tiếp nhau từ `hire_date`, unique `(employee_id, start_date)` khi `PRIMARY`;
+dòng có `start_date` > hôm nay là điều chuyển chờ (tối đa một, kiểm ở ứng dụng dưới khoá hàng `emp_employee`). Migration tạo
+dòng đầu cho mọi hồ sơ có sẵn.
 `audit_log` chỉ thêm: `hrm_app` có `INSERT, SELECT`, không có `UPDATE/DELETE/TRUNCATE` (BR-20); chỉ ghi tên trường, không ghi giá trị.
 
 ### workflow (TASK-026, `V202612112130__workflow_create_request_types.sql`)

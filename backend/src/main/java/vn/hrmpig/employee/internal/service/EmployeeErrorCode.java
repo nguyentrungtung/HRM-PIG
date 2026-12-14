@@ -31,6 +31,26 @@ public enum EmployeeErrorCode implements ErrorCode {
   IMPORT_COLUMNS(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The import file is not a readable .xlsx, is empty, too big or has too many rows. */
   IMPORT_FILE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /**
+   * A custom field value is missing, of the wrong kind or for an unknown field ({@code errors}).
+   */
+  CUSTOM_VALUE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Another active custom field of the company has this name (US-03). */
+  CUSTOM_FIELD_EXISTS(HttpStatus.CONFLICT),
+  /**
+   * The custom field change is not allowed: type change, removed option, options or count limit.
+   */
+  CUSTOM_FIELD(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** A transfer or concurrent post names a unit or manager outside the employee's company. */
+  ASSIGNMENT_COMPANY(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The work-history change is not allowed (dates, a row that is not pending or concurrent). */
+  ASSIGNMENT(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** A transfer must start after the current post started. */
+  TRANSFER_DATE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The employee already has a pending transfer; cancel it first. */
+  TRANSFER_PENDING(HttpStatus.CONFLICT),
+  /** Unit, title or direct manager change only through a transfer (FR-05). */
+  TRANSFER_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT),
   /** The account has no employee record ("my profile"). */
   PROFILE_NOT_LINKED(HttpStatus.NOT_FOUND);
 

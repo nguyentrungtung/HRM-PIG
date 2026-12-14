@@ -10,12 +10,13 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import vn.hrmpig.employee.Gender;
 
 /**
- * Body of create and update (US-02, BR-07). The company cannot change on update (transfers are
- * TASK-018); {@code version} is required on update.
+ * Body of create and update (US-02, BR-07). The company cannot change on update; {@code version} is
+ * required on update.
  *
  * @param companyId company of the record
  * @param unitId unit of that company
@@ -39,6 +40,8 @@ import vn.hrmpig.employee.Gender;
  * @param dependents at most 20
  * @param education at most 10
  * @param version version the editor saw (update only)
+ * @param customValues values of the company's custom fields by field id (US-03); {@code null}
+ *     leaves the stored values unchanged and unchecked
  */
 public record EmployeeRequest(
     @NotNull UUID companyId,
@@ -61,7 +64,8 @@ public record EmployeeRequest(
     @Valid EmergencyContactDto emergencyContact,
     @Valid @Size(max = 20) List<DependentDto> dependents,
     @Valid @Size(max = 10) List<EducationDto> education,
-    @Min(0) Long version) {
+    @Min(0) Long version,
+    @Size(max = 50) Map<UUID, String> customValues) {
 
   /** Lists are never null after binding. */
   public EmployeeRequest {

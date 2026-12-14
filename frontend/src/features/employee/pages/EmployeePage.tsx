@@ -8,6 +8,7 @@ import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import { errorKey } from '../api/errors';
 import { useEmployee } from '../api/useEmployees';
+import { AssignmentsTab } from '../components/AssignmentsTab';
 import { ContractsTab } from '../components/ContractsTab';
 import { EmployeeDetails } from '../components/EmployeeDetails';
 import { EmployeeForm } from '../components/EmployeeForm';
@@ -46,7 +47,7 @@ function renderBody(params: {
   editing: boolean;
   canViewDocs: boolean;
   canEditContracts: boolean;
-  labels: { profile: string; contracts: string; documents: string };
+  labels: { profile: string; history: string; contracts: string; documents: string };
   onSaved: () => void;
   onCancel: () => void;
 }): ReactElement {
@@ -60,6 +61,11 @@ function renderBody(params: {
       key: 'profile',
       label: params.labels.profile,
       children: <EmployeeDetails employee={params.record} />,
+    },
+    {
+      key: 'history',
+      label: params.labels.history,
+      children: <AssignmentsTab employee={params.record} canEdit={params.canEditContracts} />,
     },
     {
       key: 'contracts',
@@ -127,6 +133,7 @@ export function EmployeePage(): ReactElement {
         canEditContracts: can(me.data, record.companyId, 'EMPLOYEES:UPDATE'),
         labels: {
           profile: t('document.tabs.profile'),
+          history: t('employee.assignments.tab'),
           contracts: t('employee.contracts.tab'),
           documents: t('document.tabs.documents'),
         },
