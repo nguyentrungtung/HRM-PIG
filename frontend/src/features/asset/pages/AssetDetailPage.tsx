@@ -159,7 +159,9 @@ function AssetInfo({ asset, units }: { asset: Asset; units: readonly Unit[] }): 
       <Descriptions.Item label={t('asset.columns.place')}>
         <AssetPlace asset={asset} units={units} />
       </Descriptions.Item>
-      <Descriptions.Item label={t('asset.columns.since')}>{formatDate(asset.since)}</Descriptions.Item>
+      <Descriptions.Item label={t('asset.columns.since')}>
+        {formatDate(asset.since)}
+      </Descriptions.Item>
       <Descriptions.Item label={t('asset.columns.serial')}>{text(asset.serial)}</Descriptions.Item>
       <Descriptions.Item label={t('asset.columns.value')}>
         {typeof asset.value === 'number' ? asset.value.toLocaleString('vi-VN') : '—'}

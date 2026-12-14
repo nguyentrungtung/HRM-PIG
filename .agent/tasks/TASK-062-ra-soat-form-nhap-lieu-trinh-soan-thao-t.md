@@ -150,6 +150,7 @@ Xem [docs/qa/TASK-062.md](../../docs/qa/TASK-062.md). Test viết trước và t
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 15:49 — checkpoint cp-5: Access, organization, leave, and document forms: tooltips, validation rules, and lint fixes
 - 2026-12-14 15:33 — checkpoint cp-4: Employee and asset forms: rich text notes, date pickers, end-date rules, tooltips; guard rich text against destroyed editors
 - 2026-12-14 15:27 — checkpoint cp-3: Request form date/range pickers and rich text, attendance time/range pickers, tooltips and limits
 - 2026-12-14 15:21 — checkpoint cp-2: Backend cleans formatted text (contract note, asset note, request type description, TEXT values), 5000-char columns, OpenAPI

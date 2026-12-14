@@ -135,6 +135,10 @@ export const vi = {
       GROUP: 'Toàn tập đoàn',
     },
     roles: {
+      scopeHint:
+        'Phạm vi dữ liệu người giữ vai trò được thấy: bản thân, đơn vị, công ty hay toàn tập đoàn.',
+      sensitiveHint:
+        'Cho phép xem dữ liệu nhạy cảm như CCCD, lương, tài khoản ngân hàng; mỗi lần xem được ghi nhật ký.',
       title: 'Vai trò và quyền',
       add: 'Thêm vai trò',
       create: 'Thêm vai trò',
@@ -155,6 +159,8 @@ export const vi = {
       },
     },
     accounts: {
+      emailHint: 'Hệ thống gửi thư kích hoạt tới email này; không đổi được sau khi tạo.',
+      unitHint: 'Vai trò phạm vi đơn vị chỉ thấy dữ liệu của đơn vị này và các đơn vị con.',
       title: 'Tài khoản',
       add: 'Tạo tài khoản',
       invite: 'Tạo và gửi email kích hoạt',
@@ -443,6 +449,10 @@ export const vi = {
     },
     unitType: { BRANCH: 'Chi nhánh', DEPARTMENT: 'Phòng ban' },
     companies: {
+      codeHint: 'Mã ngắn của công ty, chỉ gồm chữ, số, gạch ngang, gạch dưới; tối đa 20 ký tự.',
+      prefixHint: 'Tiền tố mã nhân viên, ví dụ PIG → PIG0001. Chữ in hoa và số, tối đa 10 ký tự.',
+      reminderHint: 'Sau bao nhiêu giờ đơn chưa được duyệt thì nhắc người duyệt (1–168 giờ).',
+      daysOffHint: 'Các ngày nghỉ cố định hằng tuần, dùng để tính công chuẩn và ngày nghỉ phép.',
       title: 'Công ty trong tập đoàn',
       add: 'Thêm công ty',
       edit: 'Sửa công ty',
@@ -458,6 +468,8 @@ export const vi = {
       reminder: 'Nhắc duyệt sau (giờ)',
     },
     tree: {
+      codeHint:
+        'Mã đơn vị không trùng trong công ty: chữ, số, gạch ngang, gạch dưới; tối đa 20 ký tự.',
       title: 'Cơ cấu tổ chức',
       company: 'Công ty',
       noCompany: 'Chưa có công ty nào. Hãy thêm công ty trước.',
@@ -702,6 +714,11 @@ export const vi = {
       adjust: 'Điều chỉnh',
     },
     policy: {
+      baseHint: 'Số ngày phép năm cơ bản của một nhân viên làm đủ năm (theo luật tối thiểu 12).',
+      bonusHint: 'Số ngày cộng thêm cho mỗi mốc thâm niên.',
+      stepHint: 'Cứ đủ bao nhiêu năm làm việc thì được cộng thêm một lần (luật: 5 năm).',
+      accrueHint: 'Bật: phép được cộng dần mỗi tháng. Tắt: có đủ ngay từ đầu năm.',
+      expiryHint: 'Phép năm trước chưa dùng hết sẽ hết hạn vào ngày/tháng này của năm sau.',
       title: 'Chính sách phép năm',
       baseDays: 'Số ngày/năm',
       bonusDays: 'Cộng thêm (ngày)',
@@ -712,6 +729,7 @@ export const vi = {
       save: 'Lưu chính sách',
     },
     adjust: {
+      deltaHint: 'Số dương để cộng thêm, số âm để trừ bớt; bước 0,5 ngày.',
       title: 'Điều chỉnh quỹ phép — {{name}}',
       delta: 'Số ngày (+/−, bước 0,5)',
       deltaRequired: 'Vui lòng nhập số ngày',
@@ -975,7 +993,8 @@ export const vi = {
       docType: 'Loại giấy tờ',
       issuedDate: 'Ngày cấp',
       expiresAt: 'Ngày hết hạn',
-      expiresHint: 'Hệ thống nhắc HR trước khi giấy tờ hết hạn. Bắt buộc với loại giấy tờ có hạn dùng.',
+      expiresHint:
+        'Hệ thống nhắc HR trước khi giấy tờ hết hạn. Bắt buộc với loại giấy tờ có hạn dùng.',
       note: 'Ghi chú',
       submit: 'Lưu giấy tờ',
       cancel: 'Huỷ',

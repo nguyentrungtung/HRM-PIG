@@ -139,6 +139,10 @@ export const en: Messages = {
       GROUP: 'Whole group',
     },
     roles: {
+      scopeHint:
+        'Which data holders of the role see: their own, their unit, the company or the whole group.',
+      sensitiveHint:
+        'Allows viewing sensitive data such as ID numbers, salary and bank accounts; every view is logged.',
       title: 'Roles and permissions',
       add: 'Add role',
       create: 'Add role',
@@ -158,6 +162,8 @@ export const en: Messages = {
       },
     },
     accounts: {
+      emailHint: 'An activation e-mail is sent to this address; it cannot change later.',
+      unitHint: 'A unit-scoped role only sees data of this unit and its sub-units.',
       title: 'Accounts',
       add: 'Create account',
       invite: 'Create and send activation e-mail',
@@ -441,6 +447,11 @@ export const en: Messages = {
     },
     unitType: { BRANCH: 'Branch', DEPARTMENT: 'Department' },
     companies: {
+      codeHint: 'Short company code: letters, digits, dash and underscore; at most 20 characters.',
+      prefixHint:
+        'Employee code prefix, e.g. PIG → PIG0001. Capital letters and digits, at most 10.',
+      reminderHint: 'After how many hours an undecided request reminds its approver (1–168).',
+      daysOffHint: 'Fixed weekly days off, used for standard working days and leave days.',
       title: 'Companies of the group',
       add: 'Add company',
       edit: 'Edit company',
@@ -456,6 +467,8 @@ export const en: Messages = {
       reminder: 'Approval reminder (hours)',
     },
     tree: {
+      codeHint:
+        'Unit code unique in the company: letters, digits, dash and underscore; at most 20 characters.',
       title: 'Organization structure',
       company: 'Company',
       noCompany: 'No company yet. Add a company first.',
@@ -698,6 +711,11 @@ export const en: Messages = {
       adjust: 'Adjust',
     },
     policy: {
+      baseHint: 'Base annual leave days for a full year of work (by law at least 12).',
+      bonusHint: 'Extra days for each seniority step.',
+      stepHint: 'Every how many full years of work one bonus is added (by law: 5).',
+      accrueHint: 'On: leave builds up month by month. Off: the full entitlement from the start of the year.',
+      expiryHint: 'Unused leave of last year expires on this day/month of the next year.',
       title: 'Annual leave policy',
       baseDays: 'Days per year',
       bonusDays: 'Bonus days',
@@ -708,6 +726,7 @@ export const en: Messages = {
       save: 'Save policy',
     },
     adjust: {
+      deltaHint: 'Positive adds days, negative removes them; steps of half a day.',
       title: 'Adjust leave balance — {{name}}',
       delta: 'Days (+/−, steps of 0.5)',
       deltaRequired: 'Please enter the number of days',
@@ -956,7 +975,6 @@ export const en: Messages = {
       file: 'File name',
       issuedDate: 'Issued',
       expiresAt: 'Expires',
-      expiresHint: 'HR is reminded before the document expires. Required for document types that expire.',
       uploadedAt: 'Uploaded',
       employee: 'Employee',
       daysRemaining: 'Days left',
@@ -974,6 +992,8 @@ export const en: Messages = {
       docType: 'Document type',
       issuedDate: 'Issued date',
       expiresAt: 'Expiry date',
+      expiresHint:
+        'HR is reminded before the document expires. Required for document types that expire.',
       note: 'Note',
       submit: 'Save document',
       cancel: 'Cancel',
