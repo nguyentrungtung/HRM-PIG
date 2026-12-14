@@ -34,7 +34,9 @@ public enum WorkflowErrorCode implements ErrorCode {
   /** The request was already decided or cancelled (BR-11). */
   REQUEST_CLOSED(HttpStatus.CONFLICT),
   /** Requests already exist for this type, so it can only be deactivated (AC3 of TASK-026). */
-  TYPE_IN_USE(HttpStatus.CONFLICT);
+  TYPE_IN_USE(HttpStatus.CONFLICT),
+  /** A system template owned by another module (e.g. advance) must be submitted from there. */
+  SYSTEM_MANAGED_TYPE(HttpStatus.UNPROCESSABLE_CONTENT);
 
   private final HttpStatus status;
 

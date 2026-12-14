@@ -184,7 +184,9 @@ export function NewRequestPage(): ReactElement {
   const types = useRequestTypes(companyId);
   const submit = useSubmitRequest(companyId);
 
-  const activeTypes = (types.data ?? []).filter((item) => item.status === 'ACTIVE');
+  const activeTypes = (types.data ?? []).filter(
+    (item) => item.status === 'ACTIVE' && item.templateCode !== 'ADVANCE_PURCHASE',
+  );
   const selectedType = activeTypes.find((item) => item.id === selectedTypeId);
 
   const handleFinish = async (raw: {

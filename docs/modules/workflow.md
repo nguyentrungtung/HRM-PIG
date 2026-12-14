@@ -86,7 +86,8 @@ Vai trò mẫu: Quản trị có đủ `REQUEST_TYPES:*`; HR có VIEW/CREATE/UPD
 - Migration `V202612112300__workflow_create_requests.sql`: `wf_request`, `wf_request_value`, `wf_request_step`, `wf_request_approver`, `wf_leave_balance` (đều có RLS theo công ty).
 - Khi gửi đơn (`RequestService`), hệ thống chụp tên loại đơn, nhãn/kiểu giá trị trường và toàn bộ luồng từ `ApproverResolver` (ADR-0021); đổi cấu hình loại đơn sau đó không làm đổi đơn đang chạy.
 - Hai cổng tích hợp: `LeaveBalancePort` (mặc định `DefaultLeaveBalance`: 12 ngày/năm, trừ khi duyệt bước cuối `ANNUAL_LEAVE`) và `PeriodLockPort` (mặc định `OpenPeriodLock`: luôn mở tới TASK-036).
-- Hai sự kiện outbox: `RequestSubmitted` và `RequestDecided` (chỉ mang id, ADR-0005) cho thông báo ở TASK-030.
+- Hai sự kiện outbox: `RequestSubmitted` và `RequestDecided` (`APPROVED`, `REJECTED`, `CANCELLED` — chỉ mang id, ADR-0005) cho thông báo (TASK-030) và module `advance` ([advance](advance.md), TASK-061).
+- `RequestTypeTemplate.ADVANCE_PURCHASE` (`systemOnly = true`): bị chặn gửi trực tiếp qua `POST /requests` (`422 SYSTEM_MANAGED_TYPE`); module `advance` gửi và huỷ qua `WorkflowFacade.submitSystemRequest` / `cancelSystemRequest` / `requestInfo`.
 - Duyệt / từ chối / huỷ khoá bản ghi đơn (`PESSIMISTIC_WRITE`) + `version` nên hai người duyệt đồng thời không trừ phép hai lần.
 
 ## Điểm dễ sai

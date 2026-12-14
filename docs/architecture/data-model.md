@@ -260,6 +260,13 @@ theo `app_company_visible`; `wf_request_field`, `wf_route_step` theo loại đơ
 - `att_import_batch`: nhật ký từng lần nhập file (`mapping_id`, `file_name`, `total_rows`, `inserted_count`, `skipped_duplicates`, `error_count`).
 - `att_punch`: lượt chấm công (`employee_id`, `punched_at`, `work_date`, `source` `WEB` | `FILE`, `client_ip`, `latitude`, `longitude`, `import_batch_id`), unique `(company_id, employee_id, punched_at)` chống trùng lượt. RLS theo `app_company_visible` trên cả 4 bảng `att_*`.
 
+### advance — tạm ứng mua sắm (TASK-061, `V202612141720__advance_module.sql`)
+- `adv_settings`: cấu hình hạn quyết toán theo công ty (`settlement_days` `1..365`, mặc định `15`), unique `(company_id)`, RLS `app_company_visible`.
+- `adv_code_counter`: `(company_id, year, group_id, last_value)` cấp mã `TU-YYYY-NNNN` không trùng, RLS `app_company_visible`.
+- `adv_advance`: khoản tạm ứng (`code` unique/công ty, `workflow_request_id` unique, `category`, `requested_amount > 0`, `status`, `disbursed_amount`, `disbursed_date`, `settlement_due_date`, `total_spent`, `difference_amount`, `@Version`, RLS `app_company_visible`).
+- `adv_settlement_line`: dòng chi tiêu quyết toán (`advance_id`, `position`, `description`, `purchase_date`, `amount > 0`, `receipt_attachment_id`, `no_receipt_reason`, `asset_id` unique, `asset_code`), RLS qua `adv_advance`.
+- `adv_receipt`: chứng từ tải lên cho khoản tạm ứng (`advance_id`, `attachment_id` unique, `original_name`, `content_type`, `size_bytes`), RLS qua `adv_advance`.
+
 ## Data dictionary
 Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp vụ:
 | Table.column | Type | Null | Constraint / index | Meaning | PII |

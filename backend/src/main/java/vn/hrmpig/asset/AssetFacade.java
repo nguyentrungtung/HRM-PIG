@@ -16,6 +16,16 @@ public interface AssetFacade {
   List<HeldAsset> heldBy(UUID employeeId);
 
   /**
+   * Creates an asset In stock from an external source such as an advance settlement line (US-55,
+   * ADR-0022). Enforces {@code ASSETS:CREATE} in {@code companyId}.
+   *
+   * @param companyId target company
+   * @param asset asset details with {@code sourceRef}
+   * @return id and code of the new asset
+   */
+  CreatedAsset createFromSource(UUID companyId, NewAsset asset);
+
+  /**
    * An asset an employee holds.
    *
    * @param id the asset
@@ -24,4 +34,36 @@ public interface AssetFacade {
    * @param since date it was given
    */
   record HeldAsset(UUID id, String code, String name, LocalDate since) {}
+
+  /**
+   * Input to create an asset from an external module (TASK-061).
+   *
+   * @param typeId asset type id
+   * @param code optional explicit code; blank generates one
+   * @param name asset name
+   * @param serial optional serial
+   * @param value purchase value in VND
+   * @param purchaseDate purchase date
+   * @param supplier optional supplier
+   * @param note optional note
+   * @param sourceRef back-reference to the source record
+   */
+  record NewAsset(
+      UUID typeId,
+      String code,
+      String name,
+      String serial,
+      Long value,
+      LocalDate purchaseDate,
+      String supplier,
+      String note,
+      String sourceRef) {}
+
+  /**
+   * Created asset reference.
+   *
+   * @param id asset id
+   * @param code asset code
+   */
+  record CreatedAsset(UUID id, String code) {}
 }

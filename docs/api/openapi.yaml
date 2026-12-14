@@ -30,6 +30,8 @@ tags:
     description: Company document types, employee documents (Garage S3 + ClamAV) and expiry reminders (US-24, US-25, BR-22, BR-23)
   - name: asset
     description: Asset types, assets with generated codes and QR labels, holder/location and history (US-37, US-39, BR-31)
+  - name: advance
+    description: Purchasing advances, disbursements, settlements with receipts, and asset creation (US-54, US-55, BR-45)
 paths:
   /health:
     get:
@@ -3724,6 +3726,356 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
         "503": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/advance-settings:
+    get:
+      tags: [advance]
+      operationId: getAdvanceSettings
+      summary: Settlement deadline settings of a company
+      description: Needs ADVANCES:VIEW or ADVANCES:CREATE in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Company advance settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceSettingsResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [advance]
+      operationId: updateAdvanceSettings
+      summary: Update company settlement deadline days
+      description: Needs ADVANCES:UPDATE in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdvanceSettingsRequest" }
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceSettingsResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/advances/unsettled-summary:
+    get:
+      tags: [advance]
+      operationId: getMyUnsettledAdvancesSummary
+      summary: Count and total amount of the caller's unsettled advances
+      description: Used to warn (without blocking) when submitting a new advance request. Needs ADVANCES:CREATE.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Summary of caller's unsettled advances
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UnsettledSummaryResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/advances:
+    get:
+      tags: [advance]
+      operationId: listAdvances
+      summary: Advances visible to the caller in a company
+      description: >-
+        Sorted newest first. Results are filtered by the caller's data scope (SELF sees own advances, COMPANY sees all).
+        Needs ADVANCES:VIEW in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/AdvanceStatus" } }
+        - { name: category, in: query, required: false, schema: { $ref: "#/components/schemas/AdvanceCategory" } }
+        - { name: submitterEmployeeId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: unsettledOnly, in: query, required: false, schema: { type: boolean, default: false } }
+        - { name: fromDate, in: query, required: false, schema: { type: string, format: date } }
+        - { name: toDate, in: query, required: false, schema: { type: string, format: date } }
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: One page of advances
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvancePage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [advance]
+      operationId: submitAdvance
+      summary: Submit a purchasing advance request
+      description: Creates an advance and submits an ADVANCE_PURCHASE request through workflow. Needs ADVANCES:CREATE.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitAdvanceRequest" }
+      responses:
+        "201":
+          description: Created and submitted for approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /advances/{id}:
+    get:
+      tags: [advance]
+      operationId: getAdvance
+      summary: Full details of an advance
+      description: Readable by the submitter, an assigned approver, or ADVANCES:VIEW within data scope.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Advance detail with workflow steps and settlement lines
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /advances/{id}/cancel:
+    post:
+      tags: [advance]
+      operationId: cancelAdvance
+      summary: Cancel an advance before disbursement
+      description: Submitter only, while PENDING_APPROVAL or PENDING_DISBURSEMENT (409 ADVANCE_CANNOT_CANCEL afterwards).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdvanceVersionRequest" }
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /advances/{id}/disburse:
+    post:
+      tags: [advance]
+      operationId: disburseAdvance
+      summary: Record disbursement of an approved advance
+      description: Needs ADVANCES:UPDATE. Moves PENDING_DISBURSEMENT to DISBURSED and sets settlement due date.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DisburseAdvanceRequest" }
+      responses:
+        "200":
+          description: Disbursed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /advances/{id}/receipts:
+    post:
+      tags: [advance]
+      operationId: uploadAdvanceReceipt
+      summary: Upload a settlement receipt file
+      description: Submitter only while DISBURSED. Accepts JPG, PNG or PDF up to 10 MB, virus-scanned fail-closed.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Receipt stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceReceiptResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /advances/{id}/receipts/{attachmentId}:
+    get:
+      tags: [advance]
+      operationId: getAdvanceReceipt
+      summary: Download or preview a receipt attached to this advance
+      description: Readable by anyone allowed to view the advance.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Receipt bytes
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /advances/{id}/settlement:
+    put:
+      tags: [advance]
+      operationId: submitAdvanceSettlement
+      summary: Submit or resubmit settlement lines
+      description: Submitter only while DISBURSED. Each line requires a receipt attachment or a non-blank reason.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubmitSettlementRequest" }
+      responses:
+        "200":
+          description: Submitted for confirmation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /advances/{id}/settlement/return:
+    post:
+      tags: [advance]
+      operationId: returnAdvanceSettlement
+      summary: Return a settlement to the submitter with a reason
+      description: Needs ADVANCES:UPDATE. Moves PENDING_CONFIRMATION back to DISBURSED.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReturnSettlementRequest" }
+      responses:
+        "200":
+          description: Returned to submitter
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /advances/{id}/settlement/confirm:
+    post:
+      tags: [advance]
+      operationId: confirmAdvanceSettlement
+      summary: Confirm settlement (refund received / top-up paid) and lock editing
+      description: Needs ADVANCES:UPDATE. Moves PENDING_CONFIRMATION to SETTLED.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConfirmSettlementRequest" }
+      responses:
+        "200":
+          description: Settled and locked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /advances/{id}/settlement-lines/{lineId}/asset:
+    post:
+      tags: [advance]
+      operationId: createAssetFromAdvanceLine
+      summary: Create an asset from a settlement line and link it
+      description: Needs ADVANCES:UPDATE and ASSETS:CREATE. Allowed once per line while PENDING_CONFIRMATION or SETTLED.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: lineId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSettlementAssetRequest" }
+      responses:
+        "201":
+          description: Asset created and linked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdvanceDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
 components:
   responses:
     Problem:
@@ -3854,7 +4206,7 @@ components:
     Feature:
       type: string
       description: Function group (BR-02)
-      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, USERS, ASSETS]
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, USERS, ASSETS, ADVANCES]
     PermissionAction:
       type: string
       enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
@@ -4033,7 +4385,7 @@ components:
     RequestTypeTemplate:
       type: string
       description: BR-09 template
-      enum: [ANNUAL_LEAVE, UNPAID_LEAVE, STATUTORY_LEAVE, LATE_EARLY, ATTENDANCE_EXPLANATION, OVERTIME, BUSINESS_TRIP]
+      enum: [ANNUAL_LEAVE, UNPAID_LEAVE, STATUTORY_LEAVE, LATE_EARLY, ATTENDANCE_EXPLANATION, OVERTIME, BUSINESS_TRIP, ADVANCE_PURCHASE]
     FieldType:
       type: string
       enum: [TEXT, NUMBER, DATE, DATE_RANGE, SELECT, FILE]
@@ -5182,5 +5534,206 @@ components:
         actorEmail: { type: string }
         note: { type: [string, "null"] }
         createdAt: { type: string, format: date-time }
+    AdvanceCategory:
+      type: string
+      enum: [STATIONERY, SUPPLIES, FEES, EQUIPMENT, OTHER]
+    AdvanceStatus:
+      type: string
+      enum: [PENDING_APPROVAL, PENDING_DISBURSEMENT, DISBURSED, PENDING_CONFIRMATION, SETTLED, REJECTED, CANCELLED]
+    PaymentMethod:
+      type: string
+      enum: [CASH, BANK_TRANSFER]
+    AdvanceSettingsRequest:
+      type: object
+      required: [settlementDays]
+      properties:
+        settlementDays: { type: integer, minimum: 1, maximum: 365 }
+        version: { type: [integer, "null"], format: int64 }
+    AdvanceSettingsResponse:
+      type: object
+      required: [companyId, settlementDays, version]
+      properties:
+        companyId: { type: string, format: uuid }
+        settlementDays: { type: integer }
+        version: { type: integer, format: int64 }
+    UnsettledSummaryResponse:
+      type: object
+      required: [count, totalDisbursed]
+      properties:
+        count: { type: integer }
+        totalDisbursed: { type: integer, format: int64 }
+    SubmitAdvanceRequest:
+      type: object
+      required: [requestedAmount, category, purpose]
+      properties:
+        requestedAmount: { type: integer, format: int64, minimum: 1 }
+        category: { $ref: "#/components/schemas/AdvanceCategory" }
+        purpose: { type: string, minLength: 1, maxLength: 500 }
+        neededDate: { type: [string, "null"], format: date }
+        note: { type: [string, "null"], maxLength: 1000 }
+    AdvanceVersionRequest:
+      type: object
+      properties:
+        version: { type: [integer, "null"], format: int64 }
+    DisburseAdvanceRequest:
+      type: object
+      required: [amount, disbursedDate, method]
+      properties:
+        amount: { type: integer, format: int64, minimum: 1 }
+        disbursedDate: { type: string, format: date }
+        method: { $ref: "#/components/schemas/PaymentMethod" }
+        note: { type: [string, "null"], maxLength: 500 }
+        version: { type: [integer, "null"], format: int64 }
+    AdvanceReceiptResponse:
+      type: object
+      required: [attachmentId, originalName, contentType, sizeBytes]
+      properties:
+        attachmentId: { type: string, format: uuid }
+        originalName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+    SettlementLineRequest:
+      type: object
+      required: [description, purchaseDate, amount]
+      properties:
+        description: { type: string, minLength: 1, maxLength: 300 }
+        purchaseDate: { type: string, format: date }
+        amount: { type: integer, format: int64, minimum: 1 }
+        receiptAttachmentId: { type: [string, "null"], format: uuid }
+        noReceiptReason: { type: [string, "null"], maxLength: 500 }
+    SubmitSettlementRequest:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { $ref: "#/components/schemas/SettlementLineRequest" }
+        version: { type: [integer, "null"], format: int64 }
+    ReturnSettlementRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        version: { type: [integer, "null"], format: int64 }
+    ConfirmSettlementRequest:
+      type: object
+      properties:
+        method:
+          oneOf:
+            - $ref: "#/components/schemas/PaymentMethod"
+            - type: "null"
+        note: { type: [string, "null"], maxLength: 500 }
+        version: { type: [integer, "null"], format: int64 }
+    CreateSettlementAssetRequest:
+      type: object
+      required: [typeId, name]
+      properties:
+        typeId: { type: string, format: uuid }
+        code: { type: [string, "null"], maxLength: 40, pattern: "^[A-Za-z0-9._-]+$" }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        serial: { type: [string, "null"], maxLength: 100 }
+        value: { type: [integer, "null"], format: int64, minimum: 0 }
+        purchaseDate: { type: [string, "null"], format: date }
+        supplier: { type: [string, "null"], maxLength: 200 }
+        note: { type: [string, "null"], maxLength: 1000 }
+    AdvanceSummaryResponse:
+      type: object
+      required: [id, companyId, code, submitterEmployeeId, submitterName, category, purpose, requestedAmount, status, overdue, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        code: { type: string }
+        submitterEmployeeId: { type: string, format: uuid }
+        submitterName: { type: string }
+        category: { $ref: "#/components/schemas/AdvanceCategory" }
+        purpose: { type: string }
+        requestedAmount: { type: integer, format: int64 }
+        disbursedAmount: { type: [integer, "null"], format: int64 }
+        settlementDueDate: { type: [string, "null"], format: date }
+        status: { $ref: "#/components/schemas/AdvanceStatus" }
+        overdue: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+    AdvancePage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: "#/components/schemas/AdvanceSummaryResponse" }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    SettlementLineResponse:
+      type: object
+      required: [id, position, description, purchaseDate, amount]
+      properties:
+        id: { type: string, format: uuid }
+        position: { type: integer }
+        description: { type: string }
+        purchaseDate: { type: string, format: date }
+        amount: { type: integer, format: int64 }
+        receiptAttachmentId: { type: [string, "null"], format: uuid }
+        receiptName: { type: [string, "null"] }
+        noReceiptReason: { type: [string, "null"] }
+        assetId: { type: [string, "null"], format: uuid }
+        assetCode: { type: [string, "null"] }
+    AdvanceStepResponse:
+      type: object
+      required: [position, kind, state, approverNames]
+      properties:
+        position: { type: integer }
+        kind: { type: string }
+        state: { type: string }
+        approverNames: { type: array, items: { type: string } }
+        decidedByName: { type: [string, "null"] }
+        decidedAt: { type: [string, "null"], format: date-time }
+        reason: { type: [string, "null"] }
+    AdvanceDetailResponse:
+      type: object
+      required: [id, companyId, code, workflowRequestId, submitterEmployeeId, submitterAccountId, submitterName, category, purpose, requestedAmount, status, overdue, createdAt, version, lines, steps]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        code: { type: string }
+        workflowRequestId: { type: string, format: uuid }
+        submitterEmployeeId: { type: string, format: uuid }
+        submitterAccountId: { type: string, format: uuid }
+        submitterName: { type: string }
+        category: { $ref: "#/components/schemas/AdvanceCategory" }
+        purpose: { type: string }
+        requestedAmount: { type: integer, format: int64 }
+        neededDate: { type: [string, "null"], format: date }
+        note: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/AdvanceStatus" }
+        overdue: { type: boolean }
+        rejectionReason: { type: [string, "null"] }
+        disbursedAmount: { type: [integer, "null"], format: int64 }
+        disbursedDate: { type: [string, "null"], format: date }
+        disbursementMethod:
+          oneOf:
+            - $ref: "#/components/schemas/PaymentMethod"
+            - type: "null"
+        disbursedByName: { type: [string, "null"] }
+        disbursementNote: { type: [string, "null"] }
+        settlementDueDate: { type: [string, "null"], format: date }
+        totalSpent: { type: [integer, "null"], format: int64 }
+        differenceAmount: { type: [integer, "null"], format: int64 }
+        settlementSubmittedAt: { type: [string, "null"], format: date-time }
+        returnReason: { type: [string, "null"] }
+        settledAt: { type: [string, "null"], format: date-time }
+        settledByName: { type: [string, "null"] }
+        settlementMethod:
+          oneOf:
+            - $ref: "#/components/schemas/PaymentMethod"
+            - type: "null"
+        settlementNote: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+        lines: { type: array, items: { $ref: "#/components/schemas/SettlementLineResponse" } }
+        steps: { type: array, items: { $ref: "#/components/schemas/AdvanceStepResponse" } }
 security:
   - sessionCookie: []

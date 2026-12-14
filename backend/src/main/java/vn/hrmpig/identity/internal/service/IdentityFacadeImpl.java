@@ -61,6 +61,20 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
     return companyEmails(companyId, Feature.EMPLOYEES, Action.UPDATE);
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public List<String> companyAdvanceHrEmails(UUID companyId) {
+    return companyEmails(companyId, Feature.ADVANCES, Action.UPDATE);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<String> emailByAccountId(UUID accountId) {
+    return accountId == null
+        ? Optional.empty()
+        : accounts.findById(accountId).map(Account::getEmail);
+  }
+
   private List<String> companyEmails(UUID companyId, Feature feature, Action action) {
     Set<UUID> ids =
         assignments.findAccountIdsGranting(

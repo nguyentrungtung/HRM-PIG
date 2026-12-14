@@ -28,6 +28,8 @@ public record RequestDecided(
     /** The last step was approved. */
     APPROVED,
     /** A step was rejected. */
-    REJECTED
+    REJECTED,
+    /** Cancelled by the submitter before final decision. */
+    CANCELLED
   }
 }

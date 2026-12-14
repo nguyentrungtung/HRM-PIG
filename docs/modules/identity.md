@@ -114,6 +114,7 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
 - `IdentityFacade.accountIdByEmail(email)`.
 - `IdentityFacade.companyApprovers(companyId)`: tài khoản đang hoạt động có `REQUESTS:APPROVE` với vai trò phạm vi
   COMPANY hoặc GROUP trong công ty — "HR công ty" của luồng duyệt (TASK-026 Q3, [workflow](workflow.md)).
+- `IdentityFacade.companyAdvanceHrEmails(companyId)` và `emailByAccountId(accountId)`: phục vụ gửi email thông báo tạm ứng cho HR công ty và người đề nghị (TASK-061, [advance](advance.md)).
 - Sự kiện `AccountCreated(accountId, email)`: employee gắn hồ sơ cùng email ([employee](employee.md)).
 - `SessionTenantResolver` cài `TenantResolver` của shared: ngữ cảnh công ty lấy từ phiên, không truy vấn DB.
 

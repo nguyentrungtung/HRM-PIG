@@ -377,6 +377,7 @@ describe('visibleMenu', () => {
       '/attendance-imports',
       '/leave-balances',
       '/assets',
+      '/advances',
       '/units',
       '/companies',
       '/roles',

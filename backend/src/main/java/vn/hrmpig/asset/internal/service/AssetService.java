@@ -303,6 +303,26 @@ public class AssetService implements AssetFacade {
         .toList();
   }
 
+  @Override
+  @Transactional
+  public CreatedAsset createFromSource(UUID companyId, NewAsset asset) {
+    AssetResponse created =
+        create(
+            companyId,
+            new AssetRequest(
+                asset.typeId(),
+                asset.code(),
+                asset.name(),
+                asset.serial(),
+                asset.value(),
+                asset.purchaseDate(),
+                asset.supplier(),
+                asset.note(),
+                asset.sourceRef(),
+                null));
+    return new CreatedAsset(created.id(), created.code());
+  }
+
   private boolean heldByCaller(Asset asset) {
     if (asset.getHolderEmployeeId() == null) {
       return false;

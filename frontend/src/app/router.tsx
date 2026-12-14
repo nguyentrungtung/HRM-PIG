@@ -95,6 +95,12 @@ const page = {
   myAssets: (async () => ({
     Component: (await import('../features/asset')).MyAssetsPage,
   })) satisfies Lazy,
+  advances: (async () => ({
+    Component: (await import('../features/advance')).AdvanceListPage,
+  })) satisfies Lazy,
+  advance: (async () => ({
+    Component: (await import('../features/advance')).AdvanceDetailPage,
+  })) satisfies Lazy,
   documentLibrary: (async () => ({
     Component: (await import('../features/document')).DocumentLibraryPage,
   })) satisfies Lazy,
@@ -220,6 +226,14 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: paths.myAssets, lazy: page.myAssets, handle: { crumb: 'asset.nav.mine' } },
+      {
+        path: paths.advances,
+        handle: { crumb: 'advance.nav.list' },
+        children: [
+          { index: true, lazy: page.advances },
+          { path: ':id', lazy: page.advance, handle: { crumb: 'layout.crumbs.advance' } },
+        ],
+      },
       {
         path: paths.systemStatus,
         lazy: page.systemStatus,

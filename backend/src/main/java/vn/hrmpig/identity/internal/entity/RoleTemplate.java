@@ -86,6 +86,7 @@ public enum RoleTemplate {
     granted.add(new RolePermission(Feature.REPORTS, VIEW));
     for (Action action : new Action[] {VIEW, CREATE, UPDATE, DELETE}) {
       granted.add(new RolePermission(Feature.ASSETS, action));
+      granted.add(new RolePermission(Feature.ADVANCES, action));
     }
     granted.add(new RolePermission(Feature.ORGANIZATION, VIEW));
     return granted;
@@ -100,7 +101,9 @@ public enum RoleTemplate {
         new RolePermission(Feature.REQUESTS, VIEW),
         new RolePermission(Feature.REQUESTS, APPROVE),
         new RolePermission(Feature.ANNOUNCEMENTS, VIEW),
-        new RolePermission(Feature.ORGANIZATION, VIEW));
+        new RolePermission(Feature.ORGANIZATION, VIEW),
+        new RolePermission(Feature.ADVANCES, VIEW),
+        new RolePermission(Feature.ADVANCES, CREATE));
   }
 
   private static Set<RolePermission> employee() {
@@ -112,6 +115,8 @@ public enum RoleTemplate {
         new RolePermission(Feature.ATTENDANCE, CREATE),
         new RolePermission(Feature.DOCUMENTS, VIEW),
         new RolePermission(Feature.ANNOUNCEMENTS, VIEW),
-        new RolePermission(Feature.ORGANIZATION, VIEW));
+        new RolePermission(Feature.ORGANIZATION, VIEW),
+        new RolePermission(Feature.ADVANCES, VIEW),
+        new RolePermission(Feature.ADVANCES, CREATE));
   }
 }

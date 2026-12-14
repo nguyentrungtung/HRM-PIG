@@ -171,7 +171,28 @@ public class RequestDecisionService {
       StaleEdits.check(version, request.getVersion());
     }
     request.moveTo(RequestStatus.CANCELLED, clock.instant());
-    return RequestMapper.toResponse(requests.saveAndFlush(request), null);
+    Request saved = requests.saveAndFlush(request);
+    events.publishEvent(
+        new RequestDecided(
+            saved.getId(),
+            saved.getCompanyId(),
+            saved.getSubmitterAccountId(),
+            RequestDecided.Outcome.CANCELLED,
+            Set.of()));
+    return RequestMapper.toResponse(saved, null);
+  }
+
+  /** Cancels an open system-linked request if still open (no-op when already decided). */
+  @Transactional
+  public void cancelSystem(UUID id, UUID actorAccountId) {
+    requests
+        .findForUpdateById(id)
+        .ifPresent(r -> {
+          if (r.getSubmitterAccountId().equals(actorAccountId) && r.getStatus().open()) {
+            r.moveTo(RequestStatus.CANCELLED, clock.instant());
+            requests.saveAndFlush(r);
+          }
+        });
   }
 
   private Request lockOpen(UUID id, Long expectedVersion) {

@@ -200,6 +200,14 @@ public class RequestTypeService {
     return types.findById(id).orElseThrow(RequestTypeService::notFound);
   }
 
+  /** The company's template type, for system-managed request submission. */
+  RequestType loadTemplate(
+      UUID companyId, vn.hrmpig.workflow.internal.entity.RequestTypeTemplate template) {
+    return types
+        .findByCompanyIdAndTemplateCode(companyId, template)
+        .orElseThrow(RequestTypeService::notFound);
+  }
+
   private RequestType loadForUpdate(UUID id) {
     return types.findForUpdateById(id).orElseThrow(RequestTypeService::notFound);
   }

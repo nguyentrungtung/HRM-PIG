@@ -43,6 +43,23 @@ public interface IdentityFacade {
    */
   List<String> companyEmployeeHrEmails(UUID companyId);
 
+  /**
+   * Active e-mail addresses of company HR who disburse and settle advances (accounts with {@code
+   * ADVANCES:UPDATE} at company or group scope, TASK-061).
+   *
+   * @param companyId the company
+   * @return distinct sorted e-mail addresses
+   */
+  List<String> companyAdvanceHrEmails(UUID companyId);
+
+  /**
+   * E-mail address of an account by id (TASK-061).
+   *
+   * @param accountId account id
+   * @return e-mail address, or empty
+   */
+  Optional<String> emailByAccountId(UUID accountId);
+
   /** Role ids assigned to {@code accountId} inside {@code companyId} (TASK-040). */
   Set<UUID> callerRoleIds(UUID accountId, UUID companyId);
 

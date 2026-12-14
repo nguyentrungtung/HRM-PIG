@@ -108,7 +108,10 @@ const MENU: readonly MenuEntry[] = [
     key: 'office',
     label: 'layout.groups.office',
     icon: DesktopOutlined,
-    items: [{ to: paths.assets, label: 'asset.nav.list', authority: 'ASSETS:VIEW' }],
+    items: [
+      { to: paths.assets, label: 'asset.nav.list', authority: 'ASSETS:VIEW' },
+      { to: paths.advances, label: 'advance.nav.list', authority: 'ADVANCES:VIEW' },
+    ],
   },
   {
     key: 'organization',

@@ -2193,6 +2193,254 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/advance-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settlement deadline settings of a company
+         * @description Needs ADVANCES:VIEW or ADVANCES:CREATE in the company.
+         */
+        get: operations["getAdvanceSettings"];
+        /**
+         * Update company settlement deadline days
+         * @description Needs ADVANCES:UPDATE in the company.
+         */
+        put: operations["updateAdvanceSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/advances/unsettled-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count and total amount of the caller's unsettled advances
+         * @description Used to warn (without blocking) when submitting a new advance request. Needs ADVANCES:CREATE.
+         */
+        get: operations["getMyUnsettledAdvancesSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/advances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Advances visible to the caller in a company
+         * @description Sorted newest first. Results are filtered by the caller's data scope (SELF sees own advances, COMPANY sees all). Needs ADVANCES:VIEW in the company.
+         */
+        get: operations["listAdvances"];
+        put?: never;
+        /**
+         * Submit a purchasing advance request
+         * @description Creates an advance and submits an ADVANCE_PURCHASE request through workflow. Needs ADVANCES:CREATE.
+         */
+        post: operations["submitAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Full details of an advance
+         * @description Readable by the submitter, an assigned approver, or ADVANCES:VIEW within data scope.
+         */
+        get: operations["getAdvance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an advance before disbursement
+         * @description Submitter only, while PENDING_APPROVAL or PENDING_DISBURSEMENT (409 ADVANCE_CANNOT_CANCEL afterwards).
+         */
+        post: operations["cancelAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}/disburse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record disbursement of an approved advance
+         * @description Needs ADVANCES:UPDATE. Moves PENDING_DISBURSEMENT to DISBURSED and sets settlement due date.
+         */
+        post: operations["disburseAdvance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a settlement receipt file
+         * @description Submitter only while DISBURSED. Accepts JPG, PNG or PDF up to 10 MB, virus-scanned fail-closed.
+         */
+        post: operations["uploadAdvanceReceipt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}/receipts/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download or preview a receipt attached to this advance
+         * @description Readable by anyone allowed to view the advance.
+         */
+        get: operations["getAdvanceReceipt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Submit or resubmit settlement lines
+         * @description Submitter only while DISBURSED. Each line requires a receipt attachment or a non-blank reason.
+         */
+        put: operations["submitAdvanceSettlement"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}/settlement/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return a settlement to the submitter with a reason
+         * @description Needs ADVANCES:UPDATE. Moves PENDING_CONFIRMATION back to DISBURSED.
+         */
+        post: operations["returnAdvanceSettlement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}/settlement/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm settlement (refund received / top-up paid) and lock editing
+         * @description Needs ADVANCES:UPDATE. Moves PENDING_CONFIRMATION to SETTLED.
+         */
+        post: operations["confirmAdvanceSettlement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/advances/{id}/settlement-lines/{lineId}/asset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an asset from a settlement line and link it
+         * @description Needs ADVANCES:UPDATE and ASSETS:CREATE. Allowed once per line while PENDING_CONFIRMATION or SETTLED.
+         */
+        post: operations["createAssetFromAdvanceLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2300,7 +2548,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "USERS" | "ASSETS";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "USERS" | "ASSETS" | "ADVANCES";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**
@@ -2465,7 +2713,7 @@ export interface components {
          * @description BR-09 template
          * @enum {string}
          */
-        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP";
+        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE";
         /** @enum {string} */
         FieldType: "TEXT" | "NUMBER" | "DATE" | "DATE_RANGE" | "SELECT" | "FILE";
         /**
@@ -3666,6 +3914,209 @@ export interface components {
             note?: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @enum {string} */
+        AdvanceCategory: "STATIONERY" | "SUPPLIES" | "FEES" | "EQUIPMENT" | "OTHER";
+        /** @enum {string} */
+        AdvanceStatus: "PENDING_APPROVAL" | "PENDING_DISBURSEMENT" | "DISBURSED" | "PENDING_CONFIRMATION" | "SETTLED" | "REJECTED" | "CANCELLED";
+        /** @enum {string} */
+        PaymentMethod: "CASH" | "BANK_TRANSFER";
+        AdvanceSettingsRequest: {
+            settlementDays: number;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        AdvanceSettingsResponse: {
+            /** Format: uuid */
+            companyId: string;
+            settlementDays: number;
+            /** Format: int64 */
+            version: number;
+        };
+        UnsettledSummaryResponse: {
+            count: number;
+            /** Format: int64 */
+            totalDisbursed: number;
+        };
+        SubmitAdvanceRequest: {
+            /** Format: int64 */
+            requestedAmount: number;
+            category: components["schemas"]["AdvanceCategory"];
+            purpose: string;
+            /** Format: date */
+            neededDate?: string | null;
+            note?: string | null;
+        };
+        AdvanceVersionRequest: {
+            /** Format: int64 */
+            version?: number | null;
+        };
+        DisburseAdvanceRequest: {
+            /** Format: int64 */
+            amount: number;
+            /** Format: date */
+            disbursedDate: string;
+            method: components["schemas"]["PaymentMethod"];
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        AdvanceReceiptResponse: {
+            /** Format: uuid */
+            attachmentId: string;
+            originalName: string;
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes: number;
+        };
+        SettlementLineRequest: {
+            description: string;
+            /** Format: date */
+            purchaseDate: string;
+            /** Format: int64 */
+            amount: number;
+            /** Format: uuid */
+            receiptAttachmentId?: string | null;
+            noReceiptReason?: string | null;
+        };
+        SubmitSettlementRequest: {
+            lines: components["schemas"]["SettlementLineRequest"][];
+            /** Format: int64 */
+            version?: number | null;
+        };
+        ReturnSettlementRequest: {
+            reason: string;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        ConfirmSettlementRequest: {
+            method?: components["schemas"]["PaymentMethod"] | null;
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        CreateSettlementAssetRequest: {
+            /** Format: uuid */
+            typeId: string;
+            code?: string | null;
+            name: string;
+            serial?: string | null;
+            /** Format: int64 */
+            value?: number | null;
+            /** Format: date */
+            purchaseDate?: string | null;
+            supplier?: string | null;
+            note?: string | null;
+        };
+        AdvanceSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            /** Format: uuid */
+            submitterEmployeeId: string;
+            submitterName: string;
+            category: components["schemas"]["AdvanceCategory"];
+            purpose: string;
+            /** Format: int64 */
+            requestedAmount: number;
+            /** Format: int64 */
+            disbursedAmount?: number | null;
+            /** Format: date */
+            settlementDueDate?: string | null;
+            status: components["schemas"]["AdvanceStatus"];
+            overdue: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        AdvancePage: {
+            content: components["schemas"]["AdvanceSummaryResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        SettlementLineResponse: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            description: string;
+            /** Format: date */
+            purchaseDate: string;
+            /** Format: int64 */
+            amount: number;
+            /** Format: uuid */
+            receiptAttachmentId?: string | null;
+            receiptName?: string | null;
+            noReceiptReason?: string | null;
+            /** Format: uuid */
+            assetId?: string | null;
+            assetCode?: string | null;
+        };
+        AdvanceStepResponse: {
+            position: number;
+            kind: string;
+            state: string;
+            approverNames: string[];
+            decidedByName?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            reason?: string | null;
+        };
+        AdvanceDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            code: string;
+            /** Format: uuid */
+            workflowRequestId: string;
+            /** Format: uuid */
+            submitterEmployeeId: string;
+            /** Format: uuid */
+            submitterAccountId: string;
+            submitterName: string;
+            category: components["schemas"]["AdvanceCategory"];
+            purpose: string;
+            /** Format: int64 */
+            requestedAmount: number;
+            /** Format: date */
+            neededDate?: string | null;
+            note?: string | null;
+            status: components["schemas"]["AdvanceStatus"];
+            overdue: boolean;
+            rejectionReason?: string | null;
+            /** Format: int64 */
+            disbursedAmount?: number | null;
+            /** Format: date */
+            disbursedDate?: string | null;
+            disbursementMethod?: components["schemas"]["PaymentMethod"] | null;
+            disbursedByName?: string | null;
+            disbursementNote?: string | null;
+            /** Format: date */
+            settlementDueDate?: string | null;
+            /** Format: int64 */
+            totalSpent?: number | null;
+            /** Format: int64 */
+            differenceAmount?: number | null;
+            /** Format: date-time */
+            settlementSubmittedAt?: string | null;
+            returnReason?: string | null;
+            /** Format: date-time */
+            settledAt?: string | null;
+            settledByName?: string | null;
+            settlementMethod?: components["schemas"]["PaymentMethod"] | null;
+            settlementNote?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            version: number;
+            lines: components["schemas"]["SettlementLineResponse"][];
+            steps: components["schemas"]["AdvanceStepResponse"][];
         };
     };
     responses: {
@@ -7585,6 +8036,432 @@ export interface operations {
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
             503: components["responses"]["Problem"];
+        };
+    };
+    getAdvanceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Company advance settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceSettingsResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateAdvanceSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdvanceSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceSettingsResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getMyUnsettledAdvancesSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Summary of caller's unsettled advances */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsettledSummaryResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listAdvances: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["AdvanceStatus"];
+                category?: components["schemas"]["AdvanceCategory"];
+                submitterEmployeeId?: string;
+                unsettledOnly?: boolean;
+                fromDate?: string;
+                toDate?: string;
+                q?: string;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of advances */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvancePage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    submitAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Created and submitted for approval */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Advance detail with workflow steps and settlement lines */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    cancelAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AdvanceVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description Cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    disburseAdvance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisburseAdvanceRequest"];
+            };
+        };
+        responses: {
+            /** @description Disbursed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    uploadAdvanceReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Receipt stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceReceiptResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    getAdvanceReceipt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Receipt bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "image/jpeg": string;
+                    "image/png": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    submitAdvanceSettlement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitSettlementRequest"];
+            };
+        };
+        responses: {
+            /** @description Submitted for confirmation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    returnAdvanceSettlement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnSettlementRequest"];
+            };
+        };
+        responses: {
+            /** @description Returned to submitter */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    confirmAdvanceSettlement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmSettlementRequest"];
+            };
+        };
+        responses: {
+            /** @description Settled and locked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    createAssetFromAdvanceLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                lineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSettlementAssetRequest"];
+            };
+        };
+        responses: {
+            /** @description Asset created and linked */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdvanceDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
 }
