@@ -156,6 +156,8 @@ Xem [docs/qa/TASK-062.md](../../docs/qa/TASK-062.md). Test viết trước và t
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 16:14 — checkpoint cp-9: Record final review after formatting
+- 2026-12-14 16:14 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent (after spotless/prettier) [code 9042d16f3884]
 - 2026-12-14 16:12 — checkpoint cp-8: Format AttendanceDevSeed and i18n/en.ts
 - 2026-12-14 16:02 — checkpoint cp-7: Docs, QA test plan, and task verification
 - 2026-12-14 16:01 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent [code 935ff5cd7d98]
