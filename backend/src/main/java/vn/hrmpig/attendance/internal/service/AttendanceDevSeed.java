@@ -35,10 +35,10 @@ import vn.hrmpig.shared.devseed.DevSeedOnly;
 import vn.hrmpig.shared.devseed.DevSeedStep;
 
 /**
- * Demo shifts, holidays, unit shift assignment and 2-month attendance punches (TASK-032,
- * TASK-062): seeds "Hành chính" (08:00–17:00), "Đêm" (22:00–06:00), public holidays, assigns
- * "Hành chính" to each company's managed unit, and generates punches for its active staff with
- * normal, late, early-leave and missing-checkout days.
+ * Demo shifts, holidays, unit shift assignment and 2-month attendance punches (TASK-032, TASK-062):
+ * seeds "Hành chính" (08:00–17:00), "Đêm" (22:00–06:00), public holidays, assigns "Hành chính" to
+ * each company's managed unit, and generates punches for its active staff with normal, late,
+ * early-leave and missing-checkout days.
  */
 @Component
 @DevSeedOnly
@@ -146,8 +146,7 @@ class AttendanceDevSeed implements DevSeedStep {
                 1)));
   }
 
-  private void seedTwoMonthsPunches(
-      UUID groupId, UUID companyId, UUID unitId, LocalDate today) {
+  private void seedTwoMonthsPunches(UUID groupId, UUID companyId, UUID unitId, LocalDate today) {
     Set<LocalDate> holidayDates =
         Set.of(LocalDate.of(today.getYear(), 1, 1), LocalDate.of(today.getYear(), 4, 30));
     List<EmployeeSummary> unitStaff =

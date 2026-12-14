@@ -714,7 +714,8 @@ export const en: Messages = {
       baseHint: 'Base annual leave days for a full year of work (by law at least 12).',
       bonusHint: 'Extra days for each seniority step.',
       stepHint: 'Every how many full years of work one bonus is added (by law: 5).',
-      accrueHint: 'On: leave builds up month by month. Off: the full entitlement from the start of the year.',
+      accrueHint:
+        'On: leave builds up month by month. Off: the full entitlement from the start of the year.',
       expiryHint: 'Unused leave of last year expires on this day/month of the next year.',
       title: 'Annual leave policy',
       baseDays: 'Days per year',
