@@ -83,13 +83,18 @@ class AssetIntegrationTest extends IntegrationTestSupport {
     when(storage.defaultBucket()).thenReturn("employee-docs");
     org.mockito.Mockito.doAnswer(
             inv -> {
-              fakeBucket.put(inv.getArgument(1), inv.getArgument(3));
+              fakeBucket.put(
+                  inv.getArgument(1), ((java.io.InputStream) inv.getArgument(3)).readAllBytes());
               return null;
             })
         .when(storage)
-        .put(anyString(), anyString(), anyString(), any());
+        .put(anyString(), anyString(), anyString(), any(), org.mockito.ArgumentMatchers.anyLong());
     when(storage.get(anyString(), anyString()))
         .thenAnswer(inv -> fakeBucket.getOrDefault(inv.getArgument(1), new byte[0]));
+    when(storage.open(anyString(), anyString()))
+        .thenAnswer(inv ->
+            new java.io.ByteArrayInputStream(
+                fakeBucket.getOrDefault(inv.getArgument(1), new byte[0])));
     doNothing().when(storage).delete(anyString(), anyString());
     doNothing().when(scanner).scan(anyString(), any());
 

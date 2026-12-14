@@ -44,9 +44,26 @@ services:
       # Lose them and encrypted fields cannot be read — back them up apart from the database.
       APP_FIELD_ENC_KEY: ${APP_FIELD_ENC_KEY:-}
       APP_FIELD_HMAC_KEY: ${APP_FIELD_HMAC_KEY:-}
+      # TASK-063: file storage + virus scan inside the compose network (the application.yml defaults
+      # point at localhost, which only works when the backend runs outside Docker). The S3 access key
+      # pair is created by deploy/garage/init-garage.sh and set in .env — no default.
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://garage:3900}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-garage}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_BUCKET_EMPLOYEE_DOCS: ${S3_BUCKET_EMPLOYEE_DOCS:-employee-docs}
+      CLAMAV_ENABLED: ${CLAMAV_ENABLED:-true}
+      CLAMAV_HOST: ${CLAMAV_HOST:-clamav}
+      CLAMAV_PORT: ${CLAMAV_PORT:-3310}
+      DOC_MAX_FILE_SIZE: ${DOC_MAX_FILE_SIZE:-200MB}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
+      garage: { condition: service_healthy }
+      # not "healthy": the first start downloads signatures for minutes; until clamd answers,
+      # uploads fail closed with 503 DOC_VIRUS_SCAN_UNAVAILABLE
+      clamav: { condition: service_started }
     healthcheck:
       # the JRE image has no curl/wget: plain HTTP over bash /dev/tcp
       test:
@@ -104,6 +121,13 @@ services:
       retries: 20
   clamav: # virus scan of uploads (ADR-0006, mandatory); the first start downloads signatures (minutes)
     image: clamav/clamav-debian:1.4
+    environment:
+      # TASK-063: the image writes CLAMD_CONF_<Option> into clamd.conf; defaults stop at 100 MB,
+      # uploads go up to 200 MB (BR-22) — a stream over StreamMaxLength is refused, not scanned
+      CLAMD_CONF_StreamMaxLength: 210M
+      CLAMD_CONF_MaxFileSize: 210M
+      CLAMD_CONF_PCREMaxFileSize: 210M
+      CLAMD_CONF_MaxScanSize: 420M
     volumes: [clamdata:/var/lib/clamav]
     healthcheck:
       test: ["CMD", "clamdcheck.sh"]

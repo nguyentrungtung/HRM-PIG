@@ -91,18 +91,23 @@ class AdvanceIntegrationTest extends IntegrationTestSupport {
   void setUp() {
     fakeBucket.clear();
     when(storage.defaultBucket()).thenReturn("test-bucket");
-    doNothing().when(scanner).scan(anyString(), any(byte[].class));
+    doNothing().when(scanner).scan(anyString(), any());
     doNothing().when(mail).send(any(SimpleMailMessage.class));
     doNothing().when(storage).delete(anyString(), anyString());
     org.mockito.Mockito.doAnswer(
             inv -> {
-              fakeBucket.put(inv.getArgument(1), inv.getArgument(3));
+              fakeBucket.put(
+                  inv.getArgument(1), ((java.io.InputStream) inv.getArgument(3)).readAllBytes());
               return null;
             })
         .when(storage)
-        .put(anyString(), anyString(), anyString(), any(byte[].class));
+        .put(anyString(), anyString(), anyString(), any(), org.mockito.ArgumentMatchers.anyLong());
     when(storage.get(anyString(), anyString()))
         .thenAnswer(inv -> fakeBucket.get(inv.getArgument(1)));
+    when(storage.open(anyString(), anyString()))
+        .thenAnswer(inv ->
+            new java.io.ByteArrayInputStream(
+                fakeBucket.getOrDefault(inv.getArgument(1), new byte[0])));
 
     groupId = organization.groupId();
     String adminEmail = "adv-admin-" + SEQ.incrementAndGet() + "@hrm.test";
@@ -602,7 +607,7 @@ class AdvanceIntegrationTest extends IntegrationTestSupport {
         .isEqualTo(200);
     doThrow(new BusinessException(DocumentErrorCode.DOC_VIRUS_SCAN_UNAVAILABLE, "clamd down"))
         .when(scanner)
-        .scan(anyString(), any(byte[].class));
+        .scan(anyString(), any());
     assertThat(uploadReceiptResponse(staffClient, advId, "r.png", PNG_BYTES).statusCode())
         .isEqualTo(503);
 

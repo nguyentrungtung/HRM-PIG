@@ -1,5 +1,6 @@
 package vn.hrmpig.document.internal.service;
 
+import java.io.InputStream;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -101,14 +102,14 @@ public class EmployeeDocumentService {
           validateDates(docType, issuedDate, expiresAt);
           return new UploadPrecheck(emp, docType);
         });
-    byte[] bytes = readBytes(multipart);
+    UploadSource source = sourceOf(multipart);
     FileValidator.ValidatedFile validated =
-        validator.validate(multipart.getOriginalFilename(), bytes);
-    scanner.scan(validated.safeFilename(), bytes);
+        validator.validate(multipart.getOriginalFilename(), source);
+    UploadSteps.scan(scanner, validated.safeFilename(), source);
 
     String bucket = storage.defaultBucket();
     String key = precheck.emp().companyId() + "/" + UUID.randomUUID();
-    storage.put(bucket, key, validated.contentType(), bytes);
+    UploadSteps.put(storage, bucket, key, validated.contentType(), source);
 
     String cleanNote = note == null || note.isBlank() ? null : note.trim();
     DocumentFile candidate =
@@ -121,7 +122,7 @@ public class EmployeeDocumentService {
             key,
             validated.safeFilename(),
             validated.contentType(),
-            bytes.length,
+            source.size(),
             issuedDate,
             expiresAt,
             cleanNote,
@@ -160,7 +161,7 @@ public class EmployeeDocumentService {
         file.getOriginalName());
   }
 
-  /** Streams raw file bytes from Garage S3 after checking permissions and recording audit. */
+  /** Opens the file stream from Garage S3 after checking permissions and recording audit. */
   public FileContent content(UUID documentId) {
     CallerAccess caller = guard.requireCaller();
     DocumentFile file =
@@ -177,12 +178,12 @@ public class EmployeeDocumentService {
           }
           return found;
         });
-    byte[] bytes = storage.get(file.getStorageBucket(), file.getStorageKey());
     return new FileContent(
         file.getOriginalName(),
         file.getContentType(),
         FileValidator.isPreviewable(file.getContentType()),
-        bytes);
+        file.getSizeBytes(),
+        storage.open(file.getStorageBucket(), file.getStorageKey()));
   }
 
   /** Deletes a document record in DB, then removes its object from Garage S3. */
@@ -206,9 +207,12 @@ public class EmployeeDocumentService {
     storage.delete(deleted.getStorageBucket(), deleted.getStorageKey());
   }
 
-  /** Downloaded file payload. */
+  /**
+   * Downloaded file payload: an open stream from object storage of {@code size} bytes, which the
+   * web layer writes to the response and closes (TASK-063).
+   */
   public record FileContent(
-      String filename, String contentType, boolean previewable, byte[] bytes) {}
+      String filename, String contentType, boolean previewable, long size, InputStream stream) {}
 
   private record UploadPrecheck(EmployeeScopeLookup.EmployeeScope emp, DocumentType docType) {}
 
@@ -278,18 +282,10 @@ public class EmployeeDocumentService {
         row.getUploadedAt());
   }
 
-  private static byte[] readBytes(MultipartFile multipart) {
+  private static UploadSource sourceOf(MultipartFile multipart) {
     if (multipart == null) {
       throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Uploaded file is required");
     }
-    if (multipart.getSize() > FileValidator.MAX_SIZE_BYTES) {
-      throw new BusinessException(
-          DocumentErrorCode.DOC_FILE_TOO_LARGE, "File exceeds maximum size of 20 MB");
-    }
-    try {
-      return multipart.getBytes();
-    } catch (Exception ex) {
-      throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Could not read uploaded file");
-    }
+    return UploadSource.of(multipart);
   }
 }

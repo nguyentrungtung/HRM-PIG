@@ -15,7 +15,38 @@ export type DownloadUrl = components['schemas']['DownloadUrlResponse'];
 export type ExpiringDocument = components['schemas']['ExpiringDocumentResponse'];
 type Problem = components['schemas']['Problem'];
 
-export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024;
+/** Upload limit per file (BR-22, TASK-063) — same as the backend `app.document.max-file-size`. */
+export const MAX_DOCUMENT_BYTES = 200 * 1024 * 1024;
+
+/** Extensions the file picker offers (BR-22); the backend still checks the content of each file. */
+export const DOCUMENT_ACCEPT = [
+  '.pdf',
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.heic',
+  '.heif',
+  '.webp',
+  '.gif',
+  '.bmp',
+  '.tif',
+  '.tiff',
+  '.doc',
+  '.docx',
+  '.xls',
+  '.xlsx',
+  '.ppt',
+  '.pptx',
+  '.odt',
+  '.ods',
+  '.odp',
+  '.rtf',
+  '.txt',
+  '.csv',
+  '.zip',
+  '.rar',
+  '.7z',
+].join(',');
 
 export const documentKeys = {
   types: (companyId: string | undefined, includeInactive: boolean) =>
@@ -133,7 +164,7 @@ export function useUploadEmployeeDocument(
   return useMutation({
     mutationFn: async (input: UploadDocumentInput) => {
       if (input.file.size > MAX_DOCUMENT_BYTES) {
-        throw new ApiError(400, 'DOC_FILE_TOO_LARGE', { detail: 'File exceeds 20 MB limit' });
+        throw new ApiError(400, 'DOC_FILE_TOO_LARGE', { detail: 'File exceeds 200 MB limit' });
       }
       await ensureCsrf();
       const params = new URLSearchParams({ docTypeId: input.docTypeId });

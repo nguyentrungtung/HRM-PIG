@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -105,7 +107,7 @@ class DocumentController {
   }
 
   @GetMapping("/documents/{id}/content")
-  ResponseEntity<byte[]> content(@PathVariable UUID id) {
+  ResponseEntity<Resource> content(@PathVariable UUID id) {
     EmployeeDocumentService.FileContent payload = documentService.content(id);
     ContentDisposition disposition =
         (payload.previewable() ? ContentDisposition.inline() : ContentDisposition.attachment())
@@ -114,7 +116,8 @@ class DocumentController {
     return ResponseEntity.ok()
         .contentType(MediaType.parseMediaType(payload.contentType()))
         .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-        .body(payload.bytes());
+        .contentLength(payload.size())
+        .body(new InputStreamResource(payload.stream()));
   }
 
   @DeleteMapping("/documents/{id}")

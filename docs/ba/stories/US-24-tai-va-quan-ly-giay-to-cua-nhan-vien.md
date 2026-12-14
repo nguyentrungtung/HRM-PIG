@@ -15,7 +15,7 @@ updated: 2026-12-08
 
 ## Acceptance criteria
 - AC1 — Given tôi là HR có quyền với hồ sơ X When tôi tải file PDF 3 MB loại "Bằng cấp" Then file hiện trong tab Giấy tờ của X, xem trước được trên web
-- AC2 — Given tôi chọn file 25 MB When tôi tải lên Then hệ thống báo vượt 20 MB và không lưu (negative)
+- AC2 — Given tôi chọn file lớn hơn 200 MB When tôi tải lên Then hệ thống báo vượt 200 MB và không lưu (negative)
 - AC3 — Given loại "CCCD scan" đánh dấu nhạy cảm và tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở tab Giấy tờ của nhân viên đơn vị mình Then không xem/tải được file CCCD (negative)
 
 ## Business rules

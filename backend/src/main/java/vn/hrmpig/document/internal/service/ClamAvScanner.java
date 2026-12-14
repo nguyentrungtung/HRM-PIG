@@ -1,5 +1,6 @@
 package vn.hrmpig.document.internal.service;
 
+import java.io.BufferedOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,14 +13,15 @@ import org.springframework.stereotype.Component;
 import vn.hrmpig.shared.BusinessException;
 
 /**
- * ClamAV {@code clamd} scanner speaking the {@code zINSTREAM} TCP protocol (ADR-0014). Fails closed
- * when {@code clamd} is unreachable.
+ * ClamAV {@code clamd} scanner speaking the {@code zINSTREAM} TCP protocol (ADR-0014). Streams the
+ * file in 64 KB chunks (TASK-063), so clamd's {@code StreamMaxLength} must be at least the upload
+ * limit. Fails closed when {@code clamd} is unreachable.
  */
 @Component
 class ClamAvScanner implements VirusScannerPort {
 
   private static final Logger LOG = LoggerFactory.getLogger(ClamAvScanner.class);
-  private static final int CHUNK_SIZE = 8192;
+  private static final int CHUNK_SIZE = 64 * 1024;
   private static final byte[] INSTREAM_CMD = "zINSTREAM\0".getBytes(StandardCharsets.US_ASCII);
 
   private final DocumentProperties properties;
@@ -29,27 +31,29 @@ class ClamAvScanner implements VirusScannerPort {
   }
 
   @Override
-  public void scan(String filename, byte[] bytes) {
+  public void scan(String filename, InputStream content) {
     DocumentProperties.ClamAv cfg = properties.clamav();
     if (!cfg.enabled()) {
       return;
     }
-    String response = sendInstream(cfg, filename, bytes);
+    String response = sendInstream(cfg, filename, content);
     verifyReply(filename, response);
   }
 
-  private static String sendInstream(DocumentProperties.ClamAv cfg, String filename, byte[] bytes) {
+  private static String sendInstream(
+      DocumentProperties.ClamAv cfg, String filename, InputStream content) {
     try (Socket socket = new Socket()) {
       socket.connect(new InetSocketAddress(cfg.host(), cfg.port()), cfg.timeoutMs());
       socket.setSoTimeout(cfg.timeoutMs());
-      DataOutputStream out = new DataOutputStream(socket.getOutputStream());
+      DataOutputStream out =
+          new DataOutputStream(new BufferedOutputStream(socket.getOutputStream(), CHUNK_SIZE + 4));
       out.write(INSTREAM_CMD);
-      int offset = 0;
-      while (offset < bytes.length) {
-        int len = Math.min(CHUNK_SIZE, bytes.length - offset);
+      byte[] chunk = new byte[CHUNK_SIZE];
+      int len = content.readNBytes(chunk, 0, CHUNK_SIZE);
+      while (len > 0) {
         out.writeInt(len);
-        out.write(bytes, offset, len);
-        offset += len;
+        out.write(chunk, 0, len);
+        len = content.readNBytes(chunk, 0, CHUNK_SIZE);
       }
       out.writeInt(0);
       out.flush();

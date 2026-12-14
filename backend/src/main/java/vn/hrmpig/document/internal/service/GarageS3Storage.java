@@ -1,6 +1,7 @@
 package vn.hrmpig.document.internal.service;
 
 import jakarta.annotation.PreDestroy;
+import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -46,7 +47,7 @@ class GarageS3Storage implements FileStoragePort {
   }
 
   @Override
-  public void put(String bucket, String key, String contentType, byte[] bytes) {
+  public void put(String bucket, String key, String contentType, InputStream content, long length) {
     try {
       s3Client()
           .putObject(
@@ -54,9 +55,9 @@ class GarageS3Storage implements FileStoragePort {
                   .bucket(bucket)
                   .key(key)
                   .contentType(contentType)
-                  .contentLength((long) bytes.length)
+                  .contentLength(length)
                   .build(),
-              RequestBody.fromBytes(bytes));
+              RequestBody.fromInputStream(content, length));
     } catch (RuntimeException ex) {
       LOG.error("Failed to upload object {}/{} to Garage S3", bucket, key, ex);
       throw new BusinessException(
@@ -79,6 +80,24 @@ class GarageS3Storage implements FileStoragePort {
           DocumentErrorCode.DOC_STORAGE_ERROR, "Could not read document from file storage");
     } catch (RuntimeException ex) {
       LOG.error("Failed to read object {}/{} from Garage S3", bucket, key, ex);
+      throw new BusinessException(
+          DocumentErrorCode.DOC_STORAGE_ERROR, "Could not read document from file storage");
+    }
+  }
+
+  @Override
+  public InputStream open(String bucket, String key) {
+    try {
+      return s3Client().getObject(GetObjectRequest.builder().bucket(bucket).key(key).build());
+    } catch (S3Exception ex) {
+      if (ex.statusCode() == 404) {
+        throw new BusinessException(DocumentErrorCode.DOC_NOT_FOUND, "Document file not found");
+      }
+      LOG.error("Failed to open object {}/{} from Garage S3", bucket, key, ex);
+      throw new BusinessException(
+          DocumentErrorCode.DOC_STORAGE_ERROR, "Could not read document from file storage");
+    } catch (RuntimeException ex) {
+      LOG.error("Failed to open object {}/{} from Garage S3", bucket, key, ex);
       throw new BusinessException(
           DocumentErrorCode.DOC_STORAGE_ERROR, "Could not read document from file storage");
     }

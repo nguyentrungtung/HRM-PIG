@@ -35,6 +35,8 @@ Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **
 - `GET/POST /api/v1/document-folders/{folderId}/documents`, `GET /api/v1/library-documents/search`, `GET /api/v1/library-documents/trash`, `GET /api/v1/library-documents/{id}/versions`, `POST /api/v1/library-documents/{id}/versions/{ver}/restore`, `GET /api/v1/library-documents/{id}/download-url|content`, `DELETE /api/v1/library-documents/{id}`, `POST /api/v1/library-documents/{id}/restore`, `DELETE /api/v1/library-documents/{id}/permanent` (US-27, BR-24; job `DocumentTrashService` tự xoá vĩnh viễn sau 30 ngày).
 
 ## 5. Điểm dễ sai
-- Giới hạn 20 MB kiểm tra ở cả client (`MAX_DOCUMENT_BYTES`), `FileValidator` (`20 * 1024 * 1024`), và `GlobalExceptionHandler` (`MaxUploadSizeExceededException` → `400 DOC_FILE_TOO_LARGE`).
+- Giới hạn 200 MB (ADR-0023) kiểm tra ở client (`MAX_DOCUMENT_BYTES`), `FileValidator` (`app.document.max-file-size`, biến `DOC_MAX_FILE_SIZE`) và `GlobalExceptionHandler` (`MaxUploadSizeExceededException` → `400 DOC_FILE_TOO_LARGE`). Spring multipart (201/202 MB) và nginx `client_max_body_size 202m` phải lớn hơn giới hạn này, nếu không người dùng nhận 413.
+- Upload/tải về xử lý dạng luồng (`UploadSource`, `UploadSteps`, `FileStoragePort.open`): không gọi `getBytes()`/`readAllBytes()` trên file người dùng. Loại file nhận diện bằng nội dung (`FileSignature`, `ZipContentDetector` cho OOXML/ODF, kiểm văn bản cho TXT/CSV); danh sách định dạng ở `MagicBytesDetector.ALLOWED_FORMATS` và `DOCUMENT_ACCEPT` (frontend) phải khớp nhau.
+- Chạy trong Docker: backend cần `CLAMAV_HOST=clamav`, `S3_ENDPOINT=http://garage:3900` và khoá S3 (`compose.yaml`); `clamd` cần `StreamMaxLength` ≥ 210M.
 - `ClamAvScanner` chạy **fail-closed**: nếu `clamd` không kết nối được sẽ từ chối tải lên (`503 DOC_VIRUS_SCAN_UNAVAILABLE`) và không lưu file vào Garage.
 - Quét hết hạn bỏ qua bản ghi có `expires_at IS NULL` và ghi `expiry_notified_at` để không gửi lặp trong cửa sổ 30 ngày.

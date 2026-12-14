@@ -2,8 +2,12 @@ package vn.hrmpig.document;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.net.http.HttpResponse;
@@ -31,6 +35,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.document.internal.service.DocumentErrorCode;
 import vn.hrmpig.document.internal.service.DocumentTrashService;
 import vn.hrmpig.document.internal.service.FileStoragePort;
 import vn.hrmpig.document.internal.service.VirusScannerPort;
@@ -38,6 +43,7 @@ import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
 
@@ -82,13 +88,18 @@ class DocumentLibraryIntegrationTest extends IntegrationTestSupport {
         .thenReturn(Optional.empty());
     org.mockito.Mockito.doAnswer(
             inv -> {
-              fakeBucket.put(inv.getArgument(1), inv.getArgument(3));
+              fakeBucket.put(
+                  inv.getArgument(1), ((java.io.InputStream) inv.getArgument(3)).readAllBytes());
               return null;
             })
         .when(storage)
-        .put(anyString(), anyString(), anyString(), any());
+        .put(anyString(), anyString(), anyString(), any(), anyLong());
     when(storage.get(anyString(), anyString()))
         .thenAnswer(inv -> fakeBucket.getOrDefault(inv.getArgument(1), new byte[0]));
+    when(storage.open(anyString(), anyString()))
+        .thenAnswer(inv ->
+            new java.io.ByteArrayInputStream(
+                fakeBucket.getOrDefault(inv.getArgument(1), new byte[0])));
     doNothing().when(storage).delete(anyString(), anyString());
     doNothing().when(scanner).scan(anyString(), any());
 
@@ -305,6 +316,90 @@ class DocumentLibraryIntegrationTest extends IntegrationTestSupport {
     HttpResponse<String> activeAfterRestore =
         admin.get("/api/v1/document-folders/" + folderId + "/documents");
     assertThat(json.readTree(activeAfterRestore.body())).hasSize(1);
+  }
+
+  @Test
+  void uploadsNewFormats() throws Exception {
+    UUID companyId = createCompany("LIB7");
+    UUID folderId = createFolder(companyId, null, "Tài liệu đào tạo");
+    byte[] pptx = zip("[Content_Types].xml", "<Types/>", "ppt/presentation.xml", "<p/>");
+    byte[] archive = zip("hop-dong/a.txt", "noi dung");
+    byte[] webp = "RIFF$\u0000\u0000\u0000WEBPVP8 ".getBytes(StandardCharsets.ISO_8859_1);
+
+    assertThat(uploadedType(folderId, "dao-tao.pptx", pptx))
+        .isEqualTo("application/vnd.openxmlformats-officedocument.presentationml.presentation");
+    assertThat(uploadedType(folderId, "ho-so.zip", archive)).isEqualTo("application/zip");
+    HttpResponse<String> res =
+        admin.postMultipart(
+            "/api/v1/document-folders/" + folderId + "/documents",
+            "file",
+            "anh.webp",
+            "image/webp",
+            webp);
+    assertThat(res.statusCode()).as(res.body()).isEqualTo(201);
+    assertThat(json.readTree(res.body()).get("contentType").asText()).isEqualTo("image/webp");
+    assertThat(json.readTree(res.body()).get("previewable").asBoolean()).isTrue();
+  }
+
+  @Test
+  void streamsContentDownload() throws Exception {
+    UUID companyId = createCompany("LIB8");
+    UUID folderId = createFolder(companyId, null, "Hợp đồng");
+    UUID docId = uploadLibraryDoc(admin, folderId, "hop-dong.pdf", "application/pdf", PDF_V1);
+
+    HttpResponse<String> res = admin.get("/api/v1/library-documents/" + docId + "/content");
+
+    assertThat(res.statusCode()).isEqualTo(200);
+    assertThat(res.body().getBytes(StandardCharsets.US_ASCII)).isEqualTo(PDF_V1);
+    assertThat(res.headers().firstValueAsLong("Content-Length")).hasValue(PDF_V1.length);
+    assertThat(res.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
+    verify(storage, never()).get(anyString(), anyString());
+  }
+
+  @Test
+  void failsClosedWhenScanFails() throws Exception {
+    UUID companyId = createCompany("LIB9");
+    UUID folderId = createFolder(companyId, null, "Công văn đến");
+    doThrow(new BusinessException(DocumentErrorCode.DOC_VIRUS_SCAN_UNAVAILABLE, "clamd down"))
+        .when(scanner)
+        .scan(anyString(), any());
+
+    HttpResponse<String> res =
+        admin.postMultipart(
+            "/api/v1/document-folders/" + folderId + "/documents",
+            "file",
+            "cong-van.pdf",
+            "application/pdf",
+            PDF_V1);
+
+    assertThat(res.statusCode()).isEqualTo(503);
+    verify(storage, never()).put(anyString(), anyString(), anyString(), any(), anyLong());
+    assertThat(admin.get("/api/v1/document-folders/" + folderId + "/documents").body())
+        .isEqualTo("[]");
+  }
+
+  private String uploadedType(UUID folderId, String filename, byte[] bytes) throws Exception {
+    HttpResponse<String> res =
+        admin.postMultipart(
+            "/api/v1/document-folders/" + folderId + "/documents",
+            "file",
+            filename,
+            "application/octet-stream",
+            bytes);
+    assertThat(res.statusCode()).as(res.body()).isEqualTo(201);
+    return json.readTree(res.body()).get("contentType").asText();
+  }
+
+  private static byte[] zip(String... nameContentPairs) throws java.io.IOException {
+    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+    try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(out)) {
+      for (int i = 0; i < nameContentPairs.length; i += 2) {
+        zip.putNextEntry(new java.util.zip.ZipEntry(nameContentPairs[i]));
+        zip.write(nameContentPairs[i + 1].getBytes(StandardCharsets.UTF_8));
+        zip.closeEntry();
+      }
+    }
+    return out.toByteArray();
   }
 
   @Test

@@ -112,7 +112,7 @@ Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task 
 | SEC-10 | Trường nhạy cảm mã hoá AES-256-GCM; API trả dạng che (`***1234`) trừ khi có quyền "Xem dữ liệu nhạy cảm" và gọi endpoint hiện rõ | V11/V14 | BR-03, FR-14 |
 | SEC-11 | Không ghi PII, lương, token, mật khẩu vào log/URL/thông báo lỗi; không cache dữ liệu nhạy cảm (ADR-0011) | V16 | backend.md §7 |
 | SEC-12 | Xuất Excel/PDF chứa dữ liệu nhạy cảm chỉ với quyền tương ứng, ghi nhật ký | V8/V16 | US-23 |
-| SEC-13 | File: whitelist loại theo magic bytes, ≤ 20 MB, quét ClamAV trước khi lưu chính thức, tên object UUID, tải về `Content-Disposition: attachment` trừ PDF/ảnh xem trước | V5 | BR-22, US-24 |
+| SEC-13 | File: whitelist loại theo nội dung (magic bytes, cấu trúc ZIP cho OOXML/ODF, TXT/CSV không byte điều khiển), ≤ 200 MB xử lý dạng luồng (ADR-0023), quét ClamAV trước khi lưu chính thức, tên object UUID, tải về `Content-Disposition: attachment` trừ PDF/ảnh xem trước | V5 | BR-22, US-24 |
 | SEC-14 | Nhập Excel: tắt XXE/external entity (POI an toàn), giới hạn dòng/kích thước; khi xuất, ô bắt đầu bằng `= + - @` được thoát | V5 | US-06, US-21 |
 | SEC-15 | `audit_log` chỉ thêm (không UPDATE/DELETE với user ứng dụng), lưu ≥ 2 năm, có ai/lúc nào/đối tượng/trường/hành động/IP | V16 | BR-20, NFR-04 |
 | SEC-16 | PostgreSQL, Redis (có mật khẩu), Garage không publish cổng ra Internet; user DB của ứng dụng không phải superuser (RLS có hiệu lực) | V13 | kit-devops |

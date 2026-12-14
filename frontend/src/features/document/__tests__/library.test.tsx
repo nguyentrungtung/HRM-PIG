@@ -266,12 +266,12 @@ describe('company document library', () => {
       renderWithProviders(<DocumentLibraryPage />);
       expect(await screen.findByText('quy-che.pdf', {}, FIRST_LOAD)).toBeInTheDocument();
 
-      // Client-side > 20MB block
+      // Client-side > 200MB block
       const input = screen.getByTestId('library-file-input');
       const oversized = new File(['x'], 'big.pdf', { type: 'application/pdf' });
       Object.defineProperty(oversized, 'size', { value: MAX_DOCUMENT_BYTES + 1 });
       fireEvent.change(input, { target: { files: [oversized] } });
-      expect(await screen.findByText('File vượt quá giới hạn 20 MB')).toBeInTheDocument();
+      expect(await screen.findByText('File vượt quá giới hạn 200 MB')).toBeInTheDocument();
 
       // Open Permissions modal & save
       await user.click(screen.getByRole('button', { name: /Phân quyền/i }));
