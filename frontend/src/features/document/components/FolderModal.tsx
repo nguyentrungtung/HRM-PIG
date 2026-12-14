@@ -43,7 +43,11 @@ function FolderFormFields({
   const { t } = useTranslation();
   return (
     <>
-      <Form.Item name="name" label={t('document.library.folderName')} rules={[{ required: true }]}>
+      <Form.Item
+        name="name"
+        label={t('document.library.folderName')}
+        rules={[{ required: true, whitespace: true }, { max: 120 }]}
+      >
         <Input maxLength={120} />
       </Form.Item>
       <Form.Item name="parentId" label={t('document.library.parentFolder')}>

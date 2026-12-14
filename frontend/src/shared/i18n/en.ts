@@ -7,6 +7,29 @@ export const en: Messages = {
     save: 'Save',
     delete: 'Delete',
     cancel: 'Cancel',
+    validation: {
+      allOrNone: 'Fill in all the related fields or leave them all empty',
+      startRequired: 'Choose the start date',
+      endBeforeStart: 'The end date cannot be before the start date',
+      maxText: 'At most {{max}} characters',
+      tooMuchFormatting: 'Too much formatting: remove some formatting or shorten the text',
+      email: 'Not a valid e-mail address',
+      nonNegative: 'Cannot be below 0',
+    },
+    richText: {
+      toolbar: 'Text formatting',
+      bold: 'Bold',
+      italic: 'Italic',
+      underline: 'Underline',
+      bulletList: 'Bulleted list',
+      orderedList: 'Numbered list',
+      link: 'Insert link',
+      linkPrompt: 'Link address (https://...)',
+      unlink: 'Remove link',
+      undo: 'Undo',
+      redo: 'Redo',
+      count: '{{count}}/{{max}} characters',
+    },
     employeeSelect: {
       placeholder: 'Search by name or employee code',
       empty: 'No matching employee',
@@ -116,6 +139,10 @@ export const en: Messages = {
       GROUP: 'Whole group',
     },
     roles: {
+      scopeHint:
+        'Which data holders of the role see: their own, their unit, the company or the whole group.',
+      sensitiveHint:
+        'Allows viewing sensitive data such as ID numbers, salary and bank accounts; every view is logged.',
       title: 'Roles and permissions',
       add: 'Add role',
       create: 'Add role',
@@ -135,6 +162,8 @@ export const en: Messages = {
       },
     },
     accounts: {
+      emailHint: 'An activation e-mail is sent to this address; it cannot change later.',
+      unitHint: 'A unit-scoped role only sees data of this unit and its sub-units.',
       title: 'Accounts',
       add: 'Create account',
       invite: 'Create and send activation e-mail',
@@ -179,6 +208,18 @@ export const en: Messages = {
     },
   },
   employee: {
+    hints: {
+      nationalId: 'Citizen ID number, 12 digits.',
+      phone: 'Mobile number, 10 digits starting with 0.',
+      email:
+        'Work e-mail; when it matches a login account e-mail, the record is linked to that account.',
+      attendanceCode:
+        'The employee code on the time clock, used to match imported time clock files.',
+      hireDate: 'First working day; must be after the date of birth.',
+      taxCode: 'Personal tax code, 10 or 13 digits.',
+      socialInsuranceNo: 'Social insurance number, 10 digits.',
+      bankAccount: 'Digits only, at most 30.',
+    },
     nav: { list: 'Employees', mine: 'My profile' },
     list: { title: 'Employees', add: 'Add employee', search: 'Search name or code' },
     tabs: { general: 'General', dependents: 'Dependents', education: 'Education' },
@@ -249,6 +290,9 @@ export const en: Messages = {
       editTitle: 'Edit labour contract',
       edit: 'Edit contract',
       terminate: 'Terminate',
+      numberHint: 'The contract number must be unique in the company.',
+      typeHint: 'Probation and fixed-term contracts need an end date; indefinite ones have none.',
+      scanHint: 'Pick one of the documents uploaded to the employee record.',
       terminateTitle: 'Terminate contract {{number}}',
       terminatedOn: 'Termination date',
       reason: 'Reason',
@@ -285,6 +329,9 @@ export const en: Messages = {
       },
     },
     custom: {
+      requiredHint:
+        'Required the next time an employee record is saved; existing records are not affected at once.',
+      positionHint: 'Lower numbers show first on the record.',
       title: 'Custom fields',
       hint: 'Extra fields on employee records of the working company (up to 30). Hiding a field keeps the values entered.',
       section: 'Other information',
@@ -318,6 +365,7 @@ export const en: Messages = {
       cancel: 'Cancel transfer',
       cancelConfirm: 'Cancel this entry that has not started?',
       effectiveDate: 'Effective date',
+      openEndHint: 'Leave empty if the end is not known yet.',
       effectiveHint: 'A past day applies at once; a future day applies on that day.',
       kind: 'Kind',
       startDate: 'From',
@@ -399,6 +447,11 @@ export const en: Messages = {
     },
     unitType: { BRANCH: 'Branch', DEPARTMENT: 'Department' },
     companies: {
+      codeHint: 'Short company code: letters, digits, dash and underscore; at most 20 characters.',
+      prefixHint:
+        'Employee code prefix, e.g. PIG → PIG0001. Capital letters and digits, at most 10.',
+      reminderHint: 'After how many hours an undecided request reminds its approver (1–168).',
+      daysOffHint: 'Fixed weekly days off, used for standard working days and leave days.',
       title: 'Companies of the group',
       add: 'Add company',
       edit: 'Edit company',
@@ -414,6 +467,8 @@ export const en: Messages = {
       reminder: 'Approval reminder (hours)',
     },
     tree: {
+      codeHint:
+        'Unit code unique in the company: letters, digits, dash and underscore; at most 20 characters.',
       title: 'Organization structure',
       company: 'Company',
       noCompany: 'No company yet. Add a company first.',
@@ -472,6 +527,8 @@ export const en: Messages = {
       add: 'Add request type',
       name: 'Name',
       description: 'Description',
+      descriptionHint:
+        'Shown on the new-request form to guide the sender; bold, lists and links are allowed',
       template: 'Template',
       status: 'Status',
       fields: 'Fields',
@@ -610,8 +667,6 @@ export const en: Messages = {
       decidedBy: 'Decided by {{name}}',
       reasonLabel: 'Reason',
       fileUnsupported: 'File attachments will be supported later',
-      dateRangeHint: 'Format: YYYY-MM-DD/YYYY-MM-DD',
-      dateHint: 'Format: YYYY-MM-DD',
       emptyMine: 'You have not submitted any requests yet',
       emptyApprovals: 'No requests are waiting for your approval',
       actions: 'Actions',
@@ -656,6 +711,12 @@ export const en: Messages = {
       adjust: 'Adjust',
     },
     policy: {
+      baseHint: 'Base annual leave days for a full year of work (by law at least 12).',
+      bonusHint: 'Extra days for each seniority step.',
+      stepHint: 'Every how many full years of work one bonus is added (by law: 5).',
+      accrueHint:
+        'On: leave builds up month by month. Off: the full entitlement from the start of the year.',
+      expiryHint: 'Unused leave of last year expires on this day/month of the next year.',
       title: 'Annual leave policy',
       baseDays: 'Days per year',
       bonusDays: 'Bonus days',
@@ -666,6 +727,7 @@ export const en: Messages = {
       save: 'Save policy',
     },
     adjust: {
+      deltaHint: 'Positive adds days, negative removes them; steps of half a day.',
       title: 'Adjust leave balance — {{name}}',
       delta: 'Days (+/−, steps of 0.5)',
       deltaRequired: 'Please enter the number of days',
@@ -700,6 +762,10 @@ export const en: Messages = {
       breakMinutes: 'Break (minutes)',
       lateGrace: 'Late grace (minutes)',
       earlyGrace: 'Early-leave grace (minutes)',
+      timeHint: 'An end before the start means an overnight shift (it ends the next day).',
+      breakHint: 'Break time during the shift; not counted as work time.',
+      lateGraceHint: 'Arriving late by up to this many minutes still counts as on time.',
+      earlyGraceHint: 'Leaving early by up to this many minutes still counts as a full shift.',
       overnight: 'Overnight',
       add: 'Add shift',
       modalAdd: 'Add shift',
@@ -746,6 +812,10 @@ export const en: Messages = {
       employee: 'Employee',
       from: 'From',
       to: 'To (empty = open-ended)',
+      period: 'Applies',
+      periodHint: 'Choose the start; leave the end empty if it applies until further notice.',
+      targetHint:
+        'A unit assignment applies to every employee of the unit (and of sub-units without their own shift).',
       delete: 'Delete assignment',
       empty: 'No shift assignments yet',
       deleteConfirm: 'Delete the assignment of "{{name}}"?',
@@ -812,6 +882,13 @@ export const en: Messages = {
       createdAt: 'Imported at',
     },
     mappings: {
+      columnHint:
+        'Type the column header exactly as in the timekeeper file (case does not matter).',
+      formatHint:
+        'Pattern as in the file: dd = day, MM = month, yyyy = year, HH = hour, mm = minute, ss = second. Leave empty for the default.',
+      headerRowHint: 'Number of the row holding the column names (the first row is 1).',
+      timeModeHint:
+        'Whether the file has one column with date and time, or separate date and time columns.',
       add: 'Add mapping',
       edit: 'Edit',
       delete: 'Delete',
@@ -833,6 +910,12 @@ export const en: Messages = {
       deleteDescription: 'Previously imported punches are preserved.',
     },
     locations: {
+      cidrsHint:
+        'Web punches from these IP ranges are accepted. One range per line, e.g. 192.168.1.0/24. Leave empty to use GPS only.',
+      gpsHint:
+        'Centre of the area (in Google Maps: right-click the place). Fill in latitude, longitude and radius, or leave all three empty.',
+      radiusHint:
+        'Most distance (metres) from the centre at which a GPS punch is accepted, 10 to 10,000.',
       add: 'Configure location',
       edit: 'Edit',
       delete: 'Delete',
@@ -910,6 +993,8 @@ export const en: Messages = {
       docType: 'Document type',
       issuedDate: 'Issued date',
       expiresAt: 'Expiry date',
+      expiresHint:
+        'HR is reminded before the document expires. Required for document types that expire.',
       note: 'Note',
       submit: 'Save document',
       cancel: 'Cancel',
@@ -1082,6 +1167,9 @@ export const en: Messages = {
       createTitle: 'Add asset',
       editTitle: 'Edit asset',
       codeHint: 'Leave empty to generate it from the type prefix',
+      codeRule: 'Letters, digits, dot, dash and underscore only; at most 40 characters.',
+      valueHint: 'Purchase price in VND.',
+      serialHint: 'Serial number printed on the device (if any).',
       save: 'Save',
       cancel: 'Cancel',
     },

@@ -3,6 +3,7 @@ import type { Dayjs } from 'dayjs';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmployeeSelect } from '../../../shared/ui/EmployeeSelect';
+import { endNotBefore } from '../../../shared/ui/formRules';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { buildTree, useUnits } from '../../organization';
 import { errorKey } from '../api/errors';
@@ -41,7 +42,13 @@ function PostInputs({ employee, mode }: { employee: Employee; mode: Mode }): Rea
         <DatePicker className="w-full" format={DATE_FORMAT} />
       </Form.Item>
       {!isTransfer && (
-        <Form.Item name="endDate" label={t('employee.assignments.endDate')}>
+        <Form.Item
+          name="endDate"
+          label={t('employee.assignments.endDate')}
+          tooltip={t('employee.assignments.openEndHint')}
+          dependencies={['startDate']}
+          rules={[endNotBefore('startDate', t)]}
+        >
           <DatePicker className="w-full" format={DATE_FORMAT} />
         </Form.Item>
       )}

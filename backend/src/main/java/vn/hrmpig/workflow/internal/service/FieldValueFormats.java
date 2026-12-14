@@ -10,7 +10,7 @@ import vn.hrmpig.workflow.internal.entity.RequestField;
 /** Parses and validates individual typed field values of a request (TASK-028). */
 final class FieldValueFormats {
 
-  private static final int MAX_TEXT = 1000;
+  private static final int MAX_TEXT = 5000;
   private static final BigDecimal HALF = new BigDecimal("0.5");
   private static final BigDecimal MAX_DAYS = new BigDecimal("366");
 

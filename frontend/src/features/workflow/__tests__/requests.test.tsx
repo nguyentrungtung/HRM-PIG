@@ -9,6 +9,7 @@ import { AppProviders } from '../../../app/providers';
 import { routes } from '../../../app/router';
 import type { RequestDetail, RequestSummary, SubmitRequestBody } from '../api/useRequests';
 import type { RequestType } from '../api/useRequestTypes';
+import { pickDate, pickRange } from '../../../shared/ui/__tests__/pickers.spec';
 
 const api = `${window.location.origin}/api/v1`;
 const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
@@ -40,6 +41,22 @@ function annualLeaveType(): RequestType {
         required: true,
         options: [],
         system: true,
+      },
+      {
+        id: 'f-handover',
+        label: 'Ngày bàn giao',
+        type: 'DATE',
+        required: false,
+        options: [],
+        system: false,
+      },
+      {
+        id: 'f-note',
+        label: 'Ghi chú',
+        type: 'TEXT',
+        required: false,
+        options: [],
+        system: false,
       },
     ],
     steps: [{ approverKind: 'DIRECT_MANAGER', approverEmployeeId: null, condition: null }],
@@ -287,14 +304,22 @@ describe('workflow requests', () => {
 
       await screen.findByRole('heading', { name: 'Tạo đơn' }, FIRST_LOAD);
       await choose(user, 'Loại đơn', 'Nghỉ phép năm');
-      await user.type(screen.getByLabelText('Từ ngày – đến ngày'), '2026-03-02/2026-03-03');
+      await pickRange(user, 'Từ ngày – đến ngày', '02/03/2026', '03/03/2026');
+      await pickDate(user, 'Ngày bàn giao', '01/03/2026');
       await user.type(screen.getByLabelText('Số ngày nghỉ'), '2');
+      await user.click(await screen.findByRole('textbox', { name: 'Ghi chú' }));
+      await user.keyboard('Bàn giao cho chị Lan');
       await user.click(screen.getByRole('button', { name: 'Gửi đơn' }));
 
       expect(await screen.findByText('Đã gửi đơn')).toBeInTheDocument();
       expect(backend.submitted).toEqual({
         requestTypeId: 't-annual',
-        values: { 'f-period': '2026-03-02/2026-03-03', 'f-days': '2' },
+        values: {
+          'f-period': '2026-03-02/2026-03-03',
+          'f-days': '2',
+          'f-handover': '2026-03-01',
+          'f-note': '<p>Bàn giao cho chị Lan</p>',
+        },
       });
       expect(await screen.findByText('Tiến trình phê duyệt')).toBeInTheDocument();
     },
@@ -312,7 +337,7 @@ describe('workflow requests', () => {
 
       await screen.findByRole('heading', { name: 'Tạo đơn' }, FIRST_LOAD);
       await choose(user, 'Loại đơn', 'Nghỉ phép năm');
-      await user.type(screen.getByLabelText('Từ ngày – đến ngày'), '2026-03-02/2026-03-03');
+      await pickRange(user, 'Từ ngày – đến ngày', '02/03/2026', '03/03/2026');
       await user.type(screen.getByLabelText('Số ngày nghỉ'), '2');
       await user.click(screen.getByRole('button', { name: 'Gửi đơn' }));
 

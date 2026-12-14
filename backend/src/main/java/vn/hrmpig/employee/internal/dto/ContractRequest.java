@@ -26,5 +26,5 @@ public record ContractRequest(
     @NotNull LocalDate startDate,
     LocalDate endDate,
     UUID scanDocumentId,
-    @Size(max = 1000) String note,
+    @Size(max = 5000) String note,
     @Min(0) Long version) {}

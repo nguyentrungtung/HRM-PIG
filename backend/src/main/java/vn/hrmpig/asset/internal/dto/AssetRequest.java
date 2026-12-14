@@ -17,6 +17,6 @@ public record AssetRequest(
     @PositiveOrZero Long value,
     LocalDate purchaseDate,
     @Size(max = 200) String supplier,
-    @Size(max = 1000) String note,
+    @Size(max = 5000) String note,
     @Size(max = 100) String sourceRef,
     Long version) {}

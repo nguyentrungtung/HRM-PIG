@@ -1,6 +1,7 @@
 import { DatePicker, Form, Input, Select, TreeSelect } from 'antd';
 import type { Rule } from 'antd/es/form';
-import type { Dayjs } from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
+import type { TFunction } from 'i18next';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { buildTree, useUnits } from '../../organization';
@@ -87,7 +88,11 @@ export function PersonFields(): ReactElement {
         name="dateOfBirth"
         rules={[pick]}
       >
-        <DatePicker className="w-full" format={DATE_FORMAT} />
+        <DatePicker
+          className="w-full"
+          format={DATE_FORMAT}
+          disabledDate={(day) => day.isAfter(dayjs(), 'day')}
+        />
       </Form.Item>
       <Form.Item className={ITEM} label={t('employee.fields.gender')} name="gender" rules={[pick]}>
         <Select options={GENDERS.map((g) => ({ value: g, label: t(`employee.genders.${g}`) }))} />
@@ -106,6 +111,7 @@ export function ContactFields(): ReactElement {
         className={ITEM}
         label={t('employee.fields.nationalId')}
         name="nationalId"
+        tooltip={t('employee.hints.nationalId')}
         rules={[required, digits(/^\d{12}$/, 'nationalId')]}
       >
         <Input inputMode="numeric" />
@@ -114,6 +120,7 @@ export function ContactFields(): ReactElement {
         className={ITEM}
         label={t('employee.fields.phone')}
         name="phone"
+        tooltip={t('employee.hints.phone')}
         rules={[required, digits(/^0\d{9}$/, 'phone')]}
       >
         <Input inputMode="tel" />
@@ -122,6 +129,7 @@ export function ContactFields(): ReactElement {
         className={ITEM}
         label={t('employee.fields.email')}
         name="email"
+        tooltip={t('employee.hints.email')}
         rules={[required, { type: 'email', max: 254, message: t('employee.form.invalid.email') }]}
       >
         <Input type="email" />
@@ -140,15 +148,9 @@ interface JobFieldsProps {
 }
 
 /** Hire date (after the birth date), job title and direct manager (TASK-026 Q1). */
-export function JobFields({
-  employeeId,
-  managerName,
-  locked = false,
-}: JobFieldsProps): ReactElement {
-  const { t } = useTranslation();
-  const companyId = Form.useWatch<string | undefined>('companyId', Form.useFormInstance());
-  const { required, pick } = useRules();
-  const afterBirth: Rule = ({ getFieldValue }) => ({
+/** The hire date comes after the date of birth. */
+function afterBirthRule(t: TFunction): Rule {
+  return ({ getFieldValue }) => ({
     validator: async (_, value: Dayjs | undefined) => {
       const born = getFieldValue('dateOfBirth') as Dayjs | undefined;
       if (value && born && !value.isAfter(born, 'day')) {
@@ -157,12 +159,24 @@ export function JobFields({
       await Promise.resolve();
     },
   });
+}
+
+export function JobFields({
+  employeeId,
+  managerName,
+  locked = false,
+}: JobFieldsProps): ReactElement {
+  const { t } = useTranslation();
+  const companyId = Form.useWatch<string | undefined>('companyId', Form.useFormInstance());
+  const { required, pick } = useRules();
+  const afterBirth = afterBirthRule(t);
   return (
     <>
       <Form.Item
         className={ITEM}
         label={t('employee.fields.hireDate')}
         name="hireDate"
+        tooltip={t('employee.hints.hireDate')}
         dependencies={['dateOfBirth']}
         rules={[pick, afterBirth]}
       >
@@ -180,6 +194,7 @@ export function JobFields({
         className={ITEM}
         label={t('employee.fields.attendanceCode')}
         name="attendanceCode"
+        tooltip={t('employee.hints.attendanceCode')}
         rules={[{ max: 50 }]}
       >
         <Input />

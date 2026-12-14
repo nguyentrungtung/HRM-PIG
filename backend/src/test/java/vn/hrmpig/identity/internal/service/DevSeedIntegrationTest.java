@@ -1,6 +1,7 @@
 package vn.hrmpig.identity.internal.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
 
 import java.util.HashSet;
 import java.util.List;
@@ -20,6 +21,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.document.internal.service.FileStoragePort;
+import vn.hrmpig.document.internal.service.VirusScannerPort;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
@@ -61,9 +64,12 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
   @Autowired private CompanyService companies;
   @Autowired private JsonMapper json;
   @MockitoBean private JavaMailSender mail;
+  @MockitoBean private VirusScannerPort scanner;
+  @MockitoBean private FileStoragePort storage;
 
   @BeforeEach
   void demoDataSeeded() {
+    when(storage.defaultBucket()).thenReturn("hrm-test");
     if (accounts
         .findFirstBySystemAdminTrueAndStatusOrderByCreatedAtAsc(AccountStatus.ACTIVE)
         .isEmpty()) {
@@ -195,6 +201,42 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
     }
   }
 
+  @Test
+  void seededLeaveAttendanceWorkflowAndDocumentsExist() {
+    for (String code : DEMO_COMPANIES) {
+      String company = companyId(code);
+      assertThat(count("select count(*) from lv_balance where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(20);
+      assertThat(count("select count(*) from lv_adjustment where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(1);
+      assertThat(count("select count(*) from att_punch where company_id = ?::uuid", company))
+          .as(code)
+          .isPositive();
+      for (String status : List.of("PENDING", "APPROVED", "REJECTED", "CANCELLED")) {
+        assertThat(
+                count(
+                    "select count(*) from wf_request where company_id = ?::uuid and status = ?",
+                    company,
+                    status))
+            .as(code + " " + status)
+            .isEqualTo(1);
+      }
+      assertThat(count("select count(*) from doc_folder where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(2);
+      assertThat(
+              count(
+                  "select count(*) from doc_library_document where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(2);
+      assertThat(count("select count(*) from doc_file where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(1);
+    }
+  }
+
   private void managerSeesExactlyTheUnit(String company, String unitCode) {
     Set<String> expected =
         new HashSet<>(
@@ -277,7 +319,11 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
         count("select count(*) from org_company"),
         count("select count(*) from org_unit"),
         count("select count(*) from iam_account"),
-        count("select count(*) from emp_employee"));
+        count("select count(*) from emp_employee"),
+        count("select count(*) from lv_balance"),
+        count("select count(*) from att_punch"),
+        count("select count(*) from wf_request"),
+        count("select count(*) from doc_folder"));
   }
 
   private static DevSeedStep step(int order, Consumer<DevSeedContext> work) {

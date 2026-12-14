@@ -47,6 +47,7 @@ function RoleFields({ companyId }: { companyId: string }): ReactElement {
         <Form.Item
           label={t('access.accounts.unit')}
           name="unitId"
+          tooltip={t('access.accounts.unitHint')}
           rules={[{ required: true, message: t('access.accounts.unitRequired') }]}
         >
           <TreeSelect
@@ -107,6 +108,7 @@ export function AccountDialog({ companyId, account, onClose }: AccountDialogProp
         <Form.Item
           label={t('access.accounts.email')}
           name="email"
+          tooltip={t('access.accounts.emailHint')}
           rules={[
             { required: true, type: 'email', max: 254, message: t('access.accounts.emailInvalid') },
           ]}

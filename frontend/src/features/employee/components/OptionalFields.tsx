@@ -15,6 +15,7 @@ export function MoneyFields(): ReactElement {
         className={ITEM}
         label={t('employee.fields.taxCode')}
         name="taxCode"
+        tooltip={t('employee.hints.taxCode')}
         rules={[digits(/^\d{10,13}$/, 'taxCode')]}
       >
         <Input inputMode="numeric" />
@@ -23,6 +24,7 @@ export function MoneyFields(): ReactElement {
         className={ITEM}
         label={t('employee.fields.socialInsuranceNo')}
         name="socialInsuranceNo"
+        tooltip={t('employee.hints.socialInsuranceNo')}
         rules={[digits(/^\d{10}$/, 'socialInsuranceNo')]}
       >
         <Input inputMode="numeric" />
@@ -31,6 +33,7 @@ export function MoneyFields(): ReactElement {
         className={ITEM}
         label={t('employee.fields.bankAccount')}
         name="bankAccount"
+        tooltip={t('employee.hints.bankAccount')}
         rules={[digits(/^\d{1,30}$/, 'bankAccount')]}
       >
         <Input inputMode="numeric" />

@@ -11,6 +11,7 @@ import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.StaleEdits;
+import vn.hrmpig.shared.text.HtmlSanitizer;
 import vn.hrmpig.workflow.internal.dto.RequestTypeRequest;
 import vn.hrmpig.workflow.internal.dto.RequestTypeResponse;
 import vn.hrmpig.workflow.internal.entity.RequestField;
@@ -114,7 +115,7 @@ public class RequestTypeService {
     List<RouteStep> steps = rules.steps(companyId, request.steps(), fields);
     RequestType type =
         new RequestType(organization.groupId(), companyId, null, RequestTypeStatus.INACTIVE);
-    type.define(name, text(request.description()), fields, steps);
+    type.define(name, HtmlSanitizer.clean(request.description()), fields, steps);
     return mapper.toResponse(save(type));
   }
 
@@ -137,7 +138,7 @@ public class RequestTypeService {
     if (type.getStatus() == RequestTypeStatus.ACTIVE && steps.isEmpty()) {
       throw routeRequired();
     }
-    type.define(name, text(request.description()), fields, steps);
+    type.define(name, HtmlSanitizer.clean(request.description()), fields, steps);
     return mapper.toResponse(save(type));
   }
 
@@ -243,9 +244,5 @@ public class RequestTypeService {
   private static BusinessException routeRequired() {
     return new BusinessException(
         WorkflowErrorCode.ROUTE_REQUIRED, "An active request type needs at least one step");
-  }
-
-  private static String text(String value) {
-    return value == null || value.isBlank() ? null : value.strip();
   }
 }

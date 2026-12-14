@@ -80,6 +80,27 @@ public class AttendancePunch {
     return p;
   }
 
+  /** Creates a seeded attendance punch for dev demo data (TASK-062). */
+  public static AttendancePunch seed(
+      UUID groupId,
+      UUID companyId,
+      UUID employeeId,
+      Instant punchedAt,
+      LocalDate workDate,
+      UUID createdBy) {
+    AttendancePunch p = new AttendancePunch();
+    p.groupId = groupId;
+    p.companyId = companyId;
+    p.employeeId = employeeId;
+    p.punchedAt = punchedAt;
+    p.workDate = workDate;
+    p.source = "WEB";
+    p.clientIp = "127.0.0.1";
+    p.createdAt = punchedAt;
+    p.createdBy = createdBy;
+    return p;
+  }
+
   public UUID getId() {
     return id;
   }

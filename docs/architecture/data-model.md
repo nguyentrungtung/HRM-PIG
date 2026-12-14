@@ -288,5 +288,8 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 | emp_dependent.tax_code | bytea | yes | AES-256-GCM | MST người phụ thuộc | yes (nhạy cảm) |
 | emp_code_counter.last_value | bigint | no | upsert khoá dòng | Số cuối đã cấp của công ty | no |
 | audit_log.fields | text[] | no | — | Tên trường đã xem/sửa, không có giá trị (BR-20) | no |
-| cal_booking.(room_id, during) | uuid, tstzrange | no | `EXCLUDE USING gist (room_id WITH =, during WITH &&) WHERE status <> 'cancelled'` | Chống đặt trùng (BR-33) | no |
-| cor_letter.(register_id, year, number) | uuid, int, int | yes (dự thảo) | unique | Số công văn (BR-35) | no |
+| `cal_booking.(room_id, during)` | uuid, tstzrange | no | `EXCLUDE USING gist (room_id WITH =, during WITH &&) WHERE status <> 'cancelled'` | Chống đặt trùng (BR-33) | no |
+| `cor_letter.(register_id, year, number)` | uuid, int, int | yes (dự thảo) | unique | Số công văn (BR-35) | no |
+
+### Văn bản định dạng (TASK-062, `V202612141500__formatted_text_columns.sql`)
+- Nới `emp_contract.note`, `ast_asset.note`, `wf_request_type.description`, `wf_request_value.value` lên `varchar(5000)` để chứa HTML đã lọc từ `HtmlSanitizer`. Dữ liệu văn bản thuần cũ giữ nguyên và hiển thị bình thường.

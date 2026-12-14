@@ -54,7 +54,7 @@ public class Asset extends CompanyScopedEntity {
   @Column(name = "photo_attachment_id")
   private UUID photoAttachmentId;
 
-  @Column(name = "note", length = 1000)
+  @Column(name = "note", length = 5000)
   private String note;
 
   @Column(name = "source_ref", length = 100, updatable = false)

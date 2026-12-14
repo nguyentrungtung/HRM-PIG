@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import vn.hrmpig.shared.text.HtmlSanitizer;
 import vn.hrmpig.workflow.internal.entity.FieldType;
 import vn.hrmpig.workflow.internal.entity.RequestField;
 import vn.hrmpig.workflow.internal.entity.RequestValue;
@@ -44,7 +45,7 @@ final class RequestRules {
     State state = new State();
     for (RequestField field : fields) {
       String text = raw.get(field.getFieldId());
-      parseField(field, text == null ? "" : text.strip(), state);
+      parseField(field, valueOf(field, text), state);
     }
     return state.toParsed();
   }
@@ -57,6 +58,18 @@ final class RequestRules {
         throw FieldValueFormats.invalid(id.toString(), "Unknown field");
       }
     }
+  }
+
+  /** The trimmed value; a TEXT value is formatted text and is stored cleaned (TASK-062 AC6). */
+  private static String valueOf(RequestField field, String text) {
+    if (text == null) {
+      return "";
+    }
+    if (field.getType() == FieldType.TEXT) {
+      String cleaned = HtmlSanitizer.clean(text);
+      return cleaned == null ? "" : cleaned;
+    }
+    return text.strip();
   }
 
   private static void parseField(RequestField field, String text, State state) {

@@ -49,6 +49,7 @@ export function UnitDialog(props: UnitDialogProps): ReactElement {
         <Form.Item
           label={t('organization.tree.code')}
           name="code"
+          tooltip={t('organization.tree.codeHint')}
           rules={[required, { max: 20, pattern: CODE, message: t('organization.codeFormat') }]}
         >
           <Input />

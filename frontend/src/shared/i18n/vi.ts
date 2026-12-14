@@ -5,6 +5,29 @@ export const vi = {
     save: 'Lưu',
     delete: 'Xoá',
     cancel: 'Huỷ',
+    validation: {
+      allOrNone: 'Nhập đủ các ô liên quan hoặc để trống tất cả',
+      startRequired: 'Vui lòng chọn ngày bắt đầu',
+      endBeforeStart: 'Ngày kết thúc không được trước ngày bắt đầu',
+      maxText: 'Tối đa {{max}} ký tự',
+      tooMuchFormatting: 'Nội dung có quá nhiều định dạng, hãy bớt định dạng hoặc rút gọn',
+      email: 'Email chưa đúng định dạng',
+      nonNegative: 'Không được nhỏ hơn 0',
+    },
+    richText: {
+      toolbar: 'Định dạng văn bản',
+      bold: 'In đậm',
+      italic: 'In nghiêng',
+      underline: 'Gạch chân',
+      bulletList: 'Danh sách dấu chấm',
+      orderedList: 'Danh sách đánh số',
+      link: 'Chèn liên kết',
+      linkPrompt: 'Địa chỉ liên kết (https://...)',
+      unlink: 'Bỏ liên kết',
+      undo: 'Hoàn tác',
+      redo: 'Làm lại',
+      count: '{{count}}/{{max}} ký tự',
+    },
     employeeSelect: {
       placeholder: 'Tìm theo tên hoặc mã nhân viên',
       empty: 'Không có nhân viên phù hợp',
@@ -112,6 +135,10 @@ export const vi = {
       GROUP: 'Toàn tập đoàn',
     },
     roles: {
+      scopeHint:
+        'Phạm vi dữ liệu người giữ vai trò được thấy: bản thân, đơn vị, công ty hay toàn tập đoàn.',
+      sensitiveHint:
+        'Cho phép xem dữ liệu nhạy cảm như CCCD, lương, tài khoản ngân hàng; mỗi lần xem được ghi nhật ký.',
       title: 'Vai trò và quyền',
       add: 'Thêm vai trò',
       create: 'Thêm vai trò',
@@ -132,6 +159,8 @@ export const vi = {
       },
     },
     accounts: {
+      emailHint: 'Hệ thống gửi thư kích hoạt tới email này; không đổi được sau khi tạo.',
+      unitHint: 'Vai trò phạm vi đơn vị chỉ thấy dữ liệu của đơn vị này và các đơn vị con.',
       title: 'Tài khoản',
       add: 'Tạo tài khoản',
       invite: 'Tạo và gửi email kích hoạt',
@@ -178,6 +207,18 @@ export const vi = {
     },
   },
   employee: {
+    hints: {
+      nationalId: 'Số căn cước công dân gồm 12 chữ số.',
+      phone: 'Số di động 10 chữ số, bắt đầu bằng 0.',
+      email:
+        'Email công việc; trùng với email tài khoản đăng nhập thì hồ sơ được liên kết với tài khoản đó.',
+      attendanceCode:
+        'Mã của nhân viên trên máy chấm công, dùng để ghép dữ liệu khi nhập file chấm công.',
+      hireDate: 'Ngày bắt đầu làm việc; phải sau ngày sinh.',
+      taxCode: 'Mã số thuế cá nhân 10 hoặc 13 chữ số.',
+      socialInsuranceNo: 'Mã số bảo hiểm xã hội 10 chữ số.',
+      bankAccount: 'Chỉ gồm chữ số, tối đa 30 số.',
+    },
     nav: { list: 'Nhân sự', mine: 'Hồ sơ của tôi' },
     list: { title: 'Nhân sự', add: 'Thêm hồ sơ', search: 'Tìm tên hoặc mã' },
     tabs: { general: 'Thông tin chung', dependents: 'Người phụ thuộc', education: 'Học vấn' },
@@ -248,6 +289,10 @@ export const vi = {
       editTitle: 'Sửa hợp đồng lao động',
       edit: 'Sửa hợp đồng',
       terminate: 'Chấm dứt',
+      numberHint: 'Số hợp đồng không được trùng trong công ty.',
+      typeHint:
+        'Thử việc và xác định thời hạn phải có ngày kết thúc; không xác định thời hạn thì không có.',
+      scanHint: 'Chọn từ các giấy tờ đã tải lên trong hồ sơ của nhân viên.',
       terminateTitle: 'Chấm dứt hợp đồng {{number}}',
       terminatedOn: 'Ngày chấm dứt',
       reason: 'Lý do',
@@ -284,6 +329,9 @@ export const vi = {
       },
     },
     custom: {
+      requiredHint:
+        'Bắt buộc nhập khi lưu hồ sơ nhân viên lần tiếp theo; hồ sơ cũ không bị ảnh hưởng ngay.',
+      positionHint: 'Số nhỏ hơn hiện trước trên hồ sơ.',
       title: 'Trường tuỳ chỉnh',
       hint: 'Các trường thêm vào hồ sơ nhân viên của công ty đang làm việc (tối đa 30). Ẩn một trường thì giá trị đã nhập vẫn được giữ.',
       section: 'Thông tin khác',
@@ -317,6 +365,7 @@ export const vi = {
       cancel: 'Huỷ điều chuyển',
       cancelConfirm: 'Huỷ mục chưa có hiệu lực này?',
       effectiveDate: 'Ngày hiệu lực',
+      openEndHint: 'Để trống nếu chưa biết ngày kết thúc.',
       effectiveHint: 'Ngày đã qua: áp dụng ngay. Ngày tương lai: tự áp dụng vào ngày đó.',
       kind: 'Loại',
       startDate: 'Từ ngày',
@@ -400,6 +449,10 @@ export const vi = {
     },
     unitType: { BRANCH: 'Chi nhánh', DEPARTMENT: 'Phòng ban' },
     companies: {
+      codeHint: 'Mã ngắn của công ty, chỉ gồm chữ, số, gạch ngang, gạch dưới; tối đa 20 ký tự.',
+      prefixHint: 'Tiền tố mã nhân viên, ví dụ PIG → PIG0001. Chữ in hoa và số, tối đa 10 ký tự.',
+      reminderHint: 'Sau bao nhiêu giờ đơn chưa được duyệt thì nhắc người duyệt (1–168 giờ).',
+      daysOffHint: 'Các ngày nghỉ cố định hằng tuần, dùng để tính công chuẩn và ngày nghỉ phép.',
       title: 'Công ty trong tập đoàn',
       add: 'Thêm công ty',
       edit: 'Sửa công ty',
@@ -415,6 +468,8 @@ export const vi = {
       reminder: 'Nhắc duyệt sau (giờ)',
     },
     tree: {
+      codeHint:
+        'Mã đơn vị không trùng trong công ty: chữ, số, gạch ngang, gạch dưới; tối đa 20 ký tự.',
       title: 'Cơ cấu tổ chức',
       company: 'Công ty',
       noCompany: 'Chưa có công ty nào. Hãy thêm công ty trước.',
@@ -472,6 +527,8 @@ export const vi = {
       add: 'Thêm loại đơn',
       name: 'Tên loại đơn',
       description: 'Mô tả',
+      descriptionHint:
+        'Hiện trên form tạo đơn để hướng dẫn người gửi; có thể in đậm, gạch đầu dòng, chèn liên kết',
       template: 'Mẫu',
       status: 'Trạng thái',
       fields: 'Số trường',
@@ -613,8 +670,6 @@ export const vi = {
       decidedBy: 'Xử lý bởi {{name}}',
       reasonLabel: 'Lý do',
       fileUnsupported: 'Đính kèm tệp sẽ được hỗ trợ sau',
-      dateRangeHint: 'Định dạng: YYYY-MM-DD/YYYY-MM-DD',
-      dateHint: 'Định dạng: YYYY-MM-DD',
       emptyMine: 'Bạn chưa gửi đơn nào',
       emptyApprovals: 'Không có đơn nào đang chờ bạn duyệt',
       actions: 'Thao tác',
@@ -659,6 +714,11 @@ export const vi = {
       adjust: 'Điều chỉnh',
     },
     policy: {
+      baseHint: 'Số ngày phép năm cơ bản của một nhân viên làm đủ năm (theo luật tối thiểu 12).',
+      bonusHint: 'Số ngày cộng thêm cho mỗi mốc thâm niên.',
+      stepHint: 'Cứ đủ bao nhiêu năm làm việc thì được cộng thêm một lần (luật: 5 năm).',
+      accrueHint: 'Bật: phép được cộng dần mỗi tháng. Tắt: có đủ ngay từ đầu năm.',
+      expiryHint: 'Phép năm trước chưa dùng hết sẽ hết hạn vào ngày/tháng này của năm sau.',
       title: 'Chính sách phép năm',
       baseDays: 'Số ngày/năm',
       bonusDays: 'Cộng thêm (ngày)',
@@ -669,6 +729,7 @@ export const vi = {
       save: 'Lưu chính sách',
     },
     adjust: {
+      deltaHint: 'Số dương để cộng thêm, số âm để trừ bớt; bước 0,5 ngày.',
       title: 'Điều chỉnh quỹ phép — {{name}}',
       delta: 'Số ngày (+/−, bước 0,5)',
       deltaRequired: 'Vui lòng nhập số ngày',
@@ -703,6 +764,10 @@ export const vi = {
       breakMinutes: 'Nghỉ giữa ca (phút)',
       lateGrace: 'Dung sai muộn (phút)',
       earlyGrace: 'Dung sai sớm (phút)',
+      timeHint: 'Giờ ra sớm hơn giờ vào nghĩa là ca qua đêm (ra vào ngày hôm sau).',
+      breakHint: 'Thời gian nghỉ giữa ca, không tính vào giờ làm.',
+      lateGraceHint: 'Vào muộn trong số phút này vẫn tính là đúng giờ.',
+      earlyGraceHint: 'Về sớm trong số phút này vẫn tính là đủ giờ.',
       overnight: 'Qua đêm',
       add: 'Thêm ca',
       modalAdd: 'Thêm ca làm',
@@ -749,6 +814,10 @@ export const vi = {
       employee: 'Nhân viên',
       from: 'Từ ngày',
       to: 'Đến ngày (để trống = vô thời hạn)',
+      period: 'Thời gian áp dụng',
+      periodHint: 'Chọn ngày bắt đầu; để trống ngày kết thúc nếu áp dụng vô thời hạn.',
+      targetHint:
+        'Gán cho đơn vị thì mọi nhân viên trong đơn vị (và đơn vị con chưa có ca riêng) dùng ca này.',
       delete: 'Xoá gán ca',
       empty: 'Chưa có gán ca nào',
       deleteConfirm: 'Xoá gán ca "{{name}}"?',
@@ -815,6 +884,11 @@ export const vi = {
       createdAt: 'Thời gian nhập',
     },
     mappings: {
+      columnHint: 'Gõ đúng tên tiêu đề cột trong file máy chấm công (không phân biệt hoa thường).',
+      formatHint:
+        'Mẫu định dạng như trong file: dd = ngày, MM = tháng, yyyy = năm, HH = giờ, mm = phút, ss = giây. Để trống để dùng mặc định.',
+      headerRowHint: 'Số thứ tự dòng chứa tên cột trong file (dòng đầu tiên là 1).',
+      timeModeHint: 'File có 1 cột chứa cả ngày và giờ, hay 2 cột ngày và giờ riêng.',
       add: 'Thêm mẫu cột',
       edit: 'Sửa',
       delete: 'Xoá',
@@ -836,6 +910,12 @@ export const vi = {
       deleteDescription: 'Các lượt chấm đã nhập trước đó vẫn được giữ nguyên.',
     },
     locations: {
+      cidrsHint:
+        'Nhân viên chấm công web từ các dải IP này được chấp nhận. Mỗi dòng một dải, ví dụ 192.168.1.0/24. Để trống nếu chỉ dùng GPS.',
+      gpsHint:
+        'Toạ độ tâm của vùng (lấy từ Google Maps: nhấp chuột phải vào vị trí). Nhập đủ vĩ độ, kinh độ và bán kính, hoặc để trống cả ba.',
+      radiusHint:
+        'Khoảng cách tối đa (mét) từ tâm vùng mà chấm công GPS được chấp nhận, từ 10 đến 10.000.',
       add: 'Cấu hình vùng',
       edit: 'Sửa',
       delete: 'Xoá',
@@ -913,6 +993,8 @@ export const vi = {
       docType: 'Loại giấy tờ',
       issuedDate: 'Ngày cấp',
       expiresAt: 'Ngày hết hạn',
+      expiresHint:
+        'Hệ thống nhắc HR trước khi giấy tờ hết hạn. Bắt buộc với loại giấy tờ có hạn dùng.',
       note: 'Ghi chú',
       submit: 'Lưu giấy tờ',
       cancel: 'Huỷ',
@@ -1085,6 +1167,9 @@ export const vi = {
       createTitle: 'Thêm tài sản',
       editTitle: 'Sửa tài sản',
       codeHint: 'Để trống để hệ thống tự sinh theo tiền tố của loại',
+      codeRule: 'Chỉ gồm chữ, số, dấu chấm, gạch ngang, gạch dưới; tối đa 40 ký tự.',
+      valueHint: 'Nguyên giá khi mua, đơn vị VNĐ.',
+      serialHint: 'Số serial in trên thiết bị (nếu có).',
       save: 'Lưu',
       cancel: 'Huỷ',
     },

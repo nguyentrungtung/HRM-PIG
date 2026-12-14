@@ -18,7 +18,7 @@ TASK-046, TASK-012, TASK-049, TASK-050.
 
 | Thành phần | Vị trí |
 |---|---|
-| Backend | `backend/src/main/java/vn/hrmpig/shared/` (`tenant/`, `crypto/`, `cache/`, `devseed/`, `redis/`, `internal/{config,controller,web}`) |
+| Backend | `backend/src/main/java/vn/hrmpig/shared/` (`tenant/`, `crypto/`, `cache/`, `devseed/`, `redis/`, `text/`, `internal/{config,controller,web}`) |
 | Migration | `V202612091100__shared_baseline.sql` (bật extension `btree_gist`); hàm RLS `app_company_visible` nằm ở migration organization |
 | Test | `GlobalExceptionHandlerTest`, `PageResponseTest`, `TenantIsolationIntegrationTest` (nằm trong gói test organization); ca kiểm thử `docs/qa/TASK-046.md`, `TASK-050.md` |
 
@@ -75,11 +75,15 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
 ## Dữ liệu mẫu dev (TASK-050)
 - Chỉ tồn tại khi `APP_SEED_DEMO=true` **và** cookie phiên không Secure (`APP_COOKIE_SECURE=false`, tức dev http) —
   `DevSeedEnabled`; staging/prod giữ `APP_SEED_DEMO=false`.
-- Mỗi module cài một `DevSeedStep` (`@DevSeedOnly`, thứ tự: organization 10, identity 20, employee 30), seed **dữ liệu của
+- Mỗi module cài một `DevSeedStep` (`@DevSeedOnly`, thứ tự: organization 10, identity 20, employee 30, leave 35, attendance 45, document 55, workflow 60), seed **dữ liệu của
   chính nó qua service của nó**, nên kiểm quyền, mã hoá, cấp mã và nhật ký chạy như nhập thật. Request phải qua
   `DevSeedValidation.valid` vì seed gọi service trực tiếp, bỏ qua `@Valid` của controller.
 - `DevSeedContext` truyền id giữa các bước và quy ước email tài khoản mẫu (`<tiền tố>.<mã công ty>@hrm.local`).
 - Chỉ seed khi DB chưa có công ty nào; khởi động lại không thêm bản thứ hai.
+
+## Văn bản định dạng & lọc HTML (TASK-062)
+- `HtmlSanitizer` (`shared/text/`): lọc HTML bằng OWASP Java HTML Sanitizer theo whitelist (`p`, `br`, `strong`, `em`, `u`, `s`, `ul`, `ol`, `li`, `a[href http/https/mailto]` kèm `rel=noopener`); chuỗi HTML rỗng (`<p></p>`) chuẩn hoá về `null`.
+- Frontend `shared/ui/`: `RichTextEditor` / `RichTextView` (TipTap, chỉ đọc qua schema, không dùng `dangerouslySetInnerHTML`), `formRules.ts` (`endNotBefore`, `richTextMax`, `rangeStartRequired`, `allOrNone`, `notBeforeDay`).
 
 ## Điểm dễ sai
 - Đọc toàn tập đoàn trong một request thường: phải `callAs` + transaction mới (`REQUIRES_NEW`); RLS gắn vào connection lúc lấy.

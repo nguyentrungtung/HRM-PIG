@@ -15,6 +15,7 @@ import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { allOrNone } from '../../../shared/ui/formRules';
 import { buildTree, useUnits } from '../../organization';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
@@ -27,6 +28,8 @@ import {
   type AttendanceLocationRequest,
 } from '../api/useAttendance';
 import { ErrorAlert } from './ErrorAlert';
+
+const GPS_FIELDS = ['latitude', 'longitude', 'radiusMeters'];
 
 interface LocationFormValues {
   unitId: string;
@@ -154,6 +157,40 @@ interface LocationModalProps {
   onFinish: (values: LocationFormValues) => Promise<void>;
 }
 
+/** Centre and radius of the GPS area: all three or none (TASK-062). */
+function GpsFields({ t }: { t: TFunction }): ReactElement {
+  return (
+    <Space className="w-full" size="middle">
+      <Form.Item
+        name="latitude"
+        label={t('attendance.locations.latitude')}
+        tooltip={t('attendance.locations.gpsHint')}
+        dependencies={['longitude', 'radiusMeters']}
+        rules={[allOrNone(GPS_FIELDS, t)]}
+      >
+        <InputNumber min={-90} max={90} step={0.0001} className="w-full" />
+      </Form.Item>
+      <Form.Item
+        name="longitude"
+        label={t('attendance.locations.longitude')}
+        dependencies={['latitude', 'radiusMeters']}
+        rules={[allOrNone(GPS_FIELDS, t)]}
+      >
+        <InputNumber min={-180} max={180} step={0.0001} className="w-full" />
+      </Form.Item>
+      <Form.Item
+        name="radiusMeters"
+        label={t('attendance.locations.radiusMeters')}
+        tooltip={t('attendance.locations.radiusHint')}
+        dependencies={['latitude', 'longitude']}
+        rules={[allOrNone(GPS_FIELDS, t)]}
+      >
+        <InputNumber min={10} max={10000} precision={0} className="w-full" />
+      </Form.Item>
+    </Space>
+  );
+}
+
 function LocationModal(p: LocationModalProps): ReactElement {
   return (
     <Modal
@@ -185,23 +222,17 @@ function LocationModal(p: LocationModalProps): ReactElement {
             treeData={buildTree(p.unitsData ?? [])}
           />
         </Form.Item>
-        <Form.Item name="cidrsText" label={p.t('attendance.locations.cidrs')}>
+        <Form.Item
+          name="cidrsText"
+          label={p.t('attendance.locations.cidrs')}
+          tooltip={p.t('attendance.locations.cidrsHint')}
+        >
           <Input.TextArea
             rows={3}
             placeholder="10.0.0.0/8&#10;192.168.1.0/24"
           />
         </Form.Item>
-        <Space className="w-full" size="middle">
-          <Form.Item name="latitude" label={p.t('attendance.locations.latitude')}>
-            <InputNumber min={-90} max={90} step={0.0001} className="w-full" />
-          </Form.Item>
-          <Form.Item name="longitude" label={p.t('attendance.locations.longitude')}>
-            <InputNumber min={-180} max={180} step={0.0001} className="w-full" />
-          </Form.Item>
-          <Form.Item name="radiusMeters" label={p.t('attendance.locations.radiusMeters')}>
-            <InputNumber min={10} max={10000} className="w-full" />
-          </Form.Item>
-        </Space>
+        <GpsFields t={p.t} />
       </Form>
     </Modal>
   );
