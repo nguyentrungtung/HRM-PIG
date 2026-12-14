@@ -1,7 +1,7 @@
 ---
 id: TASK-061
 title: Tạm ứng mua sắm: đề nghị, chi, quyết toán, tạo tài sản từ khoản mua
-status: in-progress
+status: review
 type: feature
 priority: P2
 tags: []
@@ -195,6 +195,7 @@ CONFIRMED: thông báo (cần chi, đã chi, trả về, đã quyết toán) g�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 19:00 — finished, PR to develop
 - 2026-12-14 18:56 — checkpoint cp-7: Record post-format review
 - 2026-12-14 18:56 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — verified with testcov, arch, lint, typecheck (post-format) [code 0aa2331a9f8d]
 - 2026-12-14 18:54 — checkpoint cp-6: Prettier format on advance.test.tsx
