@@ -3,6 +3,7 @@ package vn.hrmpig.employee.internal.service;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.employee.EmployeeStatus;
+import vn.hrmpig.employee.internal.repository.AssignmentRepository;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
 import vn.hrmpig.organization.UnitMembershipCounter;
 
@@ -11,13 +12,20 @@ import vn.hrmpig.organization.UnitMembershipCounter;
 class EmployeeMembershipCounter implements UnitMembershipCounter {
 
   private final EmployeeRepository employees;
+  private final AssignmentRepository assignments;
 
-  EmployeeMembershipCounter(EmployeeRepository employees) {
+  EmployeeMembershipCounter(EmployeeRepository employees, AssignmentRepository assignments) {
     this.employees = employees;
+    this.assignments = assignments;
   }
 
+  /**
+   * Working employees of the unit; when there are none, employees whose work history (TASK-018)
+   * names it, which keeps the unit as a reference.
+   */
   @Override
   public long countEmployees(UUID unitId) {
-    return employees.countByUnitIdAndStatus(unitId, EmployeeStatus.ACTIVE);
+    long working = employees.countByUnitIdAndStatus(unitId, EmployeeStatus.ACTIVE);
+    return working > 0 ? working : assignments.countEmployeesWithHistoryAt(unitId);
   }
 }

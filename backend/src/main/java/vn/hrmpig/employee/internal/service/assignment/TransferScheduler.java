@@ -54,9 +54,9 @@ public class TransferScheduler {
   }
 
   /** Daily run (default 00:05). */
-  @Scheduled(cron = "${app.employee.transfer-cron:0 5 0 * * *}")
+  @Scheduled(cron = "${app.employee.transfer-cron:0 5 0 * * *}", zone = WorkDay.ZONE)
   public void scheduledRun() {
-    applyDueTransfers(LocalDate.now(clock));
+    applyDueTransfers(WorkDay.today(clock));
   }
 
   /**

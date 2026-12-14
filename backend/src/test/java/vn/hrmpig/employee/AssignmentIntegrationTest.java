@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -119,6 +121,30 @@ class AssignmentIntegrationTest extends IntegrationTestSupport {
     assertThat(hr.delete("/api/v1/assignments/" + current).statusCode())
         .as("only a pending transfer can be cancelled")
         .isEqualTo(422);
+
+    HttpResponse<String> deleted = fx.admin().delete("/api/v1/units/" + accounting);
+    assertThat(deleted.statusCode()).as("a unit in the history stays").isEqualTo(409);
+    assertThat(deleted.body()).contains("UNIT_HAS_EMPLOYEES");
+  }
+
+  @Test
+  void futureHireKeepsItsFirstPost() {
+    Map<String, Object> profile =
+        HrFixture.profile(company, accounting, HrFixture.nationalId(), HrFixture.email());
+    profile.put("hireDate", TODAY.plusDays(20).toString());
+    String hired =
+        fx.read(fx.admin().post("/api/v1/employees", fx.write(profile))).get("id").asString();
+    String first =
+        fx.read(hr.get("/api/v1/employees/" + hired + "/assignments")).get(0).get("id").asString();
+
+    assertThat(hr.delete("/api/v1/assignments/" + first).statusCode())
+        .as("the first post follows the hire date")
+        .isEqualTo(422);
+    HttpResponse<String> moved =
+        hr.post(
+            "/api/v1/employees/" + hired + "/transfers",
+            fx.write(transferBody(TODAY.plusDays(40), sales, "NV")));
+    assertThat(moved.statusCode()).as(moved.body()).isEqualTo(201);
   }
 
   @Test
@@ -143,6 +169,10 @@ class AssignmentIntegrationTest extends IntegrationTestSupport {
         hr.put("/api/v1/assignments/" + post.get("id").asString(), fx.write(end));
     assertThat(ended.statusCode()).as(ended.body()).isEqualTo(200);
     assertThat(fx.read(ended).get("endDate").asString()).isEqualTo(TODAY.plusDays(1).toString());
+    owner().update("update emp_employee set status = 'TERMINATED' where id = ?::uuid", employee);
+    HttpResponse<String> leaver = concurrent(sales, TODAY, null);
+    assertThat(leaver.statusCode()).as("only working employees").isEqualTo(422);
+    assertThat(transfer(TODAY, sales, "NV").statusCode()).isEqualTo(422);
   }
 
   @Test
@@ -231,5 +261,12 @@ class AssignmentIntegrationTest extends IntegrationTestSupport {
 
   private List<String> statuses() {
     return history().stream().map(r -> r.get("status").asString()).toList();
+  }
+
+  /** Table owner: bypasses RLS to set up states the API does not offer. */
+  private static JdbcTemplate owner() {
+    return new JdbcTemplate(
+        new DriverManagerDataSource(
+            POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
   }
 }

@@ -38,7 +38,8 @@ class PostRules {
       throw new BusinessException(
           EmployeeErrorCode.ASSIGNMENT_COMPANY, "The unit must belong to the employee's company");
     }
-    guard.check(Action.UPDATE, employee.getCompanyId(), post.unitId(), employee.getAccountId());
+    // no owner: "self" scope must not open other units as targets
+    guard.check(Action.UPDATE, employee.getCompanyId(), post.unitId(), null);
     if (post.managerId() != null && !validManager(employee, post.managerId())) {
       throw new BusinessException(
           EmployeeErrorCode.INVALID_MANAGER,

@@ -13,6 +13,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.audit.AuditEntry;
 import vn.hrmpig.audit.AuditFacade;
+import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.internal.dto.AssignmentEndRequest;
 import vn.hrmpig.employee.internal.dto.AssignmentResponse;
 import vn.hrmpig.employee.internal.dto.ConcurrentPostRequest;
@@ -119,7 +120,7 @@ public class AssignmentService {
    */
   @Transactional
   public void start(Employee employee) {
-    assignments.save(
+    assignments.saveAndFlush(
         new Assignment(
             employee, AssignmentKind.PRIMARY, employee.post(), employee.getHireDate(), null));
   }
@@ -141,7 +142,20 @@ public class AssignmentService {
       throw new BusinessException(
           EmployeeErrorCode.TRANSFER_DATE, "The hire date must be before the first transfer");
     }
-    primaries.getFirst().startOn(hired);
+    boolean concurrentBefore =
+        assignments
+            .findByEmployeeIdAndKindOrderByStartDateAsc(employee.getId(), AssignmentKind.CONCURRENT)
+            .stream()
+            .anyMatch(a -> a.getStartDate().isBefore(hired));
+    if (concurrentBefore) {
+      throw new BusinessException(
+          EmployeeErrorCode.ASSIGNMENT, "A concurrent post would start before the hire date");
+    }
+    Assignment first = primaries.getFirst();
+    if (!first.getStartDate().equals(hired)) {
+      first.startOn(hired);
+      record(AuditAction.UPDATE, first, "START_DATE");
+    }
   }
 
   /**
@@ -149,17 +163,12 @@ public class AssignmentService {
    */
   @Transactional
   public AssignmentResponse transfer(UUID employeeId, TransferRequest request) {
-    Employee employee = lockedForChange(employeeId);
+    Employee employee = lockedWorking(employeeId);
     Assignment.Post post =
         new Assignment.Post(request.unitId(), request.jobTitle().strip(), request.managerId());
     rules.check(employee, post);
-    LocalDate today = LocalDate.now(clock);
-    List<Assignment> primaries = primaries(employeeId);
-    if (primaries.stream().anyMatch(a -> a.status(today) == AssignmentStatus.PENDING)) {
-      throw new BusinessException(
-          EmployeeErrorCode.TRANSFER_PENDING, "Cancel the pending transfer first");
-    }
-    Assignment current = primaries.getLast();
+    LocalDate today = WorkDay.today(clock);
+    Assignment current = currentPost(employee, today);
     if (!request.effectiveDate().isAfter(current.getStartDate())) {
       throw new BusinessException(
           EmployeeErrorCode.TRANSFER_DATE, "A transfer starts after the current post started");
@@ -168,6 +177,7 @@ public class AssignmentService {
       throw new BusinessException(EmployeeErrorCode.ASSIGNMENT, "The new post is the same");
     }
     current.endOn(request.effectiveDate().minusDays(1));
+    record(AuditAction.UPDATE, current, "END_DATE");
     Assignment saved =
         assignments.saveAndFlush(
             new Assignment(employee, AssignmentKind.PRIMARY, post, request.effectiveDate(), null));
@@ -181,7 +191,7 @@ public class AssignmentService {
   /** Adds a concurrent post (recorded only). */
   @Transactional
   public AssignmentResponse addConcurrent(UUID employeeId, ConcurrentPostRequest request) {
-    Employee employee = lockedForChange(employeeId);
+    Employee employee = lockedWorking(employeeId);
     Assignment.Post post = new Assignment.Post(request.unitId(), request.jobTitle().strip(), null);
     rules.check(employee, post);
     if (request.startDate().isBefore(employee.getHireDate())) {
@@ -200,8 +210,7 @@ public class AssignmentService {
   /** Sets the last day of a concurrent post. */
   @Transactional
   public AssignmentResponse endConcurrent(UUID id, AssignmentEndRequest request) {
-    Assignment row = find(id);
-    lockedForChange(row.getEmployeeId());
+    Assignment row = lockedRow(id);
     if (row.getKind() != AssignmentKind.CONCURRENT) {
       throw new BusinessException(
           EmployeeErrorCode.ASSIGNMENT, "A main post ends with the next transfer");
@@ -217,19 +226,53 @@ public class AssignmentService {
   /** Removes a row that has not started: a pending transfer reopens the current post. */
   @Transactional
   public void cancel(UUID id) {
-    Assignment row = find(id);
-    lockedForChange(row.getEmployeeId());
-    LocalDate today = LocalDate.now(clock);
+    Assignment row = lockedRow(id);
+    LocalDate today = WorkDay.today(clock);
     if (row.status(today) != AssignmentStatus.PENDING) {
       throw new BusinessException(
           EmployeeErrorCode.ASSIGNMENT, "Only a transfer or post that has not started is removed");
     }
     if (row.getKind() == AssignmentKind.PRIMARY) {
-      previous(row).ifPresent(p -> p.endOn(null));
+      Assignment before =
+          previous(row)
+              .orElseThrow(() ->
+                  new BusinessException(
+                      EmployeeErrorCode.ASSIGNMENT,
+                      "The first post follows the hire date; change the hire date instead"));
+      before.endOn(null);
+      record(AuditAction.UPDATE, before, "END_DATE");
     }
     assignments.delete(row);
     assignments.flush();
     record(AuditAction.UPDATE, row, "CANCELLED");
+  }
+
+  /**
+   * The main post a transfer follows: the last one, unless a transfer is already pending (the first
+   * post never counts as one, even before a future hire date). A record without history gets its
+   * first post now.
+   */
+  private Assignment currentPost(Employee employee, LocalDate today) {
+    List<Assignment> primaries = primaries(employee.getId());
+    if (primaries.isEmpty()) {
+      start(employee);
+      primaries = primaries(employee.getId());
+    }
+    boolean pending =
+        primaries.stream().skip(1).anyMatch(a -> a.status(today) == AssignmentStatus.PENDING);
+    if (pending) {
+      throw new BusinessException(
+          EmployeeErrorCode.TRANSFER_PENDING, "Cancel the pending transfer first");
+    }
+    return primaries.getLast();
+  }
+
+  /** A row with its employee locked; the caller reaches both the employee and the row's unit. */
+  private Assignment lockedRow(UUID id) {
+    Assignment row = find(id);
+    Employee employee = lockedForChange(row.getEmployeeId());
+    guard.check(Action.UPDATE, employee.getCompanyId(), row.getUnitId(), null);
+    return row;
   }
 
   private Optional<Assignment> previous(Assignment row) {
@@ -255,6 +298,16 @@ public class AssignmentService {
             .findLockedById(employeeId)
             .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "No such record"));
     checkRight(Action.UPDATE, employee);
+    return employee;
+  }
+
+  /** A new post only for a working employee. */
+  private Employee lockedWorking(UUID employeeId) {
+    Employee employee = lockedForChange(employeeId);
+    if (employee.getStatus() != EmployeeStatus.ACTIVE) {
+      throw new BusinessException(
+          EmployeeErrorCode.ASSIGNMENT, "Only a working employee gets a new post");
+    }
     return employee;
   }
 

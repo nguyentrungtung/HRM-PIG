@@ -174,16 +174,52 @@ docs/qa/TASK-018.md — TC-01…TC-13 (backend integration `CustomFieldIntegrati
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Custom fields backend: `emp_custom_field` + `emp_employee.custom_values`, `CustomFieldService`, `CustomValues`, API, tests.
+2. Work history backend: `emp_assignment` (+ backfill), `AssignmentService`, `PostRules`, `PostMover`, `TransferScheduler`,
+   profile edit refuses post changes, `OrganizationFacade.unitNames`, API; TASK-026 manager tests moved to the transfer endpoint.
+3. Frontend: custom fields page + menu, "Thông tin khác" in form and details, post fields locked on edit, "Quá trình công
+   tác" tab (transfer, concurrent post, end, cancel) in the record and "Hồ sơ của tôi".
+4. Dev seed ("Size áo", 1 transfer, 1 concurrent post per company), docs, QA statuses.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Behaviour.** HR defines up to 30 custom fields per company (TEXT, NUMBER, DATE, single SELECT; type locked, hide keeps
+values) and fills them in the record form ("Thông tin khác"); required ones are checked on the next save, not on Excel
+import. Unit, title and direct manager now change only through a transfer inside the company (past date applies at once,
+future date by the 00:05 job, one pending at a time, cancellable); concurrent posts are recorded only. Employees see their
+own work history and custom values in "Hồ sơ của tôi".
+
+**Deviation from plan.** `custom_values` / `options` are JSON in `text` columns, not `jsonb` (Jackson 3 has no Hibernate JSON
+mapper here; values are never queried). Cancelling a pending row is audited as `UPDATE CANCELLED` because `audit_log` has no
+DELETE action. The `Assignment` schema name was taken (role assignment) → API schema `WorkAssignment`. Q2 reads
+"≥ ngày bắt đầu dòng chính hiện tại"; the code requires strictly **after** it (the same day would give the old post zero days
+and break the one-main-post-per-day rule).
+
+**Review fixes (code-reviewer).** "Today" and the 00:05 job use Vietnam time (`WorkDay`); the first main post cannot be
+cancelled and never counts as a pending transfer (future hire date); stale edits answer 409 before the transfer rule; the
+target-unit check ignores "self" scope; ending/cancelling a row also needs reach to the row's unit; the previous row's
+end/start changes are audited; a hire-date change cannot leave a concurrent post before it; a unit named in any history row
+cannot be deleted (409 `UNIT_HAS_EMPLOYEES` instead of an FK error); terminated employees get no new post.
+
+**Verified.** Backend: all `*IntegrationTest` (incl. `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`,
+`EmployeeIntegrationTest`, `DevSeedIntegrationTest`) and unit tests green; frontend `vitest run` 159/159; `kit-run
+format_check lint typecheck arch api` OK.
+
+**Docs.** `docs/modules/employee.md`, `docs/architecture/data-model.md`, `docs/api/openapi.yaml` (+ `schema.d.ts`),
+`docs/ba/RTM.md` (FR-04, FR-05, FR-06 done), `docs/qa/TASK-018.md`.
+
+**Follow-ups.** Transfers between companies stay out of scope (Q1).
 
 ## Risks / rollback notes
+- Rollback: revert the PR; migrations only add tables/columns (`emp_custom_field`, `emp_assignment`, `custom_values`), so the
+  old code runs on the new schema. Data entered in the new tables would stay unused.
+- Profile edits that change unit/title/manager are now refused (422 `EMPLOYEE_TRANSFER_REQUIRED`): any other client that
+  relied on it must use `POST /employees/{id}/transfers`.
 
 ## Progress log
+- 2026-12-14 13:37 — checkpoint cp-3: Review fixes: VN date, first post, scope checks, audit, unit delete; docs
 - 2026-12-14 13:26 — checkpoint cp-2: Custom fields, transfers and concurrent posts: backend, API, UI, seed
 - 2026-12-13 23:13 — checkpoint cp-1: Plan and test plan approved
 - 2026-12-13 23:13 — Plan approved by Tùng Nguyễn

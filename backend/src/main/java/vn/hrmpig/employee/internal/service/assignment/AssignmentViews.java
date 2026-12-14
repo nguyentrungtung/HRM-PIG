@@ -23,7 +23,7 @@ class AssignmentViews {
   }
 
   List<AssignmentResponse> of(List<Assignment> rows) {
-    LocalDate today = LocalDate.now(clock);
+    LocalDate today = WorkDay.today(clock);
     Map<UUID, String> names =
         organization.unitNames(rows.stream().map(Assignment::getUnitId).distinct().toList());
     return rows.stream().map(a -> map(a, names.get(a.getUnitId()), today)).toList();

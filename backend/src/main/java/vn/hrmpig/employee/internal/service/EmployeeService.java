@@ -116,9 +116,9 @@ public class EmployeeService {
       throw new BusinessException(
           EmployeeErrorCode.COMPANY_CHANGE, "Moving to another company is a transfer");
     }
-    checkSamePost(employee, request);
     guard.checkSeesSensitive(employee);
     StaleEdits.check(request.version(), employee.getVersion());
+    checkSamePost(employee, request);
     LocalDate hiredBefore = employee.getHireDate();
     Map<String, String> values =
         customValues.check(

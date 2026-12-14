@@ -29,6 +29,8 @@ function day(value: string | null | undefined): string {
 }
 
 interface Actions {
+  /** The first main post follows the hire date: it cannot be cancelled. */
+  firstPrimaryId?: string;
   onEnd: (row: WorkAssignment) => void;
   onCancel: (row: WorkAssignment) => void;
 }
@@ -49,7 +51,7 @@ function actionsColumn(t: TFunction, actions: Actions): ColumnsType<WorkAssignme
             }}
           />
         )}
-        {row.status === 'PENDING' && (
+        {row.status === 'PENDING' && row.id !== actions.firstPrimaryId && (
           <Popconfirm
             title={t('employee.assignments.cancelConfirm')}
             okText={t('employee.assignments.cancel')}
@@ -173,7 +175,13 @@ export function AssignmentsTab(props: {
         rowKey="id"
         size="middle"
         dataSource={history.data}
-        columns={columns(t, actions)}
+        columns={columns(
+          t,
+          actions && {
+            ...actions,
+            firstPrimaryId: history.data.find((r) => r.kind === 'PRIMARY')?.id,
+          },
+        )}
         pagination={false}
         locale={{ emptyText: t('employee.assignments.empty') }}
       />

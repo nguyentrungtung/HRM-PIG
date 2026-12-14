@@ -3,7 +3,7 @@ title: Module employee — hồ sơ nhân sự
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 # Module employee — hồ sơ nhân sự
 
@@ -12,19 +12,21 @@ updated: 2026-12-13
 
 ## Mục đích và phạm vi hiện có
 Tạo, sửa, xem hồ sơ nhân sự cơ bản; nhân viên xem hồ sơ của mình; nhập hồ sơ hàng loạt từ Excel; hợp đồng lao động và
-nhắc hết hạn. Đã làm: US-02 (AC1–AC9), US-05 — TASK-017; US-06, US-07 — TASK-021.
-Chưa làm: trường tuỳ chỉnh, điều chuyển/kiêm nhiệm (TASK-018); nhập hợp đồng đầu kỳ (TASK-036); thông báo trong ứng dụng
-cho hợp đồng sắp hết hạn (TASK-030 nghe sự kiện `ContractExpiring`).
+nhắc hết hạn; trường tuỳ chỉnh; quá trình công tác (điều chuyển trong công ty, kiêm nhiệm). Đã làm: US-02 (AC1–AC9),
+US-05 — TASK-017; US-06, US-07 — TASK-021; US-03, US-04 — TASK-018.
+Chưa làm: nhập hợp đồng đầu kỳ (TASK-036); thông báo trong ứng dụng cho hợp đồng sắp hết hạn (TASK-030 nghe sự kiện
+`ContractExpiring`); điều chuyển sang công ty khác (ngoài phạm vi TASK-018 Q1).
 
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/employee/` (`internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/imports`, `/employees/:id` (tab Hợp đồng), `/contracts/expiring`, `/me` |
-| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612131000__employee_add_contracts.sql`, `V202612131100__employee_add_import_jobs.sql` |
-| Test | `EmployeeIntegrationTest`, `EmployeeImportIntegrationTest`, `ContractIntegrationTest`, `EmployeeSheetParserTest`, `ContractRulesTest`, `employee.test.tsx`, `employeeImport.test.tsx`, `contracts.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md`, `docs/qa/TASK-021.md` |
+| Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/imports`, `/employees/custom-fields`, `/employees/:id` (tab Quá trình công tác, Hợp đồng), `/contracts/expiring`, `/me` |
+| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612131000__employee_add_contracts.sql`, `V202612131100__employee_add_import_jobs.sql`, `V202612132300__employee_add_custom_fields.sql`, `V202612140900__employee_add_assignments.sql` |
+| Test | `EmployeeIntegrationTest`, `EmployeeImportIntegrationTest`, `ContractIntegrationTest`, `EmployeeSheetParserTest`, `ContractRulesTest`, `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`, `employee.test.tsx`, `employeeImport.test.tsx`, `contracts.test.tsx`, `customFields.test.tsx`, `assignments.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md`, `docs/qa/TASK-021.md`, `docs/qa/TASK-018.md` |
 
 ## Dữ liệu
-Bảng `emp_employee`, `emp_dependent`, `emp_education`, `emp_code_counter`, `emp_contract`, `emp_import_job` — chi tiết cột, ERD: [data-model](../architecture/data-model.md).
+Bảng `emp_employee`, `emp_dependent`, `emp_education`, `emp_code_counter`, `emp_contract`, `emp_import_job`,
+`emp_custom_field`, `emp_assignment` — chi tiết cột, ERD: [data-model](../architecture/data-model.md).
 Mọi bảng có RLS theo `group_id`/`company_id` (ADR-0003).
 
 | Ràng buộc | Cách làm | Lỗi trả về |
@@ -35,8 +37,11 @@ Mọi bảng có RLS theo `group_id`/`company_id` (ADR-0003).
 | Mã chấm công duy nhất theo công ty (khi khác null) | partial unique `(company_id, lower(attendance_code))` | 409 `EMPLOYEE_ATTENDANCE_CODE_EXISTS` |
 | Một tài khoản ↔ một hồ sơ | unique `account_id` | 409 `ACCOUNT_LINKED` |
 | Đơn vị thuộc công ty của hồ sơ | `EmployeeGuard.checkUnit` | 422 `INVALID_UNIT` |
-| Quản lý trực tiếp (`manager_id`, TASK-026 Q1): nhân viên **đang làm** của **cùng công ty**, không phải chính hồ sơ; bỏ trống = trưởng đơn vị duyệt. Chỉ kiểm khi tạo hoặc khi đổi quản lý | `EmployeeService.checkManager` | 422 `EMPLOYEE_INVALID_MANAGER` |
-| Không đổi công ty bằng sửa hồ sơ (đó là điều chuyển) | `EmployeeService.update` | 422 `COMPANY_CHANGE` |
+| Quản lý trực tiếp (`manager_id`, TASK-026 Q1): nhân viên **đang làm** của **cùng công ty**, không phải chính hồ sơ; bỏ trống = trưởng đơn vị duyệt. Kiểm khi tạo và khi điều chuyển | `EmployeeService.checkManager`, `PostRules.check` | 422 `EMPLOYEE_INVALID_MANAGER` |
+| Không đổi công ty bằng sửa hồ sơ | `EmployeeService.update` | 422 `COMPANY_CHANGE` |
+| Đơn vị, chức danh, quản lý trực tiếp chỉ đổi bằng **điều chuyển** (FR-05); sửa hồ sơ gửi giá trị khác → từ chối | `EmployeeService.checkSamePost` | 422 `EMPLOYEE_TRANSFER_REQUIRED` |
+| Đổi ngày vào làm kéo theo ngày bắt đầu vị trí đầu tiên; phải trước lần điều chuyển đầu | `AssignmentService.followHireDate` | 422 `EMPLOYEE_TRANSFER_DATE` |
+| Giá trị trường tuỳ chỉnh đúng kiểu, đủ trường bắt buộc (kiểm khi lưu form; nhập Excel không kiểm bắt buộc) | `CustomValues.check` | 422 `EMPLOYEE_CUSTOM_VALUE` + `errors[].field = customValues.<id>` |
 | Sửa trên bản cũ | `version` khoá lạc quan (`StaleEdits.check`) | 409 |
 
 Trường bắt buộc/tuỳ chọn và giới hạn độ dài: BR-07, chi tiết trong `EmployeeRequest` và TASK-017 §2 (Q4).
@@ -58,6 +63,11 @@ Hợp đồng: tag `employee` trong [openapi.yaml](../api/openapi.yaml).
 | `GET /api/v1/employees/{id}` | `EMPLOYEES:VIEW` + phạm vi; ngoài phạm vi → 403 |
 | `PUT /api/v1/employees/{id}` | `EMPLOYEES:UPDATE` + phạm vi (cả đơn vị cũ và mới) + quyền xem nhạy cảm |
 | `GET /api/v1/employees/me` | chỉ cần đăng nhập; chưa liên kết hồ sơ → 404 `PROFILE_NOT_LINKED` |
+| `GET /api/v1/employees/custom-fields?companyId=` | `EMPLOYEES:VIEW` trong công ty |
+| `POST /api/v1/employees/custom-fields`, `PUT`/`DELETE /api/v1/employees/custom-fields/{id}` | `EMPLOYEES:UPDATE` trong công ty |
+| `GET /api/v1/employees/me/custom-fields`, `GET /api/v1/employees/me/assignments` | chỉ cần đăng nhập (hồ sơ của mình) |
+| `GET /api/v1/employees/{id}/assignments` | `EMPLOYEES:VIEW` + phạm vi |
+| `POST /api/v1/employees/{id}/transfers`, `POST /api/v1/employees/{id}/concurrent-posts`, `PUT`/`DELETE /api/v1/assignments/{id}` | `EMPLOYEES:UPDATE` trên hồ sơ **và** đơn vị đích |
 
 Quyền và phạm vi lấy từ `CallerAccess` của module identity, **luôn theo từng công ty** (không dùng tập quyền gộp).
 Quản trị hệ thống thấy mọi hồ sơ.
@@ -99,11 +109,43 @@ Quản trị hệ thống thấy mọi hồ sơ.
   `expiry_notified_at`, sau commit gửi email tới HR công ty (`IdentityFacade.companyEmployeeHrEmails`: `EMPLOYEES:UPDATE`
   phạm vi công ty/tập đoàn). Sửa ngày kết thúc → xoá dấu đã nhắc. Danh sách `GET /api/v1/contracts/expiring?companyId=&days=`.
 
+## Trường tuỳ chỉnh (US-03, FR-04, TASK-018 Q4)
+- Định nghĩa theo công ty (`emp_custom_field`): tên (duy nhất trong công ty, không phân biệt hoa thường, giữa các trường
+  đang hiện), kiểu `TEXT` / `NUMBER` / `DATE` / `SELECT` (một giá trị), bắt buộc, thứ tự. Tối đa 30 trường đang hiện.
+- Kiểu **khoá** sau khi tạo; lựa chọn của SELECT chỉ thêm, không xoá. Xoá = **ẩn** (`active = false`): giá trị đã nhập vẫn
+  giữ trong hồ sơ, không hiện nữa; tên lại dùng được.
+- Giá trị nằm ở cột `emp_employee.custom_values` (JSON `{fieldId: text}` trong cột `text`, không phải `jsonb`: dự án dùng
+  Jackson 3, Hibernate chưa có mapper JSON cho nó — `JsonText` tự chuyển). Ngày lưu `yyyy-MM-dd`, số lưu dạng chữ.
+- Gửi `customValues: null` (hoặc bỏ) = giữ nguyên, không kiểm; gửi map = thay toàn bộ giá trị các trường đang hiện (khoá
+  thiếu = xoá), giá trị của trường đã ẩn giữ nguyên. Trường bắt buộc kiểm ở **lần lưu form tiếp theo**, không ép hồ sơ cũ.
+- Nhập Excel không có cột trường tuỳ chỉnh và không kiểm trường bắt buộc (`EmployeeService.createImported`).
+
+## Quá trình công tác (US-04, FR-05, TASK-018 Q1–Q3)
+- `emp_assignment`: dòng `PRIMARY` nối tiếp nhau không hở từ ngày vào làm (dòng đầu tạo cùng hồ sơ; migration tạo dòng đầu
+  cho hồ sơ cũ); dòng `CONCURRENT` ghi nhận kiêm nhiệm. Trạng thái tính khi đọc: `PENDING` (chưa tới ngày), `CURRENT`, `ENDED`.
+- **Điều chuyển** chỉ trong cùng công ty: ngày hiệu lực phải **sau** ngày bắt đầu vị trí hiện tại (`TRANSFER_DATE`); ngày
+  ≤ hôm nay áp dụng ngay vào hồ sơ (đơn vị, chức danh, quản lý), ngày tương lai để `PENDING`. Mỗi lúc chỉ **một** điều
+  chuyển chờ (409 `TRANSFER_PENDING`); huỷ được khi chưa tới ngày → vị trí trước mở lại (`end_date = null`).
+- Job `TransferScheduler` 00:05 hằng ngày (`app.employee.transfer-cron`) áp các dòng `PRIMARY` đã tới ngày mà hồ sơ chưa
+  khớp; chạy lại không đổi gì. Nhật ký ghi `UPDATE EMPLOYEE` với người thực hiện "system".
+- **Kiêm nhiệm** chỉ ghi nhận: không đổi đơn vị, phạm vi dữ liệu hay người duyệt (Q3). Từ ngày ≥ ngày vào làm; sửa được
+  ngày kết thúc (`PUT /assignments/{id}`); huỷ khi chưa bắt đầu.
+- Đơn vị đích phải thuộc công ty của hồ sơ (422 `ASSIGNMENT_COMPANY`) và nằm trong phạm vi dữ liệu của người thao tác (403;
+  phạm vi "bản thân" không mở đơn vị đích). Sửa/huỷ một dòng cần phạm vi tới cả đơn vị của dòng đó.
+- "Hôm nay" và job tính theo giờ Việt Nam (`WorkDay`, cron `zone = Asia/Ho_Chi_Minh`), không theo đồng hồ UTC của máy chủ.
+- Dòng chính đầu tiên đi theo ngày vào làm: không huỷ được và không tính là "điều chuyển chờ" (kể cả khi ngày vào làm ở
+  tương lai). Đổi ngày vào làm không được làm kiêm nhiệm bắt đầu trước ngày đó. Chỉ nhân viên đang làm nhận vị trí mới.
+- Đơn vị có trong quá trình công tác của bất kỳ ai không xoá được (`EmployeeMembershipCounter` đếm cả lịch sử → 409
+  `UNIT_HAS_EMPLOYEES`).
+
 ## Nhật ký (BR-20)
 Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao tác:
 - mở hồ sơ hiện đầy đủ trường nhạy cảm (kể cả `/me`) → `VIEW_SENSITIVE`;
 - tạo → `CREATE`; sửa → `UPDATE` kèm **tên** các trường đã đổi (`Changes`, `EmployeeField`), không lưu giá trị.
 - hợp đồng (`entity_type = CONTRACT`): tạo → `CREATE`, sửa/chấm dứt → `UPDATE` kèm tên trường (`EmploymentContract.Field`).
+- quá trình công tác (`entity_type = ASSIGNMENT`): tạo → `CREATE` (`PRIMARY`/`CONCURRENT`); đổi ngày kết thúc → `UPDATE
+  END_DATE`; huỷ → `UPDATE CANCELLED` (nhật ký chưa có hành động DELETE). Điều chuyển có hiệu lực còn ghi `UPDATE` trên
+  hồ sơ (`UNIT`, `JOB_TITLE`, `MANAGER`). Sửa giá trị trường tuỳ chỉnh ghi trường `CUSTOM_VALUES`.
   Mỗi dòng nhập từ Excel ghi `CREATE` như tạo bằng form.
 
 ## Liên kết tài khoản ↔ hồ sơ (`AccountLinker`)
@@ -120,7 +162,8 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
   (đang làm, cùng công ty) và trả tên trưởng đơn vị cho danh sách đơn vị (TASK-026).
 - workflow: `EmployeeFacade.profile(id)` / `profileByAccount(accountId)` → `EmployeeProfile` (công ty, đơn vị, tên,
   tài khoản, quản lý trực tiếp, đang làm) để xác định người duyệt ([workflow](workflow.md)).
-- organization: `OrganizationFacade.unitIdsByCode(companyId)` để nhập Excel đổi mã đơn vị ra id.
+- organization: `OrganizationFacade.unitIdsByCode(companyId)` để nhập Excel đổi mã đơn vị ra id;
+  `unitNames(ids)` lấy tên đơn vị cho quá trình công tác.
 - document: `DocumentFacade.belongsTo(documentId, employeeId)` kiểm file scan hợp đồng.
 - attendance: `EmployeeFacade.attendanceCodeMap(companyId)` trả về map `lower(code) -> employeeId` (ưu tiên `attendance_code`, fallback `code`) để ghép lượt chấm từ máy chấm công ([attendance](attendance.md)).
 
@@ -137,9 +180,13 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
 - Lượt nhập đã xong giữ 30 ngày (`purgeOld`, 03:30 hằng ngày, `app.employee.import-purge-cron`). Khởi động lại máy chủ đánh
   FAILED mọi lượt còn QUEUED/RUNNING — chỉ đúng khi chạy một instance (xem TASK-021 §Risks).
 
+- Bảng `emp_assignment` không có liên kết JPA tới `Employee`: truy vấn job dùng join theo `employeeId` (`findDuePrimaries`).
+  So sánh `manager_id` có thể null phải viết rõ cả hai vế null — `<>` với null cho kết quả null.
+- MSW trong test frontend: handler `/employees/:id` cũng khớp `/employees/custom-fields` — khai báo handler cụ thể trước.
+
 ## Còn mở
 - Màn hình tra cứu nhật ký → TASK-025. Xoay khoá mã hoá (`FieldCipher` mới đọc `key_version` hiện tại) → task sau.
 
 ## Nguồn
-US-02, US-05, US-06, US-07, BR-03, BR-04, BR-06, BR-07, BR-08, BR-19, BR-20, BR-21, NFR-06 (`docs/ba/`) · ADR-0003, ADR-0013 ·
-TASK-017, TASK-021.
+US-02, US-03, US-04, US-05, US-06, US-07, FR-04, FR-05, BR-03, BR-04, BR-06, BR-07, BR-08, BR-19, BR-20, BR-21, NFR-06 (`docs/ba/`) · ADR-0003, ADR-0013 ·
+TASK-017, TASK-018, TASK-021.

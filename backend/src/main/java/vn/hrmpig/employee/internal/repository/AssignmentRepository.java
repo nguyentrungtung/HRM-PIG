@@ -29,4 +29,8 @@ public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
           + " or e.jobTitle <> a.jobTitle or (e.managerId is null and a.managerId is not null)"
           + " or (e.managerId is not null and a.managerId is null) or e.managerId <> a.managerId)")
   List<Assignment> findDuePrimaries(@Param("today") LocalDate today);
+
+  /** Employees with any work-history row at {@code unitId}: the unit cannot be deleted. */
+  @Query("select count(distinct a.employeeId) from Assignment a where a.unitId = :unitId")
+  long countEmployeesWithHistoryAt(@Param("unitId") UUID unitId);
 }
