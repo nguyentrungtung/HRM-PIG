@@ -116,7 +116,9 @@ function commonResponse(path: string, permissions: string[]): Response | undefin
   if (path === '/auth/me') return me(permissions);
   if (path === '/auth/csrf') return new Response(null, { status: 204 });
   if (path === '/companies') {
-    return jsonResponse([{ id: COMPANY_ID, code: 'HRM', name: 'HRM Corp', groupId: 'g1', active: true }]);
+    return jsonResponse([
+      { id: COMPANY_ID, code: 'HRM', name: 'HRM Corp', groupId: 'g1', active: true },
+    ]);
   }
   return undefined;
 }
