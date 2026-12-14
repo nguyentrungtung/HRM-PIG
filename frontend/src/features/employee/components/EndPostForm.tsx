@@ -2,6 +2,8 @@ import { DatePicker, Form, Modal } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DATE_FORMAT } from '../../../shared/ui/dates';
+import { notBeforeDay } from '../../../shared/ui/formRules';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
 import { useEndConcurrentPost, type WorkAssignment } from '../api/useAssignments';
@@ -50,8 +52,13 @@ export function EndPostForm(props: { post: WorkAssignment; onClose: () => void }
           );
         }}
       >
-        <Form.Item name="endDate" label={t('employee.assignments.endDate')}>
-          <DatePicker className="w-full" format="DD/MM/YYYY" />
+        <Form.Item
+          name="endDate"
+          label={t('employee.assignments.endDate')}
+          tooltip={t('employee.assignments.openEndHint')}
+          rules={[notBeforeDay(dayjs(props.post.startDate), t)]}
+        >
+          <DatePicker className="w-full" format={DATE_FORMAT} />
         </Form.Item>
       </Form>
     </Modal>

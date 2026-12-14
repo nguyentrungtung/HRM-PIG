@@ -202,6 +202,18 @@ export const en: Messages = {
     },
   },
   employee: {
+    hints: {
+      nationalId: 'Citizen ID number, 12 digits.',
+      phone: 'Mobile number, 10 digits starting with 0.',
+      email:
+        'Work e-mail; when it matches a login account e-mail, the record is linked to that account.',
+      attendanceCode:
+        'The employee code on the time clock, used to match imported time clock files.',
+      hireDate: 'First working day; must be after the date of birth.',
+      taxCode: 'Personal tax code, 10 or 13 digits.',
+      socialInsuranceNo: 'Social insurance number, 10 digits.',
+      bankAccount: 'Digits only, at most 30.',
+    },
     nav: { list: 'Employees', mine: 'My profile' },
     list: { title: 'Employees', add: 'Add employee', search: 'Search name or code' },
     tabs: { general: 'General', dependents: 'Dependents', education: 'Education' },
@@ -311,6 +323,9 @@ export const en: Messages = {
       },
     },
     custom: {
+      requiredHint:
+        'Required the next time an employee record is saved; existing records are not affected at once.',
+      positionHint: 'Lower numbers show first on the record.',
       title: 'Custom fields',
       hint: 'Extra fields on employee records of the working company (up to 30). Hiding a field keeps the values entered.',
       section: 'Other information',
@@ -344,6 +359,7 @@ export const en: Messages = {
       cancel: 'Cancel transfer',
       cancelConfirm: 'Cancel this entry that has not started?',
       effectiveDate: 'Effective date',
+      openEndHint: 'Leave empty if the end is not known yet.',
       effectiveHint: 'A past day applies at once; a future day applies on that day.',
       kind: 'Kind',
       startDate: 'From',
@@ -940,6 +956,7 @@ export const en: Messages = {
       file: 'File name',
       issuedDate: 'Issued',
       expiresAt: 'Expires',
+      expiresHint: 'HR is reminded before the document expires. Required for document types that expire.',
       uploadedAt: 'Uploaded',
       employee: 'Employee',
       daysRemaining: 'Days left',
@@ -1129,6 +1146,9 @@ export const en: Messages = {
       createTitle: 'Add asset',
       editTitle: 'Edit asset',
       codeHint: 'Leave empty to generate it from the type prefix',
+      codeRule: 'Letters, digits, dot, dash and underscore only; at most 40 characters.',
+      valueHint: 'Purchase price in VND.',
+      serialHint: 'Serial number printed on the device (if any).',
       save: 'Save',
       cancel: 'Cancel',
     },

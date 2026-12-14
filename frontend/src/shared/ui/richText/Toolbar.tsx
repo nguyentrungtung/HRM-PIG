@@ -78,16 +78,32 @@ const FORMAT_TOOLS: FormatTool[] = [
   { format: 'orderedList', icon: <OrderedListOutlined />, apply: (c) => c.toggleOrderedList() },
 ];
 
+const NONE_ACTIVE = {
+  bold: false,
+  italic: false,
+  underline: false,
+  bulletList: false,
+  orderedList: false,
+  link: false,
+};
+
+function activeOf(e: Editor): Record<Format | 'link', boolean> {
+  return {
+    bold: e.isActive('bold'),
+    italic: e.isActive('italic'),
+    underline: e.isActive('underline'),
+    bulletList: e.isActive('bulletList'),
+    orderedList: e.isActive('orderedList'),
+    link: e.isActive('link'),
+  };
+}
+
 function useActive(editor: Editor): Record<Format | 'link', boolean> {
   return useEditorState({
     editor,
     selector: ({ editor: e }) => ({
-      bold: e.isActive('bold'),
-      italic: e.isActive('italic'),
-      underline: e.isActive('underline'),
-      bulletList: e.isActive('bulletList'),
-      orderedList: e.isActive('orderedList'),
-      link: e.isActive('link'),
+      ...NONE_ACTIVE,
+      ...(e.isDestroyed ? {} : activeOf(e)),
     }),
   });
 }

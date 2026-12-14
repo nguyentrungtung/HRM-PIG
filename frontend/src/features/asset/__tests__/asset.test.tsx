@@ -194,6 +194,7 @@ describe('asset feature', () => {
       holderName: 'Nguyễn Văn X',
       holderCode: 'NV001',
       since: '2026-12-10',
+      note: '<p><strong>Kèm sạc</strong></p>',
     });
     mockApi(['ASSETS:VIEW', 'ASSETS:UPDATE'], (path) => {
       if (path === `/assets/${assetId(1)}`) {
@@ -224,7 +225,17 @@ describe('asset feature', () => {
     expect(screen.getByText('Giao')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Thu hồi' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Giao / đặt vị trí' })).not.toBeInTheDocument();
-  });
+    // TASK-062: dates read DD/MM/YYYY and the note keeps its formatting
+    expect(screen.getByText('01/12/2026')).toBeInTheDocument();
+    expect((await screen.findByText('Kèm sạc', {}, { timeout: 8000 })).tagName).toBe('STRONG');
+
+    // TASK-062 AC2: the edit form uses a date picker, not a raw date input
+    await userEvent.click(screen.getByRole('button', { name: 'Sửa' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('input[type="date"]')).toBeNull();
+    expect(within(dialog).getByLabelText(/Ngày mua/)).toHaveValue('01/12/2026');
+    expect(await within(dialog).findByRole('textbox', { name: 'Ghi chú' })).toBeInTheDocument();
+  }, 20_000);
 
   it('showsNoAccessOnForbidden', async () => {
     mockApi([], (path) => {

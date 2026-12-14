@@ -68,6 +68,7 @@ function FieldInputs({ editing }: { editing: boolean }): ReactElement {
         name="type"
         label={t('employee.custom.type')}
         extra={editing ? t('employee.custom.typeLocked') : undefined}
+        rules={[required]}
       >
         <Select
           disabled={editing}
@@ -87,11 +88,20 @@ function FieldInputs({ editing }: { editing: boolean }): ReactElement {
           <Select mode="tags" open={false} />
         </Form.Item>
       )}
-      <Form.Item name="required" label={t('employee.custom.required')} valuePropName="checked">
+      <Form.Item
+        name="required"
+        label={t('employee.custom.required')}
+        tooltip={t('employee.custom.requiredHint')}
+        valuePropName="checked"
+      >
         <Switch />
       </Form.Item>
-      <Form.Item name="position" label={t('employee.custom.position')}>
-        <InputNumber min={0} max={999} />
+      <Form.Item
+        name="position"
+        label={t('employee.custom.position')}
+        tooltip={t('employee.custom.positionHint')}
+      >
+        <InputNumber min={0} max={999} precision={0} />
       </Form.Item>
     </>
   );

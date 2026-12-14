@@ -28,6 +28,9 @@ function htmlOf(editor: Editor): string | undefined {
 /** Loads a value set from outside (form reset, record loaded) without echoing it back. */
 function useExternalValue(editor: Editor, value: string | undefined): void {
   useEffect(() => {
+    if (editor.isDestroyed) {
+      return;
+    }
     if ((value === '' ? undefined : value) !== htmlOf(editor)) {
       editor.commands.setContent(toEditorHtml(value), { emitUpdate: false });
     }
@@ -68,9 +71,14 @@ export function RichTextEditor({
   });
   useExternalValue(editor, value);
   useEffect(() => {
-    editor.setEditable(!disabled, false);
+    if (!editor.isDestroyed) {
+      editor.setEditable(!disabled, false);
+    }
   }, [editor, disabled]);
-  const count = useEditorState({ editor, selector: ({ editor: e }) => e.getText().length });
+  const count = useEditorState({
+    editor,
+    selector: ({ editor: e }) => (e.isDestroyed ? 0 : e.getText().length),
+  });
   return (
     <div className="rich-text rounded-md border border-border bg-surface">
       <Toolbar editor={editor} disabled={disabled} />

@@ -82,3 +82,13 @@ export function allOrNone(fields: string[], t: TFunction): FormRule {
     },
   });
 }
+
+/** The date may not be before `min` (e.g. the end of a post that started on `min`, TASK-062 AC3). */
+export function notBeforeDay(min: Dayjs | undefined, t: TFunction): FormRule {
+  return {
+    validator: (_rule, value: Dayjs | null | undefined) =>
+      !value || !min || !value.isBefore(min, 'day')
+        ? Promise.resolve()
+        : Promise.reject(new Error(t('common.validation.endBeforeStart'))),
+  };
+}

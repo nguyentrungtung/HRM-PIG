@@ -2,6 +2,8 @@ import { Button, Descriptions, Empty, Image, Result, Skeleton, Table, Upload } f
 import type { ColumnsType } from 'antd/es/table';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '../../../shared/ui/dates';
+import { RichTextDisplay } from '../../../shared/ui/RichTextDisplay';
 import { Link, useParams } from 'react-router';
 import { paths } from '../../../shared/paths';
 import { useNotify } from '../../../shared/ui/useNotify';
@@ -157,18 +159,20 @@ function AssetInfo({ asset, units }: { asset: Asset; units: readonly Unit[] }): 
       <Descriptions.Item label={t('asset.columns.place')}>
         <AssetPlace asset={asset} units={units} />
       </Descriptions.Item>
-      <Descriptions.Item label={t('asset.columns.since')}>{text(asset.since)}</Descriptions.Item>
+      <Descriptions.Item label={t('asset.columns.since')}>{formatDate(asset.since)}</Descriptions.Item>
       <Descriptions.Item label={t('asset.columns.serial')}>{text(asset.serial)}</Descriptions.Item>
       <Descriptions.Item label={t('asset.columns.value')}>
         {typeof asset.value === 'number' ? asset.value.toLocaleString('vi-VN') : '—'}
       </Descriptions.Item>
       <Descriptions.Item label={t('asset.columns.purchaseDate')}>
-        {text(asset.purchaseDate)}
+        {formatDate(asset.purchaseDate)}
       </Descriptions.Item>
       <Descriptions.Item label={t('asset.columns.supplier')}>
         {text(asset.supplier)}
       </Descriptions.Item>
-      <Descriptions.Item label={t('asset.columns.note')}>{text(asset.note)}</Descriptions.Item>
+      <Descriptions.Item label={t('asset.columns.note')}>
+        {asset.note ? <RichTextDisplay html={asset.note} /> : text(asset.note)}
+      </Descriptions.Item>
     </Descriptions>
   );
 }

@@ -1,7 +1,8 @@
-import dayjs from 'dayjs';
-import { Form, Input, Modal, Radio, Select } from 'antd';
+import { DatePicker, Form, Input, Modal, Radio, Select } from 'antd';
+import dayjs, { type Dayjs } from 'dayjs';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DATE_FORMAT, toIsoDate } from '../../../shared/ui/dates';
 import { EmployeeSelect } from '../../../shared/ui/EmployeeSelect';
 import { useNotify } from '../../../shared/ui/useNotify';
 import type { Unit } from '../../organization';
@@ -32,7 +33,7 @@ interface Values {
   locationNote?: string;
   condition?: AssetCondition;
   change?: AssetStatusChange;
-  date: string;
+  date: Dayjs;
   note?: string;
 }
 
@@ -63,7 +64,7 @@ const blank = (v: string | undefined): string | null => (v?.trim() ? v.trim() : 
 
 function buildAction(kind: AssetActionKind, target: Target, values: Values): AssetAction {
   const note = blank(values.note);
-  const date = values.date;
+  const date = toIsoDate(values.date) ?? '';
   if (kind === 'return') {
     return { kind, body: { condition: values.condition ?? 'GOOD', date, note } };
   }
@@ -125,7 +126,7 @@ function AssignFields(props: {
             label={t('asset.assign.locationNote')}
             rules={[{ max: 200 }]}
           >
-            <Input />
+            <Input maxLength={200} />
           </Form.Item>
         </>
       )}
@@ -215,15 +216,15 @@ export function AssetActionModal(props: Props): ReactElement {
       <Form
         form={form}
         layout="vertical"
-        initialValues={{ date: dayjs().format('YYYY-MM-DD'), condition: 'GOOD' }}
+        initialValues={{ date: dayjs(), condition: 'GOOD' }}
         onFinish={submit}
       >
         <ActionFields {...props} target={target} onTarget={setTarget} />
         <Form.Item name="date" label={t('asset.detail.date')} rules={[{ required: true }]}>
-          <Input type="date" />
+          <DatePicker className="w-full" format={DATE_FORMAT} />
         </Form.Item>
         <Form.Item name="note" label={t('asset.assign.note')} rules={[{ max: 500 }]}>
-          <Input.TextArea rows={2} />
+          <Input.TextArea rows={2} maxLength={500} showCount />
         </Form.Item>
       </Form>
     </Modal>

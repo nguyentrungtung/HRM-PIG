@@ -1,5 +1,5 @@
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useEffect, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { richTextExtensions } from './extensions';
 import { toEditorHtml } from './toEditorHtml';
 
@@ -13,14 +13,11 @@ interface RichTextViewProps {
  * links never reach the page, and no `dangerouslySetInnerHTML` is used.
  */
 export function RichTextView({ html }: RichTextViewProps): ReactElement {
-  const editor = useEditor({
-    extensions: richTextExtensions(),
-    content: toEditorHtml(html),
-    editable: false,
-  });
-  useEffect(() => {
-    editor.commands.setContent(toEditorHtml(html), { emitUpdate: false });
-  }, [editor, html]);
+  // A new read-only editor for each value: nothing to sync, so nothing can reach a destroyed view.
+  const editor = useEditor(
+    { extensions: richTextExtensions(), content: toEditorHtml(html), editable: false },
+    [html],
+  );
   return (
     <div className="rich-text">
       <EditorContent editor={editor} />

@@ -201,6 +201,18 @@ export const vi = {
     },
   },
   employee: {
+    hints: {
+      nationalId: 'Số căn cước công dân gồm 12 chữ số.',
+      phone: 'Số di động 10 chữ số, bắt đầu bằng 0.',
+      email:
+        'Email công việc; trùng với email tài khoản đăng nhập thì hồ sơ được liên kết với tài khoản đó.',
+      attendanceCode:
+        'Mã của nhân viên trên máy chấm công, dùng để ghép dữ liệu khi nhập file chấm công.',
+      hireDate: 'Ngày bắt đầu làm việc; phải sau ngày sinh.',
+      taxCode: 'Mã số thuế cá nhân 10 hoặc 13 chữ số.',
+      socialInsuranceNo: 'Mã số bảo hiểm xã hội 10 chữ số.',
+      bankAccount: 'Chỉ gồm chữ số, tối đa 30 số.',
+    },
     nav: { list: 'Nhân sự', mine: 'Hồ sơ của tôi' },
     list: { title: 'Nhân sự', add: 'Thêm hồ sơ', search: 'Tìm tên hoặc mã' },
     tabs: { general: 'Thông tin chung', dependents: 'Người phụ thuộc', education: 'Học vấn' },
@@ -272,7 +284,8 @@ export const vi = {
       edit: 'Sửa hợp đồng',
       terminate: 'Chấm dứt',
       numberHint: 'Số hợp đồng không được trùng trong công ty.',
-      typeHint: 'Thử việc và xác định thời hạn phải có ngày kết thúc; không xác định thời hạn thì không có.',
+      typeHint:
+        'Thử việc và xác định thời hạn phải có ngày kết thúc; không xác định thời hạn thì không có.',
       scanHint: 'Chọn từ các giấy tờ đã tải lên trong hồ sơ của nhân viên.',
       terminateTitle: 'Chấm dứt hợp đồng {{number}}',
       terminatedOn: 'Ngày chấm dứt',
@@ -310,6 +323,9 @@ export const vi = {
       },
     },
     custom: {
+      requiredHint:
+        'Bắt buộc nhập khi lưu hồ sơ nhân viên lần tiếp theo; hồ sơ cũ không bị ảnh hưởng ngay.',
+      positionHint: 'Số nhỏ hơn hiện trước trên hồ sơ.',
       title: 'Trường tuỳ chỉnh',
       hint: 'Các trường thêm vào hồ sơ nhân viên của công ty đang làm việc (tối đa 30). Ẩn một trường thì giá trị đã nhập vẫn được giữ.',
       section: 'Thông tin khác',
@@ -343,6 +359,7 @@ export const vi = {
       cancel: 'Huỷ điều chuyển',
       cancelConfirm: 'Huỷ mục chưa có hiệu lực này?',
       effectiveDate: 'Ngày hiệu lực',
+      openEndHint: 'Để trống nếu chưa biết ngày kết thúc.',
       effectiveHint: 'Ngày đã qua: áp dụng ngay. Ngày tương lai: tự áp dụng vào ngày đó.',
       kind: 'Loại',
       startDate: 'Từ ngày',
@@ -958,6 +975,7 @@ export const vi = {
       docType: 'Loại giấy tờ',
       issuedDate: 'Ngày cấp',
       expiresAt: 'Ngày hết hạn',
+      expiresHint: 'Hệ thống nhắc HR trước khi giấy tờ hết hạn. Bắt buộc với loại giấy tờ có hạn dùng.',
       note: 'Ghi chú',
       submit: 'Lưu giấy tờ',
       cancel: 'Huỷ',
@@ -1130,6 +1148,9 @@ export const vi = {
       createTitle: 'Thêm tài sản',
       editTitle: 'Sửa tài sản',
       codeHint: 'Để trống để hệ thống tự sinh theo tiền tố của loại',
+      codeRule: 'Chỉ gồm chữ, số, dấu chấm, gạch ngang, gạch dưới; tối đa 40 ký tự.',
+      valueHint: 'Nguyên giá khi mua, đơn vị VNĐ.',
+      serialHint: 'Số serial in trên thiết bị (nếu có).',
       save: 'Lưu',
       cancel: 'Huỷ',
     },

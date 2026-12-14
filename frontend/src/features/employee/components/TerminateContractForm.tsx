@@ -1,7 +1,9 @@
 import { DatePicker, Form, Input, Modal } from 'antd';
-import type { Dayjs } from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DATE_FORMAT } from '../../../shared/ui/dates';
+import { notBeforeDay } from '../../../shared/ui/formRules';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { errorKey } from '../api/errors';
 import { useTerminateContract, type Contract, type TerminationRequest } from '../api/useContracts';
@@ -17,6 +19,35 @@ function toRequest(values: Values, version: number): TerminationRequest {
     reason: values.reason.trim(),
     version,
   };
+}
+
+/** Last day (not before the contract start) and reason. */
+function TerminateFields({ startDate }: { startDate: string }): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Form.Item
+        name="terminatedOn"
+        label={t('employee.contracts.terminatedOn')}
+        rules={[
+          { required: true, message: t('employee.form.required') },
+          notBeforeDay(dayjs(startDate), t),
+        ]}
+      >
+        <DatePicker className="w-full" format={DATE_FORMAT} />
+      </Form.Item>
+      <Form.Item
+        name="reason"
+        label={t('employee.contracts.reason')}
+        rules={[
+          { required: true, whitespace: true, message: t('employee.form.required') },
+          { max: 500 },
+        ]}
+      >
+        <Input.TextArea maxLength={500} rows={2} showCount />
+      </Form.Item>
+    </>
+  );
 }
 
 /** Ends a running contract early, with the day and the reason (US-07). */
@@ -57,20 +88,7 @@ export function TerminateContractForm(props: {
       destroyOnHidden
     >
       <Form<Values> form={form} layout="vertical" onFinish={submit}>
-        <Form.Item
-          name="terminatedOn"
-          label={t('employee.contracts.terminatedOn')}
-          rules={[{ required: true, message: t('employee.form.required') }]}
-        >
-          <DatePicker className="w-full" format="DD/MM/YYYY" />
-        </Form.Item>
-        <Form.Item
-          name="reason"
-          label={t('employee.contracts.reason')}
-          rules={[{ required: true, whitespace: true, message: t('employee.form.required') }]}
-        >
-          <Input.TextArea maxLength={500} rows={2} />
-        </Form.Item>
+        <TerminateFields startDate={props.contract.startDate} />
       </Form>
     </Modal>
   );
