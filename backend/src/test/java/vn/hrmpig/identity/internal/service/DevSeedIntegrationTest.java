@@ -214,10 +214,12 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
       assertThat(count("select count(*) from att_punch where company_id = ?::uuid", company))
           .as(code)
           .isPositive();
+      // advance requests (TASK-061 AdvanceDevSeed) are counted in seededRequestWaitsForManager
       for (String status : List.of("PENDING", "APPROVED", "REJECTED", "CANCELLED")) {
         assertThat(
                 count(
-                    "select count(*) from wf_request where company_id = ?::uuid and status = ?",
+                    "select count(*) from wf_request where company_id = ?::uuid and status = ?"
+                        + " and template_code is distinct from 'ADVANCE_PURCHASE'",
                     company,
                     status))
             .as(code + " " + status)
