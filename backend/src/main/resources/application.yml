@@ -57,8 +57,12 @@ spring:
       max-request-size: 202MB
       file-size-threshold: 0B
   session:
-    redis:
-      namespace: hrm:session
+    data:
+      redis:
+        namespace: hrm:session
+        # indexed: sessions are found by account to list / end them (TASK-023, BR-40); needs Redis
+        # keyspace notifications, which Spring Session switches on at start-up (configure-action)
+        repository-type: indexed
 
 server:
   forward-headers-strategy: framework # chạy sau nginx (X-Forwarded-*)

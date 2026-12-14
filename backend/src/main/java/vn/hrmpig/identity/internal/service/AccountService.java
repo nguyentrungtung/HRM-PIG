@@ -38,19 +38,22 @@ public class AccountService {
   private final RoleAssigner assigner;
   private final Invitations invitations;
   private final ApplicationEventPublisher events;
+  private final AccountSessions sessions;
 
-  /** Wires the repositories, the assignment rules, invitations and events. */
+  /** Wires the repositories, the assignment rules, invitations, events and the session store. */
   public AccountService(
       AccountRepository accounts,
       RoleAssignmentRepository assignments,
       RoleAssigner assigner,
       Invitations invitations,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      AccountSessions sessions) {
     this.accounts = accounts;
     this.assignments = assignments;
     this.assigner = assigner;
     this.invitations = invitations;
     this.events = events;
+    this.sessions = sessions;
   }
 
   /**
@@ -157,6 +160,13 @@ public class AccountService {
   public void lock(UUID id) {
     loadManaged(id, Action.UPDATE).disable();
     events.publishEvent(new AccessChanged());
+  }
+
+  /** Ends every session of the account (US-49 AC5); same right as locking it. */
+  @Transactional(readOnly = true)
+  public void revokeSessions(UUID id) {
+    loadManaged(id, Action.UPDATE);
+    sessions.endAll(id);
   }
 
   /** Unlocks the account (back to pending if it was never activated). */

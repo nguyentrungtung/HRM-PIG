@@ -59,6 +59,20 @@ class PasswordChangeIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void changePasswordEndsOtherSessions() {
+    String email = activeAccount();
+    try (ApiClient laptop = new ApiClient(port).login(email, PASSWORD);
+        ApiClient phone = new ApiClient(port).login(email, PASSWORD)) {
+      HttpResponse<String> changed =
+          laptop.post("/api/v1/auth/password", change(PASSWORD, NEW_PASSWORD));
+
+      assertThat(changed.statusCode()).as(changed.body()).isEqualTo(204);
+      assertThat(phone.get("/api/v1/auth/me").statusCode()).isEqualTo(401);
+      assertThat(laptop.get("/api/v1/auth/me").statusCode()).isEqualTo(200);
+    }
+  }
+
+  @Test
   void wrongCurrentPasswordChangesNothing() {
     String email = activeAccount();
     try (ApiClient me = new ApiClient(port).login(email, PASSWORD);

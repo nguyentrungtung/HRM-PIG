@@ -177,6 +177,7 @@ Tổng ước tính ~3.200 dòng (dưới ngân sách M 6.000).
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 22:31 — checkpoint cp-3: Slice 2: indexed sessions, list/end own sessions, admin revoke all, password change ends other sessions
 - 2026-12-14 22:25 — checkpoint cp-2: Slice 1: password policy (common list), change password API, activation policy
 - 2026-12-14 22:20 — Plan approved by Tùng Nguyễn
 - 2026-12-14 22:14 — checkpoint cp-1: Plan TASK-023: facts, clarifications Q1-Q9, ACs 1-16, solution, test plan

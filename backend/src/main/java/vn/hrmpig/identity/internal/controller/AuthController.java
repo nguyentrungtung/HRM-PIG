@@ -15,7 +15,9 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,7 +27,9 @@ import vn.hrmpig.identity.internal.dto.ChangePasswordRequest;
 import vn.hrmpig.identity.internal.dto.CompanyPermissionsDto;
 import vn.hrmpig.identity.internal.dto.LoginRequest;
 import vn.hrmpig.identity.internal.dto.MeResponse;
+import vn.hrmpig.identity.internal.dto.SessionResponse;
 import vn.hrmpig.identity.internal.service.AccountAccess;
+import vn.hrmpig.identity.internal.service.AccountSessions;
 import vn.hrmpig.identity.internal.service.ActivationService;
 import vn.hrmpig.identity.internal.service.AuthenticatedAccount;
 import vn.hrmpig.identity.internal.service.LoginService;
@@ -40,16 +44,19 @@ class AuthController {
   private final SecurityContextRepository contextRepository;
   private final ActivationService activation;
   private final PasswordService passwords;
+  private final AccountSessions sessions;
 
   AuthController(
       LoginService loginService,
       SecurityContextRepository contextRepository,
       ActivationService activation,
-      PasswordService passwords) {
+      PasswordService passwords,
+      AccountSessions sessions) {
     this.loginService = loginService;
     this.contextRepository = contextRepository;
     this.activation = activation;
     this.passwords = passwords;
+    this.sessions = sessions;
   }
 
   /** Issues the {@code XSRF-TOKEN} cookie the SPA echoes in {@code X-XSRF-TOKEN}. */
@@ -73,6 +80,7 @@ class AuthController {
         UsernamePasswordAuthenticationToken.authenticated(account, null, authorities(account)));
     SecurityContextHolder.setContext(context);
     contextRepository.saveContext(context, request, response);
+    sessions.register(request, account.id());
     return ResponseEntity.noContent().build();
   }
 
@@ -83,7 +91,10 @@ class AuthController {
     return ResponseEntity.noContent().build();
   }
 
-  /** Changes the password of the signed-in account (US-49 AC1, AC2); this session gets a new id. */
+  /**
+   * Changes the password of the signed-in account (US-49 AC1, AC2): this session gets a new id and
+   * every other session of the account ends.
+   */
   @PostMapping("/password")
   ResponseEntity<Void> changePassword(
       @Valid @RequestBody ChangePasswordRequest body,
@@ -91,7 +102,25 @@ class AuthController {
       HttpServletRequest request) {
     AuthenticatedAccount account = (AuthenticatedAccount) authentication.getPrincipal();
     passwords.change(account.id(), body.currentPassword(), body.newPassword());
+    // end the others first: Spring Session stores the new id only when this request completes
+    sessions.endOthers(account.id(), request.getSession().getId());
     request.changeSessionId();
+    return ResponseEntity.noContent().build();
+  }
+
+  /** Open sessions of the signed-in account (US-49 AC4, BR-40). */
+  @GetMapping("/sessions")
+  List<SessionResponse> sessions(Authentication authentication, HttpServletRequest request) {
+    AuthenticatedAccount account = (AuthenticatedAccount) authentication.getPrincipal();
+    HttpSession current = request.getSession(false);
+    return sessions.list(account.id(), current == null ? null : current.getId());
+  }
+
+  /** Ends one session of the signed-in account (US-49 AC4). */
+  @DeleteMapping("/sessions/{handle}")
+  ResponseEntity<Void> endSession(@PathVariable String handle, Authentication authentication) {
+    AuthenticatedAccount account = (AuthenticatedAccount) authentication.getPrincipal();
+    sessions.end(account.id(), handle);
     return ResponseEntity.noContent().build();
   }
 
