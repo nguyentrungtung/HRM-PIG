@@ -473,7 +473,12 @@ public class AssetService implements AssetFacade {
       String q = blankToNull(f.q());
       if (q != null) {
         String like =
-            "%" + q.toLowerCase(Locale.ROOT).replace("%", "\\%").replace("_", "\\_") + "%";
+            "%"
+                + q.toLowerCase(Locale.ROOT)
+                    .replace("\\", "\\\\")
+                    .replace("%", "\\%")
+                    .replace("_", "\\_")
+                + "%";
         where.add(
             cb.or(
                 cb.like(cb.lower(root.get("code")), like, '\\'),

@@ -136,6 +136,26 @@ class AssetIntegrationTest extends IntegrationTestSupport {
     assertThat(events.get(0).get("action").asText()).isEqualTo("CREATED");
   }
 
+  // TC-19: search text is literal (backslash, %, _ are not wildcards)
+  @Test
+  void searchesWithLiteralText() throws Exception {
+    UUID companyId = createCompany("AS19");
+    UUID typeId = createType(companyId, "Laptop", "LT");
+    createAsset(companyId, typeId, null, "Ổ cứng 100% mới", "C:\\SN_1");
+    createAsset(companyId, typeId, null, "Ổ cứng cũ", "SN21");
+
+    for (String q : List.of("\\", "100%", "_1", "c:\\sn")) {
+      HttpResponse<String> res =
+          admin.get(
+              "/api/v1/assets?companyId="
+                  + companyId
+                  + "&q="
+                  + java.net.URLEncoder.encode(q, java.nio.charset.StandardCharsets.UTF_8));
+      assertThat(res.statusCode()).as(q + " → " + res.body()).isEqualTo(200);
+      assertThat(json.readTree(res.body()).get("totalElements").asLong()).as(q).isEqualTo(1);
+    }
+  }
+
   // TC-02 / AC2
   @Test
   void rejectsDuplicateCode() throws Exception {

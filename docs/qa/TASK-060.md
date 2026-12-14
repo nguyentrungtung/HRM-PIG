@@ -38,6 +38,7 @@ Mỗi AC phải có ít nhất 1 dòng; mỗi dòng phải trỏ tới file test
 | TC-16 | Ảnh tài sản qua AttachmentFacade | positive/negative | integration | — | PUT /assets/<built-in function id>/photo ảnh PNG; file .exe đổi đuôi; file nhiễm virus | 200 + GET ảnh; 400 FILE_TYPE; 422 virus | backend/src/test/java/vn/hrmpig/asset/AssetIntegrationTest.java::storesPhotoThroughAttachments | pass |
 | TC-17 | Chuyển trạng thái | state | unit | — | mọi cặp trạng thái × hành động | chỉ cặp hợp lệ của BR-31 qua | backend/src/test/java/vn/hrmpig/asset/internal/service/AssetRulesTest.java::transitionsFollowBr31 | pass |
 | TC-18 | Kiến trúc module | regression | unit | — | ModularityTest / ArchitectureTest | `asset` chỉ phụ thuộc shared, audit, organization, identity, employee, document | backend/src/test/java/vn/hrmpig/ArchitectureTest.java | pass |
+| TC-19 | Tìm kiếm theo chữ: `\`, `%`, `_` là ký tự thường, không phải ký tự đại diện | negative/regression | integration | 2 tài sản, 1 có tên "100% mới", serial `C:\SN_1` | GET /assets?q=`\` · `100%` · `_1` · `c:\sn` | 200, đúng 1 kết quả mỗi lần (không lỗi 500) | backend/src/test/java/vn/hrmpig/asset/AssetIntegrationTest.java::searchesWithLiteralText | pass |
 
 ## Edge & negative cases checklist
 - [x] **Boundaries (BVA):** Min length, max length, 0, negative values, string trimming.

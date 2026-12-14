@@ -171,6 +171,7 @@ i18n vi/en, toast qua `useNotify`, nút icon dùng `IconButton`.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 13:19 — checkpoint cp-5: escape backslash in asset search
 - 2026-12-14 13:15 — checkpoint cp-4: fix asset test SEQ clash, merge develop
 - 2026-12-14 13:01 — checkpoint cp-3: asset: PMD refactor, docs impact, RTM, ACs ticked
 - 2026-12-13 23:20 — checkpoint cp-2: asset: frontend pages, label sheet, dev seed, module docs
