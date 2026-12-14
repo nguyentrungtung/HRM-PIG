@@ -219,6 +219,7 @@ format_check lint typecheck arch api` OK.
   relied on it must use `POST /employees/{id}/transfers`.
 
 ## Progress log
+- 2026-12-14 14:05 — checkpoint cp-5: Shared employee test fixtures to cut duplicated code
 - 2026-12-14 13:47 — finished, PR to develop
 - 2026-12-14 13:43 — checkpoint cp-4: Review recorded, acceptance criteria proven
 - 2026-12-14 13:38 — Review: BLOCKER 0 · MAJOR 2 fixed · MINOR 7 fixed — by code-reviewer [code 0337cfe80c42]

@@ -1,22 +1,24 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
-import { setupServer } from 'msw/node';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { AppProviders } from '../../../app/providers';
-import { routes } from '../../../app/router';
+import { describe, expect, it } from 'vitest';
 import type { CustomField, CustomFieldRequest } from '../api/useCustomFields';
-import type { Employee, EmployeeRequest } from '../api/useEmployees';
+import type { EmployeeRequest } from '../api/useEmployees';
+import {
+  api,
+  choose,
+  COMPANY_ID,
+  employeeRecord,
+  FIRST_LOAD,
+  FLOW_TIMEOUT,
+  mswServer,
+  renderAt,
+  sessionHandlers,
+  UNIT_ID,
+} from './fixtures';
 
-const api = `${window.location.origin}/api/v1`;
-const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
-const UNIT_ID = '0190f0d6-0000-7000-8000-0000000000u1';
 const SIZE_ID = 'f-size';
 const PLATE_ID = 'f-plate';
-const FIRST_LOAD = { timeout: 10_000 };
-const FLOW_TIMEOUT = 20_000;
 
 const size: CustomField = {
   id: SIZE_ID,
@@ -39,26 +41,12 @@ const plate: CustomField = {
   version: 0,
 };
 
-const employee: Employee = {
-  id: 'e-1',
-  code: 'PIG00001',
-  companyId: COMPANY_ID,
-  unitId: UNIT_ID,
-  fullName: 'Nguyễn Văn An',
-  dateOfBirth: '1990-05-01',
-  gender: 'MALE',
+const employee = employeeRecord({
   nationalId: '001090000001',
-  phone: '0912345678',
-  email: 'an@congty.vn',
-  hireDate: '2024-01-02',
-  jobTitle: 'Kế toán viên',
-  dependents: [],
-  education: [],
-  status: 'ACTIVE',
   sensitiveMasked: false,
   version: 3,
   customValues: { [PLATE_ID]: '29A-12345' },
-};
+});
 
 interface Sent {
   record?: EmployeeRequest;
@@ -67,42 +55,7 @@ interface Sent {
 
 function backend(sent: Sent, fields: CustomField[]): HttpHandler[] {
   return [
-    http.get(`${api}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
-    http.get(`${api}/auth/me`, () =>
-      HttpResponse.json({
-        id: 'me',
-        email: 'hr@congty.vn',
-        systemAdmin: false,
-        companies: [{ companyId: COMPANY_ID, permissions: ['EMPLOYEES:VIEW', 'EMPLOYEES:UPDATE'] }],
-        scope: { wholeGroup: false, companies: {} },
-      }),
-    ),
-    http.get(`${api}/companies`, () =>
-      HttpResponse.json([
-        {
-          id: COMPANY_ID,
-          code: 'PIG',
-          name: 'Công ty PIG',
-          employeeCodePrefix: 'PIG',
-          weeklyDaysOff: [6, 7],
-          approvalReminderHours: 24,
-          version: 0,
-        },
-      ]),
-    ),
-    http.get(`${api}/companies/:companyId/units`, () =>
-      HttpResponse.json([
-        {
-          id: UNIT_ID,
-          companyId: COMPANY_ID,
-          code: 'KT',
-          name: 'Kế toán',
-          type: 'DEPARTMENT',
-          parentId: null,
-          version: 0,
-        },
-      ]),
-    ),
+    ...sessionHandlers(),
     http.get(`${api}/employees/custom-fields`, () => HttpResponse.json(fields)),
     http.post(`${api}/employees/custom-fields`, async ({ request }) => {
       sent.field = (await request.json()) as CustomFieldRequest;
@@ -123,36 +76,7 @@ function backend(sent: Sent, fields: CustomField[]): HttpHandler[] {
   ];
 }
 
-const server = setupServer();
-beforeAll(() => {
-  server.listen({ onUnhandledFrame: 'error' });
-});
-afterEach(() => {
-  server.resetHandlers();
-});
-afterAll(() => {
-  server.close();
-});
-
-function renderAt(path: string): void {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
-    <AppProviders queryClient={queryClient}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
-}
-
-async function choose(user: UserEvent, label: string, option: string): Promise<void> {
-  await user.click(screen.getByRole('combobox', { name: label }));
-  const options = await screen.findAllByTitle(option);
-  const last = options.at(-1);
-  if (!last) {
-    throw new Error(`no option ${option}`);
-  }
-  await user.click(last);
-}
+const server = mswServer();
 
 function itemOf(label: string): HTMLElement {
   const item = screen.getByLabelText(label).closest('.ant-form-item');
