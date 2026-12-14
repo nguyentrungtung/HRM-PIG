@@ -191,6 +191,7 @@ CONFIRMED: thông báo (cần chi, đã chi, trả về, đã quyết toán) g�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-14 17:14 — checkpoint cp-2: Slice 2-3: advance module backend, workflow/asset integration, tests
 - 2026-12-14 16:52 — checkpoint cp-1: Slice 1: identity ADVANCES, workflow ADVANCE_PURCHASE + WorkflowFacade, AssetFacade, migrations, OpenAPI + apigen
 - 2026-12-14 16:44 — Plan approved by Tùng Nguyễn
 - 2026-12-14 16:23 — started in worktree ../HRM-TASK-061 on feature/TASK-061-tam-ung-mua-sam-de-nghi-chi-quyet-toan-t (base: origin/develop)
