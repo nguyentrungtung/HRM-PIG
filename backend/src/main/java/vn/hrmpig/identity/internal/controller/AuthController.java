@@ -1,11 +1,17 @@
 package vn.hrmpig.identity.internal.controller;
 
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import java.time.Duration;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -32,6 +38,7 @@ import vn.hrmpig.identity.internal.service.AccountAccess;
 import vn.hrmpig.identity.internal.service.AccountSessions;
 import vn.hrmpig.identity.internal.service.ActivationService;
 import vn.hrmpig.identity.internal.service.AuthenticatedAccount;
+import vn.hrmpig.identity.internal.service.DeviceRecognizer;
 import vn.hrmpig.identity.internal.service.LoginService;
 import vn.hrmpig.identity.internal.service.PasswordService;
 
@@ -40,23 +47,34 @@ import vn.hrmpig.identity.internal.service.PasswordService;
 @RequestMapping("/api/v1/auth")
 class AuthController {
 
+  /** Cookie that marks a browser the account signed in from (TASK-023 Q9). */
+  static final String DEVICE_COOKIE = "HRM_DEVICE";
+
+  private static final Duration DEVICE_COOKIE_AGE = Duration.ofDays(365);
+
   private final LoginService loginService;
   private final SecurityContextRepository contextRepository;
   private final ActivationService activation;
   private final PasswordService passwords;
   private final AccountSessions sessions;
+  private final DeviceRecognizer devices;
+  private final boolean secureCookies;
 
   AuthController(
       LoginService loginService,
       SecurityContextRepository contextRepository,
       ActivationService activation,
       PasswordService passwords,
-      AccountSessions sessions) {
+      AccountSessions sessions,
+      DeviceRecognizer devices,
+      @Value("${server.servlet.session.cookie.secure:true}") boolean secureCookies) {
     this.loginService = loginService;
     this.contextRepository = contextRepository;
     this.activation = activation;
     this.passwords = passwords;
     this.sessions = sessions;
+    this.devices = devices;
+    this.secureCookies = secureCookies;
   }
 
   /** Issues the {@code XSRF-TOKEN} cookie the SPA echoes in {@code X-XSRF-TOKEN}. */
@@ -81,7 +99,35 @@ class AuthController {
     SecurityContextHolder.setContext(context);
     contextRepository.saveContext(context, request, response);
     sessions.register(request, account.id());
+    devices
+        .signedIn(
+            account.id(),
+            deviceToken(request),
+            request.getRemoteAddr(),
+            request.getHeader(HttpHeaders.USER_AGENT))
+        .ifPresent(token ->
+            response.addHeader(
+                HttpHeaders.SET_COOKIE,
+                ResponseCookie.from(DEVICE_COOKIE, token)
+                    .httpOnly(true)
+                    .secure(secureCookies)
+                    .sameSite("Lax")
+                    .path("/api/v1/auth")
+                    .maxAge(DEVICE_COOKIE_AGE)
+                    .build()
+                    .toString()));
     return ResponseEntity.noContent().build();
+  }
+
+  private static String deviceToken(HttpServletRequest request) {
+    Cookie[] cookies = request.getCookies();
+    return cookies == null
+        ? null
+        : Arrays.stream(cookies)
+            .filter(c -> DEVICE_COOKIE.equals(c.getName()))
+            .map(Cookie::getValue)
+            .findFirst()
+            .orElse(null);
   }
 
   /** Accepts an invitation (US-09 AC1); public, the token is the credential. */

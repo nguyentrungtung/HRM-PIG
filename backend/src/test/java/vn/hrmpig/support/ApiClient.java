@@ -13,11 +13,27 @@ public final class ApiClient implements AutoCloseable {
   private final int port;
   private final CookieManager cookies = new CookieManager();
   private final HttpClient http;
+  private final String userAgent;
 
   /** A fresh "browser" talking to {@code localhost:port}. */
   public ApiClient(int port) {
+    this(port, null);
+  }
+
+  /** A fresh "browser" that sends this {@code User-Agent} header ({@code null}: Java's own). */
+  public ApiClient(int port, String userAgent) {
     this.port = port;
+    this.userAgent = userAgent;
     this.http = HttpClient.newBuilder().cookieHandler(cookies).build();
+  }
+
+  /** Value of a cookie this browser holds, or {@code null}. */
+  public String cookie(String name) {
+    return cookies.getCookieStore().getCookies().stream()
+        .filter(c -> c.getName().equals(name))
+        .map(HttpCookie::getValue)
+        .findFirst()
+        .orElse(null);
   }
 
   /** Fetches the CSRF cookie and logs in; fails unless the login succeeds. */
@@ -106,6 +122,9 @@ public final class ApiClient implements AutoCloseable {
                     : HttpRequest.BodyPublishers.ofString(json));
     if (json != null) {
       request.header("Content-Type", "application/json");
+    }
+    if (userAgent != null) {
+      request.header("User-Agent", userAgent);
     }
     cookies.getCookieStore().getCookies().stream()
         .filter(c -> c.getName().equals("XSRF-TOKEN"))
