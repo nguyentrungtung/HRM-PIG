@@ -60,6 +60,6 @@ public class PasswordService {
       throw PasswordPolicy.weak("SAME_AS_CURRENT");
     }
     account.changePassword(passwordEncoder.encode(newPassword));
-    log.info("password changed accountId={}", accountId);
+    log.info("account {} changed its password", accountId);
   }
 }
