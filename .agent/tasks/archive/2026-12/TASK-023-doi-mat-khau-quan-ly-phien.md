@@ -1,7 +1,7 @@
 ---
 id: TASK-023
 title: Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ + Tự khoá tài khoản khi nghỉ việc
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn 2026-12-14 22:20
 started: 2026-12-14
-done:
+done: 2026-12-15
 ---
 # TASK-023 — Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ + Tự khoá tài khoản khi nghỉ việc
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
