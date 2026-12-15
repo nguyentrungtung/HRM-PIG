@@ -177,6 +177,8 @@ Tổng ước tính ~3.200 dòng (dưới ngân sách M 6.000).
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 08:58 — checkpoint cp-6: Slice 6-7a: account security page (change password, sessions), revoke sessions + left label on accounts
+- 2026-12-15 08:57 — checkpoint cp-6: Slice 6-7a: account security page (change password, sessions), revoke sessions + left label on accounts
 - 2026-12-15 08:53 — checkpoint cp-5: Slices 4-5: employee leaving (record/cancel, job, list/detail), account lock after last day, OpenAPI + apigen
 - 2026-12-15 08:47 — checkpoint cp-4: Slice 3: new-device alert (HRM_DEVICE cookie, iam_known_device, LoginAlertMailer)
 - 2026-12-14 22:31 — checkpoint cp-3: Slice 2: indexed sessions, list/end own sessions, admin revoke all, password change ends other sessions

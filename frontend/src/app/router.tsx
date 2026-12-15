@@ -104,6 +104,9 @@ const page = {
   documentLibrary: (async () => ({
     Component: (await import('../features/document')).DocumentLibraryPage,
   })) satisfies Lazy,
+  accountSecurity: (async () => ({
+    Component: (await import('../features/identity/pages/SecurityPage')).SecurityPage,
+  })) satisfies Lazy,
   myProfile: (async () => ({
     Component: (await import('../features/employee')).MyProfilePage,
   })) satisfies Lazy,
@@ -136,6 +139,11 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HomePage /> },
       { path: paths.me, lazy: page.myProfile, handle: { crumb: 'employee.nav.mine' } },
+      {
+        path: paths.accountSecurity,
+        lazy: page.accountSecurity,
+        handle: { crumb: 'identity.security.title' },
+      },
       {
         path: paths.employees,
         handle: { crumb: 'employee.nav.list' },

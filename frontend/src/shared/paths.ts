@@ -9,6 +9,8 @@ export const paths = {
   activate: '/activate',
   /** The caller's own profile (like `/auth/me`, `/employees/me`). */
   me: '/me',
+  /** Change my password and manage my sessions (`/auth/password`, `/auth/sessions`, TASK-023). */
+  accountSecurity: '/account/security',
   employees: '/employees',
   newEmployee: '/employees/new',
   /** Import of employee records from Excel (POST /employees/imports). */

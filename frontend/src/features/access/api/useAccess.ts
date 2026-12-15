@@ -127,7 +127,7 @@ export type AccountChange =
   | { kind: 'create'; companyId: string; body: AccountRequest }
   | { kind: 'assign'; id: string; companyId: string; body: AssignmentRequest }
   | { kind: 'remove'; id: string; companyId: string }
-  | { kind: 'lock' | 'unlock' | 'invite'; id: string };
+  | { kind: 'lock' | 'unlock' | 'invite' | 'revoke'; id: string };
 
 /** Every change of an account (US-09); the list reloads afterwards, also after errors. */
 export function useChangeAccount(): UseMutationResult<void, Error, AccountChange> {
@@ -168,5 +168,7 @@ function sendAccount(change: AccountChange): Promise<{ response: Response; error
       return api.POST('/accounts/{id}/unlock', { params: { path: { id: change.id } } });
     case 'invite':
       return api.POST('/accounts/{id}/invitation', { params: { path: { id: change.id } } });
+    case 'revoke':
+      return api.POST('/accounts/{id}/sessions/revoke', { params: { path: { id: change.id } } });
   }
 }
