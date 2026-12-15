@@ -15,7 +15,7 @@ branch: fix/TASK-065-bao-loi-tam-ung-ro-rang-o-nhap-tien-vnd
 worktree:
 issue:
 created: 2026-12-15
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-15 13:08
 started: 2026-12-15
 done:
 ---
@@ -135,6 +135,8 @@ docs/qa/TASK-065.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 13:14 — checkpoint cp-1: advance error codes mapped, cancel label fixed, shared MoneyInput on all money fields
+- 2026-12-15 13:08 — Plan approved by Tùng Nguyễn
 - 2026-12-15 13:08 — started on fix/TASK-065-bao-loi-tam-ung-ro-rang-o-nhap-tien-vnd (base: develop @ 5d0cc84)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-15 — created

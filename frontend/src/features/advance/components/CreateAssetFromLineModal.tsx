@@ -1,7 +1,8 @@
-import { DatePicker, Form, Input, InputNumber, Modal, Select } from 'antd';
+import { DatePicker, Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MoneyInput } from '../../../shared/ui/MoneyInput';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { useAssetTypes } from '../../asset';
 import { advanceErrorKey } from '../api/errors';
@@ -53,7 +54,7 @@ function AssetFromLineFields({
         <Input maxLength={200} />
       </Form.Item>
       <Form.Item name="value" label={t('advance.settlement.assetPrice')}>
-        <InputNumber className="w-full" min={0} step={10000} />
+        <MoneyInput min={0} step={10000} />
       </Form.Item>
       <Form.Item name="purchaseDate" label={t('advance.settlement.assetPurchasedAt')}>
         <DatePicker className="w-full" format="DD/MM/YYYY" />
@@ -141,7 +142,7 @@ export function CreateAssetFromLineModal({
       open={open}
       title={t('advance.settlement.assetModalTitle')}
       okText={t('advance.settlement.assetSubmit')}
-      cancelText={t('common.actions.cancel')}
+      cancelText={t('common.cancel')}
       confirmLoading={createAsset.isPending}
       onCancel={onClose}
       onOk={() => {

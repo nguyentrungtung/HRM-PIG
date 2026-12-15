@@ -1,9 +1,10 @@
-import { DatePicker, Form, Input, InputNumber, Modal, Select } from 'antd';
+import { DatePicker, Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DATE_FORMAT, fromIsoDate, toIsoDate } from '../../../shared/ui/dates';
 import { richTextMax } from '../../../shared/ui/formRules';
+import { MoneyInput } from '../../../shared/ui/MoneyInput';
 import { RichTextInput } from '../../../shared/ui/RichTextInput';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { useAssetTypes, useSaveAsset, type Asset, type AssetRequest } from '../api/useAssets';
@@ -75,24 +76,12 @@ function useTypeOptions(companyId: string, asset: Asset | undefined) {
   return { options, loading: types.isLoading };
 }
 
-/** Thousands as "1.000.000" (Vietnamese grouping). */
-function groupThousands(value: number | string | undefined): string {
-  return String(value ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-}
-
 /** Purchase price in whole VND. */
 function ValueField(): ReactElement {
   const { t } = useTranslation();
   return (
     <Form.Item name="value" label={t('asset.columns.value')} tooltip={t('asset.form.valueHint')}>
-      <InputNumber<number>
-        min={0}
-        precision={0}
-        className="w-full"
-        suffix="₫"
-        formatter={groupThousands}
-        parser={(v) => Number((v ?? '').replace(/\./g, ''))}
-      />
+      <MoneyInput min={0} />
     </Form.Item>
   );
 }

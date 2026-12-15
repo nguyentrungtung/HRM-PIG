@@ -1,10 +1,4 @@
-const vndFormatter = new Intl.NumberFormat('vi-VN');
-
-/** Formats a VND integer amount for display (e.g. `1.500.000 đ`). */
-export function formatVnd(amount: number | undefined | null): string {
-  if (amount === undefined || amount === null) return '—';
-  return `${vndFormatter.format(amount)} đ`;
-}
+export { formatVnd } from '../../../shared/ui/money';
 
 /** Formats an ISO instant or YYYY-MM-DD date string to DD/MM/YYYY. */
 export function formatDate(value: string | undefined | null): string {
