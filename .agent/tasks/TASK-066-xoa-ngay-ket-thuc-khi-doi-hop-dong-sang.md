@@ -35,6 +35,9 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Source: yêu cầu của Tùng Nguyễn, 2026-12-15 (CodeRabbit MINOR trên PR #48, ghi ở STATE "Next up").
+Trong `ContractForm`, khi đổi loại hợp đồng sang "Không xác định thời hạn" (INDEFINITE), ô "Đến ngày" bị khoá nhưng vẫn hiện ngày cũ.
+Dữ liệu gửi lên đã đúng (`toRequest` gửi `endDate: null`), nhưng người nhập thấy một ngày kết thúc không còn hiệu lực — dễ hiểu nhầm.
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -43,14 +46,14 @@ done:
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — n/a: giữ nguyên quyền sửa hợp đồng hiện có
+- [x] Data & validation — giữ periodRule; chỉ xoá phần tử cuối của period
+- [x] Edge cases — đổi lại sang loại có thời hạn thì ô Đến ngày trống, người dùng nhập lại
+- [x] Errors — n/a: không có lỗi mới
+- [x] Numbers — n/a
+- [x] State — n/a: không đổi trạng thái hợp đồng
+- [x] Integrations — n/a: chỉ frontend
+- [x] Scope — chỉ ContractForm
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -58,7 +61,7 @@ done:
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [x] AC1 — Cho hợp đồng có ngày kết thúc, When người dùng đổi loại sang "Không xác định thời hạn" Then ô "Đến ngày" bị khoá và trống, và hợp đồng lưu với `endDate: null`.
 
 ## Out of scope
 
@@ -67,6 +70,7 @@ done:
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+Trong `ContractForm.tsx` thêm `onValuesChange` cho `Form`: khi `type` đổi thành INDEFINITE, đặt `period` = `[start, null]` (giữ ngày bắt đầu). Test trước trong `contracts.test.tsx`.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -83,6 +87,7 @@ done:
 ## 4. Test plan
 <!-- Link docs/qa/TASK-066.md (create: .agent/scripts/kit-new testplan TASK-066) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+[docs/qa/TASK-066.md](../../docs/qa/TASK-066.md) — TC-01 viết trước, đã thấy đỏ (ô Đến ngày vẫn hiện 30/06/2027) rồi xanh.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -93,6 +98,7 @@ done:
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+`ContractForm` xoá ngày kết thúc khỏi `period` khi loại đổi sang INDEFINITE (giữ ngày bắt đầu); ô Đến ngày bị khoá và trống. Kiểm: test mới trong `contracts.test.tsx`, 18/18 test module employee, eslint, tsc, prettier.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
@@ -110,6 +116,7 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 14:45 — checkpoint cp-1: clear the end date when a contract becomes indefinite
 - 2026-12-15 14:43 — started in worktree ../HRM-TASK-066 on bugfix/TASK-066-xoa-ngay-ket-thuc-khi-doi-hop-dong-sang (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-15 — created
