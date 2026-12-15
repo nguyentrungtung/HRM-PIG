@@ -143,6 +143,8 @@ Lưu ý UX (hành vi chuẩn của antd RangePicker): sửa lại một đầu c
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 13:30 — checkpoint cp-3: test plan references, review recorded, testcov green
+- 2026-12-15 13:25 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — self-review of diff vs kit/TASK-065/base, manual browser check [code 5a787927e3a2]
 - 2026-12-15 13:23 — checkpoint cp-2: contract and concurrent post use RangePicker; docs, test plan, lessons
 - 2026-12-15 13:14 — checkpoint cp-1: advance error codes mapped, cancel label fixed, shared MoneyInput on all money fields
 - 2026-12-15 13:08 — Plan approved by Tùng Nguyễn
