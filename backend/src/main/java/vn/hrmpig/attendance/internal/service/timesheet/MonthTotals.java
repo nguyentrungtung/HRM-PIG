@@ -67,7 +67,7 @@ public record MonthTotals(
       stay += day.lateStayMinutes();
     }
     return new MonthTotals(
-        standard,
+        rule.standardDays().fixed() != null ? rule.standardDays().fixed() : standard,
         work,
         absence,
         absent,

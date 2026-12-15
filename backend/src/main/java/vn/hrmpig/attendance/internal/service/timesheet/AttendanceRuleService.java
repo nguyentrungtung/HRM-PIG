@@ -75,6 +75,36 @@ public class AttendanceRuleService {
     return toResponse(companyId, toRule(saved), Optional.of(saved));
   }
 
+  /**
+   * The rule in {@code request}, checked like a save but not stored: for "Tính thử" (AC21). Needs
+   * ATTENDANCE:UPDATE, as saving it would.
+   */
+  public TimesheetRule unsaved(UUID companyId, AttendanceRuleRequest request) {
+    guard.checkManage(companyId);
+    check(request);
+    return new TimesheetRule(
+        request.lateBuckets(),
+        request.lateStayFromMinutes(),
+        request.loseSessionAfterMinutes(),
+        request.explainWindowDays(),
+        new TimesheetRule.OvertimeRates(
+            request.overtimeRateWeekday(),
+            request.overtimeRateWeeklyOff(),
+            request.overtimeRateHoliday()),
+        new TimesheetRule.StandardDays(request.standardDaysFixed()),
+        request.symbols());
+  }
+
+  /** Every code of {@code rule} with the symbol shown for it, in legend order. */
+  public static List<AttendanceSymbolDto> legendOf(TimesheetRule rule) {
+    List<AttendanceSymbolDto> legend = new ArrayList<>();
+    rule.legend()
+        .forEach((code, symbol) ->
+            legend.add(
+                new AttendanceSymbolDto(code, symbol, TimesheetRule.DEFAULT_SYMBOLS.get(code))));
+    return legend;
+  }
+
   /** The rule the timesheet of {@code companyId} is computed with (no permission check). */
   @Transactional(readOnly = true)
   public TimesheetRule ruleOf(UUID companyId) {
@@ -117,11 +147,7 @@ public class AttendanceRuleService {
 
   private static AttendanceRuleResponse toResponse(
       UUID companyId, TimesheetRule rule, Optional<AttendanceRule> saved) {
-    List<AttendanceSymbolDto> legend = new ArrayList<>();
-    rule.legend()
-        .forEach((code, symbol) ->
-            legend.add(
-                new AttendanceSymbolDto(code, symbol, TimesheetRule.DEFAULT_SYMBOLS.get(code))));
+    List<AttendanceSymbolDto> legend = legendOf(rule);
     return new AttendanceRuleResponse(
         companyId,
         rule.lateBuckets(),

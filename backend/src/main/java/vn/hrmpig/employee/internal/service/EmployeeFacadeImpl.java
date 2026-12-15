@@ -1,5 +1,6 @@
 package vn.hrmpig.employee.internal.service;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -13,6 +14,7 @@ import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.EmployeeSummary;
+import vn.hrmpig.employee.EmploymentSpan;
 import vn.hrmpig.employee.internal.entity.Employee;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
 import vn.hrmpig.organization.UnitHeadDirectory;
@@ -54,6 +56,23 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
         .findByCompanyIdAndStatusOrderByCodeAsc(companyId, EmployeeStatus.ACTIVE)
         .stream()
         .map(EmployeeFacadeImpl::toSummary)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<EmploymentSpan> employedBetween(UUID companyId, LocalDate from, LocalDate to) {
+    return employees.findEmployedBetween(companyId, from, to).stream()
+        .map(e ->
+            new EmploymentSpan(
+                e.getId(),
+                e.getUnitId(),
+                e.getAccountId(),
+                e.getCode(),
+                e.getFullName(),
+                e.getGender(),
+                e.getHireDate(),
+                e.getLeavingOn()))
         .toList();
   }
 

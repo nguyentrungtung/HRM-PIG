@@ -3,7 +3,9 @@ package vn.hrmpig.attendance.internal.service.timesheet;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +25,13 @@ import vn.hrmpig.attendance.internal.service.timesheet.DayResult.Flag;
  */
 public final class DayEvaluator {
 
+  private static final Set<String> SETTABLE =
+      Set.of(
+          TimesheetRule.WORK,
+          TimesheetRule.ABSENT,
+          TimesheetRule.MISSING_OUT,
+          TimesheetRule.MISSING_IN);
+
   private DayEvaluator() {}
 
   /** Evaluates {@code day} under {@code rule}. */
@@ -38,6 +47,33 @@ public final class DayEvaluator {
       return dayOff(rule.symbol(TimesheetRule.WEEKLY_OFF), punchedOff);
     }
     return new SessionDay(day, rule).result();
+  }
+
+  /** Codes HR may set on a session by hand (AC17). */
+  public static boolean settable(String code) {
+    return SETTABLE.contains(code) || AbsenceKind.byName(code).isPresent();
+  }
+
+  /**
+   * A day HR set by hand (AC17): one code per session, morning first (one code when the day has no
+   * session), and the late and early minutes as given. The standard units stay those of the day.
+   */
+  public static DayResult manual(
+      DayInput day, TimesheetRule rule, List<String> codes, int late, int early) {
+    BigDecimal standard = evaluate(day, rule).standardUnits();
+    List<ShiftSession> sessions =
+        day.sessions().isEmpty()
+            ? List.of(
+                new ShiftSession(
+                    day.date().getDayOfWeek().getValue(),
+                    ShiftSession.Kind.FULL,
+                    LocalTime.MIDNIGHT,
+                    LocalTime.MIDNIGHT))
+            : day.sessions();
+    if (codes.size() != sessions.size() || !codes.stream().allMatch(DayEvaluator::settable)) {
+      throw new IllegalArgumentException("one settable code per session expected: " + codes);
+    }
+    return new SessionDay(day, rule, sessions, codes).manualResult(standard, late, early);
   }
 
   private static DayResult dayOff(String symbol, Set<Flag> flags) {
@@ -68,6 +104,14 @@ public final class DayEvaluator {
     private int earlyMinutes;
     private int lateStayMinutes;
     private boolean missingData;
+
+    SessionDay(DayInput day, TimesheetRule rule, List<ShiftSession> sessions, List<String> codes) {
+      this.day = day;
+      this.rule = rule;
+      this.sessions = sessions;
+      this.codes = codes.toArray(new String[0]);
+      this.judge = new PunchJudge(day, rule);
+    }
 
     SessionDay(DayInput day, TimesheetRule rule) {
       this.day = day;
@@ -103,6 +147,25 @@ public final class DayEvaluator {
           rule.lateBucket(lateMinutes),
           missingData,
           open.isEmpty() && !day.punches().isEmpty() ? Set.of(Flag.PUNCH_ON_LEAVE) : Set.of());
+    }
+
+    DayResult manualResult(BigDecimal standard, int late, int early) {
+      boolean missing =
+          Arrays.stream(codes)
+              .anyMatch(
+                  c -> TimesheetRule.MISSING_IN.equals(c) || TimesheetRule.MISSING_OUT.equals(c));
+      return new DayResult(
+          symbol(),
+          standard,
+          units(TimesheetRule.WORK::equals),
+          absenceUnits(),
+          units(TimesheetRule.ABSENT::equals),
+          late,
+          early,
+          0,
+          rule.lateBucket(late),
+          missing,
+          Set.of());
     }
 
     private void judgeOpenSessions() {

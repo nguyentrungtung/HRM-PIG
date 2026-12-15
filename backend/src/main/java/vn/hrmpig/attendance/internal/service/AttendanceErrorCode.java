@@ -38,7 +38,17 @@ public enum AttendanceErrorCode implements ErrorCode {
   /** Uploaded attendance file is empty, too large, or unsupported format. */
   INVALID_IMPORT_FILE(HttpStatus.BAD_REQUEST),
   /** Import mapping configuration is invalid or referenced columns are missing in the file. */
-  INVALID_IMPORT_MAPPING(HttpStatus.UNPROCESSABLE_CONTENT);
+  INVALID_IMPORT_MAPPING(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The month has no timesheet yet: compute it first. */
+  TIMESHEET_NOT_FOUND(HttpStatus.NOT_FOUND),
+  /** The month is closed: it cannot be recomputed or edited (TASK-036 AC4). */
+  TIMESHEET_CLOSED(HttpStatus.CONFLICT),
+  /** A hand-set day with an unknown code, a wrong number of codes, or outside the month (AC17). */
+  TIMESHEET_DAY_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
+  /**
+   * Reduced hours that overlap, run backwards, exceed 3 days of menstruation or not a woman (Q16).
+   */
+  REDUCED_HOURS_INVALID(HttpStatus.UNPROCESSABLE_CONTENT);
 
   private final HttpStatus status;
 

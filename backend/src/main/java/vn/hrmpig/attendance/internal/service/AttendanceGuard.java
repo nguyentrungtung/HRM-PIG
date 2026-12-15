@@ -48,4 +48,18 @@ public class AttendanceGuard {
           CommonErrorCode.FORBIDDEN, "No right to delete attendance schedules");
     }
   }
+
+  /** Ensures the caller may see timesheets of {@code companyId} (AC30); rows still follow scope. */
+  public void checkTimesheetView(UUID companyId) {
+    if (!caller().can(companyId, Feature.TIMESHEETS, Action.VIEW)) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to view timesheets");
+    }
+  }
+
+  /** Ensures the caller may compute and edit timesheets of {@code companyId}. */
+  public void checkTimesheetUpdate(UUID companyId) {
+    if (!caller().can(companyId, Feature.TIMESHEETS, Action.UPDATE)) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to edit timesheets");
+    }
+  }
 }

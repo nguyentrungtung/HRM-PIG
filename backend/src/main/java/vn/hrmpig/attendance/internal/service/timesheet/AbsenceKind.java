@@ -1,5 +1,7 @@
 package vn.hrmpig.attendance.internal.service.timesheet;
 
+import java.util.Optional;
+
 /**
  * Why an employee is away on an approved request, with its default timesheet symbol and how it is
  * paid (TASK-036 AC14, AC40, Q17).
@@ -42,5 +44,15 @@ public enum AbsenceKind {
   /** Who pays for the day. */
   public Pay pay() {
     return pay;
+  }
+
+  /** The kind named {@code name}, if any. */
+  public static Optional<AbsenceKind> byName(String name) {
+    for (AbsenceKind kind : values()) {
+      if (kind.name().equals(name)) {
+        return Optional.of(kind);
+      }
+    }
+    return Optional.empty();
   }
 }

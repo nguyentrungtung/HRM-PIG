@@ -66,6 +66,17 @@ public interface EmployeeRepository
       UUID companyId, EmployeeStatus status);
 
   /**
+   * Employees of a company who work at least one day of {@code from}..{@code to}: hired by the end,
+   * and either still active without a leaving day or leaving on or after the start (TASK-036).
+   */
+  @Query(
+      "select e from Employee e where e.companyId = :companyId and e.hireDate <= :to"
+          + " and ((e.leavingOn is null and e.status = vn.hrmpig.employee.EmployeeStatus.ACTIVE)"
+          + " or e.leavingOn >= :from) order by e.code")
+  List<Employee> findEmployedBetween(
+      @Param("companyId") UUID companyId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+  /**
    * Takes the next employee number of a company (BR-04). The upsert locks the counter row until the
    * transaction ends, so two concurrent creations never get the same number.
    */

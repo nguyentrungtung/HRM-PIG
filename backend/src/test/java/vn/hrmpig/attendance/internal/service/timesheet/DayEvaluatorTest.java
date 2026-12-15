@@ -1,6 +1,7 @@
 package vn.hrmpig.attendance.internal.service.timesheet;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -271,6 +272,47 @@ class DayEvaluatorTest {
             day(MONDAY).punches(at(MONDAY, "08:30"), at(MONDAY, "17:30")).build(), rule);
 
     assertThat(result.symbol()).isEqualTo("+");
+  }
+
+  @Test
+  void handSetDayFollowsItsCodesAndKeepsTheStandard() {
+    // AC17: HR sets a morning of leave and an afternoon of work on a day without punches
+    DayResult result =
+        DayEvaluator.manual(day(MONDAY).build(), RULE, List.of("ANNUAL", "WORK"), 12, 0);
+
+    assertThat(result.symbol()).isEqualTo("P/X");
+    assertThat(result.standardUnits()).isEqualByComparingTo("1");
+    assertThat(result.workUnits()).isEqualByComparingTo("0.5");
+    assertThat(result.absenceUnits()).containsEntry(AbsenceKind.ANNUAL, new BigDecimal("0.5"));
+    assertThat(result.lateMinutes()).isEqualTo(12);
+    assertThat(result.lateBucket()).isEqualTo(1);
+  }
+
+  @Test
+  void handSetWorkOnDayOffCountsWithoutStandard() {
+    // a Sunday worked, set by hand: one code, a full unit, nothing expected
+    LocalDate sunday = MONDAY.minusDays(1);
+    DayResult result =
+        DayEvaluator.manual(day(sunday).sessions(List.of()).build(), RULE, List.of("WORK"), 0, 0);
+
+    assertThat(result.symbol()).isEqualTo("X");
+    assertThat(result.workUnits()).isEqualByComparingTo("1");
+    assertThat(result.standardUnits()).isZero();
+  }
+
+  @Test
+  void handSetDayRefusesUnknownCodesOrWrongCount() {
+    assertThat(DayEvaluator.settable("ANNUAL")).isTrue();
+    assertThat(DayEvaluator.settable("HOLIDAY")).isFalse();
+    assertThatThrownBy(() -> DayEvaluator.manual(day(MONDAY).build(), RULE, List.of("WORK"), 0, 0))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void handSetCodesStillApplyAfterTheShiftChanged() {
+    assertThat(MonthCalculator.fit(List.of("ANNUAL", "WORK"), 1)).containsExactly("ANNUAL");
+    assertThat(MonthCalculator.fit(List.of("SICK"), 2)).containsExactly("SICK", "SICK");
+    assertThat(MonthCalculator.fit(List.of("WORK", "ABSENT"), 2)).containsExactly("WORK", "ABSENT");
   }
 
   private static DayResult evaluate(DayInputBuilder builder) {

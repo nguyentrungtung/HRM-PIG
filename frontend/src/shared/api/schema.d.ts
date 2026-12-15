@@ -1431,6 +1431,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/timesheets/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the monthly timesheet of a company
+         * @description Rows of the employees inside the caller's data scope (AC30): needs TIMESHEETS:VIEW, else 403. Each row has one cell per day of the month and the month totals. 404 `ATT_TIMESHEET_NOT_FOUND` until the month is computed for the first time.
+         */
+        get: operations["getTimesheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/timesheets/{month}/recompute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute (or compute again) the draft timesheet of a month
+         * @description Needs TIMESHEETS:UPDATE. Reads punches, shifts, holidays, approved requests and reduced hours and rewrites every day that HR did not edit by hand; hand-edited days keep their values (AC17). Creates the draft the first time. 409 `ATT_TIMESHEET_CLOSED` once the month is closed.
+         */
+        post: operations["recomputeTimesheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/timesheets/{month}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compute a month with a rule that is not saved
+         * @description "Tính thử" (AC21): the month computed with the rule in the body, nothing saved and the draft left as it is. Needs TIMESHEETS:VIEW and ATTENDANCE:UPDATE; rows are limited to the data scope. Status is `PREVIEW`; hand-edited days of the draft are not applied.
+         */
+        post: operations["previewTimesheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/timesheets/{month}/days/{employeeId}/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a day of the draft by hand
+         * @description Needs TIMESHEETS:UPDATE and the employee inside the data scope. A reason is required (AC17); the value stays through later recomputes and the change is written to the audit log. 409 `ATT_TIMESHEET_CLOSED` when the month is closed; 422 `ATT_TIMESHEET_DAY_INVALID` when a code is unknown or the date is not in the month or the employee has no row.
+         */
+        put: operations["editTimesheetDay"];
+        post?: never;
+        /**
+         * Drop the hand-set value of a day
+         * @description The day goes back to the computed value. Same rights and refusals as the edit.
+         */
+        delete: operations["clearTimesheetDay"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/reduced-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List legal reduced working hours of a company
+         * @description Reduced hours of female employees (Q16): nursing a child under 12 months (60 minutes a day) or menstruation (30 minutes a day, at most 3 days a month). They come off lateness first, then early leave (AC29). Needs TIMESHEETS:VIEW; only employees inside the data scope.
+         */
+        get: operations["listReducedHours"];
+        put?: never;
+        /**
+         * Record reduced working hours of an employee
+         * @description Needs TIMESHEETS:UPDATE. 422 `ATT_REDUCED_HOURS_INVALID` when the range ends before it starts, a menstruation entry is longer than 3 days, or it overlaps another entry of the same kind.
+         */
+        post: operations["createReducedHours"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reduced-hours/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an entry of reduced working hours
+         * @description Needs TIMESHEETS:UPDATE.
+         */
+        delete: operations["deleteReducedHours"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/holidays": {
         parameters: {
             query?: never;
@@ -3689,6 +3817,116 @@ export interface components {
              */
             version?: number | null;
         };
+        Timesheet: {
+            /** Format: uuid */
+            companyId: string;
+            /** @description YYYY-MM */
+            month: string;
+            /** @enum {string} */
+            status: "DRAFT" | "CLOSED" | "PREVIEW";
+            /** Format: date-time */
+            computedAt?: string | null;
+            computedByName?: string | null;
+            /** @description Thresholds of the late counts in the totals */
+            lateBuckets: number[];
+            legend: components["schemas"]["AttendanceSymbol"][];
+            /** @description One row per employee employed in the month, by employee code */
+            rows: components["schemas"]["TimesheetRow"][];
+        };
+        TimesheetRow: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            fullName: string;
+            /** Format: uuid */
+            unitId?: string | null;
+            unitName?: string | null;
+            days: components["schemas"]["TimesheetDay"][];
+            totals: components["schemas"]["TimesheetTotals"];
+        };
+        TimesheetDay: {
+            /** Format: date */
+            date: string;
+            /** @description X, X/2, P/X, KR, — …; the company's symbols */
+            symbol: string;
+            standardUnits: number;
+            workUnits: number;
+            lateMinutes: number;
+            earlyMinutes: number;
+            lateStayMinutes: number;
+            /** @description Hours of approved overtime requests that day */
+            overtimeHours: number;
+            /** @description A punch is missing (AC2 */
+            missingData: boolean;
+            flags: ("PUNCH_ON_LEAVE" | "PUNCH_ON_DAY_OFF")[];
+            manual?: components["schemas"]["TimesheetDayManual"] | null;
+        };
+        TimesheetDayManual: {
+            codes: string[];
+            lateMinutes: number;
+            earlyMinutes: number;
+            reason: string;
+            byName: string;
+            /** Format: date-time */
+            at: string;
+        };
+        TimesheetDayEditRequest: {
+            /** @description One code per session of the day, morning first (WORK, ABSENT, MISSING_OUT, MISSING_IN or a kind of absence such as ANNUAL); one code for a day with a single session or no session */
+            codes: string[];
+            /** @default 0 */
+            lateMinutes: number;
+            /** @default 0 */
+            earlyMinutes: number;
+            reason: string;
+        };
+        TimesheetTotals: {
+            /** @description Personal standard units (AC1 */
+            standardUnits: number;
+            workUnits: number;
+            /** @description Work plus paid absences */
+            paidUnits: number;
+            absentUnits: number;
+            /** @description Units by kind of absence (ANNUAL, SICK, BUSINESS_TRIP…) */
+            absenceUnits: {
+                [key: string]: number;
+            };
+            missingDays: number;
+            /** @description Late days per bucket, one more than `lateBuckets` (AC11) */
+            lateCounts: number[];
+            lateMinutes: number;
+            earlyCount: number;
+            earlyMinutes: number;
+            lateStayMinutes: number;
+            overtimeHours: number;
+        };
+        ReducedHoursRequest: {
+            /** Format: uuid */
+            employeeId: string;
+            /** @enum {string} */
+            kind: "NURSING" | "MENSTRUATION";
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            minutes: number;
+            note?: string | null;
+        };
+        ReducedHours: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            fullName: string;
+            /** @enum {string} */
+            kind: "NURSING" | "MENSTRUATION";
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            minutes: number;
+            note?: string | null;
+        };
         WorkScheduleRequest: {
             weeklyDaysOff: number[];
         };
@@ -4502,6 +4740,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Month as YYYY-MM */
+        Month: string;
         /** @description Zero-based page number */
         Page: number;
         /** @description Page size (at most 100) */
@@ -6986,6 +7226,237 @@ export interface operations {
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    getTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The timesheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    recomputeTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recomputed timesheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    previewTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description The month under the rule sent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    editTimesheetDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+                employeeId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimesheetDayEditRequest"];
+            };
+        };
+        responses: {
+            /** @description The employee's row after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetRow"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    clearTimesheetDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+                employeeId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The employee's row after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetRow"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listReducedHours: {
+        parameters: {
+            query?: {
+                employeeId?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The entries, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReducedHours"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createReducedHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReducedHoursRequest"];
+            };
+        };
+        responses: {
+            /** @description Recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReducedHours"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteReducedHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     listHolidays: {
