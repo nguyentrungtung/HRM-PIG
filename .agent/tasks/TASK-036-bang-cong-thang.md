@@ -93,13 +93,13 @@ Facts đã đọc/đo (2026-12-15):
 - [x] AC16 — When công ty đặt hạn mức 3 đơn "Đi muộn/về sớm"/tháng và nhân viên gửi đơn thứ 4 trong tháng Then đơn vẫn được tạo, mang nhãn "Vượt hạn mức (4/3)" mà người duyệt thấy trong danh sách và chi tiết đơn
 - [x] AC17 — When HR sửa tay ngày công mà không nhập lý do Then bị từ chối (negative); When có lý do Then giá trị sửa tay được giữ sau khi tính lại và ghi nhật ký
 - [x] AC18 — When HR tích "Áp dụng phép" cho một ngày `V` rồi chốt bảng công Then ngày thành `P`, quỹ phép năm của nhân viên giảm 1 ngày; When quỹ không đủ Then không cho tích (negative)
-- [ ] AC19 — When nhân viên xem bảng công tháng đã chốt Then chỉ thấy dòng của mình, kèm bảng chú thích ký hiệu; When xem kỳ chưa chốt Then thấy bản tạm có nhãn "Tạm tính"
+- [x] AC19 — When nhân viên xem bảng công tháng đã chốt Then chỉ thấy dòng của mình, kèm bảng chú thích ký hiệu; When xem kỳ chưa chốt Then thấy bản tạm có nhãn "Tạm tính"
 - [x] AC20 — When nhân viên vào làm ngày 16/11 Then các ngày 01–15/11 hiện "—", không tính vắng, công chuẩn cá nhân chỉ tính từ 16/11
 - [x] AC21 — When HR bấm "Tính thử" với quy tắc ngưỡng muộn mới Then thấy kết quả tháng chọn theo quy tắc mới mà bảng tạm không đổi
-- [ ] AC22 — When tôi xuất Excel bảng công Then file có ô ký hiệu từng ngày, cột tổng hợp và phần chú thích ký hiệu ở cuối
+- [x] AC22 — When tôi xuất Excel bảng công Then file có ô ký hiệu từng ngày, cột tổng hợp và phần chú thích ký hiệu ở cuối
 - [x] AC23 — When ca Hành chính có T2–T6 Sáng 08:30–12:00 + Chiều 13:30–17:30, T7 chỉ Sáng 08:30–12:00 và nhân viên thứ 7 chấm 08:28–12:05 Then thứ 7 đó là `X` 0,5 công, không về sớm; công chuẩn tháng tính T7 = 0,5
 - [x] AC24 — When nhân viên có đơn phép năm buổi Sáng đã duyệt và chấm 13:25–17:35 cùng ngày Then ngày đó ký hiệu `P/X`, 0,5 công làm + 0,5 phép, không đi muộn
-- [ ] AC25 — When đơn nghỉ từ Chiều 10/11 đến Sáng 12/11 Then số ngày nghỉ là 2 (10/11 Chiều, 11/11 cả ngày, 12/11 Sáng)
+- [x] AC25 — When đơn nghỉ từ Chiều 10/11 đến Sáng 12/11 Then số ngày nghỉ là 2 (10/11 Chiều, 11/11 cả ngày, 12/11 Sáng)
 - [x] AC26 — When ca Kho Vận có đủ 7 thứ và nhân viên chấm Chủ nhật Then Chủ nhật là ngày công thường (`X`), không phải nghỉ tuần hay làm thêm
 - [x] AC27 — When quy tắc "muộn quá 120 phút mất buổi" bật và nhân viên vào 10:40 ca 08:30 Then buổi Sáng 0 công, buổi Chiều `X/2`, không cộng 130 phút muộn
 - [x] AC28 — When nhập file Wise Eye có mã `00999` chưa gắn ai và tôi ghép `00999` với nhân viên Y trên màn kết quả Then mã chấm công của Y được lưu và nhập lại file thì các lượt của `00999` vào Y
@@ -110,7 +110,7 @@ Facts đã đọc/đo (2026-12-15):
 - [x] AC33 — When nhân viên nghỉ không lương 14 ngày làm việc trở lên trong tháng Then dòng tổng tháng có cờ "Không đóng BHXH tháng này" và tháng đó không cộng phép năm
 - [x] AC34 — When HR chốt kỳ còn đơn đang chờ duyệt có ngày trong kỳ Then hệ thống từ chối và liệt kê các đơn đó; When HR tích "vẫn chốt" kèm lý do Then cho chốt
 - [x] AC35 — When ngày có đơn phép hoặc công tác đã duyệt mà nhân viên vẫn có lượt chấm Then giữ `P`/`CT` và gắn cờ "có chấm công trong ngày nghỉ"
-- [ ] AC36 — When HR thu hồi đơn phép năm đã duyệt kèm lý do ở kỳ chưa chốt Then đơn chuyển "Đã thu hồi", quỹ phép được hoàn và bảng tạm tính lại; When kỳ đã chốt hoặc thiếu lý do Then bị từ chối (negative)
+- [x] AC36 — When HR thu hồi đơn phép năm đã duyệt kèm lý do ở kỳ chưa chốt Then đơn chuyển "Đã thu hồi", quỹ phép được hoàn và bảng tạm tính lại; When kỳ đã chốt hoặc thiếu lý do Then bị từ chối (negative)
 - [x] AC37 — When đơn làm thêm duyệt 3 giờ mà nhân viên chấm ra 19:00 ca kết thúc 17:30 Then giờ làm thêm là 1,5; When không có đơn Then 0 giờ làm thêm và 90 phút về muộn chỉ để thống kê
 - [x] AC38 — When ngày lễ hoặc nghỉ tuần có lượt chấm mà không có đơn làm thêm Then ký hiệu giữ `L`/`NT` và gắn cờ "có chấm công chưa có đơn"
 - [x] AC39 — When quy tắc công chuẩn đặt "cố định 26" Then công chuẩn mọi tháng là 26; When đặt "theo lịch ca" Then theo AC1/AC23
@@ -270,9 +270,20 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 - Lễ (AC31, AC40): `att_holiday.kind` HOLIDAY/COMPENSATORY; ngày lễ rơi vào ngày làm việc có `holiday_units` (có lương, không vắng). Tổng có `holidayUnits`, `unpaidUnits`, `insuranceUnits`; `paidUnits` = công + lễ + nghỉ có lương.
 - AC33: ≥ 14 công nghỉ không lương → cờ `noSocialInsurance`; tháng đó không cộng phép năm **chỉ khi bảng công đã chốt** (`LeaveAccrualPausePort` của leave, attendance cài đặt bằng `TimesheetAccrualPause`). Q10: phép cộng đến hết tháng có ngày nghỉ việc (`EmployeeSummary.leavingOn`).
 
+**Slice 6 — ghi chú:**
+- Màn **Bảng công** (menu "Chấm công & phép", quyền "Bảng công – Xem"): chọn tháng (mặc định tháng trước), Tính lại / Chốt / Mở khoá (HR), Phiên bản, Xuất Excel, lọc "chỉ người thiếu dữ liệu"; lưới NV × ngày tô màu theo ký hiệu (màu lấy từ token giao diện), ✎ = sửa tay, • = áp dụng phép, viền vàng = cần xem; chú thích ký hiệu dưới lưới. Bấm ô → hộp ngày: thông tin, tích "Áp dụng phép", sửa tay cả ngày hoặc theo buổi kèm lý do, bỏ sửa tay.
+- Chốt khi còn đơn chờ: hộp chốt liệt kê đơn (từ 409), tích "Vẫn chốt" bắt buộc lý do. Mở khoá bắt buộc lý do. Ngăn kéo Phiên bản xem lại bảng của từng lần chốt.
+- Tab **Quy tắc tính công** (quyền "Chấm công – Xem", lưu cần "Chấm công – Sửa"): mốc muộn, về muộn, mất buổi, công chuẩn (theo lịch ca/cố định), hạn giải trình, hệ số làm thêm, ký hiệu riêng; "Tính thử" hiện kết quả tháng chọn với nhãn "Tính thử". Tab **Giảm giờ lao động nữ**.
+- **Bảng công của tôi** (trang Cá nhân): `GET /attendance/my-timesheets/{month}` chỉ dòng của mình, bản DRAFT có nhãn và cảnh báo "Tạm tính" (AC19).
+- **Xuất Excel** (AC22): `GET …/timesheets/{month}/export` (Apache POI có sẵn) — tiêu đề tháng + trạng thái, cột STT/Mã/Họ tên/Đơn vị, 1 cột/ngày kèm thứ, cột tổng (công chuẩn, công làm, lễ, phép năm, công tác, hưởng lương, không lương, BHXH, vắng, thiếu DL, lần muộn theo mốc, phút muộn/sớm/về muộn, giờ làm thêm, quy đổi, cờ BHXH), ngày không phải làm tô vàng, chú thích ký hiệu dưới bảng. Theo phạm vi dữ liệu người xuất; ghi `audit_log` VIEW_SENSITIVE.
+- _Điều chỉnh khi làm:_ sửa tay nhận **một mã cho cả ngày** (áp cho mọi buổi) hoặc một mã/buổi — giao diện không biết ngày có mấy buổi; gửi 2 mã cho ngày một buổi vẫn 422.
+- Ngày lễ: thêm chọn loại "Ngày lễ / Nghỉ bù lễ" ở màn Ca làm & lịch (AC31).
+- AC36: thêm test thu hồi đơn → bảng tạm tự tính lại (P → V); kỳ đã chốt → 422 `WORKFLOW_PERIOD_LOCKED`.
+
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 21:53 — checkpoint cp-12: slice 6: timesheet UI, rule form, my timesheet, legend, Excel export, reduced hours, holiday kind
 - 2026-12-15 21:27 — checkpoint cp-11: slice 5: close/reopen with versions, apply leave, period lock, overtime, holidays, accrual pause
 - 2026-12-15 20:47 — checkpoint cp-10: slice 4: draft timesheet recompute, hand-set days, preview, scope, reduced hours
 - 2026-12-15 20:22 — checkpoint cp-9: slice 3: approved requests for timesheet, monthly quota tag, revoke with leave refund, statutory kinds

@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -79,12 +80,16 @@ public class TimesheetDayEditor {
     Target target = target(companyId, month, employeeId, date);
     DayInput day = target.day(date);
     TimesheetRule rule = rules.ruleOf(companyId);
-    List<String> codes = request.codes();
-    if (codes.size() != Math.max(1, day.sessions().size())
-        || !codes.stream().allMatch(DayEvaluator::settable)) {
+    int sessions = Math.max(1, day.sessions().size());
+    // one code for the whole day applies to every session of it
+    List<String> codes =
+        request.codes().size() == 1
+            ? Collections.nCopies(sessions, request.codes().get(0))
+            : request.codes();
+    if (codes.size() != sessions || !codes.stream().allMatch(DayEvaluator::settable)) {
       throw new BusinessException(
           AttendanceErrorCode.TIMESHEET_DAY_INVALID,
-          "One code per session expected: " + Math.max(1, day.sessions().size()));
+          "One code for the day or one per session expected: " + sessions);
     }
     int late = request.lateMinutes() == null ? 0 : request.lateMinutes();
     int early = request.earlyMinutes() == null ? 0 : request.earlyMinutes();

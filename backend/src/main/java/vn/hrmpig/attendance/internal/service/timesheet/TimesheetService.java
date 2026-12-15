@@ -68,14 +68,39 @@ public class TimesheetService {
   @Transactional(readOnly = true)
   public TimesheetResponse get(UUID companyId, YearMonth month) {
     guard.checkTimesheetView(companyId);
-    Timesheet timesheet =
-        timesheets
-            .findByCompanyIdAndMonth(companyId, month.atDay(1))
-            .orElseThrow(() ->
-                new BusinessException(
-                    AttendanceErrorCode.TIMESHEET_NOT_FOUND, "Month not computed yet"));
+    Timesheet timesheet = find(companyId, month);
     return views.view(
         header(timesheet), rules.ruleOf(companyId), store.days(timesheet.getId()), guard.caller());
+  }
+
+  /**
+   * The caller's own line of {@code month} in their company (AC19): every employee may read it, a
+   * draft as well (shown "Tạm tính").
+   */
+  @Transactional(readOnly = true)
+  public TimesheetResponse mine(YearMonth month) {
+    EmployeeProfile me =
+        employees
+            .profileByAccount(guard.caller().accountId())
+            .orElseThrow(() ->
+                new BusinessException(
+                    AttendanceErrorCode.EMPLOYEE_NOT_LINKED,
+                    "Account is not linked to an employee record"));
+    Timesheet timesheet = find(me.companyId(), month);
+    return views.only(
+        header(timesheet),
+        rules.ruleOf(me.companyId()),
+        store.days(timesheet.getId(), me.id()),
+        me.id());
+  }
+
+  /** The timesheet of {@code month}; 404 when it was never computed. */
+  Timesheet find(UUID companyId, YearMonth month) {
+    return timesheets
+        .findByCompanyIdAndMonth(companyId, month.atDay(1))
+        .orElseThrow(() ->
+            new BusinessException(
+                AttendanceErrorCode.TIMESHEET_NOT_FOUND, "Month not computed yet"));
   }
 
   /**

@@ -73,6 +73,11 @@ class TimesheetViews {
     return build(header, rule, days, e -> true);
   }
 
+  /** Only {@code employeeId}'s line: the employee's own timesheet (AC19). */
+  TimesheetResponse only(Header header, TimesheetRule rule, List<StoredDay> days, UUID employeeId) {
+    return build(header, rule, days, e -> e.id().equals(employeeId));
+  }
+
   /** {@code sheet} limited to the employees {@code caller} reaches (a stored version). */
   TimesheetResponse limit(TimesheetResponse sheet, CallerAccess caller) {
     YearMonth month = YearMonth.parse(sheet.month());

@@ -1,11 +1,16 @@
 package vn.hrmpig.attendance.internal.controller;
 
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +29,7 @@ import vn.hrmpig.attendance.internal.dto.TimesheetRowResponse;
 import vn.hrmpig.attendance.internal.dto.TimesheetVersionResponse;
 import vn.hrmpig.attendance.internal.service.timesheet.TimesheetCloser;
 import vn.hrmpig.attendance.internal.service.timesheet.TimesheetDayEditor;
+import vn.hrmpig.attendance.internal.service.timesheet.TimesheetExporter;
 import vn.hrmpig.attendance.internal.service.timesheet.TimesheetService;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
@@ -33,20 +39,42 @@ import vn.hrmpig.shared.CommonErrorCode;
 @RequestMapping("/api/v1/companies/{companyId}/timesheets/{month}")
 class TimesheetController {
 
+  private static final MediaType XLSX =
+      MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+
   private final TimesheetService timesheets;
   private final TimesheetDayEditor editor;
   private final TimesheetCloser closer;
+  private final TimesheetExporter exporter;
 
   TimesheetController(
-      TimesheetService timesheets, TimesheetDayEditor editor, TimesheetCloser closer) {
+      TimesheetService timesheets,
+      TimesheetDayEditor editor,
+      TimesheetCloser closer,
+      TimesheetExporter exporter) {
     this.timesheets = timesheets;
     this.editor = editor;
     this.closer = closer;
+    this.exporter = exporter;
   }
 
   @GetMapping
   TimesheetResponse get(@PathVariable UUID companyId, @PathVariable String month) {
     return timesheets.get(companyId, parse(month));
+  }
+
+  @GetMapping("/export")
+  ResponseEntity<byte[]> export(@PathVariable UUID companyId, @PathVariable String month) {
+    YearMonth ym = parse(month);
+    return ResponseEntity.ok()
+        .contentType(XLSX)
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
+            ContentDisposition.attachment()
+                .filename(TimesheetExporter.fileName(ym), StandardCharsets.UTF_8)
+                .build()
+                .toString())
+        .body(exporter.export(companyId, ym));
   }
 
   @PostMapping("/recompute")
@@ -119,7 +147,8 @@ class TimesheetController {
     return closer.version(companyId, parse(month), number);
   }
 
-  private static YearMonth parse(String month) {
+  /** Parses YYYY-MM, or answers 400. */
+  static YearMonth parse(String month) {
     try {
       return YearMonth.parse(month);
     } catch (DateTimeParseException ex) {

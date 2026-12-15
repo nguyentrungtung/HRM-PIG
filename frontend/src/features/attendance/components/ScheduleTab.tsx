@@ -25,6 +25,7 @@ import {
   useUpdateWeeklyDaysOff,
   useWorkSchedule,
   type Holiday,
+  type HolidayKind,
 } from '../api/useAttendance';
 import { ErrorAlert } from './ErrorAlert';
 
@@ -86,18 +87,45 @@ function WeeklyDaysOff({
   );
 }
 
+interface HolidayValues {
+  holidayDate: Dayjs;
+  name: string;
+  kind: HolidayKind;
+}
+
+const HOLIDAY_KINDS: readonly HolidayKind[] = ['HOLIDAY', 'COMPENSATORY'];
+
+function HolidayKindField(): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <Form.Item name="kind" label={t('attendance.schedule.holidayKind')}>
+      <Select
+        className="min-w-40"
+        options={HOLIDAY_KINDS.map((kind) => ({
+          value: kind,
+          label: t(`attendance.schedule.holidayKinds.${kind}`),
+        }))}
+      />
+    </Form.Item>
+  );
+}
+
 function AddHoliday({ companyId }: { companyId: string }): ReactElement {
   const { t } = useTranslation();
   const notify = useNotify();
-  const [form] = Form.useForm<{ holidayDate: Dayjs; name: string }>();
+  const [form] = Form.useForm<HolidayValues>();
   const add = useAddHoliday(companyId);
 
-  const submit = (values: { holidayDate: Dayjs; name: string }): void => {
+  const submit = (values: HolidayValues): void => {
     if (add.isPending) {
       return;
     }
     add.mutate(
-      { holidayDate: toIsoDate(values.holidayDate) ?? '', name: values.name.trim() },
+      {
+        holidayDate: toIsoDate(values.holidayDate) ?? '',
+        name: values.name.trim(),
+        kind: values.kind,
+      },
       {
         onSuccess: () => {
           notify.success('attendance.done.holiday');
@@ -110,7 +138,13 @@ function AddHoliday({ companyId }: { companyId: string }): ReactElement {
   return (
     <>
       <ErrorAlert error={add.error} />
-      <Form form={form} layout="inline" onFinish={submit} className="mb-4 gap-y-2">
+      <Form
+        form={form}
+        layout="inline"
+        onFinish={submit}
+        className="mb-4 gap-y-2"
+        initialValues={{ kind: 'HOLIDAY' }}
+      >
         <Form.Item
           name="holidayDate"
           label={t('attendance.schedule.holidayDate')}
@@ -125,6 +159,7 @@ function AddHoliday({ companyId }: { companyId: string }): ReactElement {
         >
           <Input maxLength={200} />
         </Form.Item>
+        <HolidayKindField />
         <Button type="primary" htmlType="submit" loading={add.isPending}>
           {t('attendance.schedule.addHoliday')}
         </Button>
@@ -145,6 +180,12 @@ function holidayColumns(
       render: (v: string) => formatDate(v),
     },
     { title: t('attendance.schedule.holidayName'), dataIndex: 'name' },
+    {
+      title: t('attendance.schedule.holidayKind'),
+      dataIndex: 'kind',
+      render: (kind: HolidayKind | null | undefined) =>
+        t(`attendance.schedule.holidayKinds.${kind ?? 'HOLIDAY'}`),
+    },
   ];
   return canManage
     ? [

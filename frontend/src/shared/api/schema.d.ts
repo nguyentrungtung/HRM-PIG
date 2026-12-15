@@ -1451,6 +1451,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/timesheets/{month}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The monthly timesheet as .xlsx
+         * @description Same rows and rights as getTimesheet (AC22): one symbol cell per day, the month totals, then the symbol legend under the table. The export is written to the audit log.
+         */
+        get: operations["exportTimesheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/timesheets/{month}/recompute": {
         parameters: {
             query?: never;
@@ -1829,6 +1849,26 @@ export interface paths {
          * @description Records a punch at server time for the signed-in employee if IP CIDR or GPS geofence matches.
          */
         post: operations["webPunch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance/my-timesheets/{month}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in employee's own line of the monthly timesheet
+         * @description Only the caller's row, with the symbol legend (AC19). A draft month comes with status DRAFT and is shown "Tạm tính". 404 `ATT_EMPLOYEE_NOT_LINKED` without an employee record, `ATT_TIMESHEET_NOT_FOUND` before the month is computed.
+         */
+        get: operations["myTimesheet"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7408,6 +7448,33 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    exportTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     recomputeTimesheet: {
         parameters: {
             query?: never;
@@ -8101,6 +8168,32 @@ export interface operations {
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    myTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The timesheet with one row */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     myAttendanceCalendar: {

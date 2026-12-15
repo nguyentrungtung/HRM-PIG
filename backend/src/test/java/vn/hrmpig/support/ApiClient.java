@@ -56,6 +56,20 @@ public final class ApiClient implements AutoCloseable {
     return send("GET", path, null);
   }
 
+  /** GET a binary body, e.g. a downloaded workbook. */
+  public HttpResponse<byte[]> getBytes(String path) {
+    HttpRequest request =
+        HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET().build();
+    try {
+      return http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
   /** POST a JSON body. */
   public HttpResponse<String> post(String path, String json) {
     return send("POST", path, json);

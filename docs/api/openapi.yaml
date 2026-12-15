@@ -2488,6 +2488,29 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/export:
+    get:
+      tags: [attendance]
+      operationId: exportTimesheet
+      summary: The monthly timesheet as .xlsx
+      description: >-
+        Same rows and rights as getTimesheet (AC22): one symbol cell per day, the month totals, then the
+        symbol legend under the table. The export is written to the audit log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      responses:
+        "200":
+          description: The workbook
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /companies/{companyId}/timesheets/{month}/recompute:
     post:
       tags: [attendance]
@@ -3168,6 +3191,29 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+  /attendance/my-timesheets/{month}:
+    get:
+      tags: [attendance]
+      operationId: myTimesheet
+      summary: The signed-in employee's own line of the monthly timesheet
+      description: >-
+        Only the caller's row, with the symbol legend (AC19). A draft month comes with status DRAFT and is
+        shown "Tạm tính". 404 `ATT_EMPLOYEE_NOT_LINKED` without an employee record, `ATT_TIMESHEET_NOT_FOUND`
+        before the month is computed.
+      parameters:
+        - { $ref: "#/components/parameters/Month" }
+      responses:
+        "200":
+          description: The timesheet with one row
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /attendance/my-calendar:
     get:
@@ -5903,7 +5949,7 @@ components:
           maxItems: 2
           description: >-
             One code per session of the day, morning first (WORK, ABSENT, MISSING_OUT, MISSING_IN or a kind of
-            absence such as ANNUAL); one code for a day with a single session or no session
+            absence such as ANNUAL), or one code for the whole day, applied to each of its sessions
           items: { type: string, maxLength: 20 }
         lateMinutes: { type: integer, minimum: 0, maximum: 1440, default: 0 }
         earlyMinutes: { type: integer, minimum: 0, maximum: 1440, default: 0 }

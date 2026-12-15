@@ -2,6 +2,8 @@ package vn.hrmpig.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +18,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -169,7 +175,14 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
             + world.staff.id()
             + "/2026-11-06";
     assertThat(world.hr.put(url, "{\"codes\":[\"ANNUAL\",\"WORK\"]}").statusCode()).isEqualTo(400);
-    assertThat(world.hr.put(url, "{\"codes\":[\"ANNUAL\"],\"reason\":\"x\"}").statusCode())
+    // Sunday 08/11 has no session: one code only
+    assertThat(
+            world
+                .hr
+                .put(
+                    url.replace("2026-11-06", "2026-11-08"),
+                    "{\"codes\":[\"ANNUAL\",\"WORK\"],\"reason\":\"x\"}")
+                .statusCode())
         .isEqualTo(422);
     assertThat(world.hr.put(url, "{\"codes\":[\"NOPE\",\"WORK\"],\"reason\":\"x\"}").statusCode())
         .isEqualTo(422);
@@ -205,6 +218,14 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
     assertThat(cleared.statusCode()).as(cleared.body()).isEqualTo(200);
     assertThat(day(read(cleared), 6).get("symbol").asString()).isEqualTo("V");
     assertThat(day(read(cleared), 6).get("manual").isNull()).isTrue();
+
+    // one code for the whole day applies to both sessions
+    HttpResponse<String> whole =
+        world.hr.put(url, "{\"codes\":[\"ANNUAL\"],\"reason\":\"Nghỉ cả ngày\"}");
+    assertThat(whole.statusCode()).as(whole.body()).isEqualTo(200);
+    assertThat(day(read(whole), 6).get("symbol").asString()).isEqualTo("P");
+    assertThat(strings(day(read(whole), 6).get("manual").get("codes")))
+        .containsExactly("ANNUAL", "ANNUAL");
   }
 
   @Test
@@ -512,6 +533,122 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
   // --------------------------------------------------------------------------- helpers
 
   /** Weekends off and a single 08:30–17:30 shift (90 minutes lunch) for the unit. */
+  @Test
+  void employeesSeeTheirOwnLineAndTheExportCarriesTheLegend() throws IOException {
+    // AC19
+    punch(world.staff.id(), "2026-11-02T08:30", "2026-11-02T17:30");
+    String mine = "/api/v1/attendance/my-timesheets/" + NOVEMBER;
+    assertThat(world.staffClient.get(mine).statusCode()).isEqualTo(404);
+    recompute(NOVEMBER);
+    JsonNode draft = read(world.staffClient.get(mine));
+    assertThat(draft.get("status").asString()).isEqualTo("DRAFT");
+    assertThat(employees(draft)).containsExactly(world.staff.id());
+    assertThat(symbols(draft)).contains("X", "V", "KR", "P", "L");
+    HttpResponse<String> closed = close(NOVEMBER, "{}");
+    assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
+    JsonNode own = read(world.staffClient.get(mine));
+    assertThat(own.get("status").asString()).isEqualTo("CLOSED");
+    assertThat(employees(own)).containsExactly(world.staff.id());
+    assertThat(world.staffClient.get("/api/v1/attendance/my-timesheets/2026-13").statusCode())
+        .isEqualTo(400);
+
+    // AC22: day symbols, totals, legend under the table; the right of TIMESHEETS:VIEW is needed
+    assertThat(world.staffClient.getBytes(monthUrl(NOVEMBER) + "/export").statusCode())
+        .isEqualTo(403);
+    HttpResponse<byte[]> file = world.hr.getBytes(monthUrl(NOVEMBER) + "/export");
+    assertThat(file.statusCode()).isEqualTo(200);
+    assertThat(file.headers().firstValue("Content-Disposition").orElse(""))
+        .contains("bang-cong-2026-11.xlsx");
+    String code = row(own, world.staff.id()).get("employeeCode").asString();
+    try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(file.body()))) {
+      Sheet sheet = wb.getSheetAt(0);
+      DataFormatter text = new DataFormatter();
+      assertThat(text.formatCellValue(sheet.getRow(0).getCell(0))).contains("11/2026", "Đã chốt");
+      Row header = sheet.getRow(2);
+      assertThat(text.formatCellValue(header.getCell(4))).isEqualTo("1");
+      assertThat(text.formatCellValue(header.getCell(4 + 30))).isEqualTo("Công chuẩn");
+      Row staff = null;
+      int legendAt = -1;
+      for (Row r : sheet) {
+        String second = text.formatCellValue(r.getCell(1));
+        if (code.equals(second)) {
+          staff = r;
+        }
+        if ("Ký hiệu".equals(second)) {
+          legendAt = r.getRowNum();
+        }
+      }
+      assertThat(staff).isNotNull();
+      assertThat(text.formatCellValue(staff.getCell(4 + 1))).isEqualTo("X");
+      assertThat(text.formatCellValue(staff.getCell(4))).isEqualTo("NT");
+      assertThat(text.formatCellValue(staff.getCell(4 + 30))).isEqualTo("21");
+      assertThat(legendAt).isGreaterThan(staff.getRowNum());
+      assertThat(text.formatCellValue(sheet.getRow(legendAt + 1).getCell(1))).isEqualTo("X");
+      assertThat(text.formatCellValue(sheet.getRow(legendAt + 1).getCell(2))).isEqualTo("Đi làm");
+    }
+    assertThat(
+            owner.queryForObject(
+                "select count(*) from audit_log where entity_type = 'TIMESHEET'"
+                    + " and action = 'VIEW_SENSITIVE' and company_id = ?::uuid",
+                Integer.class,
+                world.company))
+        .isEqualTo(1);
+  }
+
+  private static List<String> symbols(JsonNode sheet) {
+    List<String> values = new ArrayList<>();
+    sheet.get("legend").forEach(item -> values.add(item.get("symbol").asString()));
+    return values;
+  }
+
+  @Test
+  void revokingApprovedLeaveRecomputesTheDraftButNotAClosedMonth() throws InterruptedException {
+    // AC36
+    world.setBalance(world.staff.id(), 2026, "12", "0");
+    String first = approvedLeave("2026-11-09/2026-11-09");
+    recompute(NOVEMBER);
+    assertThat(symbolOn(9)).isEqualTo("P");
+
+    HttpResponse<String> revoked =
+        world.hr.post(
+            "/api/v1/requests/" + first + "/revoke", "{\"reason\":\"Nhân viên vẫn đi làm\"}");
+    assertThat(revoked.statusCode()).as(revoked.body()).isEqualTo(200);
+    String symbol = symbolOn(9);
+    for (int i = 0; i < 50 && !"V".equals(symbol); i++) {
+      Thread.sleep(200);
+      symbol = symbolOn(9);
+    }
+    assertThat(symbol).isEqualTo("V");
+
+    String second = approvedLeave("2026-11-10/2026-11-10");
+    HttpResponse<String> closed = close(NOVEMBER, "{}");
+    assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
+    HttpResponse<String> locked =
+        world.hr.post("/api/v1/requests/" + second + "/revoke", "{\"reason\":\"Muộn\"}");
+    assertThat(locked.statusCode()).isEqualTo(422);
+    assertThat(read(locked).get("code").asString()).isEqualTo("WORKFLOW_PERIOD_LOCKED");
+  }
+
+  /** A one-day annual leave of the staff member, approved by the manager; returns its id. */
+  private String approvedLeave(String period) {
+    Map<String, Object> values = new LinkedHashMap<>();
+    values.put(world.fieldId(world.annualId, RequestWorld.PERIOD), period);
+    values.put(world.fieldId(world.annualId, RequestWorld.DAYS), "1");
+    HttpResponse<String> sent = world.submit(world.staffClient, world.body(world.annualId, values));
+    assertThat(sent.statusCode()).as(sent.body()).isEqualTo(201);
+    String id = read(sent).get("id").asString();
+    HttpResponse<String> approved =
+        world.managerClient.post("/api/v1/requests/" + id + "/approve", "{}");
+    assertThat(approved.statusCode()).as(approved.body()).isEqualTo(200);
+    return id;
+  }
+
+  private String symbolOn(int dayOfMonth) {
+    return day(row(read(timesheet(world.hr, NOVEMBER)), world.staff.id()), dayOfMonth)
+        .get("symbol")
+        .asString();
+  }
+
   private void officeHours() {
     HttpResponse<String> schedule =
         world.hr.put(

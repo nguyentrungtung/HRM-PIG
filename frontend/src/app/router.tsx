@@ -80,6 +80,12 @@ const page = {
   leaveBalances: (async () => ({
     Component: (await import('../features/leave')).LeaveBalancesPage,
   })) satisfies Lazy,
+  timesheets: (async () => ({
+    Component: (await import('../features/attendance')).TimesheetPage,
+  })) satisfies Lazy,
+  myTimesheets: (async () => ({
+    Component: (await import('../features/attendance')).MyTimesheetPage,
+  })) satisfies Lazy,
   expiringDocuments: (async () => ({
     Component: (await import('../features/document')).ExpiringDocumentsPage,
   })) satisfies Lazy,
@@ -208,6 +214,16 @@ export const routes: RouteObject[] = [
         path: paths.leaveBalances,
         lazy: page.leaveBalances,
         handle: { crumb: 'leave.nav.balances' },
+      },
+      {
+        path: paths.timesheets,
+        lazy: page.timesheets,
+        handle: { crumb: 'attendance.nav.timesheets' },
+      },
+      {
+        path: paths.myTimesheets,
+        lazy: page.myTimesheets,
+        handle: { crumb: 'attendance.nav.myTimesheets' },
       },
       {
         path: paths.documentLibrary,

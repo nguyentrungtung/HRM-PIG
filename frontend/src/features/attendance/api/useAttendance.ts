@@ -12,6 +12,7 @@ export type Shift = components['schemas']['Shift'];
 export type ShiftRequest = components['schemas']['ShiftRequest'];
 export type Holiday = components['schemas']['Holiday'];
 export type HolidayRequest = components['schemas']['HolidayRequest'];
+export type HolidayKind = NonNullable<HolidayRequest['kind']>;
 export type WorkSchedule = components['schemas']['WorkSchedule'];
 export type ShiftAssignment = components['schemas']['ShiftAssignment'];
 export type ShiftAssignmentRequest = components['schemas']['ShiftAssignmentRequest'];
