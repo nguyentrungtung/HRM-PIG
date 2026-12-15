@@ -11,6 +11,8 @@ public enum AttendanceErrorCode implements ErrorCode {
   SHIFT_ZERO_DURATION(HttpStatus.UNPROCESSABLE_CONTENT),
   /** Break duration is equal to or longer than the shift itself. */
   SHIFT_BREAK_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Weekly shift sessions overlap, repeat, mix FULL with halves or have an invalid weekday. */
+  SHIFT_SESSION_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
   /** Shift cannot be deleted because at least one assignment uses it. */
   SHIFT_IN_USE(HttpStatus.CONFLICT),
   /** Another holiday in the company already exists on this date. */

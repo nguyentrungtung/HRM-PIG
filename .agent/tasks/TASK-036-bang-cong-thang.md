@@ -15,7 +15,7 @@ branch: feature/TASK-036-lap-chot-va-mo-khoa-bang-cong-thang-nhap
 worktree: ../HRM-TASK-036
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-15 16:52
 started: 2026-12-15
 done:
 ---
@@ -60,18 +60,19 @@ Facts đã đọc/đo (2026-12-15):
 | Q3 | Quản lý trực tiếp có duyệt bảng công nhóm? | Không, HR làm; quản lý vẫn chấm công như nhân viên. | Tùng Nguyễn, 2026-12-15 |
 | Q4 | Hạn mức giải trình? | Mỗi công ty đặt số lần/tháng (vd 3 lần đi muộn/về sớm). Vượt → hệ thống gắn nhãn "Vượt hạn mức" lên đơn, **không chặn**; người duyệt (HR, giám đốc) quyết; ngày công lấy theo **trạng thái duyệt cuối cùng**. | Tùng Nguyễn, 2026-12-15 |
 | Q5 | File máy chấm công? | Là bảng đã tổng hợp của Wise Eye On 39; làm mẫu nhập riêng đọc đủ, đúng file đó; trên màn nhập chọn được mẫu "Wise Eye On 39". | Tùng Nguyễn, 2026-12-15 |
-| Q6 | Vào làm/nghỉ việc giữa tháng? | ASSUMPTION: ngày ngoài thời gian làm việc không tính công và **không tính vắng** (ký hiệu "—"); công chuẩn cá nhân tính theo số ngày trong thời gian làm việc. | Đề xuất, chờ xác nhận |
-| Q7 | Kỳ công? | ASSUMPTION: từ ngày 1 đến ngày cuối tháng (file máy cũng theo tháng). | Đề xuất, chờ xác nhận |
-| Q8 | Đi làm ngày lễ/nghỉ tuần? | ASSUMPTION: chỉ tính làm thêm giờ khi có đơn `OVERTIME` duyệt; hệ số mặc định 150% ngày thường, 200% nghỉ tuần, 300% lễ (Điều 98 BLLĐ 2019), sửa được trong quy tắc; không làm nghỉ bù trong task này. | Đề xuất, chờ xác nhận |
-| Q9 | Hạn giải trình? | ASSUMPTION: tham số "số ngày được giải trình sau khi công bố bảng tạm", mặc định 3 ngày; hết hạn ngày thiếu dữ liệu giữ `KR/KV` (0 công) — HR vẫn sửa tay được đến khi chốt. | Đề xuất, chờ xác nhận |
+| Q6 | Vào làm/nghỉ việc giữa tháng? | CONFIRMED: ngày ngoài thời gian làm việc không tính công và **không tính vắng** (ký hiệu "—"); công chuẩn cá nhân tính theo số ngày trong thời gian làm việc. | Tùng Nguyễn, 2026-12-15 |
+| Q7 | Kỳ công? | CONFIRMED: từ ngày 1 đến ngày cuối tháng (file máy cũng theo tháng). | Tùng Nguyễn, 2026-12-15 |
+| Q8 | Đi làm ngày lễ/nghỉ tuần? | CONFIRMED: chỉ tính làm thêm giờ khi có đơn `OVERTIME` duyệt; hệ số mặc định 150% ngày thường, 200% nghỉ tuần, 300% lễ (Điều 98 BLLĐ 2019), sửa được trong quy tắc; không làm nghỉ bù trong task này. | Tùng Nguyễn, 2026-12-15 |
+| Q9 | Hạn giải trình? | CONFIRMED: tham số "số ngày được giải trình sau khi công bố bảng tạm", mặc định 3 ngày; hết hạn ngày thiếu dữ liệu giữ `KR/KV` (0 công) — HR vẫn sửa tay được đến khi chốt. | Tùng Nguyễn, 2026-12-15 |
 | Q11 | Công tính theo ngày hay theo giờ? | Theo ngày **và theo buổi**: mỗi ngày làm việc của ca có buổi Sáng/Chiều (mỗi buổi 0,5 công); đơn nghỉ chọn được buổi sáng/chiều; thứ 7 hành chính chỉ có buổi Sáng. | Tùng Nguyễn, 2026-12-15 |
 | Q12 | Kho Vận có ca đêm? | Hiện không. Có ca đêm thì khai là một ca (BR-14 ca qua đêm đã có). | Tùng Nguyễn, 2026-12-15 |
 | Q13 | Quản lý trực tiếp xem bảng công nhóm? | Không, trừ khi vai trò được cấp quyền "Chấm công – Xem" + phạm vi đơn vị (dùng `CallerAccess.reaches` sẵn có). | Tùng Nguyễn, 2026-12-15 |
-| Q14 | Ngày nghỉ tuần khác nhau giữa đơn vị (Kho Vận làm CN)? | ASSUMPTION: ngày nghỉ tuần lấy theo lịch của ca được gán (thứ không có buổi = nghỉ tuần); `weeklyDaysOff` công ty chỉ còn là mặc định khi NV chưa gán ca. | Đề xuất, chờ xác nhận |
-| Q15 | Đi muộn quá nhiều? | ASSUMPTION: tham số "muộn/sớm quá N phút thì mất buổi đó" (mặc định tắt). | Đề xuất, chờ xác nhận |
-| Q16 | Chế độ lao động nữ? | ASSUMPTION: "giảm giờ" theo NV có từ–đến ngày: nuôi con < 12 tháng 60 phút/ngày (Đ.137 BLLĐ), hành kinh 30 phút/ngày tối đa 3 ngày/tháng (NĐ 145) — trừ vào phút muộn/sớm. | Đề xuất, chờ xác nhận |
-| Q17 | Loại nghỉ chế độ? | ASSUMPTION: `kind` của Nghỉ chế độ thành: Ốm đau, Con ốm, Thai sản, Khám thai, Dưỡng sức (BHXH); Kết hôn, Con kết hôn, Tang (có lương) — ký hiệu riêng. | Đề xuất, chờ xác nhận |
-| Q10 | Ngừng cộng phép khi nghỉ việc? | ASSUMPTION: phép năm cộng theo tháng tính đến tháng có ngày nghỉ việc; không làm job ghi sổ (tính tại chỗ đã có, job sẽ cộng trùng). | Đề xuất, chờ xác nhận |
+| Q14 | Ngày nghỉ tuần khác nhau giữa đơn vị (Kho Vận làm CN)? | CONFIRMED: ngày nghỉ tuần lấy theo lịch của ca được gán (thứ không có buổi = nghỉ tuần); `weeklyDaysOff` công ty chỉ còn là mặc định khi NV chưa gán ca. | Tùng Nguyễn, 2026-12-15 |
+| Q15 | Đi muộn quá nhiều? | CONFIRMED: tham số "muộn/sớm quá N phút thì mất buổi đó" (mặc định tắt). | Tùng Nguyễn, 2026-12-15 |
+| Q16 | Chế độ lao động nữ? | CONFIRMED: "giảm giờ" theo NV có từ–đến ngày: nuôi con < 12 tháng 60 phút/ngày (Đ.137 BLLĐ), hành kinh 30 phút/ngày tối đa 3 ngày/tháng (NĐ 145) — trừ vào phút muộn/sớm. | Tùng Nguyễn, 2026-12-15 |
+| Q17 | Loại nghỉ chế độ? | CONFIRMED: `kind` của Nghỉ chế độ thành: Ốm đau, Con ốm, Thai sản, Khám thai, Dưỡng sức (BHXH); Kết hôn, Con kết hôn, Tang (có lương) — ký hiệu riêng. | Tùng Nguyễn, 2026-12-15 |
+| Q18 | 8 trường hợp vận hành (chốt khi còn đơn chờ, chấm trong ngày nghỉ, thu hồi đơn đã duyệt, OT = min(đơn, thực tế), chấm ngày lễ không đơn, công chuẩn cố định/theo lịch, tổng công hưởng lương, đổi ca giữa tháng) | CONFIRMED: thêm theo cách xử lý đề xuất (AC34–AC41). | Tùng Nguyễn, 2026-12-15 |
+| Q10 | Ngừng cộng phép khi nghỉ việc? | CONFIRMED: phép năm cộng theo tháng tính đến tháng có ngày nghỉ việc; không làm job ghi sổ (tính tại chỗ đã có, job sẽ cộng trùng). | Tùng Nguyễn, 2026-12-15 |
 
 ## Acceptance criteria
 - [ ] AC1 — When tôi lập bảng công tháng 3/2027 có 31 ngày, 8 ngày nghỉ tuần, không ngày lễ Then công chuẩn tháng là 23
@@ -107,6 +108,14 @@ Facts đã đọc/đo (2026-12-15):
 - [ ] AC31 — When ngày lễ 02/09 rơi vào Chủ nhật và HR khai 03/09 là "nghỉ bù lễ" Then 03/09 ký hiệu `L`, có lương, không tính vắng
 - [ ] AC32 — When chốt kỳ, mở khoá rồi chốt lại Then có 2 phiên bản bảng công lưu lại (ai, khi nào, lý do mở khoá) và xem được phiên bản cũ
 - [ ] AC33 — When nhân viên nghỉ không lương 14 ngày làm việc trở lên trong tháng Then dòng tổng tháng có cờ "Không đóng BHXH tháng này" và tháng đó không cộng phép năm
+- [ ] AC34 — When HR chốt kỳ còn đơn đang chờ duyệt có ngày trong kỳ Then hệ thống từ chối và liệt kê các đơn đó; When HR tích "vẫn chốt" kèm lý do Then cho chốt
+- [ ] AC35 — When ngày có đơn phép hoặc công tác đã duyệt mà nhân viên vẫn có lượt chấm Then giữ `P`/`CT` và gắn cờ "có chấm công trong ngày nghỉ"
+- [ ] AC36 — When HR thu hồi đơn phép năm đã duyệt kèm lý do ở kỳ chưa chốt Then đơn chuyển "Đã thu hồi", quỹ phép được hoàn và bảng tạm tính lại; When kỳ đã chốt hoặc thiếu lý do Then bị từ chối (negative)
+- [ ] AC37 — When đơn làm thêm duyệt 3 giờ mà nhân viên chấm ra 19:00 ca kết thúc 17:30 Then giờ làm thêm là 1,5; When không có đơn Then 0 giờ làm thêm và 90 phút về muộn chỉ để thống kê
+- [ ] AC38 — When ngày lễ hoặc nghỉ tuần có lượt chấm mà không có đơn làm thêm Then ký hiệu giữ `L`/`NT` và gắn cờ "có chấm công chưa có đơn"
+- [ ] AC39 — When quy tắc công chuẩn đặt "cố định 26" Then công chuẩn mọi tháng là 26; When đặt "theo lịch ca" Then theo AC1/AC23
+- [ ] AC40 — When tính tổng tháng Then có cột "Tổng công hưởng lương" = công làm + phép năm + lễ + nghỉ có lương (kết hôn, con kết hôn, tang) + công tác; nghỉ không lương và nghỉ hưởng BHXH ở cột riêng
+- [ ] AC41 — When nhân viên chuyển từ đơn vị ca 08:30 sang đơn vị ca 07:30 từ ngày 16 Then ngày 1–15 tính muộn theo 08:30, ngày 16 trở đi theo 07:30
 
 ## Out of scope
 - Tiền phạt đi muộn, hệ số lương theo công (thuộc lương M2 — bảng công chỉ cung cấp số lần/phút/giờ).
@@ -135,7 +144,7 @@ Migration chuyển ca cũ: T2..T7 trừ `weeklyDaysOff` công ty, tách tại gi
 **B. Quy tắc tính công** (attendance) — bảng `att_rule` (một bản/công ty, `version`), sửa ở màn "Quy tắc tính công":
 `late_buckets int[]` (mặc định `{10}`), `rounding_minutes`, `half_day_cutoff time` (vào sau mốc → nửa công chiều; ra trước mốc → nửa công sáng; mặc định 12:00),
 `min_hours_full`, `min_hours_half`, `count_late_stay_from_minutes` (về muộn tính từ N phút sau giờ kết thúc), `ot_rate_weekday/weekend/holiday`,
-`explain_window_days`, `lose_session_after_minutes` (Q15, null = tắt), `symbols jsonb` (ký hiệu + nhãn, có mặc định). Miễn muộn/sớm lấy từ ca (`att_shift`) như hiện có.
+`explain_window_days`, `lose_session_after_minutes` (Q15, null = tắt), `standard_days_mode` (`SHIFT_CALENDAR`|`FIXED`) + `standard_days_fixed` (AC39), `symbols jsonb` (ký hiệu + nhãn, có mặc định). Miễn muộn/sớm lấy từ ca (`att_shift`) như hiện có.
 Hạn mức đơn nằm ở **workflow** (mục D) vì là thuộc tính loại đơn.
 
 **C. Bộ tính công** `DayEvaluator` (hàm thuần, không đọc DB, test đơn vị) + `TimesheetService`:
@@ -159,6 +168,10 @@ Màn cấu hình loại đơn có ô "Hạn mức/tháng". Bảng công chỉ đ
   Mở khoá: bắt buộc lý do; hoàn lại các ngày phép đã trừ khi chốt (điều chỉnh ngược, có lý do).
 - `PeriodLockPort` thật: kỳ `CLOSED` → khoá chấm công web, nhập file và gửi đơn có ngày trong kỳ (AC4).
 - Nhân viên: `GET /me/timesheets/{month}` chỉ dòng của mình (nhãn "Tạm tính" khi DRAFT).
+
+**E3. Vận hành** — chốt kiểm `WorkflowFacade.pendingRequests(company, from, to)` (AC34); cờ `punch_on_leave`, `punch_without_ot` trên ngày (AC35, AC38);
+OT = min(giờ đơn duyệt, phút ngoài ca thực tế) (AC37); cột `paid_units` (AC40). Workflow: trạng thái mới `REVOKED` + `WorkflowFacade`/API thu hồi cho HR,
+phát `RequestDecided(REVOKED)` → leave hoàn phép, chặn bởi `PeriodLockPort` (AC36).
 
 **E2. Phiên bản & dữ liệu cá nhân**: mỗi lần chốt lưu `att_timesheet_version` (ảnh chụp JSON các dòng tổng + ngày, ai/khi nào/lý do mở khoá trước đó) (AC32).
 Giờ chấm và lý do nghỉ ghi vào sổ dữ liệu cá nhân `docs/security`; xem/xuất bảng công của người khác ghi `AuditFacade`.
@@ -207,9 +220,9 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 0. Ca theo buổi/thứ + chuyển dữ liệu ca cũ + màn ca làm + buổi trong đơn nghỉ (AC23, AC25, AC26).
 1. Parser Wise Eye + ghép mã máy (AC28) + `format` mẫu + `att_machine_summary` + chọn mẫu trên UI (AC7–AC10).
 2. `att_rule` + `DayEvaluator` thuần (AC2, AC11–AC14, AC20, AC24, AC27, AC29) — test đơn vị từ dữ liệu thật.
-3. Workflow: `approvedRequests` + hạn mức/nhãn vượt (AC15, AC16).
+3. Workflow: `approvedRequests` + hạn mức/nhãn vượt (AC15, AC16, AC36).
 4. `att_timesheet*` + Tính lại/sửa tay/tính thử + API (AC1, AC17, AC21, AC30).
-5. Chốt/mở khoá + `PeriodLockPort` + áp dụng phép qua `LeaveFacade` + phép khi nghỉ việc (AC3, AC4, AC18, AC31–AC33).
+5. Chốt/mở khoá + `PeriodLockPort` + áp dụng phép qua `LeaveFacade` + phép khi nghỉ việc (AC3, AC4, AC18, AC31–AC35, AC37–AC41).
 6. UI Bảng công + Quy tắc + Bảng công của tôi + chú thích ký hiệu + xuất Excel (AC19, AC22).
 7. Nhập đầu kỳ quỹ phép + hợp đồng (AC5, AC6).
 
@@ -224,6 +237,8 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 16:55 — checkpoint cp-3: slice 0a: ShiftSession, sessionsOn/unitsOn, standardUnits, session rules (unit tests green)
+- 2026-12-15 16:52 — Plan approved by Tùng Nguyễn
 - 2026-12-15 16:39 — checkpoint cp-2: plan: buổi sáng/chiều, ca theo thứ, quyền xem nhóm, 33 ACs
 - 2026-12-15 16:27 — checkpoint cp-1: plan: TASK-036 §1–§3, 22 ACs, test plan
 - 2026-12-15 16:24 — started in worktree ../HRM-TASK-036 on feature/TASK-036-lap-chot-va-mo-khoa-bang-cong-thang-nhap (base: origin/develop)
