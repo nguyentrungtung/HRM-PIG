@@ -48,6 +48,7 @@ public class AccessService {
   private final Clock clock;
 
   /** Wires repositories, the organization module, the tenant context and transactions. */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   public AccessService(
       AccountRepository accounts,
       RoleAssignmentRepository assignments,

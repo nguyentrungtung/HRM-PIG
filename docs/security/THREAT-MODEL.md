@@ -76,8 +76,10 @@ flowchart LR
 ## STRIDE
 | ID | Element / flow | Threat (S/T/R/I/D/E) | Likelihood | Impact | Risk | Control | Status / owner |
 |---|---|---|---|---|---|---|---|
-| T-01 | đăng nhập | S: dò mật khẩu, credential stuffing | H | H | High | SEC-01, SEC-02, SEC-03 (khoá 15 phút, rate limit, chặn mật khẩu lộ); MFA chưa có → R-01 | partial — khoá 15 phút + lỗi chung + băm giả chống dò email (TASK-012); rate limit IP, chặn mật khẩu lộ: sau |
-| T-02 | phiên | S: chiếm phiên (XSS, mạng hở, session fixation) | M | H | High | SEC-04, SEC-05, SEC-06 | implemented (TASK-012): cookie HttpOnly/SameSite/Secure, đổi id khi đăng nhập, 30 phút; header nosniff + frame-ancestors |
+| T-01 | đăng nhập | S: dò mật khẩu, credential stuffing | H | H | High | SEC-01, SEC-02, SEC-03 (khoá 15 phút, rate limit, chặn mật khẩu lộ); MFA chưa có → R-01 | partial — khoá 15 phút + lỗi chung + băm giả chống dò email (TASK-012); chặn ~10.000 mật khẩu phổ biến (offline, SecLists) khi kích hoạt và đổi mật khẩu (TASK-023); rate limit IP: sau |
+| T-02 | phiên | S: chiếm phiên (XSS, mạng hở, session fixation) | M | H | High | SEC-04, SEC-05, SEC-06 | implemented (TASK-012): cookie HttpOnly/SameSite/Secure, đổi id khi đăng nhập, 30 phút; header nosniff + frame-ancestors. TASK-023: người dùng xem/đăng xuất từng phiên, đổi mật khẩu huỷ mọi phiên khác, quản trị thu hồi mọi phiên; API chỉ lộ handle (SHA-256), không lộ id phiên |
+| T-20 | người đã nghỉ việc | S/E: dùng tài khoản/phiên cũ sau ngày làm việc cuối | M | H | High | BR-41: chặn từ 00:00 giờ VN ngày hôm sau ở đăng nhập và mỗi request, job 00:05 khoá + xoá phiên; báo "không còn hiệu lực" chỉ khi mật khẩu đúng | implemented (TASK-023) |
+| T-21 | email cảnh báo thiết bị lạ | I/D: lộ thông tin qua email, spam cảnh báo | L | L | Low | chỉ gửi sau đăng nhập đúng mật khẩu từ thiết bị mới, không gửi lần đầu; email chỉ có thời điểm, IP, trình duyệt; cookie thiết bị lưu băm | implemented (TASK-023) |
 | T-03 | API thay đổi dữ liệu | T: CSRF | M | M | Medium | SEC-05 | implemented (TASK-012): cookie-to-header, POST thiếu token → 403 |
 | T-04 | API theo id | I/E: IDOR — xem hồ sơ/phiếu lương người khác, công ty khác | H | H | High | SEC-07, SEC-08 (kiểm quyền từng đối tượng + phạm vi + RLS) | partial — tách công ty xong (TASK-013: Hibernate filter + RLS, 404 cho công ty ngoài ngữ cảnh); quyền + phạm vi dữ liệu theo từng công ty (TASK-015); hồ sơ nhân sự kiểm từng đối tượng, ngoài phạm vi → 403, danh sách lọc theo phạm vi (TASK-017) |
 | T-05 | vai trò | E: người dùng tự nâng quyền / HR công ty A sửa công ty B | M | H | High | SEC-08, SEC-09 | partial — chống leo thang theo từng công ty (`RoleGuard`, TASK-015); vai trò phạm vi GROUP không mang quyền sang công ty khác (TASK-017) |
@@ -119,13 +121,15 @@ Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task 
 | SEC-17 | Bản sao lưu mã hoá, khoá lưu tách khỏi máy chủ; thử khôi phục định kỳ | V14 | kit-devops |
 | SEC-18 | Bút danh hoá sau 10 năm nghỉ việc; tra lại danh tính chỉ quyền `privacy.reidentify`, nhập lý do, ghi nhật ký | V8/V14 | ADR-0015 |
 | SEC-19 | SBOM mỗi bản build, OWASP dependency-check (CVSS ≥ 7 chặn build), `npm audit`, trivy quét ảnh; phiên bản thư viện/action/ảnh ghim cố định; giấy phép không copyleft mạnh | V15 | CI |
-| SEC-20 | Thông báo email khi đăng nhập từ thiết bị/IP mới và khi đổi mật khẩu; quản trị xem danh sách phiên và thu hồi | V6/V7 | US-09, US-10 |
+| SEC-20 | Thông báo email khi đăng nhập từ thiết bị/IP mới và khi đổi mật khẩu; quản trị xem danh sách phiên và thu hồi | V6/V7 | US-09, US-10, US-49 — TASK-023: email thiết bị mới, người dùng xem/đăng xuất phiên, quản trị thu hồi mọi phiên; **email khi đổi mật khẩu chưa làm** (ngoài AC của TASK-023) |
 
 ## Abuse cases
 - Nhân viên đổi `employeeId` trong URL phiếu lương để xem lương đồng nghiệp → 403/404, ghi nhật ký (SEC-07).
 - HR công ty A gọi API với id hồ sơ công ty B → không thấy (RLS + lọc), test chống lọt (SEC-08).
 - HR sửa email hồ sơ thành email tài khoản người khác để chiếm liên kết → liên kết chỉ gắn khi hồ sơ chưa liên kết, không bao giờ chuyển (TASK-017).
 - Người chỉ thấy dạng che sửa hồ sơ để ghi đè số tài khoản nhận lương → sửa cần quyền xem nhạy cảm, 403 (TASK-017).
+- Người đã nghỉ việc giữ phiên mở trên máy cá nhân để tiếp tục xem dữ liệu → hết ngày làm việc cuối mọi request 401, job xoá phiên (T-20, TASK-023).
+- Kẻ chiếm được mật khẩu đăng nhập từ trình duyệt lạ → chủ tài khoản nhận email cảnh báo, tự đăng xuất phiên lạ và đổi mật khẩu (T-21, TASK-023).
 - Kẻ tấn công thử hàng loạt email/mật khẩu bị lộ ở nơi khác → rate limit + khoá + chặn mật khẩu lộ (SEC-01…SEC-03).
 - Tải file `.pdf` thực chất là file thực thi/macro → magic bytes + ClamAV từ chối (SEC-13).
 - Người có quyền sửa công thức lương tăng lương cho mình → công thức cần phê duyệt, có phiên bản và nhật ký (T-11).

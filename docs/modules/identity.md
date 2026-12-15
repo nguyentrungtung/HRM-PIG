@@ -24,7 +24,7 @@ Chưa làm: đổi/quên mật khẩu, quản lý phiên, cảnh báo đăng nh�
 | Test | `AuthIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`; ca kiểm thử `docs/qa/TASK-012.md`, `TASK-015.md`, `TASK-049.md`, `TASK-057.md` |
 
 ## Dữ liệu
-Bảng `iam_account`, `iam_role`, `iam_role_permission`, `iam_role_assignment`, `iam_one_time_token` — chi tiết cột, ERD:
+Bảng `iam_account`, `iam_role`, `iam_role_permission`, `iam_role_assignment`, `iam_one_time_token`, `iam_known_device` — chi tiết cột, ERD:
 [data-model](../architecture/data-model.md). `iam_account` không thuộc công ty nào (email duy nhất toàn hệ thống); vai trò
 và gán vai trò thuộc một công ty, có RLS (ADR-0003).
 
@@ -76,8 +76,37 @@ sẵn nằm trong cache `role-permissions`, xoá khi có `AccessChanged` (vai tr
 - Đăng nhập thành công đổi session id (chống session fixation). Sai email hay sai mật khẩu đều trả cùng một lỗi 401
   `BAD_CREDENTIALS`; email không tồn tại vẫn chạy so hash giả để thời gian trả lời như nhau.
 - Sai 5 lần liên tiếp → khoá tạm 15 phút, 401 `ACCOUNT_LOCKED`; bộ đếm cập nhật dưới khoá dòng (LESSONS 2026-12-09).
-- Mật khẩu băm Argon2id (`shared/crypto/PasswordHashingConfig`), dài 10–128 ký tự.
+- Mật khẩu băm Argon2id (`shared/crypto/PasswordHashingConfig`), dài 10–128 ký tự, không nằm trong ~10.000 mật khẩu phổ
+  biến (`PasswordPolicy`, tệp `identity/common-passwords.txt` từ SecLists — MIT, so không phân biệt hoa thường), áp cho
+  cả kích hoạt và đổi mật khẩu (BR-39, TASK-023). Từ chối → 400 `WEAK_PASSWORD` kèm `reason` `TOO_SHORT|TOO_LONG|COMMON|SAME_AS_CURRENT`.
 - Dev chạy http: đặt `APP_COOKIE_SECURE=false`, nếu không trình duyệt không giữ phiên (LESSONS 2026-12-10).
+
+## Đổi mật khẩu, phiên, thiết bị lạ (US-49, BR-39, BR-40, TASK-023)
+- **Kho phiên có chỉ mục** (`spring.session.data.redis.repository-type: indexed`, namespace `hrm:session`): lúc đăng nhập
+  `AccountSessions.register` ghi id tài khoản vào chỉ mục principal, IP và User-Agent vào phiên. Nhờ đó tra/xoá được mọi
+  phiên của một tài khoản. Ra ngoài một phiên chỉ có **handle** = 32 ký tự hex đầu của SHA-256 id phiên, không bao giờ trả id thật.
+- **Đổi mật khẩu** `POST /auth/password`: mật khẩu hiện tại sai → 400 `WRONG_PASSWORD`, tính vào bộ đếm khoá tạm như đăng nhập
+  sai. Đúng → băm mới, xoá mọi phiên khác **trước**, rồi `changeSessionId()` cho phiên này (Spring Session chỉ lưu id mới khi
+  request kết thúc — làm ngược lại sẽ xoá nhầm phiên hiện tại).
+- **Phiên của tôi**: `GET /auth/sessions` (trình duyệt/HĐH tách bằng `UserAgents`, IP, lúc đăng nhập, hoạt động cuối,
+  `current`), `DELETE /auth/sessions/{handle}` (404 nếu không phải phiên của mình). Quản trị: `POST /accounts/{id}/sessions/revoke`
+  (cùng quyền với khoá tài khoản).
+- **Thiết bị lạ**: cookie `HRM_DEVICE` (32 byte ngẫu nhiên, HttpOnly, SameSite=Lax, path `/api/v1/auth`, 1 năm; Secure theo
+  `server.servlet.session.cookie.secure`). Bảng `iam_known_device` chỉ lưu SHA-256. Đăng nhập đúng từ trình duyệt không khớp →
+  thêm thiết bị; nếu tài khoản **đã có** thiết bị khác thì phát `NewDeviceLogin` → `LoginAlertMailer` gửi email (thời điểm giờ VN,
+  IP, trình duyệt, link `/me/sessions`). Lần đăng nhập đầu tiên không gửi. Lỗi SMTP chỉ ghi log WARN, không thử lại, không chặn đăng nhập.
+
+## Khoá khi nghỉ việc (US-50, BR-41, TASK-023)
+- employee ghi nhận ngày làm việc cuối → gọi `IdentityFacade.scheduleDeactivation(accountId, lastDay)` (cùng transaction) →
+  `iam_account.deactivate_after`. Huỷ nghỉ việc gọi lại với `null`.
+- `Account.isActiveOn(today)` (giờ VN, `Dates.today`): `ACTIVE` và chưa qua `deactivate_after`. Dùng ở đăng nhập và kiểm mỗi
+  request (`AccessService.isActive`) → từ 00:00 ngày hôm sau tài khoản đã bị chặn dù job chưa chạy.
+- Job `AccountDeactivationScheduler` 00:05 giờ VN (`app.identity.deactivation-cron`): tài khoản `ACTIVE` quá hạn → `DISABLED`,
+  `disabled_reason = LEFT`, xoá mọi phiên; chạy lại không đổi gì.
+- Đăng nhập: mật khẩu **đúng** + đã nghỉ → 403 `ACCOUNT_DEACTIVATED` "Tài khoản không còn hiệu lực"; sai mật khẩu vẫn 401
+  `BAD_CREDENTIALS` (không lộ trạng thái cho người không biết mật khẩu).
+- "Mở khoá" xoá cả `deactivate_after` và `disabled_reason` (nhận lại người cũ, Q5). Danh sách tài khoản trả `disabledReason`,
+  `deactivateAfter` → UI hiện "Đã khoá (nghỉ việc)".
 
 ## Vòng đời tài khoản (US-09)
 `PENDING` (được mời) → `ACTIVE` (đặt mật khẩu từ link) → `DISABLED` (bị khoá) → mở khoá về `ACTIVE`, hoặc về `PENDING`
@@ -100,7 +129,8 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
 | `POST /api/v1/companies/{companyId}/accounts` | `USERS:CREATE` ở công ty đó + quy tắc không leo thang; đúng một vai trò thuộc công ty đó (422 `IDENTITY_INVALID_ASSIGNMENT` nếu khác công ty) |
 | `PUT`/`DELETE /api/v1/accounts/{id}/companies/{companyId}/role` | `USERS:UPDATE` + `RoleGuard.checkCovers`; vai trò phải thuộc `companyId` (422 `IDENTITY_INVALID_ASSIGNMENT`); vai trò ở công ty khác giữ nguyên |
 | `GET`/`POST /api/v1/accounts`, `PUT /api/v1/accounts/{id}/assignments` *(deprecated, sunset 2027-03-31)* | giữ tương thích ngược cho phiên cũ (`oasdiff`), vẫn bắt buộc tối đa 1 vai trò mỗi công ty (`RoleAssigner`) |
-| `POST …/{id}/lock`, `…/unlock`, `…/invitation` | `USERS:UPDATE` + `RoleGuard.checkCovers` |
+| `POST …/{id}/lock`, `…/unlock`, `…/invitation`, `…/sessions/revoke` | `USERS:UPDATE` + `RoleGuard.checkCovers` |
+| `POST /api/v1/auth/password`, `GET /api/v1/auth/sessions`, `DELETE /api/v1/auth/sessions/{handle}` | đã đăng nhập; chỉ phiên của chính mình |
 | `GET /api/v1/companies/{companyId}/roles` | `USERS:VIEW`; công ty không thấy → 404 |
 | `POST /api/v1/companies/{companyId}/roles` | `USERS:CREATE` ở công ty đó + không leo thang |
 | `PUT /api/v1/roles/{id}` | `USERS:UPDATE` + không leo thang + `version` |
@@ -116,6 +146,7 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
   COMPANY hoặc GROUP trong công ty — "HR công ty" của luồng duyệt (TASK-026 Q3, [workflow](workflow.md)).
 - `IdentityFacade.companyAdvanceHrEmails(companyId)` và `emailByAccountId(accountId)`: phục vụ gửi email thông báo tạm ứng cho HR công ty và người đề nghị (TASK-061, [advance](advance.md)).
 - Sự kiện `AccountCreated(accountId, email)`: employee gắn hồ sơ cùng email ([employee](employee.md)).
+- `IdentityFacade.scheduleDeactivation(accountId, lastDay | null)`: employee đặt/huỷ ngày khoá khi ghi nhận/huỷ nghỉ việc (TASK-023).
 - `SessionTenantResolver` cài `TenantResolver` của shared: ngữ cảnh công ty lấy từ phiên, không truy vấn DB.
 
 ## Liên quan module khác
@@ -129,6 +160,9 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
 - Đọc toàn tập đoàn (vd. tính quyền của một tài khoản) phải chạy transaction mới với ngữ cảnh cả tập đoàn
   (`AccessService.load`, `REQUIRES_NEW`): RLS gắn vào connection lúc lấy.
 - Bí mật (token, mật khẩu) không đi qua sự kiện outbox; sự kiện chỉ mang id.
+- Property Spring Session là `spring.session.data.redis.*` (Boot 4); `spring.session.redis.*` cũ bị bỏ qua lặng lẽ → namespace
+  về mặc định (TASK-023).
+- Ngày "đã nghỉ" luôn tính theo giờ VN (`Dates.today`), không theo múi giờ máy chủ.
 - SPA: đăng nhập chỉ xong khi đã tải lại `GET /auth/me` vào cache (`useLogin`): cache có thể còn `null` từ lần 401 / đăng
   xuất và không ai theo dõi nó ở trang đăng nhập; `/auth/me` vẫn 401 sau 204 (cookie bị bỏ, vd. cookie Secure qua http) →
   báo "Không đăng nhập được", không lặng lẽ quay lại `/login` (TASK-056).

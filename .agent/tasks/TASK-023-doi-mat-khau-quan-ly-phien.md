@@ -84,22 +84,22 @@ TASK-024 — Source: US-50 (Tự khoá tài khoản khi nghỉ việc, `docs/ba/
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi đang đăng nhập trên 2 thiết bị When tôi đổi mật khẩu với mật khẩu hiện tại đúng và mật khẩu mới "Hoa-sen-2026" Then mật khẩu được đổi và phiên trên thiết bị kia bị đăng xuất
-- [ ] AC2 — Given tôi đổi mật khẩu When mật khẩu mới là "12345678910" (nằm trong danh sách phổ biến) Then hệ thống từ chối và nêu lý do (negative)
-- [ ] AC3 — Given tôi đăng nhập thành công từ trình duyệt chưa từng dùng When đăng nhập xong Then tôi nhận email cảnh báo có thời điểm, IP, trình duyệt
-- [ ] AC4 — Given tôi có 3 phiên đang hoạt động When tôi chọn "Đăng xuất" một phiên Then phiên đó hết hiệu lực ngay ở lần gọi tiếp theo
-- [ ] AC5 — Given quản trị chọn tài khoản X When bấm "Thu hồi mọi phiên" Then mọi phiên của X hết hiệu lực
-- [ ] AC6 — Given X có ngày nghỉ việc 30/04 When hết ngày 30/04 Then tài khoản X bị khoá và mọi phiên của X hết hiệu lực
-- [ ] AC7 — Given tài khoản X đã khoá do nghỉ việc When X đăng nhập Then hệ thống báo tài khoản không còn hiệu lực (negative)
-- [ ] AC8 — Given HR huỷ quyết định nghỉ việc của X trước 30/04 When hết ngày 30/04 Then tài khoản X không bị khoá
-- [ ] AC9 — Given tôi đổi mật khẩu When mật khẩu hiện tại nhập sai Then hệ thống trả `IDENTITY_WRONG_PASSWORD`, mật khẩu và các phiên khác giữ nguyên (negative)
-- [ ] AC10 — Given lời mời kích hoạt When người dùng đặt mật khẩu nằm trong danh sách phổ biến Then hệ thống từ chối với `IDENTITY_WEAK_PASSWORD` (negative)
-- [ ] AC11 — Given tài khoản vừa kích hoạt chưa có thiết bị nào When đăng nhập lần đầu Then không gửi email cảnh báo và trình duyệt được ghi nhận là thiết bị đã biết
-- [ ] AC12 — Given người dùng không có `USERS:UPDATE` trong công ty của X When gọi "Thu hồi mọi phiên" của X Then 403 và phiên của X giữ nguyên (negative)
-- [ ] AC13 — Given tôi xem danh sách phiên When tải trang Then mỗi phiên có trình duyệt, IP, lúc đăng nhập, hoạt động cuối, phiên hiện tại được đánh dấu, và không lộ mã phiên thật
-- [ ] AC14 — Given X đã được ghi nhận nghỉ việc (ngày làm việc cuối 30/04) When HR xem danh sách hoặc chi tiết hồ sơ Then thấy ngày nghỉ việc của X (gộp TASK-058)
-- [ ] AC15 — Given HR ghi nhận nghỉ việc When ngày làm việc cuối trước ngày vào làm Then hệ thống từ chối với `EMPLOYEE_LEAVING_INVALID` (negative)
-- [ ] AC16 — Given hồ sơ X đã ở trạng thái đã nghỉ When HR huỷ nghỉ việc Then hệ thống từ chối với `EMPLOYEE_LEAVING_NOT_CANCELLABLE` (negative)
+- [x] AC1 — Given tôi đang đăng nhập trên 2 thiết bị When tôi đổi mật khẩu với mật khẩu hiện tại đúng và mật khẩu mới "Hoa-sen-2026" Then mật khẩu được đổi và phiên trên thiết bị kia bị đăng xuất
+- [x] AC2 — Given tôi đổi mật khẩu When mật khẩu mới là "12345678910" (nằm trong danh sách phổ biến) Then hệ thống từ chối và nêu lý do (negative)
+- [x] AC3 — Given tôi đăng nhập thành công từ trình duyệt chưa từng dùng When đăng nhập xong Then tôi nhận email cảnh báo có thời điểm, IP, trình duyệt
+- [x] AC4 — Given tôi có 3 phiên đang hoạt động When tôi chọn "Đăng xuất" một phiên Then phiên đó hết hiệu lực ngay ở lần gọi tiếp theo
+- [x] AC5 — Given quản trị chọn tài khoản X When bấm "Thu hồi mọi phiên" Then mọi phiên của X hết hiệu lực
+- [x] AC6 — Given X có ngày nghỉ việc 30/04 When hết ngày 30/04 Then tài khoản X bị khoá và mọi phiên của X hết hiệu lực
+- [x] AC7 — Given tài khoản X đã khoá do nghỉ việc When X đăng nhập Then hệ thống báo tài khoản không còn hiệu lực (negative)
+- [x] AC8 — Given HR huỷ quyết định nghỉ việc của X trước 30/04 When hết ngày 30/04 Then tài khoản X không bị khoá
+- [x] AC9 — Given tôi đổi mật khẩu When mật khẩu hiện tại nhập sai Then hệ thống trả `IDENTITY_WRONG_PASSWORD`, mật khẩu và các phiên khác giữ nguyên (negative)
+- [x] AC10 — Given lời mời kích hoạt When người dùng đặt mật khẩu nằm trong danh sách phổ biến Then hệ thống từ chối với `IDENTITY_WEAK_PASSWORD` (negative)
+- [x] AC11 — Given tài khoản vừa kích hoạt chưa có thiết bị nào When đăng nhập lần đầu Then không gửi email cảnh báo và trình duyệt được ghi nhận là thiết bị đã biết
+- [x] AC12 — Given người dùng không có `USERS:UPDATE` trong công ty của X When gọi "Thu hồi mọi phiên" của X Then 403 và phiên của X giữ nguyên (negative)
+- [x] AC13 — Given tôi xem danh sách phiên When tải trang Then mỗi phiên có trình duyệt, IP, lúc đăng nhập, hoạt động cuối, phiên hiện tại được đánh dấu, và không lộ mã phiên thật
+- [x] AC14 — Given X đã được ghi nhận nghỉ việc (ngày làm việc cuối 30/04) When HR xem danh sách hoặc chi tiết hồ sơ Then thấy ngày nghỉ việc của X (gộp TASK-058)
+- [x] AC15 — Given HR ghi nhận nghỉ việc When ngày làm việc cuối trước ngày vào làm Then hệ thống từ chối với `EMPLOYEE_LEAVING_INVALID` (negative)
+- [x] AC16 — Given hồ sơ X đã ở trạng thái đã nghỉ When HR huỷ nghỉ việc Then hệ thống từ chối với `EMPLOYEE_LEAVING_NOT_CANCELLABLE` (negative)
 
 ## Out of scope
 - MFA, quên mật khẩu / đặt lại mật khẩu qua email, buộc đổi mật khẩu định kỳ (BR-39 không ép).
@@ -125,7 +125,7 @@ TASK-024 — Source: US-50 (Tự khoá tài khoản khi nghỉ việc, `docs/ba/
 - Module `employee`: cột `employee.leaving_on DATE NULL`, `employee.leaving_reason VARCHAR(500) NULL`. `PUT /api/v1/employees/{id}/leaving {lastDay, reason}` (ghi/sửa; `lastDay ≥ hireDate` nếu không → `EMPLOYEE_LEAVING_INVALID`), `DELETE /api/v1/employees/{id}/leaving` (huỷ; hồ sơ đã `TERMINATED` → 409 `EMPLOYEE_LEAVING_NOT_CANCELLABLE`). Quyền: guard `Action.UPDATE` như sửa hồ sơ; ghi nhật ký (auditor sẵn có). Phát sự kiện công khai `EmployeeLeavingChanged(accountId, lastDay | null)` khi hồ sơ có tài khoản. Job `LeavingScheduler` 00:05 giờ VN: hồ sơ `ACTIVE` có `leaving_on < hôm nay` → `TERMINATED`. Danh sách + chi tiết hồ sơ trả và hiển thị `leavingOn` (AC14).
 - Module `identity`: cột `account.deactivate_after DATE NULL`, `account.disabled_reason VARCHAR(20) NULL` (`LEFT`). Listener `EmployeeLeavingChanged` đặt/xoá `deactivate_after`. `Account.isActiveOn(today)` = `ACTIVE` và (`deactivate_after` null hoặc ≥ hôm nay) — dùng ở `LoginService` và `AccessService.isActive` nên **request kế tiếp sau nửa đêm đã bị chặn** dù job chưa chạy (Q3). Job `AccountDeactivationScheduler` 00:05 giờ VN: tài khoản quá hạn → `disable()` với lý do `LEFT` + xoá mọi phiên. `LoginService`: mật khẩu đúng mà tài khoản đã khoá do nghỉ việc → 403 `IDENTITY_ACCOUNT_DEACTIVATED` (AC7, Q4); sai mật khẩu vẫn `IDENTITY_BAD_CREDENTIALS`. "Mở khoá" xoá `deactivate_after` và `disabled_reason` (Q5). Danh sách tài khoản trả `disabledReason` để hiện "Đã khoá (nghỉ việc)".
 
-**E. Giao diện (React + Ant Design, 4 trạng thái).** Trang mới "Bảo mật tài khoản" (`/account/security`, link trong `AccountMenu`): form đổi mật khẩu (hiện tại / mới / nhập lại, báo lý do từ chối) + bảng phiên (Trình duyệt | IP | Đăng nhập | Hoạt động cuối | [Đăng xuất], "Phiên này" không có nút). `AccountsPage`: nút "Thu hồi mọi phiên" (xác nhận) + nhãn "Đã khoá (nghỉ việc)". Chi tiết hồ sơ: nút "Ghi nhận nghỉ việc" (form ngày + lý do), hiển thị ngày nghỉ việc dự kiến/đã nghỉ, nút "Huỷ nghỉ việc"; danh sách hồ sơ thêm cột "Ngày nghỉ việc". i18n vi/en. OpenAPI trước, `kit-run apigen`.
+**E. Giao diện (React + Ant Design, 4 trạng thái).** Trang mới "Bảo mật tài khoản" (`/me/sessions` — đổi từ `/account/security` khi làm, xem §7, link trong `AccountMenu`): form đổi mật khẩu (hiện tại / mới / nhập lại, báo lý do từ chối) + bảng phiên (Trình duyệt | IP | Đăng nhập | Hoạt động cuối | [Đăng xuất], "Phiên này" không có nút). `AccountsPage`: nút "Thu hồi mọi phiên" (xác nhận) + nhãn "Đã khoá (nghỉ việc)". Chi tiết hồ sơ: nút "Ghi nhận nghỉ việc" (form ngày + lý do), hiển thị ngày nghỉ việc dự kiến/đã nghỉ, nút "Huỷ nghỉ việc"; danh sách hồ sơ thêm cột "Ngày nghỉ việc". i18n vi/en. OpenAPI trước, `kit-run apigen`.
 
 ### Alternatives considered
 - **Tự lưu bảng `account_session` trong PostgreSQL** song song Redis: kiểm soát hoàn toàn nhưng phải đồng bộ hai nơi, dễ lệch khi phiên hết hạn trong Redis → loại; kho có chỉ mục của Spring Session làm sẵn việc tra theo tài khoản.
@@ -167,16 +167,63 @@ Tổng ước tính ~3.200 dòng (dưới ngân sách M 6.000).
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Slice 1 — `PasswordPolicy` + danh sách phổ biến, `POST /auth/password`, kích hoạt dùng chung policy (cp-2).
+2. Slice 2 — kho phiên indexed (`spring.session.data.redis.*`), `AccountSessions`, liệt kê/đăng xuất phiên, thu hồi mọi phiên (cp-3).
+3. Slice 3 — `HRM_DEVICE`, `iam_known_device`, `DeviceRecognizer`, `NewDeviceLogin` → `LoginAlertMailer` (cp-4).
+4. Slice 4–5 — nghỉ việc phía employee (cột, API, `LeavingScheduler`, danh sách/chi tiết) + khoá phía identity (`deactivate_after`,
+   `disabled_reason`, `isActiveOn`, `AccountDeactivationScheduler`, 403 `ACCOUNT_DEACTIVATED`, mở khoá xoá hạn); OpenAPI + apigen (cp-5).
+5. Slice 6–7 — trang "Bảo mật tài khoản" `/me/sessions`, thu hồi phiên + nhãn nghỉ việc ở danh sách tài khoản, ghi nhận/huỷ nghỉ việc
+   và cột ngày nghỉ việc (cp-6, cp-7).
+6. Slice 8 — tài liệu, sửa lỗi review (transaction của job khoá), verify.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
      (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
      A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+**Đã làm (BR-39, BR-40, BR-41; US-49, US-50; gộp TASK-024, TASK-058):**
+- Mật khẩu: 10–128 ký tự, chặn ~10.000 mật khẩu phổ biến (SecLists, MIT — `identity/common-passwords.txt` + NOTICE), khác mật khẩu
+  hiện tại; áp cho kích hoạt và `POST /auth/password`. Đổi mật khẩu giữ phiên này (id mới) và đăng xuất mọi phiên khác.
+- Phiên: Spring Session Redis có chỉ mục (sửa luôn tên property cũ `spring.session.redis.*` bị bỏ qua → `spring.session.data.redis.*`);
+  `GET /auth/sessions`, `DELETE /auth/sessions/{handle}` (handle = SHA-256, không lộ id phiên), `POST /accounts/{id}/sessions/revoke`.
+- Thiết bị lạ: cookie `HRM_DEVICE` + bảng `iam_known_device` (lưu băm); email cảnh báo (thời điểm giờ VN, IP, trình duyệt), không gửi
+  lần đầu, lỗi SMTP không chặn đăng nhập.
+- Nghỉ việc: `PUT`/`DELETE /employees/{id}/leaving`, cột `leaving_on`/`leaving_reason`, `leavingOn` ở danh sách và chi tiết; job 00:05
+  chuyển hồ sơ `TERMINATED`; tài khoản bị chặn từ 00:00 ngày hôm sau (đăng nhập + mỗi request) và job 00:05 khoá (`LEFT`) + xoá phiên;
+  đăng nhập đúng mật khẩu → 403 `IDENTITY_ACCOUNT_DEACTIVATED`; mở khoá xoá hạn khoá.
+- UI: trang "Bảo mật tài khoản" (đổi mật khẩu + phiên), menu tài khoản có link; danh sách tài khoản có "Thu hồi mọi phiên" (xác nhận)
+  và nhãn "Đã khoá (nghỉ việc)"; hồ sơ có "Ghi nhận / Đổi / Huỷ nghỉ việc" và cột "Ngày nghỉ việc"; trang kích hoạt báo mật khẩu quá phổ biến.
+
+**Khác với kế hoạch (§3):**
+- employee báo identity bằng gọi `IdentityFacade.scheduleDeactivation` trong cùng transaction thay vì sự kiện `EmployeeLeavingChanged`:
+  employee vốn được phép dùng identity (không vòng phụ thuộc) và ghi đồng thời cả hai phía (không có khoảng lệch của outbox).
+- URL trang là `/me/sessions` thay vì `/account/security`: quy tắc URL của dự án chỉ dùng từ của API (`paths.test.ts`).
+- `EMPLOYEE_LEAVING_INVALID` trả 422 (lỗi nghiệp vụ của module employee đều là 422), không phải 400.
+- Ghi nhận/đổi nghỉ việc khi hồ sơ đã `TERMINATED` cũng trả 409 `EMPLOYEE_LEAVING_NOT_CANCELLABLE`.
+
+**Kiểm chứng:** `kit-run testcov` (backend `mvn verify`: unit + Failsafe `*IntegrationTest` + JaCoCo; frontend vitest + c8), `kit-run lint`
+(Checkstyle, PMD, ESLint), `kit-run api` (Spectral). Test mới: `PasswordPolicyTest`, `PasswordChangeIntegrationTest`,
+`SessionManagementIntegrationTest`, `LoginAlertIntegrationTest`, `AccountDeactivationIntegrationTest`, `EmployeeLeavingIntegrationTest`,
+`SecurityPage.test.tsx`, `AccountsPage.test.tsx`, `EmployeeLeaving.test.tsx` — ca kiểm thử `docs/qa/TASK-023.md` TC-01…TC-25.
+
+**Docs impact:**
+| Doc | Thay đổi |
+|---|---|
+| Module doc | `docs/modules/identity.md` (đổi mật khẩu, phiên, thiết bị lạ, khoá khi nghỉ việc), `docs/modules/employee.md` (nghỉ việc) |
+| Data model | `docs/architecture/data-model.md` (`iam_known_device`, `iam_account.deactivate_after/disabled_reason`, `emp_employee.leaving_*`) |
+| API contract | `docs/api/openapi.yaml` (6 endpoint mới, trường mới), `frontend/src/shared/api/schema.d.ts` sinh lại |
+| Security / PII | `docs/security/THREAT-MODEL.md` (T-01, T-02, T-20, T-21, SEC-20), `docs/security/PII-REGISTER.md` |
+| BA / RTM | `docs/ba/RTM.md` (FR-59…FR-62 done); TASK-058 đóng (gộp) |
+| Glossary | n/a — không thêm thuật ngữ nghiệp vụ mới ("nghỉ việc", "phiên" đã có) |
+| Architecture / ADR | n/a — dùng lại Spring Session (ADR-0004), outbox/email (ADR-0005); không có quyết định toàn dự án mới |
+| Lessons | `.agent/memory/LESSONS.md` (2 dòng) |
+
+**Việc còn lại (ngoài AC, ghi để lập task sau):** email báo khi đổi mật khẩu (SEC-20); tài khoản được gắn vào hồ sơ **sau** khi đã ghi nhận
+nghỉ việc chưa tự nhận hạn khoá (HR ghi nhận lại là đủ). Phiên đang mở trước khi deploy có thể phải đăng nhập lại một lần (đổi namespace/kho phiên).
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 09:15 — checkpoint cp-8: Slice 8: docs, review fix (scheduler transaction), close TASK-058
 - 2026-12-15 09:05 — checkpoint cp-7: Slice 7: record/cancel leaving UI, leaving date column, page URL /me/sessions
 - 2026-12-15 08:58 — checkpoint cp-6: Slice 6-7a: account security page (change password, sessions), revoke sessions + left label on accounts
 - 2026-12-15 08:57 — checkpoint cp-6: Slice 6-7a: account security page (change password, sessions), revoke sessions + left label on accounts

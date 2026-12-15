@@ -108,6 +108,12 @@ class AccountDeactivationIntegrationTest extends IntegrationTestSupport {
     // the job has not run: the last day being over is enough
     assertThat(x.get("/api/v1/auth/me").statusCode()).isEqualTo(401);
     assertThat(login(PASSWORD).body()).contains("IDENTITY_ACCOUNT_DEACTIVATED");
+
+    // the scheduled entry point (not only applyDue through the proxy) stores the lock
+    deactivation.scheduledRun();
+    Account account = accounts.findById(accountId).orElseThrow();
+    assertThat(account.getStatus()).isEqualTo(AccountStatus.DISABLED);
+    assertThat(account.getDisabledReason()).isEqualTo(Account.LEFT);
   }
 
   @Test

@@ -60,6 +60,7 @@ class AuthController {
   private final DeviceRecognizer devices;
   private final boolean secureCookies;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   AuthController(
       LoginService loginService,
       SecurityContextRepository contextRepository,

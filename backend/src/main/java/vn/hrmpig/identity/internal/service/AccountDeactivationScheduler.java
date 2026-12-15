@@ -8,7 +8,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 
@@ -25,16 +26,20 @@ public class AccountDeactivationScheduler {
   private final AccountRepository accounts;
   private final AccountSessions sessions;
   private final ApplicationEventPublisher events;
+  private final TransactionTemplate transaction;
   private final Clock clock;
 
   AccountDeactivationScheduler(
       AccountRepository accounts,
       AccountSessions sessions,
       ApplicationEventPublisher events,
+      PlatformTransactionManager transactionManager,
       Clock clock) {
     this.accounts = accounts;
     this.sessions = sessions;
     this.events = events;
+    // explicit transaction: scheduledRun() calls applyDue() on this, past any @Transactional proxy
+    this.transaction = new TransactionTemplate(transactionManager);
     this.clock = clock;
   }
 
@@ -50,8 +55,16 @@ public class AccountDeactivationScheduler {
    * @param today the current day (Vietnam time)
    * @return number of accounts locked
    */
-  @Transactional
   public int applyDue(LocalDate today) {
+    Integer locked = transaction.execute(status -> lock(today));
+    int count = locked == null ? 0 : locked;
+    if (count > 0) {
+      LOG.info("{} account(s) locked for leaving before {}", count, today);
+    }
+    return count;
+  }
+
+  private int lock(LocalDate today) {
     List<Account> due = accounts.findDueForDeactivation(today);
     for (Account account : due) {
       account.deactivateForLeaving();
@@ -59,7 +72,6 @@ public class AccountDeactivationScheduler {
     }
     if (!due.isEmpty()) {
       events.publishEvent(new AccessChanged());
-      LOG.info("{} account(s) locked for leaving before {}", due.size(), today);
     }
     return due.size();
   }

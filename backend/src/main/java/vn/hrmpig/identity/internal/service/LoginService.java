@@ -47,13 +47,7 @@ public class LoginService {
       passwordEncoder.matches(rawPassword, dummyHash); // same cost as a real check
       throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);
     }
-    if (account.isLocked(clock.instant())) {
-      throw new BusinessException(IdentityErrorCode.ACCOUNT_LOCKED);
-    }
-    if (!passwordEncoder.matches(rawPassword, account.getPasswordHash())) {
-      account.recordFailure(clock.instant());
-      throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);
-    }
+    checkPassword(account, rawPassword);
     if (left) {
       // only a caller who knows the password learns why (TASK-023 Q4)
       throw new BusinessException(IdentityErrorCode.ACCOUNT_DEACTIVATED);
@@ -61,5 +55,18 @@ public class LoginService {
     account.recordSuccess();
     return new AuthenticatedAccount(
         account.getId(), account.getEmail(), organization.groupId(), account.isSystemAdmin());
+  }
+
+  /**
+   * 401 while the temporary lock lasts or when the password is wrong (counted towards the lock).
+   */
+  private void checkPassword(Account account, String rawPassword) {
+    if (account.isLocked(clock.instant())) {
+      throw new BusinessException(IdentityErrorCode.ACCOUNT_LOCKED);
+    }
+    if (!passwordEncoder.matches(rawPassword, account.getPasswordHash())) {
+      account.recordFailure(clock.instant());
+      throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);
+    }
   }
 }

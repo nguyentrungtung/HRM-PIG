@@ -65,7 +65,7 @@ class EmployeeLeavingIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void showsLeavingDate() {
-    String other = fx.newEmployee(company, unit);
+    final String other = fx.newEmployee(company, unit);
 
     HttpResponse<String> recorded = leave(employee, "2026-04-30", "Nghỉ theo nguyện vọng");
 
