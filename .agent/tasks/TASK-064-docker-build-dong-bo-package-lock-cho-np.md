@@ -1,7 +1,7 @@
 ---
 id: TASK-064
 title: Docker build: đồng bộ package-lock cho npm 10, sửa tên container Garage mặc định
-status: in-progress
+status: review
 type: bugfix
 priority: P1
 tags: []
@@ -132,6 +132,7 @@ Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Ga
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 11:20 — finished, PR to develop
 - 2026-12-15 11:14 — checkpoint cp-5: Record re-review
 - 2026-12-15 11:14 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (init-garage default name is dev-only; staging/prod pass GARAGE_CONTAINER) — re-review incl. .gitleaks.toml — by agent self-review [code bd13407f7f4e]
 - 2026-12-15 11:13 — checkpoint cp-4: Gitleaks config: skip git-ignored local env files, keep default rules
