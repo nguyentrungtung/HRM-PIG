@@ -68,6 +68,7 @@ Source: người dùng báo upload ở Kho tài liệu vẫn lỗi sau TASK-063 
 - [x] AC1 — Given stack Docker có khoá S3 When người dùng tải tài liệu lên Then backend lưu được vào Garage (request không gửi checksum trailer) và trả 201
 - [x] AC2 — Given lock đã đồng bộ When `npm ci` chạy với npm 10 trong image frontend Then cài đặt thành công và `kit-run up` build xong
 - [x] AC3 — Given stack dev When chạy `deploy/garage/init-garage.sh` không truyền `GARAGE_CONTAINER` Then script khởi tạo đúng container `hrm-pig-garage-1`
+- [x] AC4 — Given `.env` / `compose/.env.dev` (git-ignored) chứa khoá thật When chạy `kit-secrets-scan --all` Then gitleaks bỏ qua hai file đó nhưng vẫn bắt token ở mọi file khác, kể cả `*.example`
 
 ## Out of scope
 Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Garage thật (đề xuất task sau).
@@ -80,6 +81,7 @@ Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Ga
 1. `frontend/package-lock.json`: sinh lại bằng `npm@10 install --package-lock-only` (thêm `@floating-ui/dom@1.8.0` optional); `package.json` giữ nguyên; kiểm `npm ci` với npm 10 và 11.
 2. `GarageS3Storage`: `requestChecksumCalculation(WHEN_REQUIRED)` + `responseChecksumValidation(WHEN_REQUIRED)`; test hồi quy với S3 giả (`GarageS3StorageTest`).
 3. `init-garage.sh`: mặc định `hrm-pig-garage-1`. `compose/.env.dev.example`: thêm tên `S3_ACCESS_KEY`/`S3_SECRET_KEY` (không giá trị).
+4. `.gitleaks.toml` (người dùng yêu cầu sửa lâu dài, Tùng Nguyễn 2026-12-15): giữ luật mặc định (`[extend] useDefault`), allowlist đường dẫn `.env` và `.env.{dev,staging,prod,local,test}` — file đã git-ignore, `kit-secrets-scan` vẫn chặn commit chúng (danh sách forbidden), file `*.example` vẫn bị quét. Lý do: `kit-secrets-scan --all` chạy gitleaks `--no-git` trên cả thư mục làm việc nên `finish` luôn lỗi khi máy có khoá thật.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -102,10 +104,12 @@ Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Ga
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
 1. Lock npm 10, tên container Garage, tên biến S3 trong `.env.dev.example`; `kit-run up` build xong.
 2. Test hồi quy `GarageS3StorageTest` (đỏ khi bỏ bản sửa), cấu hình checksum `WHEN_REQUIRED`; người dùng tải lên thành công trên stack.
+3. `.gitleaks.toml`: so sánh quét có/không cấu hình (TC-05).
 
 ## 7. Result
 - Docker build chạy lại được (lock đồng bộ cho npm 10); upload tài liệu lưu được vào Garage thật (người dùng xác nhận 2026-12-15); `init-garage.sh` đúng tên container; `.env.dev.example` có tên khoá S3.
 - Kiểm chứng: `GarageS3StorageTest` (đỏ → xanh), `kit-run testcov` backend 142 unit + 225 IT pass; frontend pass khi chạy riêng (3 test quá thời gian 5 s lúc build Docker song song); `npx npm@10 ci --dry-run` exit 0.
+- `.gitleaks.toml`: quét repo có khoá thật trong `.env`/`compose/.env.dev` → không cấu hình exit 1, có cấu hình exit 0; token ngẫu nhiên trong `app.yml` và `.env.dev.example` vẫn bị bắt.
 - Follow-up đề xuất: integration test với Garage thật (Testcontainers) để bắt lỗi tương thích S3.
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
@@ -118,7 +122,7 @@ Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Ga
 | Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | n/a — hành vi nghiệp vụ không đổi |
 | Data model (migrations → data-model doc) | n/a — không đổi schema |
 | API contract | n/a — không đổi API |
-| Security / personal data | n/a — chỉ thêm tên biến khoá, không có giá trị |
+| Security / personal data | n/a — chỉ thêm tên biến khoá (không giá trị); `.gitleaks.toml` chỉ bỏ qua file env đã git-ignore, luật quét giữ nguyên |
 | Glossary (`docs/GLOSSARY.md`) | n/a — không có thuật ngữ mới |
 | Architecture / module boundaries | n/a — không đổi module hay ranh giới |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — sửa lỗi hạ tầng |
@@ -128,6 +132,7 @@ Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Ga
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 11:13 — checkpoint cp-4: Gitleaks config: skip git-ignored local env files, keep default rules
 - 2026-12-15 10:53 — checkpoint cp-3: Test plan statuses and docs impact reasons
 - 2026-12-15 10:49 — checkpoint cp-2: Record review
 - 2026-12-15 10:49 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (init-garage default name is dev-only; staging/prod pass GARAGE_CONTAINER) — by agent self-review [code 3e6566c190f1]

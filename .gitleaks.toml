@@ -1,0 +1,11 @@
+title = "hrm-pig gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local env files: git-ignored, hold real dev values; kit-secrets-scan still blocks committing them"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\.(dev|staging|prod|local|test)$''',
+]
