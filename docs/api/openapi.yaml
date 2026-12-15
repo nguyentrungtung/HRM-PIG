@@ -2371,6 +2371,61 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/attendance-rule:
+    get:
+      tags: [attendance]
+      operationId: getAttendanceRule
+      summary: Read the timesheet rule of a company
+      description: >-
+        Parameters that turn punches into the timesheet (TASK-036 §3 B): late buckets, late-stay threshold,
+        losing a session when very late or early, explanation window, overtime rates, standard units and
+        the symbols with their legend. A company that never saved one gets the defaults (`version` null).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The rule in force
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttendanceRule" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [attendance]
+      operationId: updateAttendanceRule
+      summary: Save the timesheet rule of a company
+      description: >-
+        Requires ATTENDANCE:UPDATE. Send the `version` read last (null for the first save); 409 when someone
+        saved in between. 422 `ATT_RULE_INVALID` when buckets are not ascending, a symbol code is unknown or
+        two codes share a symbol.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceRuleRequest" }
+      responses:
+        "200":
+          description: The saved rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttendanceRule" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /companies/{companyId}/holidays:
     get:
       tags: [attendance]
@@ -5249,6 +5304,60 @@ components:
         overnight: { type: boolean }
         sessions: { type: array, items: { $ref: "#/components/schemas/ShiftSession" }, description: "Effective weekly sessions; empty for a legacy shift" }
         version: { type: integer, format: int64 }
+    AttendanceRuleRequest:
+      type: object
+      required: [lateBuckets, lateStayFromMinutes, explainWindowDays, overtimeRateWeekday, overtimeRateWeeklyOff, overtimeRateHoliday, symbols]
+      properties:
+        lateBuckets:
+          type: array
+          description: Ascending thresholds in minutes; [10] splits late arrivals into under 10 and 10 or more (AC11)
+          maxItems: 5
+          items: { type: integer, minimum: 1, maximum: 480 }
+        lateStayFromMinutes: { type: integer, minimum: 0, maximum: 240, description: Staying after the shift counts from this many minutes }
+        loseSessionAfterMinutes:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 480
+          description: Late or early by more than this loses the session (AC27); null = off
+        explainWindowDays: { type: integer, minimum: 0, maximum: 31, description: Days to explain after the draft is published (Q9) }
+        overtimeRateWeekday: { type: integer, minimum: 100, maximum: 1000, description: Percent of a normal hour }
+        overtimeRateWeeklyOff: { type: integer, minimum: 100, maximum: 1000 }
+        overtimeRateHoliday: { type: integer, minimum: 100, maximum: 1000 }
+        standardDaysFixed:
+          type: [number, "null"]
+          minimum: 1
+          maximum: 31
+          description: Fixed monthly standard units (AC39); null = from the shift calendar
+        symbols:
+          type: object
+          description: The company's own symbol by code (codes as in `AttendanceRule.legend`); missing = default
+          additionalProperties: { type: string, minLength: 1, maxLength: 5 }
+        version: { type: [integer, "null"], format: int64 }
+    AttendanceSymbol:
+      type: object
+      required: [code, symbol, defaultSymbol]
+      properties:
+        code: { type: string, description: "WORK, ABSENT, MISSING_OUT, MISSING_IN, HOLIDAY, WEEKLY_OFF, OUTSIDE or a kind of absence (ANNUAL, SICK…)" }
+        symbol: { type: string }
+        defaultSymbol: { type: string }
+    AttendanceRule:
+      type: object
+      required: [companyId, lateBuckets, lateStayFromMinutes, explainWindowDays, overtimeRateWeekday, overtimeRateWeeklyOff, overtimeRateHoliday, legend]
+      properties:
+        companyId: { type: string, format: uuid }
+        lateBuckets: { type: array, items: { type: integer } }
+        lateStayFromMinutes: { type: integer }
+        loseSessionAfterMinutes: { type: [integer, "null"] }
+        explainWindowDays: { type: integer }
+        overtimeRateWeekday: { type: integer }
+        overtimeRateWeeklyOff: { type: integer }
+        overtimeRateHoliday: { type: integer }
+        standardDaysFixed: { type: [number, "null"] }
+        legend:
+          type: array
+          description: Every code with the symbol shown for it, in legend order (AC19, AC22)
+          items: { $ref: "#/components/schemas/AttendanceSymbol" }
+        version: { type: [integer, "null"], format: int64, description: null until the company saves its own rule }
     WorkScheduleRequest:
       type: object
       required: [weeklyDaysOff]

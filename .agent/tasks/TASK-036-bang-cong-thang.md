@@ -76,7 +76,7 @@ Facts đã đọc/đo (2026-12-15):
 
 ## Acceptance criteria
 - [ ] AC1 — When tôi lập bảng công tháng 3/2027 có 31 ngày, 8 ngày nghỉ tuần, không ngày lễ Then công chuẩn tháng là 23
-- [ ] AC2 — When lập bảng công mà ngày 05/03 nhân viên X có giờ vào nhưng không có giờ ra và không có đơn giải trình Then ngày 05/03 của X là 0 công, ký hiệu `KR` và được đánh dấu "thiếu dữ liệu"
+- [x] AC2 — When lập bảng công mà ngày 05/03 nhân viên X có giờ vào nhưng không có giờ ra và không có đơn giải trình Then ngày 05/03 của X là 0 công, ký hiệu `KR` và được đánh dấu "thiếu dữ liệu"
 - [ ] AC3 — When tôi mở khoá bảng công tháng 3 đã chốt mà không nhập lý do Then hệ thống không cho mở khoá (negative)
 - [ ] AC4 — When nhân viên chấm công bổ sung hoặc gửi đơn cho ngày 05/03 thuộc bảng công tháng 3 đã chốt Then hệ thống từ chối (negative)
 - [ ] AC5 — When tôi tải file quỹ phép đầu kỳ hợp lệ 200 dòng cho 200 nhân viên đã có hồ sơ Then 200 quỹ phép được ghi với điều chỉnh "Số dư đầu kỳ"
@@ -85,9 +85,9 @@ Facts đã đọc/đo (2026-12-15):
 - [x] AC8 — When tôi nhập một file Wise Eye tháng 31 ngày (`T10.26.xlsx`) Then đọc đủ 31 ngày và số liệu máy (ngày công, vào trễ lần/phút, ra sớm lần/phút) được lưu để đối chiếu
 - [x] AC9 — When tôi nhập lại cùng file lần hai Then không lượt chấm nào bị ghi trùng và lịch sử nhập ghi đúng số dòng trùng
 - [x] AC10 — When file Wise Eye có mã chấm công không gắn nhân viên nào Then dòng đó được báo lỗi kèm mã, các nhân viên khác vẫn được nhập
-- [ ] AC11 — When quy tắc có ngưỡng muộn `[10]`, ca 08:30–17:30, miễn 0 phút và nhân viên vào 08:35, 08:45, 08:39 trong ba ngày Then tổng hợp tháng: muộn < 10 phút 2 lần, muộn ≥ 10 phút 1 lần, tổng phút muộn 29
-- [ ] AC12 — When ca kết thúc 17:30, nhân viên ra 17:10 một ngày và 18:00 ngày khác Then tổng phút về sớm 20 và tổng phút về muộn 30
-- [ ] AC13 — When nhân viên chỉ có một lượt chấm 17:42 trong ca 08:30–17:30 Then lượt đó được coi là giờ ra, ngày ký hiệu `KV` (thiếu giờ vào), 0 công, "thiếu dữ liệu"
+- [x] AC11 — When quy tắc có ngưỡng muộn `[10]`, ca 08:30–17:30, miễn 0 phút và nhân viên vào 08:35, 08:45, 08:39 trong ba ngày Then tổng hợp tháng: muộn < 10 phút 2 lần, muộn ≥ 10 phút 1 lần, tổng phút muộn 29
+- [x] AC12 — When ca kết thúc 17:30, nhân viên ra 17:10 một ngày và 18:00 ngày khác Then tổng phút về sớm 20 và tổng phút về muộn 30
+- [x] AC13 — When nhân viên chỉ có một lượt chấm 17:42 trong ca 08:30–17:30 Then lượt đó được coi là giờ ra, ngày ký hiệu `KV` (thiếu giờ vào), 0 công, "thiếu dữ liệu"
 - [ ] AC14 — When ngày đó nhân viên có đơn Công tác (hoặc Nghỉ phép năm, Nghỉ chế độ "Ốm đau") đã duyệt và không có lượt chấm Then ngày ký hiệu `CT` (hoặc `P`, `Ô`), không tính vắng
 - [ ] AC15 — When đơn giải trình cho ngày `KR` được duyệt (dù đơn mang nhãn "Vượt hạn mức") Then sau khi tính lại ngày đó đủ công; When đơn bị từ chối Then ngày giữ `KR`
 - [ ] AC16 — When công ty đặt hạn mức 3 đơn "Đi muộn/về sớm"/tháng và nhân viên gửi đơn thứ 4 trong tháng Then đơn vẫn được tạo, mang nhãn "Vượt hạn mức (4/3)" mà người duyệt thấy trong danh sách và chi tiết đơn
@@ -97,13 +97,13 @@ Facts đã đọc/đo (2026-12-15):
 - [ ] AC20 — When nhân viên vào làm ngày 16/11 Then các ngày 01–15/11 hiện "—", không tính vắng, công chuẩn cá nhân chỉ tính từ 16/11
 - [ ] AC21 — When HR bấm "Tính thử" với quy tắc ngưỡng muộn mới Then thấy kết quả tháng chọn theo quy tắc mới mà bảng tạm không đổi
 - [ ] AC22 — When tôi xuất Excel bảng công Then file có ô ký hiệu từng ngày, cột tổng hợp và phần chú thích ký hiệu ở cuối
-- [ ] AC23 — When ca Hành chính có T2–T6 Sáng 08:30–12:00 + Chiều 13:30–17:30, T7 chỉ Sáng 08:30–12:00 và nhân viên thứ 7 chấm 08:28–12:05 Then thứ 7 đó là `X` 0,5 công, không về sớm; công chuẩn tháng tính T7 = 0,5
-- [ ] AC24 — When nhân viên có đơn phép năm buổi Sáng đã duyệt và chấm 13:25–17:35 cùng ngày Then ngày đó ký hiệu `P/X`, 0,5 công làm + 0,5 phép, không đi muộn
+- [x] AC23 — When ca Hành chính có T2–T6 Sáng 08:30–12:00 + Chiều 13:30–17:30, T7 chỉ Sáng 08:30–12:00 và nhân viên thứ 7 chấm 08:28–12:05 Then thứ 7 đó là `X` 0,5 công, không về sớm; công chuẩn tháng tính T7 = 0,5
+- [x] AC24 — When nhân viên có đơn phép năm buổi Sáng đã duyệt và chấm 13:25–17:35 cùng ngày Then ngày đó ký hiệu `P/X`, 0,5 công làm + 0,5 phép, không đi muộn
 - [ ] AC25 — When đơn nghỉ từ Chiều 10/11 đến Sáng 12/11 Then số ngày nghỉ là 2 (10/11 Chiều, 11/11 cả ngày, 12/11 Sáng)
-- [ ] AC26 — When ca Kho Vận có đủ 7 thứ và nhân viên chấm Chủ nhật Then Chủ nhật là ngày công thường (`X`), không phải nghỉ tuần hay làm thêm
-- [ ] AC27 — When quy tắc "muộn quá 120 phút mất buổi" bật và nhân viên vào 10:40 ca 08:30 Then buổi Sáng 0 công, buổi Chiều `X/2`, không cộng 130 phút muộn
+- [x] AC26 — When ca Kho Vận có đủ 7 thứ và nhân viên chấm Chủ nhật Then Chủ nhật là ngày công thường (`X`), không phải nghỉ tuần hay làm thêm
+- [x] AC27 — When quy tắc "muộn quá 120 phút mất buổi" bật và nhân viên vào 10:40 ca 08:30 Then buổi Sáng 0 công, buổi Chiều `X/2`, không cộng 130 phút muộn
 - [x] AC28 — When nhập file Wise Eye có mã `00999` chưa gắn ai và tôi ghép `00999` với nhân viên Y trên màn kết quả Then mã chấm công của Y được lưu và nhập lại file thì các lượt của `00999` vào Y
-- [ ] AC29 — When nhân viên nữ có "giảm giờ nuôi con 60 phút" hiệu lực và vào 09:20 ca 08:30 Then phút muộn ghi nhận là 0 (vào 09:31 → 1)
+- [x] AC29 — When nhân viên nữ có "giảm giờ nuôi con 60 phút" hiệu lực và vào 09:20 ca 08:30 Then phút muộn ghi nhận là 0 (vào 09:31 → 1)
 - [ ] AC30 — When một vai trò không có quyền "Chấm công – Xem" mở bảng công Then 403; When có quyền với phạm vi đơn vị Kho Vận Then chỉ thấy nhân viên Kho Vận
 - [ ] AC31 — When ngày lễ 02/09 rơi vào Chủ nhật và HR khai 03/09 là "nghỉ bù lễ" Then 03/09 ký hiệu `L`, có lương, không tính vắng
 - [ ] AC32 — When chốt kỳ, mở khoá rồi chốt lại Then có 2 phiên bản bảng công lưu lại (ai, khi nào, lý do mở khoá) và xem được phiên bản cũ
@@ -149,6 +149,12 @@ Migration chuyển ca cũ: T2..T7 trừ `weeklyDaysOff` công ty, tách tại gi
 `min_hours_full`, `min_hours_half`, `count_late_stay_from_minutes` (về muộn tính từ N phút sau giờ kết thúc), `ot_rate_weekday/weekend/holiday`,
 `explain_window_days`, `lose_session_after_minutes` (Q15, null = tắt), `standard_days_mode` (`SHIFT_CALENDAR`|`FIXED`) + `standard_days_fixed` (AC39), `symbols jsonb` (ký hiệu + nhãn, có mặc định). Miễn muộn/sớm lấy từ ca (`att_shift`) như hiện có.
 Hạn mức đơn nằm ở **workflow** (mục D) vì là thuộc tính loại đơn.
+_Điều chỉnh khi làm (2026-12-15, slice 2):_ bỏ `rounding_minutes`, `half_day_cutoff`, `min_hours_full/half` — từ khi có buổi (A2) ngày công tính theo
+buổi: buổi được tính khi giờ vào–ra phủ lên buổi đó, nên không cần mốc nửa ngày hay số giờ tối thiểu; làm tròn phút chưa có yêu cầu cụ thể.
+`ASSUMPTION:` một lượt chấm duy nhất: trước điểm giữa các buổi còn phải làm → giờ vào (`KR`), sau → giờ ra (`KV`); giảm giờ lao động nữ trừ vào phút muộn trước,
+phần còn lại trừ vào phút về sớm; ngưỡng "mất buổi" so với phút muộn/sớm **sau** khi trừ miễn và giảm giờ.
+Đối chiếu với 5 file thật (ca 08:30–17:30, T7 sáng): số lần/phút muộn và về sớm khớp đúng số máy với phần lớn nhân viên văn phòng;
+nhân viên lệch là người theo ca giờ khác (chưa có trong file) — ngày công máy tính theo giờ (19,1) còn hệ thống theo buổi.
 
 **C. Bộ tính công** `DayEvaluator` (hàm thuần, không đọc DB, test đơn vị) + `TimesheetService`:
 - Đầu vào mỗi ngày: ca hiệu lực (`ShiftScheduleResolver`), ngày lễ/nghỉ tuần, các lượt chấm trong ngày công (`resolvePunchWorkDate`), đơn đã duyệt phủ ngày đó, khoảng làm việc của NV (ngày vào/nghỉ việc), quy tắc.
@@ -240,6 +246,7 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 17:37 — checkpoint cp-8: slice 2: att_rule + rule API, DayEvaluator by session, month totals
 - 2026-12-15 17:25 — checkpoint cp-7: slice 1: Wise Eye On 39 import, machine totals, code links + UI
 - 2026-12-15 17:10 — checkpoint cp-6: slice 0c: AC25 leave/trip by half day (WorkdayCalendarPort, session fields + migration)
 - 2026-12-15 17:04 — checkpoint cp-5: slice 0b: fix lint (checkstyle/PMD) for shift sessions

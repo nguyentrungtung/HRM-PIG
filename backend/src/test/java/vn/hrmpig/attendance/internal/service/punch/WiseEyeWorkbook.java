@@ -25,6 +25,7 @@ public final class WiseEyeWorkbook {
   private final YearMonth month;
   private final List<Object[]> body = new ArrayList<>();
 
+  /** An empty statement for {@code month}. */
   public WiseEyeWorkbook(YearMonth month) {
     this.month = month;
   }
@@ -44,11 +45,11 @@ public final class WiseEyeWorkbook {
       int stt, String code, String name, String[] in, String[] out, double... totals) {
     int days = month.lengthOfMonth();
     Object[] vao = new Object[4 + days + totals.length];
-    Object[] ra = new Object[4 + days];
     vao[0] = stt;
     vao[1] = code;
     vao[2] = name;
     vao[3] = "Vào";
+    final Object[] ra = new Object[4 + days];
     ra[3] = "Ra";
     for (int d = 0; d < days; d++) {
       vao[4 + d] = d < in.length ? in[d] : null;

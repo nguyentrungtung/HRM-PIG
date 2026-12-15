@@ -288,7 +288,7 @@ class AttendanceImportIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
-  void refusesAFileThatIsNotAWiseEyeStatement() throws Exception {
+  void refusesFilesThatAreNotWiseEyeStatements() throws Exception {
     UUID companyId = createCompany("ATX");
     HttpResponse<String> res =
         upload(

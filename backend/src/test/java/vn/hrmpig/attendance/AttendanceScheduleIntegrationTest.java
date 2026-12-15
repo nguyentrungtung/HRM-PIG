@@ -340,6 +340,61 @@ class AttendanceScheduleIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
+  void savesTheTimesheetRuleAndRefusesInconsistentOnes() {
+    final String company = createCompany();
+    final String unit = createUnit(company, "Phòng Rule", null);
+    final ApiClient hr = userWithRole(company, "HR");
+    final ApiClient employee =
+        login(createPerson(company, unit, "Nhân viên R", "Nhân viên").email());
+    final String url = "/api/v1/companies/" + company + "/attendance-rule";
+
+    // never saved: the defaults, version null, a legend with every code
+    JsonNode defaults = read(hr.get(url));
+    assertThat(defaults.get("version").isNull()).isTrue();
+    assertThat(defaults.get("lateBuckets").toString()).isEqualTo("[10]");
+    assertThat(defaults.get("overtimeRateHoliday").asInt()).isEqualTo(300);
+    assertThat(defaults.get("legend").get(0).get("code").asString()).isEqualTo("WORK");
+    assertThat(defaults.get("legend").get(0).get("symbol").asString()).isEqualTo("X");
+
+    Map<String, Object> body = new HashMap<>();
+    body.put("lateBuckets", List.of(10, 5));
+    body.put("lateStayFromMinutes", 15);
+    body.put("loseSessionAfterMinutes", 120);
+    body.put("explainWindowDays", 3);
+    body.put("overtimeRateWeekday", 150);
+    body.put("overtimeRateWeeklyOff", 200);
+    body.put("overtimeRateHoliday", 300);
+    body.put("symbols", Map.of("WORK", "+"));
+    HttpResponse<String> unordered = hr.put(url, write(body));
+    assertThat(unordered.statusCode()).as(unordered.body()).isEqualTo(422);
+    assertThat(read(unordered).get("code").asString()).isEqualTo("ATT_RULE_INVALID");
+
+    body.put("lateBuckets", List.of(5, 10));
+    body.put("symbols", Map.of("WORK", "V"));
+    HttpResponse<String> twice = hr.put(url, write(body));
+    assertThat(twice.statusCode()).as(twice.body()).isEqualTo(422);
+
+    body.put("symbols", Map.of("WORK", "+"));
+    assertThat(employee.put(url, write(body)).statusCode()).isEqualTo(403);
+    HttpResponse<String> saved = hr.put(url, write(body));
+    assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+    JsonNode rule = read(hr.get(url));
+    assertThat(rule.get("version").asLong()).isZero();
+    assertThat(rule.get("loseSessionAfterMinutes").asInt()).isEqualTo(120);
+    assertThat(rule.get("legend").get(0).get("symbol").asString()).isEqualTo("+");
+    assertThat(rule.get("legend").get(0).get("defaultSymbol").asString()).isEqualTo("X");
+
+    // a form opened before the first save carries no version: refused, nothing overwritten
+    HttpResponse<String> stale = hr.put(url, write(body));
+    assertThat(stale.statusCode()).as(stale.body()).isIn(400, 409);
+    body.put("version", 0);
+    body.put("loseSessionAfterMinutes", null);
+    HttpResponse<String> again = hr.put(url, write(body));
+    assertThat(again.statusCode()).as(again.body()).isEqualTo(200);
+    assertThat(read(again).get("loseSessionAfterMinutes").isNull()).isTrue();
+  }
+
+  @Test
   void hrUpdatesWeeklyDaysOffAndHolidaysAndIsolatesCompanies() {
     final String companyA = createCompany();
     final String companyB = createCompany();

@@ -154,7 +154,7 @@ class WiseEyeMatrixParserTest {
   }
 
   @Test
-  void refusesAFileThatIsNotAWiseEyeStatement() {
+  void refusesFilesThatAreNotWiseEyeStatements() {
     byte[] other = new WiseEyeWorkbook(YearMonth.of(2026, 9)).bytes();
     // a sheet without the "Từ ngày … đến ngày …" line
     byte[] broken = java.util.Arrays.copyOf(other, 10);

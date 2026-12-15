@@ -1,0 +1,359 @@
+package vn.hrmpig.attendance.internal.service.timesheet;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import vn.hrmpig.attendance.ShiftSession;
+import vn.hrmpig.attendance.ShiftSession.Kind;
+import vn.hrmpig.attendance.internal.service.timesheet.DayResult.Flag;
+
+/**
+ * TASK-036 slice 2: one day of the timesheet from shift sessions, punches and approved requests.
+ */
+class DayEvaluatorTest {
+
+  /** Monday 02/11/2026. */
+  private static final LocalDate MONDAY = LocalDate.of(2026, 11, 2);
+
+  private static final TimesheetRule RULE = TimesheetRule.defaults();
+
+  @Test
+  void countsLateBucketsAndTotalLateMinutes() {
+    // AC11: buckets [10], shift 08:30-17:30, grace 0; in 08:35, 08:45, 08:39
+    List<DayResult> days = new ArrayList<>();
+    String[] arrivals = {"08:35", "08:45", "08:39"};
+    for (int i = 0; i < arrivals.length; i++) {
+      LocalDate date = MONDAY.plusDays(i);
+      days.add(evaluate(day(date).punches(at(date, arrivals[i]), at(date, "17:30"))));
+    }
+
+    MonthTotals totals = MonthTotals.of(days, RULE);
+    assertThat(totals.lateCounts()).containsExactly(2, 1);
+    assertThat(totals.lateMinutes()).isEqualTo(29);
+    assertThat(days.get(1).lateBucket()).isEqualTo(1);
+    assertThat(days.get(0).symbol()).isEqualTo("X");
+    assertThat(days.get(0).workUnits()).isEqualByComparingTo("1");
+  }
+
+  @Test
+  void sumsEarlyLeaveAndLateStayMinutes() {
+    // AC12: shift ends 17:30; out 17:10 one day and 18:00 another
+    LocalDate tuesday = MONDAY.plusDays(1);
+    DayResult early = evaluate(day(MONDAY).punches(at(MONDAY, "08:30"), at(MONDAY, "17:10")));
+    DayResult stay = evaluate(day(tuesday).punches(at(tuesday, "08:30"), at(tuesday, "18:00")));
+
+    MonthTotals totals = MonthTotals.of(List.of(early, stay), RULE);
+    assertThat(totals.earlyMinutes()).isEqualTo(20);
+    assertThat(totals.earlyCount()).isEqualTo(1);
+    assertThat(totals.lateStayMinutes()).isEqualTo(30);
+    assertThat(stay.earlyMinutes()).isZero();
+  }
+
+  @Test
+  void singlePunchBeforeTheMiddleIsArrivalWithoutDeparture() {
+    // AC2: in without out, no explanation → 0 units, KR, missing data
+    DayResult result = evaluate(day(MONDAY).punches(at(MONDAY, "08:25")));
+
+    assertThat(result.symbol()).isEqualTo("KR");
+    assertThat(result.workUnits()).isEqualByComparingTo("0");
+    assertThat(result.missingData()).isTrue();
+  }
+
+  @Test
+  void singlePunchAfterTheMiddleIsDepartureWithoutArrival() {
+    // AC13: one punch 17:42 in 08:30-17:30 → KV
+    DayResult result = evaluate(day(MONDAY).punches(at(MONDAY, "17:42")));
+
+    assertThat(result.symbol()).isEqualTo("KV");
+    assertThat(result.workUnits()).isEqualByComparingTo("0");
+    assertThat(result.missingData()).isTrue();
+    assertThat(result.lateMinutes()).isZero();
+  }
+
+  @Test
+  void anApprovedExplanationGivesTheFullDay() {
+    // AC15 (day part): the approved explanation of a KR day counts the whole day
+    DayResult result = evaluate(day(MONDAY).punches(at(MONDAY, "08:50")).excused());
+
+    assertThat(result.symbol()).isEqualTo("X");
+    assertThat(result.workUnits()).isEqualByComparingTo("1");
+    assertThat(result.missingData()).isFalse();
+    assertThat(result.lateMinutes()).isZero();
+  }
+
+  @Test
+  void approvedLeaveOrTripWithoutPunchesIsNotAnAbsence() {
+    // AC14: CT / P / Ô, not V
+    assertThat(evaluate(day(MONDAY).fullDay(AbsenceKind.BUSINESS_TRIP)).symbol()).isEqualTo("CT");
+    assertThat(evaluate(day(MONDAY).fullDay(AbsenceKind.ANNUAL)).symbol()).isEqualTo("P");
+    DayResult sick = evaluate(day(MONDAY).fullDay(AbsenceKind.SICK));
+    assertThat(sick.symbol()).isEqualTo("Ô");
+    assertThat(sick.absentUnits()).isEqualByComparingTo("0");
+    assertThat(sick.absenceUnits()).containsEntry(AbsenceKind.SICK, new BigDecimal("1.0"));
+
+    DayResult absent = evaluate(day(MONDAY));
+    assertThat(absent.symbol()).isEqualTo("V");
+    assertThat(absent.absentUnits()).isEqualByComparingTo("1");
+  }
+
+  @Test
+  void punchesOnLeaveDayKeepTheLeaveAndRaiseFlag() {
+    // AC35
+    DayResult result =
+        evaluate(
+            day(MONDAY)
+                .fullDay(AbsenceKind.ANNUAL)
+                .punches(at(MONDAY, "08:30"), at(MONDAY, "17:30")));
+
+    assertThat(result.symbol()).isEqualTo("P");
+    assertThat(result.workUnits()).isEqualByComparingTo("0");
+    assertThat(result.flags()).containsExactly(Flag.PUNCH_ON_LEAVE);
+  }
+
+  @Test
+  void holidaysAndWeeklyDaysOffWinOverPunches() {
+    // AC38 (flag part): punches without an overtime request keep L / NT
+    LocalDate sunday = MONDAY.minusDays(1);
+    DayResult holiday =
+        evaluate(day(MONDAY).holiday().punches(at(MONDAY, "08:30"), at(MONDAY, "17:30")));
+    DayResult weeklyOff = evaluate(day(sunday).sessions(List.of()).punches(at(sunday, "08:30")));
+
+    assertThat(holiday.symbol()).isEqualTo("L");
+    assertThat(holiday.flags()).containsExactly(Flag.PUNCH_ON_DAY_OFF);
+    assertThat(weeklyOff.symbol()).isEqualTo("NT");
+    assertThat(weeklyOff.missingData()).isFalse();
+  }
+
+  @Test
+  void daysOutsideTheEmploymentAreNeitherWorkNorAbsence() {
+    // AC20
+    DayResult result = evaluate(day(MONDAY).notEmployed());
+
+    assertThat(result.symbol()).isEqualTo("—");
+    assertThat(result.absentUnits()).isEqualByComparingTo("0");
+    assertThat(result.standardUnits()).isEqualByComparingTo("0");
+  }
+
+  @Test
+  void saturdayMorningIsHalfUnitWithoutEarlyLeave() {
+    // AC23: Saturday has only 08:30-12:00; 08:28-12:05
+    LocalDate saturday = MONDAY.plusDays(5);
+    DayResult result =
+        evaluate(
+            day(saturday)
+                .sessions(List.of(session(DayOfWeek.SATURDAY, Kind.MORNING, "08:30", "12:00")))
+                .punches(at(saturday, "08:28"), at(saturday, "12:05")));
+
+    assertThat(result.symbol()).isEqualTo("X");
+    assertThat(result.workUnits()).isEqualByComparingTo("0.5");
+    assertThat(result.standardUnits()).isEqualByComparingTo("0.5");
+    assertThat(result.earlyMinutes()).isZero();
+    assertThat(result.lateMinutes()).isZero();
+  }
+
+  @Test
+  void morningLeaveAndAfternoonWorkMakeHalfAndHalf() {
+    // AC24: approved morning leave, 13:25-17:35
+    DayResult result =
+        evaluate(
+            day(MONDAY)
+                .absence(new DayAbsence(AbsenceKind.ANNUAL, true, false))
+                .punches(at(MONDAY, "13:25"), at(MONDAY, "17:35")));
+
+    assertThat(result.symbol()).isEqualTo("P/X");
+    assertThat(result.workUnits()).isEqualByComparingTo("0.5");
+    assertThat(result.absenceUnits()).containsEntry(AbsenceKind.ANNUAL, new BigDecimal("0.5"));
+    assertThat(result.lateMinutes()).isZero();
+    assertThat(result.flags()).isEmpty();
+  }
+
+  @Test
+  void sundayInSevenDayShiftIsOrdinaryWorkday() {
+    // AC26
+    LocalDate sunday = MONDAY.minusDays(1);
+    DayResult result =
+        evaluate(
+            day(sunday)
+                .sessions(
+                    List.of(
+                        session(DayOfWeek.SUNDAY, Kind.MORNING, "08:30", "12:00"),
+                        session(DayOfWeek.SUNDAY, Kind.AFTERNOON, "13:30", "17:30")))
+                .punches(at(sunday, "08:30"), at(sunday, "17:30")));
+
+    assertThat(result.symbol()).isEqualTo("X");
+    assertThat(result.workUnits()).isEqualByComparingTo("1");
+  }
+
+  @Test
+  void beingVeryLateLosesTheMorningInsteadOfCountingMinutes() {
+    // AC27: lose a session past 120 minutes; in 10:40 for 08:30
+    TimesheetRule rule = RULE.withLoseSessionAfterMinutes(120);
+    DayResult result =
+        DayEvaluator.evaluate(
+            day(MONDAY).punches(at(MONDAY, "10:40"), at(MONDAY, "17:30")).build(), rule);
+
+    assertThat(result.symbol()).isEqualTo("X/2");
+    assertThat(result.workUnits()).isEqualByComparingTo("0.5");
+    assertThat(result.absentUnits()).isEqualByComparingTo("0.5");
+    assertThat(result.lateMinutes()).isZero();
+
+    DayResult switchedOff = evaluate(day(MONDAY).punches(at(MONDAY, "10:40"), at(MONDAY, "17:30")));
+    assertThat(switchedOff.symbol()).isEqualTo("X");
+    assertThat(switchedOff.lateMinutes()).isEqualTo(130);
+  }
+
+  @Test
+  void reducedHoursComeOffTheLateMinutesFirst() {
+    // AC29: 60 minutes for nursing; 09:20 → 0, 09:31 → 1
+    DayResult within =
+        evaluate(day(MONDAY).reducedMinutes(60).punches(at(MONDAY, "09:20"), at(MONDAY, "17:30")));
+    DayResult over =
+        evaluate(day(MONDAY).reducedMinutes(60).punches(at(MONDAY, "09:31"), at(MONDAY, "17:30")));
+    DayResult rest =
+        evaluate(day(MONDAY).reducedMinutes(60).punches(at(MONDAY, "08:50"), at(MONDAY, "17:00")));
+
+    assertThat(within.lateMinutes()).isZero();
+    assertThat(over.lateMinutes()).isEqualTo(1);
+    assertThat(rest.lateMinutes()).isZero();
+    // 20 late + 30 early: the 40 minutes left after the late ones cover the early leave
+    assertThat(rest.earlyMinutes()).isZero();
+  }
+
+  @Test
+  void graceMinutesAreAllowedBeforeCountingLate() {
+    DayResult result =
+        evaluate(
+            day(MONDAY)
+                .lateGrace(5)
+                .earlyGrace(5)
+                .punches(at(MONDAY, "08:34"), at(MONDAY, "17:26")));
+
+    assertThat(result.lateMinutes()).isZero();
+    assertThat(result.earlyMinutes()).isZero();
+  }
+
+  @Test
+  void arrivingAfterTheMorningEndsCountsOnlyTheAfternoon() {
+    DayResult result = evaluate(day(MONDAY).punches(at(MONDAY, "13:00"), at(MONDAY, "17:30")));
+
+    assertThat(result.symbol()).isEqualTo("X/2");
+    assertThat(result.lateMinutes()).isZero();
+  }
+
+  @Test
+  void companySymbolsReplaceTheDefaults() {
+    TimesheetRule rule = RULE.withSymbols(Map.of("WORK", "+"));
+    DayResult result =
+        DayEvaluator.evaluate(
+            day(MONDAY).punches(at(MONDAY, "08:30"), at(MONDAY, "17:30")).build(), rule);
+
+    assertThat(result.symbol()).isEqualTo("+");
+  }
+
+  private static DayResult evaluate(DayInputBuilder builder) {
+    return DayEvaluator.evaluate(builder.build(), RULE);
+  }
+
+  private static LocalDateTime at(LocalDate date, String time) {
+    return date.atTime(LocalTime.parse(time));
+  }
+
+  private static ShiftSession session(DayOfWeek dow, Kind kind, String start, String end) {
+    return new ShiftSession(dow.getValue(), kind, LocalTime.parse(start), LocalTime.parse(end));
+  }
+
+  private static DayInputBuilder day(LocalDate date) {
+    return new DayInputBuilder(date);
+  }
+
+  /** Office day 08:30-12:00 + 13:30-17:30 unless replaced. */
+  private static final class DayInputBuilder {
+    private final LocalDate date;
+    private List<ShiftSession> sessions;
+    private final List<LocalDateTime> punches = new ArrayList<>();
+    private final List<DayAbsence> absences = new ArrayList<>();
+    private boolean employed = true;
+    private boolean holiday;
+    private boolean excused;
+    private int reducedMinutes;
+    private int lateGrace;
+    private int earlyGrace;
+
+    DayInputBuilder(LocalDate date) {
+      this.date = date;
+      this.sessions =
+          List.of(
+              session(date.getDayOfWeek(), Kind.MORNING, "08:30", "12:00"),
+              session(date.getDayOfWeek(), Kind.AFTERNOON, "13:30", "17:30"));
+    }
+
+    DayInputBuilder sessions(List<ShiftSession> value) {
+      sessions = value;
+      return this;
+    }
+
+    DayInputBuilder punches(LocalDateTime... value) {
+      punches.addAll(List.of(value));
+      return this;
+    }
+
+    DayInputBuilder fullDay(AbsenceKind kind) {
+      return absence(new DayAbsence(kind, true, true));
+    }
+
+    DayInputBuilder absence(DayAbsence value) {
+      absences.add(value);
+      return this;
+    }
+
+    DayInputBuilder notEmployed() {
+      employed = false;
+      return this;
+    }
+
+    DayInputBuilder holiday() {
+      holiday = true;
+      return this;
+    }
+
+    DayInputBuilder excused() {
+      excused = true;
+      return this;
+    }
+
+    DayInputBuilder reducedMinutes(int value) {
+      reducedMinutes = value;
+      return this;
+    }
+
+    DayInputBuilder lateGrace(int value) {
+      lateGrace = value;
+      return this;
+    }
+
+    DayInputBuilder earlyGrace(int value) {
+      earlyGrace = value;
+      return this;
+    }
+
+    DayInput build() {
+      return new DayInput(
+          date,
+          employed,
+          holiday,
+          sessions,
+          new DayInput.Grace(lateGrace, earlyGrace, reducedMinutes),
+          punches,
+          absences,
+          excused);
+    }
+  }
+}

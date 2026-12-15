@@ -1387,6 +1387,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/attendance-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the timesheet rule of a company
+         * @description Parameters that turn punches into the timesheet (TASK-036 §3 B): late buckets, late-stay threshold, losing a session when very late or early, explanation window, overtime rates, standard units and the symbols with their legend. A company that never saved one gets the defaults (`version` null).
+         */
+        get: operations["getAttendanceRule"];
+        /**
+         * Save the timesheet rule of a company
+         * @description Requires ATTENDANCE:UPDATE. Send the `version` read last (null for the first save); 409 when someone saved in between. 422 `ATT_RULE_INVALID` when buckets are not ascending, a symbol code is unknown or two codes share a symbol.
+         */
+        put: operations["updateAttendanceRule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/holidays": {
         parameters: {
             query?: never;
@@ -3574,6 +3598,53 @@ export interface components {
             sessions: components["schemas"]["ShiftSession"][];
             /** Format: int64 */
             version: number;
+        };
+        AttendanceRuleRequest: {
+            /** @description Ascending thresholds in minutes; [10] splits late arrivals into under 10 and 10 or more (AC11) */
+            lateBuckets: number[];
+            /** @description Staying after the shift counts from this many minutes */
+            lateStayFromMinutes: number;
+            /** @description Late or early by more than this loses the session (AC27); null = off */
+            loseSessionAfterMinutes?: number | null;
+            /** @description Days to explain after the draft is published (Q9) */
+            explainWindowDays: number;
+            /** @description Percent of a normal hour */
+            overtimeRateWeekday: number;
+            overtimeRateWeeklyOff: number;
+            overtimeRateHoliday: number;
+            /** @description Fixed monthly standard units (AC39); null = from the shift calendar */
+            standardDaysFixed?: number | null;
+            /** @description The company's own symbol by code (codes as in `AttendanceRule.legend`); missing = default */
+            symbols: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            version?: number | null;
+        };
+        AttendanceSymbol: {
+            /** @description WORK, ABSENT, MISSING_OUT, MISSING_IN, HOLIDAY, WEEKLY_OFF, OUTSIDE or a kind of absence (ANNUAL, SICK…) */
+            code: string;
+            symbol: string;
+            defaultSymbol: string;
+        };
+        AttendanceRule: {
+            /** Format: uuid */
+            companyId: string;
+            lateBuckets: number[];
+            lateStayFromMinutes: number;
+            loseSessionAfterMinutes?: number | null;
+            explainWindowDays: number;
+            overtimeRateWeekday: number;
+            overtimeRateWeeklyOff: number;
+            overtimeRateHoliday: number;
+            standardDaysFixed?: number | null;
+            /** @description Every code with the symbol shown for it, in legend order (AC19, AC22) */
+            legend: components["schemas"]["AttendanceSymbol"][];
+            /**
+             * Format: int64
+             * @description null until the company saves its own rule
+             */
+            version?: number | null;
         };
         WorkScheduleRequest: {
             weeklyDaysOff: number[];
@@ -6785,6 +6856,61 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    getAttendanceRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule in force */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceRule"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updateAttendanceRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description The saved rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttendanceRule"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     listHolidays: {
