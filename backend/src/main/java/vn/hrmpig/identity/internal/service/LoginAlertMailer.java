@@ -58,7 +58,7 @@ class LoginAlertMailer {
 
         Nếu đó là bạn, không cần làm gì thêm.
         Nếu không phải bạn, hãy đổi mật khẩu ngay và đăng xuất các phiên lạ tại:
-        %s/account/security
+        %s/me/sessions
         """
             .formatted(
                 account.getEmail(),

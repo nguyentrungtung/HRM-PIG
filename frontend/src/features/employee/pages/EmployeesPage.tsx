@@ -34,6 +34,12 @@ function columns(t: TFunction): TableColumnsType<EmployeeListItem> {
       render: (value: string) => dayjs(value).format('DD/MM/YYYY'),
     },
     {
+      title: t('employee.fields.leavingOn'),
+      dataIndex: 'leavingOn',
+      render: (value: string | null | undefined) =>
+        value ? dayjs(value).format('DD/MM/YYYY') : '',
+    },
+    {
       title: t('employee.fields.status'),
       dataIndex: 'status',
       render: (status: EmployeeListItem['status']) => (

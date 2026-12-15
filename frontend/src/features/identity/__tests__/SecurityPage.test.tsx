@@ -87,7 +87,7 @@ function useBackend(): void {
 
 function renderSecurity(): void {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter(routes, { initialEntries: ['/account/security'] });
+  const router = createMemoryRouter(routes, { initialEntries: ['/me/sessions'] });
   render(
     <AppProviders queryClient={queryClient}>
       <RouterProvider router={router} />
