@@ -9,6 +9,8 @@ import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.workflow.LeaveBalancePort;
 import vn.hrmpig.workflow.PeriodLockPort;
+import vn.hrmpig.workflow.WorkdayCalendarPort;
+import vn.hrmpig.workflow.WorkdayCalendarPort.Half;
 import vn.hrmpig.workflow.internal.entity.RequestType;
 import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
 
@@ -19,12 +21,37 @@ class RequestPolicies {
   private final EmployeeFacade employees;
   private final LeaveBalancePort leaveBalance;
   private final PeriodLockPort periodLock;
+  private final WorkdayCalendarPort calendar;
 
   RequestPolicies(
-      EmployeeFacade employees, LeaveBalancePort leaveBalance, PeriodLockPort periodLock) {
+      EmployeeFacade employees,
+      LeaveBalancePort leaveBalance,
+      PeriodLockPort periodLock,
+      WorkdayCalendarPort calendar) {
     this.employees = employees;
     this.leaveBalance = leaveBalance;
     this.periodLock = periodLock;
+    this.calendar = calendar;
+  }
+
+  /**
+   * When the request picks half days, counts its days from the employee's working sessions and
+   * overrides what was typed (TASK-036 AC25); a range that covers no working session is refused.
+   */
+  RequestRules.Parsed countDaysBySession(
+      UUID companyId, UUID employeeId, RequestType type, RequestRules.Parsed parsed) {
+    if (!parsed.bySession()) {
+      return parsed;
+    }
+    Half fromHalf = parsed.fromHalf() == null ? Half.MORNING : parsed.fromHalf();
+    Half toHalf = parsed.toHalf() == null ? Half.AFTERNOON : parsed.toHalf();
+    BigDecimal days =
+        calendar.workingDays(companyId, employeeId, parsed.from(), fromHalf, parsed.to(), toHalf);
+    if (days.signum() <= 0) {
+      throw FieldValueFormats.invalid(
+          "Từ buổi", "The chosen days and halves cover no working session");
+    }
+    return RequestRules.withDays(parsed, type.getFields(), days);
   }
 
   EmployeeProfile loadSubmitter(UUID accountId, UUID companyId) {

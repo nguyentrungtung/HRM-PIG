@@ -85,7 +85,7 @@ class RequestSubmitServiceTest {
             types,
             requests,
             new RequestRouteFreezer(resolver),
-            new RequestPolicies(employees, leaveBalance, periodLock),
+            new RequestPolicies(employees, leaveBalance, periodLock, new CalendarDayCount()),
             guard,
             events);
 

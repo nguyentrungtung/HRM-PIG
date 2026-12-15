@@ -14,6 +14,8 @@ public enum RequestTypeTemplate {
       List.of(
           system("kind", "Loại chế độ", FieldType.SELECT, List.of("Ốm đau", "Thai sản", "Hiếu hỷ")),
           system("period", "Từ ngày – đến ngày", FieldType.DATE_RANGE, List.of()),
+          sessionFrom(),
+          sessionTo(),
           system("days", "Số ngày nghỉ", FieldType.NUMBER, List.of()),
           free("Lý do", FieldType.TEXT, false))),
   LATE_EARLY(
@@ -39,6 +41,8 @@ public enum RequestTypeTemplate {
       "Công tác",
       List.of(
           system("period", "Từ ngày – đến ngày", FieldType.DATE_RANGE, List.of()),
+          sessionFrom(),
+          sessionTo(),
           system("days", "Số ngày", FieldType.NUMBER, List.of()),
           free("Địa điểm", FieldType.TEXT, true),
           free("Mục đích", FieldType.TEXT, false))),
@@ -84,8 +88,21 @@ public enum RequestTypeTemplate {
   private static List<FieldSpec> leave() {
     return List.of(
         system("period", "Từ ngày – đến ngày", FieldType.DATE_RANGE, List.of()),
+        sessionFrom(),
+        sessionTo(),
         system("days", "Số ngày nghỉ", FieldType.NUMBER, List.of()),
         free("Lý do", FieldType.TEXT, false));
+  }
+
+  /** Optional half-day choice; when sent, the server counts the days (TASK-036 AC25). */
+  private static FieldSpec sessionFrom() {
+    return new FieldSpec(
+        "from_session", "Từ buổi", FieldType.SELECT, false, List.of("Sáng", "Chiều"));
+  }
+
+  private static FieldSpec sessionTo() {
+    return new FieldSpec(
+        "to_session", "Đến buổi", FieldType.SELECT, false, List.of("Sáng", "Chiều"));
   }
 
   private static FieldSpec system(

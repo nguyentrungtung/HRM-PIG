@@ -103,7 +103,9 @@ public class RequestService {
   public RequestResponse submitFor(
       EmployeeProfile submitter, UUID companyId, SubmitRequestRequest body) {
     RequestType type = loadActiveType(companyId, body.requestTypeId());
-    RequestRules.Parsed parsed = RequestRules.parse(type.getFields(), body.values());
+    RequestRules.Parsed parsed =
+        policies.countDaysBySession(
+            companyId, submitter.id(), type, RequestRules.parse(type.getFields(), body.values()));
     policies.checkPeriodOpen(companyId, parsed);
 
     Instant now = clock.instant();
