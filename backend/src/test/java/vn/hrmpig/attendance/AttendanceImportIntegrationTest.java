@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.ByteArrayOutputStream;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,6 +28,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.attendance.internal.service.punch.WiseEyeWorkbook;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
@@ -175,6 +177,144 @@ class AttendanceImportIntegrationTest extends IntegrationTestSupport {
     assertThat(res.get("insertedCount").asInt()).isEqualTo(5);
     assertThat(res.get("errorCount").asInt()).isEqualTo(10);
     assertThat(res.get("errors").size()).isEqualTo(10);
+  }
+
+  @Test
+  void importsWiseEyeStatementSkipsDuplicatesAndLinksUnknownCodes() throws Exception {
+    UUID companyId = createCompany("ATW");
+    UUID unitId = createUnit(companyId, "Văn phòng");
+    String known = "WE" + SEQ.incrementAndGet() % 100000;
+    String unknown = "WX" + SEQ.incrementAndGet() % 100000;
+    createEmployee(companyId, unitId, "we-" + UUID.randomUUID() + "@hrm.local", known);
+    String later = createEmployeeId(companyId, unitId, "wx-" + UUID.randomUUID() + "@hrm.local");
+    byte[] file =
+        new WiseEyeWorkbook(YearMonth.of(2026, 11))
+            .unit("Phòng HCNS")
+            .employee(
+                1,
+                known,
+                "Nhân viên A",
+                new String[] {"Off", "08:31", "V"},
+                new String[] {null, "17:42", null},
+                1,
+                0,
+                8,
+                0,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0)
+            .employee(
+                2,
+                unknown,
+                "Nhân viên B",
+                new String[] {"Off", "08:05"},
+                new String[] {null, "17:30"},
+                1,
+                0,
+                8,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0)
+            .bytes();
+    String url = "/api/v1/companies/" + companyId + "/attendance-imports?format=WISE_EYE_ON39";
+
+    // AC7 + AC10: the known code's two punches are stored, the unknown one is reported with its
+    // name
+    JsonNode first = json.readTree(upload(url, file).body());
+    assertThat(first.get("format").asString()).isEqualTo("WISE_EYE_ON39");
+    assertThat(first.get("periodFrom").asString()).isEqualTo("2026-11-01");
+    assertThat(first.get("totalRows").asInt()).isEqualTo(4);
+    assertThat(first.get("insertedCount").asInt()).isEqualTo(2);
+    assertThat(first.get("errorCount").asInt()).isEqualTo(2);
+    JsonNode unmatched = first.get("unmatchedCodes");
+    assertThat(unmatched).hasSize(1);
+    assertThat(unmatched.get(0).get("attendanceCode").asString()).isEqualTo(unknown);
+    assertThat(unmatched.get(0).get("employeeName").asString()).isEqualTo("Nhân viên B");
+    assertThat(unmatched.get(0).get("punches").asInt()).isEqualTo(2);
+
+    // AC8: the machine totals are kept for comparison
+    JsonNode totals =
+        json.readTree(
+            admin
+                .get(
+                    "/api/v1/attendance-imports/"
+                        + first.get("batchId").asString()
+                        + "/machine-totals")
+                .body());
+    assertThat(totals).hasSize(2);
+    assertThat(totals.get(0).get("unit").asString()).isEqualTo("Phòng HCNS");
+    assertThat(totals.get(0).get("totals").get("lateMinutes").asInt()).isEqualTo(1);
+
+    // AC28: link the unknown code, then the same file adds only its punches (AC9: no duplicates)
+    HttpResponse<String> link =
+        admin.post(
+            "/api/v1/companies/" + companyId + "/attendance-code-links",
+            json.writeValueAsString(Map.of("attendanceCode", unknown, "employeeId", later)));
+    assertThat(link.statusCode()).as(link.body()).isEqualTo(204);
+    JsonNode second = json.readTree(upload(url, file).body());
+    assertThat(second.get("insertedCount").asInt()).isEqualTo(2);
+    assertThat(second.get("skippedDuplicates").asInt()).isEqualTo(2);
+    assertThat(second.get("unmatchedCodes")).isEmpty();
+
+    // the code is now taken: linking it to someone else is a conflict
+    HttpResponse<String> again =
+        admin.post(
+            "/api/v1/companies/" + companyId + "/attendance-code-links",
+            json.writeValueAsString(
+                Map.of(
+                    "attendanceCode",
+                    unknown,
+                    "employeeId",
+                    createEmployeeId(
+                        companyId, unitId, "wy-" + UUID.randomUUID() + "@hrm.local"))));
+    assertThat(again.statusCode()).isEqualTo(409);
+  }
+
+  @Test
+  void refusesAFileThatIsNotAWiseEyeStatement() throws Exception {
+    UUID companyId = createCompany("ATX");
+    HttpResponse<String> res =
+        upload(
+            "/api/v1/companies/" + companyId + "/attendance-imports?format=WISE_EYE_ON39",
+            buildXlsx3000(List.of("A")));
+    assertThat(res.statusCode()).isEqualTo(400);
+    assertThat(json.readTree(res.body()).get("code").asString())
+        .isEqualTo("ATT_INVALID_IMPORT_FILE");
+  }
+
+  private HttpResponse<String> upload(String url, byte[] xlsx) {
+    return admin.postMultipart(
+        url,
+        "file",
+        "T11.26.xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        xlsx);
+  }
+
+  private String createEmployeeId(UUID companyId, UUID unitId, String email) throws Exception {
+    String code = createEmployeeAndReturnCode(companyId, unitId, email, null);
+    return owner.queryForObject(
+        "select id::text from emp_employee where company_id = ? and code = ?",
+        String.class,
+        companyId,
+        code);
   }
 
   private static byte[] buildXlsx3000(List<String> codes) throws Exception {

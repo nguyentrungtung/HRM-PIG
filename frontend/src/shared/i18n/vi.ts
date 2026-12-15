@@ -917,6 +917,7 @@ export const vi = {
       mapping: 'Đã lưu mẫu khai báo cột',
       deleteMapping: 'Đã xoá mẫu khai báo cột',
       importFile: 'Đã nhập file chấm công',
+      linkCode: 'Đã gắn mã chấm công cho nhân viên',
     },
     punch: {
       title: 'Công của tôi',
@@ -942,10 +943,13 @@ export const vi = {
       title: 'Nhập máy chấm công & Vùng chấm công',
       tabs: {
         import: 'Nhập file chấm công',
-        mappings: 'Mẫu khai báo cột',
+        mappings: 'Mẫu file máy chấm công',
         locations: 'Vùng chấm công (IP/GPS)',
       },
-      mappingLabel: 'Mẫu khai báo cột',
+      mappingLabel: 'Mẫu file máy chấm công',
+      wiseEye: 'Wise Eye On 39 (bảng tổng hợp chấm công tháng)',
+      wiseEyeHint:
+        'Tải nguyên file Excel máy xuất ra, không cần sửa. Hệ thống lấy giờ vào/ra từng ngày và giữ số tổng máy đã tính để đối chiếu.',
       fileLabel: 'File máy chấm công (.xlsx / .csv)',
       pickFile: 'Chọn file (.xlsx, .csv)',
       uploadButton: 'Tải lên & nhập công',
@@ -963,6 +967,19 @@ export const vi = {
       skipped: 'Trùng',
       errorCount: 'Lỗi',
       createdAt: 'Thời gian nhập',
+      template: 'Mẫu',
+      period: 'Kỳ chấm công',
+      periodLine: 'Kỳ chấm công trong file: {{from}} – {{to}}',
+      unmatchedTitle: 'Mã chấm công chưa gắn với nhân viên',
+      unmatchedHint:
+        'Chọn nhân viên cho từng mã rồi bấm Gắn. Sau đó tải lại đúng file này: giờ chấm của các mã vừa gắn sẽ được ghi, giờ đã ghi trước sẽ được bỏ qua.',
+      machineName: 'Tên trên máy',
+      punches: 'Số lượt chấm',
+      employee: 'Nhân viên',
+      pickEmployee: 'Chọn nhân viên',
+      link: 'Gắn',
+      linkButton: 'Gắn mã {{code}}',
+      linked: 'Đã gắn',
     },
     mappings: {
       columnHint: 'Gõ đúng tên tiêu đề cột trong file máy chấm công (không phân biệt hoa thường).',

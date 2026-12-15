@@ -48,4 +48,14 @@ public interface EmployeeFacade {
    * @return map of lowercase code to employee id
    */
   Map<String, UUID> attendanceCodeMap(UUID companyId);
+
+  /**
+   * Gives {@code employeeId} the timekeeper code {@code attendanceCode} (TASK-036 AC28).
+   *
+   * @param companyId company the employee must belong to (else 404)
+   * @param employeeId employee
+   * @param attendanceCode code; 409 {@code EMPLOYEE_ATTENDANCE_CODE_EXISTS} when another employee
+   *     of the company has it
+   */
+  void linkAttendanceCode(UUID companyId, UUID employeeId, String attendanceCode);
 }

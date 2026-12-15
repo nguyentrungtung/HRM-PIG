@@ -2832,10 +2832,15 @@ paths:
       tags: [attendance]
       operationId: importAttendanceFile
       summary: Import timekeeper .xlsx or .csv file
-      description: Requires ATTENDANCE:UPDATE in the company.
+      description: >-
+        Requires ATTENDANCE:UPDATE in the company. `format=COLUMNS` (default) reads one punch per row
+        with the column mapping `mappingId`; `format=WISE_EYE_ON39` reads the Wise Eye On 39
+        "BẢNG THỐNG KÊ CHẤM CÔNG" .xlsx (first/last punch per day + machine totals) and ignores
+        `mappingId` (TASK-036).
       parameters:
         - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
-        - { name: mappingId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: format, in: query, required: false, schema: { $ref: "#/components/schemas/AttendanceImportFormat" } }
+        - { name: mappingId, in: query, required: false, schema: { type: string, format: uuid }, description: "Required when format is COLUMNS" }
       security:
         - sessionCookie: []
           csrfHeader: []
@@ -2866,6 +2871,46 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/attendance-code-links:
+    post:
+      tags: [attendance]
+      operationId: linkAttendanceCode
+      summary: Give an employee the timekeeper code found in an import (TASK-036 AC28)
+      description: Requires ATTENDANCE:UPDATE. 409 when another employee of the company already has the code.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceCodeLinkRequest" }
+      responses:
+        "204": { description: Linked }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /attendance-imports/{batchId}/machine-totals:
+    get:
+      tags: [attendance]
+      operationId: listMachineTotals
+      summary: Totals the timekeeper computed in a Wise Eye import, for comparison (TASK-036 AC8)
+      description: Requires ATTENDANCE:VIEW in the batch's company.
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Totals per employee
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MachineTotal" } }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /document-types:
     get:
       tags: [document]
@@ -5586,10 +5631,48 @@ components:
         attendanceCode: { type: [string, "null"] }
         rawTimestamp: { type: [string, "null"] }
         reason: { type: string }
+    AttendanceImportFormat:
+      type: string
+      enum: [COLUMNS, WISE_EYE_ON39]
+      description: "COLUMNS = custom column mapping; WISE_EYE_ON39 = built-in Wise Eye On 39 statement"
+    UnmatchedAttendanceCode:
+      type: object
+      required: [attendanceCode, employeeName, punches]
+      properties:
+        attendanceCode: { type: string }
+        employeeName: { type: string, description: "Name printed in the file (may be empty)" }
+        punches: { type: integer, format: int32 }
+    AttendanceCodeLinkRequest:
+      type: object
+      required: [attendanceCode, employeeId]
+      properties:
+        attendanceCode: { type: string, minLength: 1, maxLength: 50 }
+        employeeId: { type: string, format: uuid }
+    MachineTotal:
+      type: object
+      required: [attendanceCode, employeeName, unit, periodFrom, periodTo, totals]
+      properties:
+        employeeId: { type: [string, "null"], format: uuid }
+        attendanceCode: { type: string }
+        employeeName: { type: string }
+        unit: { type: string }
+        periodFrom: { type: string, format: date }
+        periodTo: { type: string, format: date }
+        totals:
+          type: object
+          additionalProperties: { type: number }
+          description: "workDaysNormal, workDaysWeekend, workHoursNormal, workHoursWeekend, lateCount, lateMinutes, earlyCount, earlyMinutes, overtime1..3, absentUnpaid, sickDays, maternityDays, personalPaidDays"
     AttendanceImportResultResponse:
       type: object
-      required: [batchId, fileName, totalRows, insertedCount, skippedDuplicates, errorCount, errors]
+      required: [batchId, fileName, format, totalRows, insertedCount, skippedDuplicates, errorCount, errors, unmatchedCodes]
       properties:
+        format: { $ref: "#/components/schemas/AttendanceImportFormat" }
+        periodFrom: { type: [string, "null"], format: date }
+        periodTo: { type: [string, "null"], format: date }
+        unmatchedCodes:
+          type: array
+          description: "Codes in the file that no employee carries yet, to link with POST attendance-code-links (AC28)"
+          items: { $ref: "#/components/schemas/UnmatchedAttendanceCode" }
         batchId: { type: string, format: uuid }
         fileName: { type: string }
         totalRows: { type: integer, format: int32 }
@@ -5601,10 +5684,13 @@ components:
           items: { $ref: "#/components/schemas/ImportRowErrorDto" }
     ImportBatchSummaryResponse:
       type: object
-      required: [id, fileName, totalRows, insertedCount, skippedDuplicates, errorCount, createdAt]
+      required: [id, fileName, format, totalRows, insertedCount, skippedDuplicates, errorCount, createdAt]
       properties:
         id: { type: string, format: uuid }
         mappingId: { type: [string, "null"], format: uuid }
+        format: { $ref: "#/components/schemas/AttendanceImportFormat" }
+        periodFrom: { type: [string, "null"], format: date }
+        periodTo: { type: [string, "null"], format: date }
         fileName: { type: string }
         totalRows: { type: integer, format: int32 }
         insertedCount: { type: integer, format: int32 }

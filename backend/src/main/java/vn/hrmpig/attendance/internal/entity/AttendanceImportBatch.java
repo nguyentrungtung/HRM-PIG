@@ -2,11 +2,15 @@ package vn.hrmpig.attendance.internal.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.UuidGenerator;
+import vn.hrmpig.attendance.internal.dto.ImportFormat;
 
 /** Audit summary of one timekeeper file import execution (US-21). */
 @Entity
@@ -41,6 +45,16 @@ public class AttendanceImportBatch {
   @Column(name = "error_count", nullable = false)
   private int errorCount;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "format", nullable = false, length = 20)
+  private ImportFormat format = ImportFormat.COLUMNS;
+
+  @Column(name = "period_from")
+  private LocalDate periodFrom;
+
+  @Column(name = "period_to")
+  private LocalDate periodTo;
+
   @Column(name = "created_at", nullable = false)
   private Instant createdAt;
 
@@ -70,8 +84,31 @@ public class AttendanceImportBatch {
     this.createdBy = createdBy;
   }
 
+  /** Records the file format and, for a statement, the period it covers (TASK-036). */
+  public void describe(ImportFormat fileFormat, LocalDate from, LocalDate to) {
+    this.format = fileFormat;
+    this.periodFrom = from;
+    this.periodTo = to;
+  }
+
   public UUID getId() {
     return id;
+  }
+
+  public UUID getCompanyId() {
+    return companyId;
+  }
+
+  public ImportFormat getFormat() {
+    return format;
+  }
+
+  public LocalDate getPeriodFrom() {
+    return periodFrom;
+  }
+
+  public LocalDate getPeriodTo() {
+    return periodTo;
   }
 
   public UUID getMappingId() {

@@ -27,6 +27,8 @@ export type ImportMappingRequest = components['schemas']['ImportMappingRequest']
 export type ImportRowError = components['schemas']['ImportRowErrorDto'];
 export type AttendanceImportResult = components['schemas']['AttendanceImportResultResponse'];
 export type ImportBatchSummary = components['schemas']['ImportBatchSummaryResponse'];
+export type AttendanceImportFormat = components['schemas']['AttendanceImportFormat'];
+export type UnmatchedAttendanceCode = components['schemas']['UnmatchedAttendanceCode'];
 type Problem = components['schemas']['Problem'];
 
 export const attendanceKeys = { all: ['attendance'] as const };
@@ -343,11 +345,21 @@ export function useRecentImports(
 
 export interface ImportFileInput {
   companyId: string;
-  mappingId: string;
+  /** WISE_EYE_ON39 reads the machine's monthly statement as is; COLUMNS needs `mappingId`. */
+  format: AttendanceImportFormat;
+  mappingId?: string;
   file: File;
 }
 
-/** Uploads a .xlsx or .csv timekeeper file for batch import (US-21 AC1-AC3). */
+function importUrl({ companyId, format, mappingId }: ImportFileInput): string {
+  const query = new URLSearchParams({ format });
+  if (mappingId !== undefined) {
+    query.set('mappingId', mappingId);
+  }
+  return `${window.location.origin}/api/v1/companies/${encodeURIComponent(companyId)}/attendance-imports?${query.toString()}`;
+}
+
+/** Uploads a timekeeper file for batch import (US-21 AC1-AC3, TASK-036 AC7-AC10). */
 export function useImportAttendanceFile(): UseMutationResult<
   AttendanceImportResult,
   Error,
@@ -355,13 +367,12 @@ export function useImportAttendanceFile(): UseMutationResult<
 > {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ companyId, mappingId, file }: ImportFileInput) => {
+    mutationFn: async (input: ImportFileInput) => {
       await ensureCsrf();
       const form = new FormData();
-      form.append('file', file);
-      const url = `${window.location.origin}/api/v1/companies/${encodeURIComponent(companyId)}/attendance-imports?mappingId=${encodeURIComponent(mappingId)}`;
+      form.append('file', input.file);
       const req = withCsrf(
-        new Request(url, { method: 'POST', credentials: 'include', body: form }),
+        new Request(importUrl(input), { method: 'POST', credentials: 'include', body: form }),
         document.cookie,
       );
       const res = await globalThis.fetch(req);
@@ -372,5 +383,22 @@ export function useImportAttendanceFile(): UseMutationResult<
       return (await res.json()) as AttendanceImportResult;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: attendanceKeys.all }),
+  });
+}
+
+export interface LinkCodeInput {
+  companyId: string;
+  attendanceCode: string;
+  employeeId: string;
+}
+
+/** Gives an employee the attendance code the machine uses for them (TASK-036 AC28). */
+export function useLinkAttendanceCode(): UseMutationResult<void, Error, LinkCodeInput> {
+  return useChange(async ({ companyId, attendanceCode, employeeId }: LinkCodeInput) => {
+    const { error, response } = await api.POST('/companies/{companyId}/attendance-code-links', {
+      params: { path: { companyId } },
+      body: { attendanceCode, employeeId },
+    });
+    check(response, error);
   });
 }

@@ -8,6 +8,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -19,7 +21,10 @@ import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.attendance.AttendanceFacade;
 import vn.hrmpig.attendance.internal.dto.AttendanceImportResultResponse;
 import vn.hrmpig.attendance.internal.dto.ImportBatchSummaryResponse;
+import vn.hrmpig.attendance.internal.dto.ImportFormat;
 import vn.hrmpig.attendance.internal.dto.ImportRowErrorDto;
+import vn.hrmpig.attendance.internal.dto.MachineTotalResponse;
+import vn.hrmpig.attendance.internal.dto.UnmatchedCodeDto;
 import vn.hrmpig.attendance.internal.entity.AttendanceImportBatch;
 import vn.hrmpig.attendance.internal.entity.AttendanceImportBatch.BatchCounts;
 import vn.hrmpig.attendance.internal.entity.AttendanceImportMapping;
@@ -52,6 +57,7 @@ public class AttendanceImportService {
   private final AttendanceImportMappingRepository mappings;
   private final AttendanceImportBatchRepository batches;
   private final JdbcTemplate jdbc;
+  private final MachineTotalStore machineTotals;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   AttendanceImportService(
@@ -61,7 +67,8 @@ public class AttendanceImportService {
       AttendanceFacade attendance,
       AttendanceImportMappingRepository mappings,
       AttendanceImportBatchRepository batches,
-      JdbcTemplate jdbc) {
+      JdbcTemplate jdbc,
+      MachineTotalStore machineTotals) {
     this.guard = guard;
     this.organization = organization;
     this.employees = employees;
@@ -69,6 +76,7 @@ public class AttendanceImportService {
     this.mappings = mappings;
     this.batches = batches;
     this.jdbc = jdbc;
+    this.machineTotals = machineTotals;
   }
 
   /** Lists the 20 most recent import batches of {@code companyId}. */
@@ -81,6 +89,9 @@ public class AttendanceImportService {
                 b.getId(),
                 b.getMappingId(),
                 b.getFileName(),
+                b.getFormat(),
+                b.getPeriodFrom(),
+                b.getPeriodTo(),
                 b.getTotalRows(),
                 b.getInsertedCount(),
                 b.getSkippedDuplicates(),
@@ -89,46 +100,84 @@ public class AttendanceImportService {
         .toList();
   }
 
-  /** Parses {@code file}, matches employees, inserts punches in batches, and records batch log. */
+  /** Machine totals kept by a Wise Eye import (TASK-036 AC8). */
+  @Transactional(readOnly = true)
+  public List<MachineTotalResponse> machineTotals(UUID batchId) {
+    AttendanceImportBatch batch =
+        batches
+            .findById(batchId)
+            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+    guard.checkView(batch.getCompanyId());
+    return machineTotals.ofBatch(batchId);
+  }
+
+  /**
+   * Parses {@code file} in {@code format}, matches employees, inserts punches in batches, keeps the
+   * machine totals of a Wise Eye statement and reports codes no employee carries (TASK-036).
+   */
   @Transactional
   public AttendanceImportResultResponse importFile(
-      UUID companyId, UUID mappingId, MultipartFile file) {
+      UUID companyId, ImportFormat format, UUID mappingId, MultipartFile file) {
     guard.checkManage(companyId);
-    AttendanceImportMapping mapping = validateAndLoadMapping(companyId, mappingId, file);
+    checkFile(file);
     String fileName = file.getOriginalFilename() == null ? "upload" : file.getOriginalFilename();
-    List<ParsedRow> parsed = readRows(fileName, file, mapping);
+    ParsedFile parsed =
+        format == ImportFormat.WISE_EYE_ON39
+            ? readWiseEye(fileName, file)
+            : new ParsedFile(
+                readRows(fileName, file, loadMapping(companyId, mappingId)), List.of(), null);
 
+    Map<String, UUID> codeMap = employees.attendanceCodeMap(companyId);
     List<ImportRowErrorDto> errors = new ArrayList<>();
-    List<PunchRow> validRows = matchRows(companyId, parsed, errors);
+    List<PunchRow> validRows = matchRows(companyId, parsed.rows(), codeMap, errors);
 
     UUID groupId = organization.groupId();
     UUID accountId = guard.caller().accountId();
     AttendanceImportBatch batch =
-        batches.saveAndFlush(
-            new AttendanceImportBatch(
-                groupId,
-                companyId,
-                mappingId,
-                fileName,
-                new BatchCounts(parsed.size(), 0, 0, errors.size()),
-                accountId));
+        new AttendanceImportBatch(
+            groupId,
+            companyId,
+            format == ImportFormat.COLUMNS ? mappingId : null,
+            fileName,
+            new BatchCounts(parsed.rows().size(), 0, 0, errors.size()),
+            accountId);
+    batch.describe(format, parsed.from(), parsed.to());
+    batch = batches.saveAndFlush(batch);
 
     int inserted = insertInBatches(groupId, companyId, batch.getId(), accountId, validRows);
     int skippedDuplicates = validRows.size() - inserted;
-
-    // Update final counts on the batch row
     jdbc.update(
         "update att_import_batch set inserted_count = ?, skipped_duplicates = ? where id = ?",
         inserted,
         skippedDuplicates,
         batch.getId());
+    if (parsed.period() != null) {
+      machineTotals.store(
+          groupId, companyId, batch.getId(), parsed.period(), parsed.totals(), codeMap);
+    }
 
     return new AttendanceImportResultResponse(
-        batch.getId(), fileName, parsed.size(), inserted, skippedDuplicates, errors.size(), errors);
+        batch.getId(),
+        fileName,
+        format,
+        parsed.from(),
+        parsed.to(),
+        parsed.rows().size(),
+        inserted,
+        skippedDuplicates,
+        errors.size(),
+        errors,
+        unmatched(parsed, codeMap));
   }
 
-  private AttendanceImportMapping validateAndLoadMapping(
-      UUID companyId, UUID mappingId, MultipartFile file) {
+  /** Gives an employee a timekeeper code seen in an import (TASK-036 AC28). */
+  @Transactional
+  public void linkAttendanceCode(UUID companyId, UUID employeeId, String attendanceCode) {
+    guard.checkManage(companyId);
+    employees.linkAttendanceCode(companyId, employeeId, attendanceCode);
+  }
+
+  private static void checkFile(MultipartFile file) {
     if (file == null || file.isEmpty()) {
       throw new BusinessException(
           AttendanceErrorCode.INVALID_IMPORT_FILE, "Uploaded file is empty");
@@ -136,6 +185,13 @@ public class AttendanceImportService {
     if (file.getSize() > MAX_FILE_BYTES) {
       throw new BusinessException(
           AttendanceErrorCode.INVALID_IMPORT_FILE, "File exceeds 20 MB limit");
+    }
+  }
+
+  private AttendanceImportMapping loadMapping(UUID companyId, UUID mappingId) {
+    if (mappingId == null) {
+      throw new BusinessException(
+          AttendanceErrorCode.INVALID_IMPORT_MAPPING, "mappingId is required for COLUMNS files");
     }
     AttendanceImportMapping mapping =
         mappings
@@ -147,9 +203,43 @@ public class AttendanceImportService {
     return mapping;
   }
 
+  private static ParsedFile readWiseEye(String fileName, MultipartFile file) {
+    if (!fileName.toLowerCase(Locale.ROOT).endsWith(".xlsx")) {
+      throw new BusinessException(
+          AttendanceErrorCode.INVALID_IMPORT_FILE, "Wise Eye statements are .xlsx files");
+    }
+    try (InputStream in = file.getInputStream()) {
+      WiseEyeMatrixParser.WiseEyeSheet sheet = WiseEyeMatrixParser.parse(in);
+      return new ParsedFile(
+          sheet.punches(), sheet.totals(), new LocalDate[] {sheet.from(), sheet.to()});
+    } catch (IOException ex) {
+      throw new BusinessException(
+          AttendanceErrorCode.INVALID_IMPORT_FILE, "Could not read uploaded file");
+    }
+  }
+
+  /** Codes of readable punches that no employee carries, with the name the file prints. */
+  private static List<UnmatchedCodeDto> unmatched(ParsedFile parsed, Map<String, UUID> codeMap) {
+    Map<String, Integer> counts = new LinkedHashMap<>();
+    for (ParsedRow row : parsed.rows()) {
+      if (row.error() == null
+          && !codeMap.containsKey(row.attendanceCode().toLowerCase(Locale.ROOT))) {
+        counts.merge(row.attendanceCode(), 1, Integer::sum);
+      }
+    }
+    Map<String, String> names = new HashMap<>();
+    parsed.totals().forEach(t -> names.putIfAbsent(t.attendanceCode(), t.employeeName()));
+    return counts.entrySet().stream()
+        .map(
+            e -> new UnmatchedCodeDto(e.getKey(), names.getOrDefault(e.getKey(), ""), e.getValue()))
+        .toList();
+  }
+
   private List<PunchRow> matchRows(
-      UUID companyId, List<ParsedRow> parsed, List<ImportRowErrorDto> errors) {
-    Map<String, UUID> codeMap = employees.attendanceCodeMap(companyId);
+      UUID companyId,
+      List<ParsedRow> parsed,
+      Map<String, UUID> codeMap,
+      List<ImportRowErrorDto> errors) {
     List<PunchRow> validRows = new ArrayList<>();
     for (ParsedRow row : parsed) {
       if (row.error() != null) {
@@ -226,4 +316,16 @@ public class AttendanceImportService {
   }
 
   private record PunchRow(UUID employeeId, Instant punchedAt, LocalDate workDate) {}
+
+  private record ParsedFile(
+      List<ParsedRow> rows, List<WiseEyeMatrixParser.MachineTotals> totals, LocalDate[] period) {
+
+    LocalDate from() {
+      return period == null ? null : period[0];
+    }
+
+    LocalDate to() {
+      return period == null ? null : period[1];
+    }
+  }
 }

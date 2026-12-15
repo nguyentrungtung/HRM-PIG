@@ -2,6 +2,7 @@ package vn.hrmpig.employee.internal.service;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,8 @@ import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.employee.internal.entity.Employee;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
 import vn.hrmpig.organization.UnitHeadDirectory;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
 
 /** Public answers of the employee module (TASK-026) and the unit-head check for organization. */
 @Service
@@ -52,6 +55,27 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
         .stream()
         .map(EmployeeFacadeImpl::toSummary)
         .toList();
+  }
+
+  @Override
+  @Transactional
+  public void linkAttendanceCode(UUID companyId, UUID employeeId, String attendanceCode) {
+    String code = attendanceCode.strip();
+    Employee employee =
+        employees
+            .findById(employeeId)
+            .filter(e -> e.getCompanyId().equals(companyId))
+            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+    if (code.equalsIgnoreCase(employee.getAttendanceCode())) {
+      return;
+    }
+    if (!employees
+        .findTakenAttendanceCodes(companyId, List.of(code.toLowerCase(Locale.ROOT)))
+        .isEmpty()) {
+      throw new BusinessException(EmployeeErrorCode.ATTENDANCE_CODE_EXISTS);
+    }
+    employee.assignAttendanceCode(code);
+    employees.saveAndFlush(employee);
   }
 
   @Override

@@ -1,5 +1,6 @@
 package vn.hrmpig.attendance.internal.dto;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -7,8 +8,12 @@ import java.util.UUID;
 public record AttendanceImportResultResponse(
     UUID batchId,
     String fileName,
+    ImportFormat format,
+    LocalDate periodFrom,
+    LocalDate periodTo,
     int totalRows,
     int insertedCount,
     int skippedDuplicates,
     int errorCount,
-    List<ImportRowErrorDto> errors) {}
+    List<ImportRowErrorDto> errors,
+    List<UnmatchedCodeDto> unmatchedCodes) {}

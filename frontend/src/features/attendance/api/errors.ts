@@ -16,6 +16,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   ATT_DUPLICATE_MAPPING_NAME: 'attendance.errors.duplicateMappingName',
   ATT_INVALID_IMPORT_MAPPING: 'attendance.errors.invalidImportMapping',
   ATT_INVALID_IMPORT_FILE: 'attendance.errors.invalidImportFile',
+  EMPLOYEE_ATTENDANCE_CODE_EXISTS: 'employee.errors.attendanceCodeExists',
   COMMON_CONFLICT: 'attendance.errors.conflict',
   COMMON_FORBIDDEN: 'attendance.errors.forbidden',
 };

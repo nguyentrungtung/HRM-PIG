@@ -81,10 +81,10 @@ Facts đã đọc/đo (2026-12-15):
 - [ ] AC4 — When nhân viên chấm công bổ sung hoặc gửi đơn cho ngày 05/03 thuộc bảng công tháng 3 đã chốt Then hệ thống từ chối (negative)
 - [ ] AC5 — When tôi tải file quỹ phép đầu kỳ hợp lệ 200 dòng cho 200 nhân viên đã có hồ sơ Then 200 quỹ phép được ghi với điều chỉnh "Số dư đầu kỳ"
 - [ ] AC6 — When tôi tải file hợp đồng có 1 dòng mã nhân viên không tồn tại Then không dòng nào được ghi và tôi nhận file lỗi chỉ đúng dòng đó (negative)
-- [ ] AC7 — When tôi nhập file `T11.26.xlsx` bằng mẫu "Wise Eye On 39" Then mỗi giờ `HH:mm` ở dòng Vào/Ra thành một lượt chấm đúng ngày 11/2026 của nhân viên có mã chấm công tương ứng, `Off`/`V`/ô rỗng không tạo lượt chấm, dòng phòng ban và chú thích bị bỏ qua
-- [ ] AC8 — When tôi nhập một file Wise Eye tháng 31 ngày (`T10.26.xlsx`) Then đọc đủ 31 ngày và số liệu máy (ngày công, vào trễ lần/phút, ra sớm lần/phút) được lưu để đối chiếu
-- [ ] AC9 — When tôi nhập lại cùng file lần hai Then không lượt chấm nào bị ghi trùng và lịch sử nhập ghi đúng số dòng trùng
-- [ ] AC10 — When file Wise Eye có mã chấm công không gắn nhân viên nào Then dòng đó được báo lỗi kèm mã, các nhân viên khác vẫn được nhập
+- [x] AC7 — When tôi nhập file `T11.26.xlsx` bằng mẫu "Wise Eye On 39" Then mỗi giờ `HH:mm` ở dòng Vào/Ra thành một lượt chấm đúng ngày 11/2026 của nhân viên có mã chấm công tương ứng, `Off`/`V`/ô rỗng không tạo lượt chấm, dòng phòng ban và chú thích bị bỏ qua
+- [x] AC8 — When tôi nhập một file Wise Eye tháng 31 ngày (`T10.26.xlsx`) Then đọc đủ 31 ngày và số liệu máy (ngày công, vào trễ lần/phút, ra sớm lần/phút) được lưu để đối chiếu
+- [x] AC9 — When tôi nhập lại cùng file lần hai Then không lượt chấm nào bị ghi trùng và lịch sử nhập ghi đúng số dòng trùng
+- [x] AC10 — When file Wise Eye có mã chấm công không gắn nhân viên nào Then dòng đó được báo lỗi kèm mã, các nhân viên khác vẫn được nhập
 - [ ] AC11 — When quy tắc có ngưỡng muộn `[10]`, ca 08:30–17:30, miễn 0 phút và nhân viên vào 08:35, 08:45, 08:39 trong ba ngày Then tổng hợp tháng: muộn < 10 phút 2 lần, muộn ≥ 10 phút 1 lần, tổng phút muộn 29
 - [ ] AC12 — When ca kết thúc 17:30, nhân viên ra 17:10 một ngày và 18:00 ngày khác Then tổng phút về sớm 20 và tổng phút về muộn 30
 - [ ] AC13 — When nhân viên chỉ có một lượt chấm 17:42 trong ca 08:30–17:30 Then lượt đó được coi là giờ ra, ngày ký hiệu `KV` (thiếu giờ vào), 0 công, "thiếu dữ liệu"
@@ -102,7 +102,7 @@ Facts đã đọc/đo (2026-12-15):
 - [ ] AC25 — When đơn nghỉ từ Chiều 10/11 đến Sáng 12/11 Then số ngày nghỉ là 2 (10/11 Chiều, 11/11 cả ngày, 12/11 Sáng)
 - [ ] AC26 — When ca Kho Vận có đủ 7 thứ và nhân viên chấm Chủ nhật Then Chủ nhật là ngày công thường (`X`), không phải nghỉ tuần hay làm thêm
 - [ ] AC27 — When quy tắc "muộn quá 120 phút mất buổi" bật và nhân viên vào 10:40 ca 08:30 Then buổi Sáng 0 công, buổi Chiều `X/2`, không cộng 130 phút muộn
-- [ ] AC28 — When nhập file Wise Eye có mã `00999` chưa gắn ai và tôi ghép `00999` với nhân viên Y trên màn kết quả Then mã chấm công của Y được lưu và nhập lại file thì các lượt của `00999` vào Y
+- [x] AC28 — When nhập file Wise Eye có mã `00999` chưa gắn ai và tôi ghép `00999` với nhân viên Y trên màn kết quả Then mã chấm công của Y được lưu và nhập lại file thì các lượt của `00999` vào Y
 - [ ] AC29 — When nhân viên nữ có "giảm giờ nuôi con 60 phút" hiệu lực và vào 09:20 ca 08:30 Then phút muộn ghi nhận là 0 (vào 09:31 → 1)
 - [ ] AC30 — When một vai trò không có quyền "Chấm công – Xem" mở bảng công Then 403; When có quyền với phạm vi đơn vị Kho Vận Then chỉ thấy nhân viên Kho Vận
 - [ ] AC31 — When ngày lễ 02/09 rơi vào Chủ nhật và HR khai 03/09 là "nghỉ bù lễ" Then 03/09 ký hiệu `L`, có lương, không tính vắng
@@ -128,12 +128,15 @@ Facts đã đọc/đo (2026-12-15):
 ## 3. Solution
 ### Approach
 **A. Nhập file Wise Eye On 39** (attendance)
-1. `att_import_mapping` thêm `format varchar(20) not null default 'COLUMNS'` (`COLUMNS` | `WISE_EYE_ON39`); các cột khai báo chỉ bắt buộc khi `COLUMNS`.
-   Mỗi công ty tự có sẵn mẫu "Wise Eye On 39" (migration + `AttendanceDevSeed`). Màn "Mẫu khai báo cột" đổi tên "Mẫu file máy chấm công", form có ô **Loại mẫu**.
+1. Mẫu "Wise Eye On 39" là **mẫu dựng sẵn** chọn ngay trên màn nhập (`POST …/attendance-imports?format=WISE_EYE_ON39`, không cần `mappingId`);
+   `format=COLUMNS` (mặc định) vẫn dùng mẫu khai báo cột như cũ. Lô nhập ghi `format`, `period_from`, `period_to` (`att_import_batch`).
+   Tab "Mẫu khai báo cột" đổi tên "Mẫu file máy chấm công".
+   _Điều chỉnh khi làm (2026-12-15):_ bỏ ý thêm cột `format` vào `att_import_mapping` + seed một mẫu cho mỗi công ty — mẫu Wise Eye không có gì
+   để khai báo, nên một lựa chọn dựng sẵn đơn giản hơn và không phải seed cho công ty mới.
 2. `WiseEyeMatrixParser`: tìm dòng "Từ ngày … đến ngày …" lấy kỳ; tìm dòng tiêu đề có `Mã nhân viên`; cột ngày = các ô số 1..31 liên tiếp; cột tổng tìm theo nhãn
    (`Ngày công`, `Vào trễ`, `Ra sớm`, `Tăng ca`, `Vắng KP`, `Ngày nghỉ`) + dòng phụ (`NT`, `Lần`, `Phút`, `TC1`…). Dòng có `Vào` ở cột D + dòng kế `Ra` = một nhân viên.
    Ô `HH:mm` → `ParsedRow` (mã, ngày-giờ); `Off`/`V`/rỗng bỏ. Trả về thêm số liệu máy theo nhân viên.
-3. Bảng mới `att_machine_summary` (batch, employee, month, `data jsonb`) lưu số liệu máy để hiện cột "Máy tính" đối chiếu trên bảng tạm.
+3. Bảng mới `att_machine_total` (batch, employee, mã + tên trên máy, phòng ban, kỳ, `totals jsonb`, `position` = thứ tự trong file) lưu số liệu máy để hiện cột "Máy tính" đối chiếu trên bảng tạm.
    Các bước khớp nhân viên/chèn lô/đếm trùng giữ nguyên trong `AttendanceImportService`.
 
 **A2. Ca theo buổi và theo thứ** (attendance) — bảng `att_shift_session` (shift_id, `iso_dow` 1..7, `session` `MORNING|AFTERNOON|FULL`, start, end, `units` 0,5|1).
@@ -218,7 +221,7 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 
 ### Slices
 0. Ca theo buổi/thứ + chuyển dữ liệu ca cũ + màn ca làm + buổi trong đơn nghỉ (AC23, AC25, AC26).
-1. Parser Wise Eye + ghép mã máy (AC28) + `format` mẫu + `att_machine_summary` + chọn mẫu trên UI (AC7–AC10).
+1. Parser Wise Eye + ghép mã máy (AC28) + `format` khi nhập + `att_machine_total` + chọn mẫu trên UI (AC7–AC10).
 2. `att_rule` + `DayEvaluator` thuần (AC2, AC11–AC14, AC20, AC24, AC27, AC29) — test đơn vị từ dữ liệu thật.
 3. Workflow: `approvedRequests` + hạn mức/nhãn vượt (AC15, AC16, AC36).
 4. `att_timesheet*` + Tính lại/sửa tay/tính thử + API (AC1, AC17, AC21, AC30).
@@ -237,6 +240,7 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 17:25 — checkpoint cp-7: slice 1: Wise Eye On 39 import, machine totals, code links + UI
 - 2026-12-15 17:10 — checkpoint cp-6: slice 0c: AC25 leave/trip by half day (WorkdayCalendarPort, session fields + migration)
 - 2026-12-15 17:04 — checkpoint cp-5: slice 0b: fix lint (checkstyle/PMD) for shift sessions
 - 2026-12-15 17:00 — checkpoint cp-4: slice 0b: att_shift_session + API sessions + weekly plan UI in shift dialog

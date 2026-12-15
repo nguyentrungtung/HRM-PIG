@@ -906,6 +906,7 @@ export const en: Messages = {
       mapping: 'Column mapping saved',
       deleteMapping: 'Column mapping deleted',
       importFile: 'Timekeeper file imported',
+      linkCode: 'Attendance code linked to the employee',
     },
     punch: {
       title: 'My attendance',
@@ -931,10 +932,13 @@ export const en: Messages = {
       title: 'Timekeeper import & attendance locations',
       tabs: {
         import: 'Import file',
-        mappings: 'Column mappings',
+        mappings: 'Timekeeper file templates',
         locations: 'Allowed IP / GPS',
       },
-      mappingLabel: 'Column mapping',
+      mappingLabel: 'Timekeeper file template',
+      wiseEye: 'Wise Eye On 39 (monthly attendance statement)',
+      wiseEyeHint:
+        'Upload the Excel file the machine exports, unchanged. The daily in/out times are read and the machine totals are kept for comparison.',
       fileLabel: 'Timekeeper file (.xlsx / .csv)',
       pickFile: 'Select file (.xlsx, .csv)',
       uploadButton: 'Upload & import',
@@ -952,6 +956,19 @@ export const en: Messages = {
       skipped: 'Skipped',
       errorCount: 'Errors',
       createdAt: 'Imported at',
+      template: 'Template',
+      period: 'Period',
+      periodLine: 'Period in the file: {{from}} – {{to}}',
+      unmatchedTitle: 'Attendance codes not linked to an employee',
+      unmatchedHint:
+        'Pick the employee for each code and press Link. Then upload the same file again: punches of the linked codes are added and punches already stored are skipped.',
+      machineName: 'Name on the machine',
+      punches: 'Punches',
+      employee: 'Employee',
+      pickEmployee: 'Pick an employee',
+      link: 'Link',
+      linkButton: 'Link code {{code}}',
+      linked: 'Linked',
     },
     mappings: {
       columnHint:

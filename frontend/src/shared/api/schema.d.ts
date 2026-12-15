@@ -1646,9 +1646,49 @@ export interface paths {
         put?: never;
         /**
          * Import timekeeper .xlsx or .csv file
-         * @description Requires ATTENDANCE:UPDATE in the company.
+         * @description Requires ATTENDANCE:UPDATE in the company. `format=COLUMNS` (default) reads one punch per row with the column mapping `mappingId`; `format=WISE_EYE_ON39` reads the Wise Eye On 39 "BẢNG THỐNG KÊ CHẤM CÔNG" .xlsx (first/last punch per day + machine totals) and ignores `mappingId` (TASK-036).
          */
         post: operations["importAttendanceFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/attendance-code-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give an employee the timekeeper code found in an import (TASK-036 AC28)
+         * @description Requires ATTENDANCE:UPDATE. 409 when another employee of the company already has the code.
+         */
+        post: operations["linkAttendanceCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attendance-imports/{batchId}/machine-totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Totals the timekeeper computed in a Wise Eye import, for comparison (TASK-036 AC8)
+         * @description Requires ATTENDANCE:VIEW in the batch's company.
+         */
+        get: operations["listMachineTotals"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3913,7 +3953,46 @@ export interface components {
             rawTimestamp?: string | null;
             reason: string;
         };
+        /**
+         * @description COLUMNS = custom column mapping; WISE_EYE_ON39 = built-in Wise Eye On 39 statement
+         * @enum {string}
+         */
+        AttendanceImportFormat: "COLUMNS" | "WISE_EYE_ON39";
+        UnmatchedAttendanceCode: {
+            attendanceCode: string;
+            /** @description Name printed in the file (may be empty) */
+            employeeName: string;
+            /** Format: int32 */
+            punches: number;
+        };
+        AttendanceCodeLinkRequest: {
+            attendanceCode: string;
+            /** Format: uuid */
+            employeeId: string;
+        };
+        MachineTotal: {
+            /** Format: uuid */
+            employeeId?: string | null;
+            attendanceCode: string;
+            employeeName: string;
+            unit: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            /** @description workDaysNormal, workDaysWeekend, workHoursNormal, workHoursWeekend, lateCount, lateMinutes, earlyCount, earlyMinutes, overtime1..3, absentUnpaid, sickDays, maternityDays, personalPaidDays */
+            totals: {
+                [key: string]: number;
+            };
+        };
         AttendanceImportResultResponse: {
+            format: components["schemas"]["AttendanceImportFormat"];
+            /** Format: date */
+            periodFrom?: string | null;
+            /** Format: date */
+            periodTo?: string | null;
+            /** @description Codes in the file that no employee carries yet, to link with POST attendance-code-links (AC28) */
+            unmatchedCodes: components["schemas"]["UnmatchedAttendanceCode"][];
             /** Format: uuid */
             batchId: string;
             fileName: string;
@@ -3932,6 +4011,11 @@ export interface components {
             id: string;
             /** Format: uuid */
             mappingId?: string | null;
+            format: components["schemas"]["AttendanceImportFormat"];
+            /** Format: date */
+            periodFrom?: string | null;
+            /** Format: date */
+            periodTo?: string | null;
             fileName: string;
             /** Format: int32 */
             totalRows: number;
@@ -7198,8 +7282,10 @@ export interface operations {
     };
     importAttendanceFile: {
         parameters: {
-            query: {
-                mappingId: string;
+            query?: {
+                format?: components["schemas"]["AttendanceImportFormat"];
+                /** @description Required when format is COLUMNS */
+                mappingId?: string;
             };
             header?: never;
             path: {
@@ -7230,6 +7316,58 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    linkAttendanceCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttendanceCodeLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Linked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listMachineTotals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Totals per employee */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineTotal"][];
+                };
+            };
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     listDocumentTypes: {
