@@ -1,7 +1,7 @@
 ---
 id: TASK-065
 title: Báo lỗi tạm ứng rõ ràng, ô nhập tiền VND dùng chung, chọn khoảng ngày
-status: review
+status: done
 type: fix
 priority: P1
 tags: [frontend, advance, ui]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-15
 plan_approved: Tùng Nguyễn 2026-12-15 13:08
 started: 2026-12-15
-done:
+done: 2026-12-15
 ---
 # TASK-065 — Báo lỗi tạm ứng rõ ràng, ô nhập tiền VND dùng chung, chọn khoảng ngày
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
@@ -151,6 +151,7 @@ Lưu ý UX (hành vi chuẩn của antd RangePicker): sửa lại một đầu c
 - 2026-12-15 13:08 — Plan approved by Tùng Nguyễn
 - 2026-12-15 13:08 — started on fix/TASK-065-bao-loi-tam-ung-ro-rang-o-nhap-tien-vnd (base: develop @ 5d0cc84)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
+- 2026-12-15 — merged in PR #48 (squash, 237b612); closed manually. CodeRabbit MINOR mở: đổi sang "Không xác định thời hạn" vẫn hiện ngày kết thúc cũ trong ô đã khoá (payload vẫn gửi `endDate: null`).
 - 2026-12-15 — created
 
 ## Handoff notes
