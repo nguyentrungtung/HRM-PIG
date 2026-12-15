@@ -223,6 +223,8 @@ nghỉ việc chưa tự nhận hạn khoá (HR ghi nhận lại là đủ). Phi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 09:18 — checkpoint cp-9: Record code review
+- 2026-12-15 09:16 — Review: BLOCKER 0 · MAJOR 1 fixed (AccountDeactivationScheduler: self-invocation bypassed @Transactional, now TransactionTemplate + test on scheduledRun) · MINOR 2 → follow-up (password-change e-mail SEC-20; lock date for an account linked after leaving is recorded) — by agent self-review [code 82142910b787]
 - 2026-12-15 09:15 — checkpoint cp-8: Slice 8: docs, review fix (scheduler transaction), close TASK-058
 - 2026-12-15 09:05 — checkpoint cp-7: Slice 7: record/cancel leaving UI, leaving date column, page URL /me/sessions
 - 2026-12-15 08:58 — checkpoint cp-6: Slice 6-7a: account security page (change password, sessions), revoke sessions + left label on accounts
