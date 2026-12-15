@@ -132,6 +132,7 @@ Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Ga
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 11:36 — checkpoint cp-6: Env parity: S3 key names in staging/prod env examples
 - 2026-12-15 11:20 — finished, PR to develop
 - 2026-12-15 11:14 — checkpoint cp-5: Record re-review
 - 2026-12-15 11:14 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (init-garage default name is dev-only; staging/prod pass GARAGE_CONTAINER) — re-review incl. .gitleaks.toml — by agent self-review [code bd13407f7f4e]
