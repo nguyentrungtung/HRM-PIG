@@ -149,6 +149,44 @@ describe('contracts', () => {
   );
 
   it(
+    'clears the end date when the contract becomes indefinite (TASK-066 AC1)',
+    async () => {
+      const sent: ContractRequest[] = [];
+      server.use(...backend(sent));
+      const user = userEvent.setup();
+      renderAt(`/employees/${EMPLOYEE_ID}`);
+
+      await user.click(await screen.findByRole('tab', { name: 'Hợp đồng' }, FIRST_LOAD));
+      await user.click(await screen.findByRole('button', { name: /Thêm hợp đồng/ }));
+      const dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Số hợp đồng'), 'HD-04');
+      const start = within(dialog).getByLabelText('Thời hạn hợp đồng');
+      await user.type(start, '01/07/2026{Enter}');
+      const end = within(dialog).getByPlaceholderText('Đến ngày');
+      await user.type(end, '30/06/2027{Enter}');
+      await user.click(within(dialog).getByText('Thêm hợp đồng lao động'));
+      expect(end).toHaveValue('30/06/2027');
+
+      await user.click(within(dialog).getByRole('combobox', { name: /Loại/ }));
+      await user.click((await screen.findAllByTitle('Không xác định thời hạn')).at(-1) as Element);
+      expect(end).toBeDisabled();
+      expect(end).toHaveValue('');
+      expect(start).toHaveValue('01/07/2026');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+      await waitFor(() => {
+        expect(sent[0]).toMatchObject({
+          number: 'HD-04',
+          type: 'INDEFINITE',
+          startDate: '2026-07-01',
+          endDate: null,
+        });
+      });
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
     'shows my own contracts read-only',
     async () => {
       server.use(...backend([]));

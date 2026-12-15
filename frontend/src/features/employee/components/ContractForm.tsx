@@ -227,6 +227,13 @@ export function ContractForm({ employeeId, contract, canViewDocs, onClose }: Pro
         layout="vertical"
         onFinish={submit}
         initialValues={toValues(contract)}
+        onValuesChange={(changed: Partial<Values>) => {
+          // an indefinite contract has no end date: clear the disabled end input too
+          if (changed.type === 'INDEFINITE') {
+            const period = form.getFieldValue('period') as Period | undefined;
+            form.setFieldValue('period', [period?.[0] ?? null, null]);
+          }
+        }}
       >
         <ContractFields canViewDocs={canViewDocs} employeeId={employeeId} type={type} />
       </Form>
