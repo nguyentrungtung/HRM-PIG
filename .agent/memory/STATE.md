@@ -12,7 +12,7 @@
 
 ## Next up (ordered)
 1. Task P1 sẵn sàng (`kit-board --ready`): `TASK-036` (bảng công tháng + dữ liệu đầu kỳ), `TASK-044` (hạ tầng prod), rồi `TASK-045` (kiểm tra bảo mật/hiệu năng trước go-live M1).
-2. Việc nhỏ sau TASK-065: xoá ngày kết thúc khi đổi hợp đồng sang "Không xác định thời hạn" (CodeRabbit MINOR #48). Lập task sau TASK-023: email báo khi đổi mật khẩu (SEC-20); đặt hạn khoá cho tài khoản gắn vào hồ sơ đã ghi nhận nghỉ việc.
+2. TASK-066 (xoá ngày kết thúc khi đổi hợp đồng sang "Không xác định thời hạn") đang chờ merge PR. Lập task sau TASK-023: email báo khi đổi mật khẩu (SEC-20); đặt hạn khoá cho tài khoản gắn vào hồ sơ đã ghi nhận nghỉ việc.
 3. Task P2: `TASK-030` (uỷ quyền duyệt + thông báo nội bộ), `TASK-042` (danh bạ + sơ đồ tổ chức), `TASK-025` (nhật ký truy cập + báo cáo).
 
 ## Open questions for the human

@@ -116,6 +116,8 @@ Trong `ContractForm.tsx` thêm `onValuesChange` cho `Form`: khi `type` đổi th
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 14:51 — checkpoint cp-2: record review and update STATE
+- 2026-12-15 14:47 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — tự review diff (onValuesChange chỉ chạy khi người dùng đổi; giữ ngày bắt đầu) [code c7ecb2f944df]
 - 2026-12-15 14:45 — checkpoint cp-1: clear the end date when a contract becomes indefinite
 - 2026-12-15 14:43 — started in worktree ../HRM-TASK-066 on bugfix/TASK-066-xoa-ngay-ket-thuc-khi-doi-hop-dong-sang (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
