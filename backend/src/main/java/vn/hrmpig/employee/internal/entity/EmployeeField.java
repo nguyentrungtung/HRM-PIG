@@ -25,7 +25,11 @@ public enum EmployeeField {
   DEPENDENTS,
   DEPENDENT_TAX_CODE,
   EDUCATION,
-  CUSTOM_VALUES;
+  CUSTOM_VALUES,
+  /** Last working day and reason (TASK-023). */
+  LEAVING,
+  /** Working state (left on the last working day, TASK-023). */
+  STATUS;
 
   /** Fields that are encrypted and masked (BR-03). */
   public static final Set<EmployeeField> SENSITIVE =

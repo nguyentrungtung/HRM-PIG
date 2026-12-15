@@ -1,6 +1,8 @@
 package vn.hrmpig.identity.internal.repository;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -31,4 +33,10 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select a from Account a where lower(a.email) = lower(:email)")
   Optional<Account> findForLogin(@Param("email") String email);
+
+  /** Active accounts whose last day of use is before {@code today} (TASK-023). */
+  @Query(
+      "select a from Account a where a.status = vn.hrmpig.identity.internal.entity.AccountStatus"
+          + ".ACTIVE and a.deactivateAfter < :today")
+  List<Account> findDueForDeactivation(@Param("today") LocalDate today);
 }

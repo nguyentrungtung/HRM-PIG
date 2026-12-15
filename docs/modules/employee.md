@@ -13,7 +13,7 @@ updated: 2026-12-14
 ## Mục đích và phạm vi hiện có
 Tạo, sửa, xem hồ sơ nhân sự cơ bản; nhân viên xem hồ sơ của mình; nhập hồ sơ hàng loạt từ Excel; hợp đồng lao động và
 nhắc hết hạn; trường tuỳ chỉnh; quá trình công tác (điều chuyển trong công ty, kiêm nhiệm). Đã làm: US-02 (AC1–AC9),
-US-05 — TASK-017; US-06, US-07 — TASK-021; US-03, US-04 — TASK-018.
+US-05 — TASK-017; US-06, US-07 — TASK-021; US-03, US-04 — TASK-018; nghỉ việc (US-50, BR-41) — TASK-023 (gộp TASK-058).
 Chưa làm: nhập hợp đồng đầu kỳ (TASK-036); thông báo trong ứng dụng cho hợp đồng sắp hết hạn (TASK-030 nghe sự kiện
 `ContractExpiring`); điều chuyển sang công ty khác (ngoài phạm vi TASK-018 Q1).
 
@@ -21,8 +21,8 @@ Chưa làm: nhập hợp đồng đầu kỳ (TASK-036); thông báo trong ứng
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/employee/` (`internal/{controller,service,repository,entity,dto}`) |
 | Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/imports`, `/employees/custom-fields`, `/employees/:id` (tab Quá trình công tác, Hợp đồng), `/contracts/expiring`, `/me` |
-| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612131000__employee_add_contracts.sql`, `V202612131100__employee_add_import_jobs.sql`, `V202612132300__employee_add_custom_fields.sql`, `V202612140900__employee_add_assignments.sql` |
-| Test | `EmployeeIntegrationTest`, `EmployeeImportIntegrationTest`, `ContractIntegrationTest`, `EmployeeSheetParserTest`, `ContractRulesTest`, `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`, `employee.test.tsx`, `employeeImport.test.tsx`, `contracts.test.tsx`, `customFields.test.tsx`, `assignments.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md`, `docs/qa/TASK-021.md`, `docs/qa/TASK-018.md` |
+| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612131000__employee_add_contracts.sql`, `V202612131100__employee_add_import_jobs.sql`, `V202612132300__employee_add_custom_fields.sql`, `V202612140900__employee_add_assignments.sql`, `V202612151010__employee_add_leaving.sql` |
+| Test | `EmployeeIntegrationTest`, `EmployeeImportIntegrationTest`, `ContractIntegrationTest`, `EmployeeSheetParserTest`, `ContractRulesTest`, `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`, `EmployeeLeavingIntegrationTest`, `EmployeeLeaving.test.tsx`, `employee.test.tsx`, `employeeImport.test.tsx`, `contracts.test.tsx`, `customFields.test.tsx`, `assignments.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md`, `docs/qa/TASK-021.md`, `docs/qa/TASK-018.md` |
 
 ## Dữ liệu
 Bảng `emp_employee`, `emp_dependent`, `emp_education`, `emp_code_counter`, `emp_contract`, `emp_import_job`,
@@ -43,6 +43,8 @@ Mọi bảng có RLS theo `group_id`/`company_id` (ADR-0003).
 | Đổi ngày vào làm kéo theo ngày bắt đầu vị trí đầu tiên; phải trước lần điều chuyển đầu | `AssignmentService.followHireDate` | 422 `EMPLOYEE_TRANSFER_DATE` |
 | Giá trị trường tuỳ chỉnh đúng kiểu, đủ trường bắt buộc (kiểm khi lưu form; nhập Excel không kiểm bắt buộc) | `CustomValues.check` | 422 `EMPLOYEE_CUSTOM_VALUE` + `errors[].field = customValues.<id>` |
 | Sửa trên bản cũ | `version` khoá lạc quan (`StaleEdits.check`) | 409 |
+| Ngày làm việc cuối không trước ngày vào làm; lý do bắt buộc ≤ 500 ký tự | `EmployeeService.recordLeaving`, `LeavingRequest` | 422 `EMPLOYEE_LEAVING_INVALID` / 400 |
+| Ghi nhận, đổi hoặc huỷ nghỉ việc chỉ khi hồ sơ còn `ACTIVE` | `EmployeeService.forLeaving` | 409 `EMPLOYEE_LEAVING_NOT_CANCELLABLE` |
 
 Trường bắt buộc/tuỳ chọn và giới hạn độ dài: BR-07, chi tiết trong `EmployeeRequest` và TASK-017 §2 (Q4).
 
@@ -138,10 +140,23 @@ Quản trị hệ thống thấy mọi hồ sơ.
 - Đơn vị có trong quá trình công tác của bất kỳ ai không xoá được (`EmployeeMembershipCounter` đếm cả lịch sử → 409
   `UNIT_HAS_EMPLOYEES`).
 
+## Nghỉ việc (US-50, BR-41, TASK-023)
+- HR có `EMPLOYEES:UPDATE` (trong phạm vi dữ liệu) ghi nhận `PUT /employees/{id}/leaving {lastDay, reason}` → cột
+  `leaving_on`, `leaving_reason`; đổi ngày bằng cùng lệnh; huỷ `DELETE /employees/{id}/leaving`. Hồ sơ vẫn `ACTIVE` tới hết
+  ngày làm việc cuối.
+- Job `LeavingScheduler` 00:05 giờ VN (`app.employee.leaving-cron`): hồ sơ `ACTIVE` có `leaving_on < hôm nay` → `TERMINATED`
+  (nhật ký `UPDATE STATUS`, người làm "system"); chạy lại không đổi gì. Hồ sơ đã nghỉ giải phóng CCCD (unique có điều kiện `ACTIVE`).
+- Hồ sơ có tài khoản: cùng transaction gọi `IdentityFacade.scheduleDeactivation` — identity tự chặn đăng nhập từ hôm sau và
+  khoá tài khoản bằng job riêng ([identity](identity.md)). Tài khoản gắn sau khi đã ghi nhận nghỉ việc thì chưa được đặt hạn
+  khoá (ghi nhận lại để đặt).
+- Danh sách và chi tiết hồ sơ trả `leavingOn` (chi tiết thêm `leavingReason`); UI: khối "Nghỉ việc sau ngày …" / "Đã nghỉ việc
+  từ sau ngày …" ở đầu chi tiết hồ sơ, cột "Ngày nghỉ việc" ở danh sách.
+
 ## Nhật ký (BR-20)
 Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao tác:
 - mở hồ sơ hiện đầy đủ trường nhạy cảm (kể cả `/me`) → `VIEW_SENSITIVE`;
 - tạo → `CREATE`; sửa → `UPDATE` kèm **tên** các trường đã đổi (`Changes`, `EmployeeField`), không lưu giá trị.
+- ghi nhận/đổi/huỷ nghỉ việc → `UPDATE LEAVING`; job chuyển đã nghỉ → `UPDATE STATUS` (người làm "system").
 - hợp đồng (`entity_type = CONTRACT`): tạo → `CREATE`, sửa/chấm dứt → `UPDATE` kèm tên trường (`EmploymentContract.Field`).
 - quá trình công tác (`entity_type = ASSIGNMENT`): tạo → `CREATE` (`PRIMARY`/`CONCURRENT`); đổi ngày kết thúc → `UPDATE
   END_DATE`; huỷ → `UPDATE CANCELLED` (nhật ký chưa có hành động DELETE). Điều chuyển có hiệu lực còn ghi `UPDATE` trên
@@ -157,7 +172,7 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
 ## Liên quan module khác
 - organization: tiền tố mã (`employeeCodePrefix`), kiểm đơn vị; module này cài `UnitMembershipCounter`
   (`EmployeeMembershipCounter`) để chặn xoá đơn vị còn nhân viên đang làm (US-01 AC6).
-- identity: `CallerAccess`, `IdentityFacade`, sự kiện `AccountCreated`.
+- identity: `CallerAccess`, `IdentityFacade` (kể cả `scheduleDeactivation` khi nghỉ việc), sự kiện `AccountCreated`.
 - organization: module này cài SPI `UnitHeadDirectory` (`EmployeeFacadeImpl`) — kiểm người được chọn làm trưởng đơn vị
   (đang làm, cùng công ty) và trả tên trưởng đơn vị cho danh sách đơn vị (TASK-026).
 - workflow: `EmployeeFacade.profile(id)` / `profileByAccount(accountId)` → `EmployeeProfile` (công ty, đơn vị, tên,
@@ -189,4 +204,4 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
 
 ## Nguồn
 US-02, US-03, US-04, US-05, US-06, US-07, FR-04, FR-05, BR-03, BR-04, BR-06, BR-07, BR-08, BR-19, BR-20, BR-21, NFR-06 (`docs/ba/`) · ADR-0003, ADR-0013 ·
-TASK-017, TASK-018, TASK-021.
+TASK-017, TASK-018, TASK-021, TASK-023.

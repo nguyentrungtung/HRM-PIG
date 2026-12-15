@@ -22,19 +22,22 @@ public class ActivationService {
   private final PasswordEncoder passwordEncoder;
   private final ApplicationEventPublisher events;
   private final Clock clock;
+  private final PasswordPolicy policy;
 
-  /** Wires repositories, the password encoder, events and the clock. */
+  /** Wires repositories, the password encoder, events, the clock and the password policy. */
   public ActivationService(
       OneTimeTokenRepository tokens,
       AccountRepository accounts,
       PasswordEncoder passwordEncoder,
       ApplicationEventPublisher events,
-      Clock clock) {
+      Clock clock,
+      PasswordPolicy policy) {
     this.tokens = tokens;
     this.accounts = accounts;
     this.passwordEncoder = passwordEncoder;
     this.events = events;
     this.clock = clock;
+    this.policy = policy;
   }
 
   /** Sets the password and activates the account; 400 IDENTITY_TOKEN_INVALID otherwise. */
@@ -51,6 +54,7 @@ public class ActivationService {
             .findById(token.getAccountId())
             .filter(a -> a.getStatus() == AccountStatus.PENDING)
             .orElseThrow(ActivationService::invalid);
+    policy.check(password); // BR-39: no common password (TASK-023 AC10)
     token.use(now);
     account.activate(passwordEncoder.encode(password));
     events.publishEvent(new AccessChanged());

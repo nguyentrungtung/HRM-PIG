@@ -51,6 +51,10 @@ public enum EmployeeErrorCode implements ErrorCode {
   TRANSFER_PENDING(HttpStatus.CONFLICT),
   /** Unit, title or direct manager change only through a transfer (FR-05). */
   TRANSFER_REQUIRED(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The last working day is before the hire date (TASK-023 AC15). */
+  LEAVING_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The employee has already left: leaving can no longer change (TASK-023 AC16). */
+  LEAVING_NOT_CANCELLABLE(HttpStatus.CONFLICT),
   /** The account has no employee record ("my profile"). */
   PROFILE_NOT_LINKED(HttpStatus.NOT_FOUND);
 

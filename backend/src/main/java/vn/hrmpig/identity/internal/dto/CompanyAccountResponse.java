@@ -1,5 +1,6 @@
 package vn.hrmpig.identity.internal.dto;
 
+import java.time.LocalDate;
 import java.util.UUID;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 
@@ -11,6 +12,14 @@ import vn.hrmpig.identity.internal.entity.AccountStatus;
  * @param status PENDING (invited), ACTIVE or DISABLED (locked)
  * @param systemAdmin the system administrator
  * @param role the role in the company asked for, {@code null} when it has none there
+ * @param disabledReason LEFT when locked because the employee left, else null (TASK-023)
+ * @param deactivateAfter last day of use when the employee is leaving, else null
  */
 public record CompanyAccountResponse(
-    UUID id, String email, AccountStatus status, boolean systemAdmin, AssignmentResponse role) {}
+    UUID id,
+    String email,
+    AccountStatus status,
+    boolean systemAdmin,
+    AssignmentResponse role,
+    String disabledReason,
+    LocalDate deactivateAfter) {}

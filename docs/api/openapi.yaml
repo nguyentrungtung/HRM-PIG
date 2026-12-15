@@ -68,7 +68,10 @@ paths:
       summary: Log in with e-mail and password
       description: >-
         Creates a server-side session (cookie SESSION, HttpOnly). Wrong e-mail and wrong password give the same error;
-        5 consecutive failures lock the account for 15 minutes.
+        5 consecutive failures lock the account for 15 minutes. A browser without a known HRM_DEVICE cookie gets a new
+        one (random, HttpOnly, 1 year, path /api/v1/auth; only its hash is stored); when the account already has a
+        known browser the owner is e-mailed the time, IP and browser (BR-40, TASK-023). With the right password, an
+        account locked because its employee left gives 403 IDENTITY_ACCOUNT_DEACTIVATED (BR-41).
       security:
         - csrfHeader: []
       requestBody:
@@ -78,7 +81,7 @@ paths:
             schema: { $ref: "#/components/schemas/LoginRequest" }
       responses:
         "204":
-          description: Logged in; cookie SESSION set
+          description: Logged in; cookie SESSION set (and HRM_DEVICE for a new browser)
         "400":
           $ref: "#/components/responses/Problem"
         "401":
@@ -87,7 +90,10 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "403":
-          $ref: "#/components/responses/Problem"
+          description: IDENTITY_ACCOUNT_DEACTIVATED (password right, employee left) or a missing CSRF token
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
   /auth/logout:
     post:
       tags: [identity]
@@ -125,6 +131,71 @@ paths:
         "400":
           $ref: "#/components/responses/Problem"
         "403":
+          $ref: "#/components/responses/Problem"
+  /auth/password:
+    post:
+      tags: [identity]
+      operationId: changePassword
+      summary: Change my password
+      description: >-
+        BR-39 (TASK-023). The current password must be right (400 IDENTITY_WRONG_PASSWORD, counted like a failed
+        login). The new one has 10–128 characters, is not among ~10,000 common passwords (case ignored) and differs
+        from the current one (400 IDENTITY_WEAK_PASSWORD with property reason TOO_SHORT, TOO_LONG, COMMON or
+        SAME_AS_CURRENT). This session continues under a new id; every other session of the account ends.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "204":
+          description: Password changed; other sessions ended
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+  /auth/sessions:
+    get:
+      tags: [identity]
+      operationId: listMySessions
+      summary: My open sessions
+      description: >-
+        BR-40 (TASK-023). Newest first. A session is named by a handle (part of a SHA-256 of its id), never by the
+        session id itself; current marks this session.
+      responses:
+        "200":
+          description: Sessions of the signed-in account
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Session" }
+        "401":
+          $ref: "#/components/responses/Problem"
+  /auth/sessions/{handle}:
+    delete:
+      tags: [identity]
+      operationId: endMySession
+      summary: Log out one of my sessions
+      description: The session stops working on its next request (TASK-023 AC4). 404 when the account has no such session.
+      parameters:
+        - { name: handle, in: path, required: true, schema: { type: string, maxLength: 64 } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Session ended
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
           $ref: "#/components/responses/Problem"
   /auth/me:
     get:
@@ -742,13 +813,36 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /accounts/{id}/sessions/revoke:
+    post:
+      tags: [access]
+      operationId: revokeAccountSessions
+      summary: End every session of an account
+      description: >-
+        BR-40 (TASK-023 AC5): every session of the account stops working on its next request; the holder can log in
+        again. Needs USERS:UPDATE in a company of the account (or the system administrator), same rule as lock (403).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Sessions ended
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /accounts/{id}/unlock:
     post:
       tags: [access]
       operationId: unlockAccount
       summary: Unlock an account
       description: >-
-        Back to ACTIVE, or PENDING when the account was never activated.
+        Back to ACTIVE, or PENDING when the account was never activated. A lock for leaving (disabledReason LEFT) and
+        a planned one (deactivateAfter) are cleared too (TASK-023 Q5).
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       security:
@@ -929,6 +1023,62 @@ paths:
         "409":
           $ref: "#/components/responses/Problem"
         "422":
+          $ref: "#/components/responses/Problem"
+  /employees/{id}/leaving:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [employee]
+      operationId: recordEmployeeLeaving
+      summary: Record or move the last working day
+      description: >-
+        BR-41 (TASK-023, TASK-058). Needs EMPLOYEES:UPDATE and the record in the caller's data scope (403). The last
+        day is not before the hire date (422 EMPLOYEE_LEAVING_INVALID). The record stays ACTIVE until that day ends,
+        then the daily job (00:05 Vietnam time) sets TERMINATED; the linked login account stops working from the next
+        day. A record that already left gives 409 EMPLOYEE_LEAVING_NOT_CANCELLABLE.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeavingRequest" }
+      responses:
+        "204":
+          description: Leaving recorded
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [employee]
+      operationId: cancelEmployeeLeaving
+      summary: Cancel a recorded leaving
+      description: >-
+        Before the last working day is over (TASK-023 AC8): the record and its account keep working. 409
+        EMPLOYEE_LEAVING_NOT_CANCELLABLE once the employee has left. Same rights as recording it.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Leaving cancelled (or there was none)
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
           $ref: "#/components/responses/Problem"
   /employees/import-template:
     get:
@@ -4325,6 +4475,37 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/Assignment" }
             - { type: "null" }
+        disabledReason:
+          type: [string, "null"]
+          enum: [LEFT, null]
+          description: LEFT when locked because the employee left (TASK-023); null otherwise
+        deactivateAfter:
+          type: [string, "null"]
+          format: date
+          description: Last day of use when the employee is leaving
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, maxLength: 256, format: password }
+        newPassword: { type: string, maxLength: 256, format: password }
+    Session:
+      type: object
+      required: [handle, browser, os, ip, createdAt, lastAccessedAt, current]
+      properties:
+        handle: { type: string, description: "Stands for the session; never the session id" }
+        browser: { type: string, description: "Chrome, Edge, Firefox, Safari, Opera or Khác" }
+        os: { type: string, description: "Windows, macOS, iOS, Android, Linux or Khác" }
+        ip: { type: string }
+        createdAt: { type: string, format: date-time, description: Signed in at }
+        lastAccessedAt: { type: string, format: date-time }
+        current: { type: boolean, description: This session }
+    LeavingRequest:
+      type: object
+      required: [lastDay, reason]
+      properties:
+        lastDay: { type: string, format: date, description: Last working day, not before the hire date }
+        reason: { type: string, minLength: 1, maxLength: 500 }
     ActivateRequest:
       type: object
       required: [token, password]
@@ -4730,6 +4911,8 @@ components:
           type: object
           description: Custom field values by field id, hidden fields included (the UI shows the active ones)
           additionalProperties: { type: string }
+        leavingOn: { type: [string, "null"], format: date, description: "Last working day once leaving is recorded (TASK-023)" }
+        leavingReason: { type: [string, "null"] }
     EmployeeListItem:
       type: object
       required: [id, code, fullName, companyId, unitId, jobTitle, email, phone, hireDate, status]
@@ -4744,6 +4927,7 @@ components:
         phone: { type: string }
         hireDate: { type: string, format: date }
         status: { $ref: "#/components/schemas/EmployeeStatus" }
+        leavingOn: { type: [string, "null"], format: date, description: "Last working day once leaving is recorded (TASK-058)" }
     EmployeePage:
       type: object
       required: [content, page, size, totalElements, totalPages]

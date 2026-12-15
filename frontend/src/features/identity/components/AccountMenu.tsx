@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { useLogout, useMe } from '../api/useAuth';
 import { paths } from '../../../shared/paths';
 
-/** Account menu of the header: e-mail, "my profile" and logout (AC6 of TASK-012, TASK-051 AC7). */
+/** Account menu of the header: e-mail, "my profile", account security and logout (AC6 of TASK-012, TASK-051 AC7). */
 export function AccountMenu(): ReactElement | null {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -17,6 +17,10 @@ export function AccountMenu(): ReactElement | null {
   const { email } = me.data;
   const items: MenuProps['items'] = [
     { key: 'mine', label: <Link to={paths.me}>{t('employee.nav.mine')}</Link> },
+    {
+      key: 'security',
+      label: <Link to={paths.accountSecurity}>{t('identity.security.title')}</Link>,
+    },
     { type: 'divider' },
     {
       key: 'logout',

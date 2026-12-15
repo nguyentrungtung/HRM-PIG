@@ -112,6 +112,13 @@ public class Employee extends CompanyScopedEntity {
   @Column(name = "account_id")
   private UUID accountId;
 
+  /** Last working day once leaving is recorded (BR-41, TASK-023); null otherwise. */
+  @Column(name = "leaving_on")
+  private LocalDate leavingOn;
+
+  @Column(name = "leaving_reason", length = 500)
+  private String leavingReason;
+
   /** Values of the company's custom fields by field id (US-03); hidden fields keep theirs. */
   @Convert(converter = JsonText.StringMap.class)
   @Column(name = "custom_values", nullable = false)
@@ -349,5 +356,30 @@ public class Employee extends CompanyScopedEntity {
 
   public UUID getAccountId() {
     return accountId;
+  }
+
+  public LocalDate getLeavingOn() {
+    return leavingOn;
+  }
+
+  public String getLeavingReason() {
+    return leavingReason;
+  }
+
+  /** Records (or moves) the last working day; the record stays working until that day ends. */
+  public void recordLeaving(LocalDate lastDay, String reason) {
+    this.leavingOn = lastDay;
+    this.leavingReason = reason;
+  }
+
+  /** Withdraws a recorded leaving before it takes effect. */
+  public void cancelLeaving() {
+    this.leavingOn = null;
+    this.leavingReason = null;
+  }
+
+  /** The last working day has passed: the employee has left (BR-41). */
+  public void leave() {
+    this.status = EmployeeStatus.TERMINATED;
   }
 }

@@ -12,6 +12,7 @@ import { AssignmentsTab } from '../components/AssignmentsTab';
 import { ContractsTab } from '../components/ContractsTab';
 import { EmployeeDetails } from '../components/EmployeeDetails';
 import { EmployeeForm } from '../components/EmployeeForm';
+import { LeavingPanel } from '../components/LeavingPanel';
 import { paths } from '../../../shared/paths';
 
 /** Create a record in the working company (TASK-057); after saving, open it. */
@@ -106,7 +107,8 @@ export function EmployeePage(): ReactElement {
     return <Skeleton active />;
   }
   const record = employee.data;
-  const editable = can(me.data, record.companyId, 'EMPLOYEES:UPDATE') && !record.sensitiveMasked;
+  const canEdit = can(me.data, record.companyId, 'EMPLOYEES:UPDATE');
+  const editable = canEdit && !record.sensitiveMasked;
   const canViewDocs = can(me.data, record.companyId, 'DOCUMENTS:VIEW');
 
   return (
@@ -126,11 +128,12 @@ export function EmployeePage(): ReactElement {
           </Button>
         )}
       </div>
+      {!editing && <LeavingPanel employee={record} canEdit={canEdit} />}
       {renderBody({
         record,
         editing,
         canViewDocs,
-        canEditContracts: can(me.data, record.companyId, 'EMPLOYEES:UPDATE'),
+        canEditContracts: canEdit,
         labels: {
           profile: t('document.tabs.profile'),
           history: t('employee.assignments.tab'),

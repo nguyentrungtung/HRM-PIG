@@ -25,6 +25,34 @@ interface AccountActions {
   lock: (account: Account) => void;
   /** Asks first: takes the account's role in the working company away (TASK-057 AC4). */
   remove: (account: Account) => void;
+  /** Asks first: every device of the account is signed out (TASK-023 AC5). */
+  revoke: (account: Account) => void;
+}
+
+/** Unlock for a locked account (no confirm), lock (asks first) for the others. */
+function lockButton(t: TFunction, account: Account, actions: AccountActions): ReactElement {
+  const { id } = account;
+  return account.status === 'DISABLED' ? (
+    <Button
+      size="small"
+      loading={actions.sending('unlock', id)}
+      onClick={() => {
+        actions.run({ kind: 'unlock', id });
+      }}
+    >
+      {t('access.accounts.unlock')}
+    </Button>
+  ) : (
+    <Button
+      size="small"
+      danger
+      onClick={() => {
+        actions.lock(account);
+      }}
+    >
+      {t('access.accounts.lock')}
+    </Button>
+  );
 }
 
 function rowActions(t: TFunction, account: Account, actions: AccountActions): ReactElement {
@@ -50,25 +78,15 @@ function rowActions(t: TFunction, account: Account, actions: AccountActions): Re
           {t('access.accounts.remove')}
         </Button>
       )}
-      {account.status === 'DISABLED' ? (
+      {lockButton(t, account, actions)}
+      {account.status === 'ACTIVE' && (
         <Button
           size="small"
-          loading={actions.sending('unlock', id)}
           onClick={() => {
-            actions.run({ kind: 'unlock', id });
+            actions.revoke(account);
           }}
         >
-          {t('access.accounts.unlock')}
-        </Button>
-      ) : (
-        <Button
-          size="small"
-          danger
-          onClick={() => {
-            actions.lock(account);
-          }}
-        >
-          {t('access.accounts.lock')}
+          {t('access.accounts.revoke')}
         </Button>
       )}
       {account.status === 'PENDING' && (
@@ -92,8 +110,12 @@ function columns(t: TFunction, actions: AccountActions): TableColumnsType<Accoun
     {
       title: t('access.accounts.status'),
       dataIndex: 'status',
-      render: (status: Account['status']) => (
-        <Tag color={STATUS_COLORS[status]}>{t(`access.accounts.statuses.${status}`)}</Tag>
+      render: (status: Account['status'], account: Account) => (
+        <Tag color={STATUS_COLORS[status]}>
+          {account.disabledReason === 'LEFT'
+            ? t('access.accounts.statuses.LEFT')
+            : t(`access.accounts.statuses.${status}`)}
+        </Tag>
       ),
     },
     {
@@ -184,6 +206,26 @@ function useLockAccount(change: ReturnType<typeof useChangeAccount>): (account: 
   };
 }
 
+/** Signs the account out everywhere after the user confirms (TASK-023 AC5); they may log in again. */
+function useRevokeSessions(
+  change: ReturnType<typeof useChangeAccount>,
+): (account: Account) => void {
+  const { t } = useTranslation();
+  const confirm = useConfirm();
+  const notify = useNotify();
+  return (account) => {
+    confirm({
+      title: t('access.accounts.revokeConfirm', { email: account.email }),
+      description: t('access.accounts.revokeDescription'),
+      confirmText: t('access.accounts.revoke'),
+      onConfirm: async () => {
+        await change.mutateAsync({ kind: 'revoke', id: account.id });
+        notify.success('access.accounts.done.revoke', { email: account.email });
+      },
+    });
+  };
+}
+
 /** Takes the account out of the working company after the user confirms (TASK-057 AC4). */
 function useRemoveAccount(
   change: ReturnType<typeof useChangeAccount>,
@@ -210,7 +252,7 @@ function useRemoveAccount(
 
 /**
  * Accounts of the working company (US-09, TASK-057): invite with a role, change or remove the role there,
- * lock / unlock, resend the activation e-mail.
+ * lock / unlock, sign out everywhere, resend the activation e-mail.
  */
 export function AccountsPage(): ReactElement {
   const { t } = useTranslation();
@@ -225,6 +267,7 @@ export function AccountsPage(): ReactElement {
   }
   const lock = useLockAccount(change);
   const remove = useRemoveAccount(change, companyId);
+  const revoke = useRevokeSessions(change);
   const { run, sending } = useRowRequests(change);
   const actions: AccountActions = {
     edit: (account) => {
@@ -234,6 +277,7 @@ export function AccountsPage(): ReactElement {
     sending,
     lock,
     remove,
+    revoke,
   };
   return (
     <section>

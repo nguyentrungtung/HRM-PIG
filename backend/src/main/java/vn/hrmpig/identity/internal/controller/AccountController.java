@@ -88,6 +88,14 @@ class AccountController {
     return ResponseEntity.noContent().build();
   }
 
+  /** Ends every session of the account (US-49 AC5, BR-40). */
+  @PostMapping("/accounts/{id}/sessions/revoke")
+  @PreAuthorize(IdentityPermissions.USERS_UPDATE)
+  ResponseEntity<Void> revokeSessions(@PathVariable UUID id) {
+    accounts.revokeSessions(id);
+    return ResponseEntity.noContent().build();
+  }
+
   @PostMapping("/accounts/{id}/unlock")
   @PreAuthorize(IdentityPermissions.USERS_UPDATE)
   ResponseEntity<Void> unlock(@PathVariable UUID id) {

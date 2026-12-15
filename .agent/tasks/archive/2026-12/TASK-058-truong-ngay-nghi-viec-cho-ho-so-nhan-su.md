@@ -1,7 +1,7 @@
 ---
 id: TASK-058
 title: Trường ngày nghỉ việc cho hồ sơ nhân sự
-status: todo
+status: abandoned
 type: feature
 priority: P2
 tags: []
@@ -29,6 +29,8 @@ done:
      `kit-task verify` / `finish` refuse until: §1 links a source, the §2 checklist is fully ticked and every question answered,
      every §3 sub-section is filled (S: Approach only), every AC says When … Then …, is ticked and tested, no `ASSUMPTION:` is left
      unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
+
+> **Đã gộp vào TASK-023** (2026-12-14, Q2 do Tùng Nguyễn trả lời) — ngày nghỉ việc ở danh sách và chi tiết hồ sơ làm trong TASK-023 (AC14), không làm riêng task này.
 
 ## 1. Understand
 Source: góp ý của người dùng khi nghiệm thu giao diện TASK-057, 2026-12-11 — danh sách và chi tiết hồ sơ nhân sự cần có thêm thông tin thời gian nghỉ việc bên cạnh ngày vào làm và trạng thái làm việc.

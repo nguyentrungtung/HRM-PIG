@@ -112,3 +112,26 @@ export function useSaveEmployee(): UseMutationResult<EmployeeSaved, Error, Emplo
     onSettled: () => queryClient.invalidateQueries({ queryKey: employeeKeys.all }),
   });
 }
+
+export type LeavingRequest = components['schemas']['LeavingRequest'];
+
+/** Record or move the last working day (PUT), or cancel it (`body` null, DELETE) — BR-41, TASK-023. */
+export function useLeaving(): UseMutationResult<
+  void,
+  Error,
+  { id: string; body: LeavingRequest | null }
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, body }) => {
+      await ensureCsrf();
+      const { error, response } = body
+        ? await api.PUT('/employees/{id}/leaving', { params: { path: { id } }, body })
+        : await api.DELETE('/employees/{id}/leaving', { params: { path: { id } } });
+      if (!response.ok) {
+        fail(response, error);
+      }
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: employeeKeys.all }),
+  });
+}

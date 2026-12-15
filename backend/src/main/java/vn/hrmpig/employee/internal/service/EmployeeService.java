@@ -12,12 +12,14 @@ import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.internal.dto.EmployeeRequest;
 import vn.hrmpig.employee.internal.dto.EmployeeSaved;
+import vn.hrmpig.employee.internal.dto.LeavingRequest;
 import vn.hrmpig.employee.internal.entity.Employee;
 import vn.hrmpig.employee.internal.entity.EmployeeField;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
 import vn.hrmpig.employee.internal.service.assignment.AssignmentService;
 import vn.hrmpig.employee.internal.service.custom.CustomValues;
 import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.StaleEdits;
@@ -33,6 +35,7 @@ public class EmployeeService {
   private final EmployeeKeys keys;
   private final CustomValues customValues;
   private final AssignmentService assignments;
+  private final IdentityFacade identity;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   EmployeeService(
@@ -42,7 +45,8 @@ public class EmployeeService {
       AccountLinker linker,
       EmployeeKeys keys,
       CustomValues customValues,
-      AssignmentService assignments) {
+      AssignmentService assignments,
+      IdentityFacade identity) {
     this.employees = employees;
     this.guard = guard;
     this.auditor = auditor;
@@ -50,6 +54,63 @@ public class EmployeeService {
     this.keys = keys;
     this.customValues = customValues;
     this.assignments = assignments;
+    this.identity = identity;
+  }
+
+  /**
+   * Records (or moves) the last working day (BR-41, TASK-023 AC15): the record stays working until
+   * that day ends; its login account is locked from the next day.
+   *
+   * @param id record id
+   * @param request last working day and reason
+   */
+  @Transactional
+  public void recordLeaving(UUID id, LeavingRequest request) {
+    Employee employee = forLeaving(id);
+    if (request.lastDay().isBefore(employee.getHireDate())) {
+      throw new BusinessException(
+          EmployeeErrorCode.LEAVING_INVALID, "The last working day is before the hire date");
+    }
+    employee.recordLeaving(request.lastDay(), request.reason().strip());
+    Employee saved = save(employee);
+    if (saved.getAccountId() != null) {
+      identity.scheduleDeactivation(saved.getAccountId(), saved.getLeavingOn());
+    }
+    auditor.record(AuditAction.UPDATE, saved, Set.of(EmployeeField.LEAVING));
+  }
+
+  /**
+   * Withdraws a recorded leaving before it takes effect (TASK-023 AC8).
+   *
+   * @param id record id
+   */
+  @Transactional
+  public void cancelLeaving(UUID id) {
+    Employee employee = forLeaving(id);
+    if (employee.getLeavingOn() == null) {
+      return;
+    }
+    employee.cancelLeaving();
+    Employee saved = save(employee);
+    if (saved.getAccountId() != null) {
+      identity.scheduleDeactivation(saved.getAccountId(), null);
+    }
+    auditor.record(AuditAction.UPDATE, saved, Set.of(EmployeeField.LEAVING));
+  }
+
+  /** The record, locked, when the caller may change it and the employee has not left (AC16). */
+  private Employee forLeaving(UUID id) {
+    Employee employee =
+        employees
+            .findLockedById(id)
+            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "No such record"));
+    guard.check(
+        Action.UPDATE, employee.getCompanyId(), employee.getUnitId(), employee.getAccountId());
+    if (employee.getStatus() != EmployeeStatus.ACTIVE) {
+      throw new BusinessException(
+          EmployeeErrorCode.LEAVING_NOT_CANCELLABLE, "The employee has already left");
+    }
+    return employee;
   }
 
   /**

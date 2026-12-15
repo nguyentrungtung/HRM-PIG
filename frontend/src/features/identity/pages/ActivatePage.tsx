@@ -35,6 +35,23 @@ function Activated(): ReactElement {
   );
 }
 
+/** Why activation failed: a password too common (BR-39), else a bad or expired link. */
+function ActivateError({ code }: { code: string | undefined }): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <Alert
+      className="mb-4"
+      type="error"
+      showIcon
+      title={
+        code === 'IDENTITY_WEAK_PASSWORD'
+          ? t('identity.security.weak.COMMON')
+          : t('identity.activate.invalid')
+      }
+    />
+  );
+}
+
 /** Public page of the activation link (US-09 AC1): the invited person chooses a password. */
 export function ActivatePage(): ReactElement {
   const { t } = useTranslation();
@@ -50,9 +67,7 @@ export function ActivatePage(): ReactElement {
         <h1 className="mb-6 text-center text-2xl font-semibold text-text">
           {t('identity.activate.title')}
         </h1>
-        {(activate.isError || !token) && (
-          <Alert className="mb-4" type="error" showIcon title={t('identity.activate.invalid')} />
-        )}
+        {(activate.isError || !token) && <ActivateError code={activate.error?.code} />}
         <Form<ActivateForm>
           layout="vertical"
           requiredMark={false}

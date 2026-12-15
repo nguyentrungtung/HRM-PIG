@@ -1,16 +1,18 @@
 # STATE — read first, keep ≤ 40 lines, overwrite (don't append)
 <!-- Updated by kit-handoff at the end of each session. History lives in daily reports + task logs. -->
 
-**Updated:** 2026-12-14 · **By:** agent
+**Updated:** 2026-12-15 · **By:** agent
 
 ## Now
-- Đã merge vào `develop` (`8346381`): `TASK-021` (#35: nhập Excel + hợp đồng lao động), `TASK-059` (#34: plan M2), `TASK-060` (#36: tài sản, tem QR, người giữ), `TASK-018` (#37: trường tuỳ chỉnh, điều chuyển, kiêm nhiệm), `TASK-062` (#38: rà soát form, TipTap, dữ liệu mẫu), `TASK-061` (#39: tạm ứng mua sắm → tạo tài sản).
-- Cả 6 task đã `done` và chuyển vào `.agent/tasks/archive/2026-12/` (TASK-060 đóng qua PR `docs/close-TASK-060`, người merge bằng admin vì gate `kit-ci task-gates` không verify được task trên diff chỉ có docs). Không có task đang mở; worktree đã dọn.
-- Nhánh cũ chưa merge nhưng đã lỗi thời, không merge: `feature/TASK-010-…` (task done, commit lẻ đã có trên develop `6a0cf7a`), `chore/TASK-048-…` (kit 0.26, đã thay bằng TASK-054 / kit 0.27).
+- `develop` đã có #42 (TASK-063 upload), #43, #44 (ADR-0023 accepted). TASK-063: còn chờ người kiểm tay TC-01/02/10 (cần `S3_*` trong `.env`).
+- `TASK-023` (đổi mật khẩu, phiên, cảnh báo thiết bị lạ, tự khoá khi nghỉ việc; gộp TASK-024, TASK-058) xong 8/8 slice, PR #45 →
+  `develop`. Sau deploy: người dùng có thể phải đăng nhập lại một lần (kho phiên indexed + namespace `hrm:session` mới có hiệu lực).
+- `size_exclude_regex` có thêm `common-passwords.txt` (người sửa `.agent/project.yaml`, 2026-12-15).
 
 ## Next up (ordered)
-1. Task P1 sẵn sàng (`kit-board --ready`): `TASK-023` (đổi mật khẩu, phiên, tự khoá khi nghỉ), `TASK-036` (bảng công tháng + dữ liệu đầu kỳ), `TASK-044` (hạ tầng prod), rồi `TASK-045` (kiểm tra bảo mật/hiệu năng trước go-live M1).
-2. Task P2: `TASK-030` (uỷ quyền duyệt + thông báo nội bộ), `TASK-042` (danh bạ + sơ đồ tổ chức), `TASK-058` (ngày nghỉ việc), `TASK-025` (nhật ký truy cập + báo cáo).
+1. Task P1 sẵn sàng (`kit-board --ready`): `TASK-036` (bảng công tháng + dữ liệu đầu kỳ), `TASK-044` (hạ tầng prod), rồi `TASK-045` (kiểm tra bảo mật/hiệu năng trước go-live M1).
+2. Lập task sau TASK-023: email báo khi đổi mật khẩu (SEC-20); đặt hạn khoá cho tài khoản gắn vào hồ sơ đã ghi nhận nghỉ việc.
+3. Task P2: `TASK-030` (uỷ quyền duyệt + thông báo nội bộ), `TASK-042` (danh bạ + sơ đồ tổ chức), `TASK-025` (nhật ký truy cập + báo cáo).
 
 ## Open questions for the human
 <!-- kit:questions:start (kit-questions --state, 2026-12-14 19:53; edits inside are overwritten) -->

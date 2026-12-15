@@ -22,7 +22,7 @@ updated: 2026-12-14
 | Table (tiền tố) | Module (owner) | Aggregate root | Read by (via API/events) |
 |---|---|---|---|
 | org_group, org_company, org_unit | organization | Company, Unit | mọi module qua `OrganizationFacade` |
-| iam_account, iam_role, iam_role_permission, iam_role_assignment | identity | Account, Role | mọi module qua `CurrentUser`/`AccessPolicy` |
+| iam_account, iam_role, iam_role_permission, iam_role_assignment, iam_known_device | identity | Account, Role | mọi module qua `CurrentUser`/`AccessPolicy` |
 | doc_file, doc_type, doc_folder, doc_document, doc_version, doc_attachment | document | Document, Folder | employee, correspondence qua `DocumentFacade`; asset qua `AttachmentFacade` |
 | emp_employee, emp_custom_field, emp_assignment, emp_contract | employee | Employee | workflow, leave, attendance, payroll, asset, calendar, reporting |
 | wf_request_type, wf_request_field, wf_route_step, wf_request, wf_approval, wf_delegation | workflow | RequestType, Request | leave, attendance, payroll, calendar, correspondence (sự kiện) |
@@ -111,6 +111,8 @@ erDiagram
         uuid account_id FK
         uuid manager_id FK "TASK-026"
         text custom_values "JSON fieldId→text, TASK-018"
+        date leaving_on "TASK-023"
+        varchar leaving_reason "TASK-023"
     }
     emp_custom_field {
         uuid id PK
@@ -267,6 +269,14 @@ theo `app_company_visible`; `wf_request_field`, `wf_route_step` theo loại đơ
 - `adv_settlement_line`: dòng chi tiêu quyết toán (`advance_id`, `position`, `description`, `purchase_date`, `amount > 0`, `receipt_attachment_id`, `no_receipt_reason`, `asset_id` unique, `asset_code`), RLS qua `adv_advance`.
 - `adv_receipt`: chứng từ tải lên cho khoản tạm ứng (`advance_id`, `attachment_id` unique, `original_name`, `content_type`, `size_bytes`), RLS qua `adv_advance`.
 
+### identity — thiết bị đã biết, khoá khi nghỉ việc (TASK-023, `V202612151000__iam_known_device.sql`, `V202612151020__iam_account_deactivation.sql`)
+- `iam_known_device`: trình duyệt tài khoản đã đăng nhập (`account_id` FK `on delete cascade`, `token_hash` SHA-256 của cookie
+  `HRM_DEVICE`, `user_agent` ≤ 512, `last_seen_at`), unique `(account_id, token_hash)`. Không RLS (như `iam_account`).
+- `iam_account.deactivate_after` (date, null) = ngày làm việc cuối của nhân viên; `iam_account.disabled_reason` (`LEFT` | null),
+  index một phần cho job khoá.
+- `emp_employee.leaving_on` (date, null), `leaving_reason` (varchar 500, null) — `V202612151010__employee_add_leaving.sql`.
+- Phiên (Redis, Spring Session indexed, namespace `hrm:session`): thuộc tính `hrm.ip`, `hrm.userAgent` và chỉ mục principal = id tài khoản.
+
 ## Data dictionary
 Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp vụ:
 | Table.column | Type | Null | Constraint / index | Meaning | PII |
@@ -285,6 +295,11 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 | org_unit.parent_id | uuid | yes | FK org_unit; index | Đơn vị cha (null = cấp cao nhất) | no |
 | org_unit.unit_path | text | no | trigger tính khi insert; index `(company_id, unit_path text_pattern_ops)` | Materialized path `/<gốc>/…/<id>/` — phạm vi đơn vị (ADR-0003) | no |
 | iam_account.system_admin | boolean | no | mặc định false | Quản trị hệ thống: thấy cả tập đoàn đến khi có vai trò (TASK-015) | no |
+| iam_account.deactivate_after | date | yes | index một phần `status = 'ACTIVE'` | Ngày cuối được dùng tài khoản = ngày làm việc cuối (BR-41, TASK-023) | no |
+| iam_account.disabled_reason | varchar(20) | yes | check `LEFT` | Lý do khoá: `LEFT` = nghỉ việc; null = quản trị khoá | no |
+| iam_known_device.token_hash | varchar(64) | no | unique `(account_id, token_hash)` | SHA-256 của cookie `HRM_DEVICE` (BR-40) | no |
+| iam_known_device.user_agent | varchar(512) | no | — | Trình duyệt lần cuối thấy | yes (thiết bị) |
+| emp_employee.leaving_on / leaving_reason | date, varchar(500) | yes | index một phần `status = 'ACTIVE'` | Ngày làm việc cuối và lý do nghỉ việc (BR-41, TASK-058) | yes |
 | emp_employee.(company_id, code) | uuid, varchar(20) | no | unique `uq_emp_employee_code` | Mã NV = tiền tố công ty + 5 chữ số (BR-04, TASK-017 Q1) | no |
 | emp_employee.national_id | bytea | no | AES-256-GCM | Số CCCD (BR-03) | yes (nhạy cảm) |
 | emp_employee.national_id_hash | varchar(64) | no | unique `uq_emp_employee_national_id` where `status = 'ACTIVE'` | Kiểm trùng CCCD toàn tập đoàn (BR-04) | yes (băm) |
