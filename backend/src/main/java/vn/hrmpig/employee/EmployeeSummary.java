@@ -14,6 +14,7 @@ import java.util.UUID;
  * @param hireDate date hired (BR-07, used for seniority and monthly accrual)
  * @param accountId linked login account, or {@code null}
  * @param working whether currently active
+ * @param leavingOn last working day once leaving is recorded, or {@code null} (TASK-036 Q10)
  */
 public record EmployeeSummary(
     UUID id,
@@ -23,4 +24,5 @@ public record EmployeeSummary(
     String fullName,
     LocalDate hireDate,
     UUID accountId,
-    boolean working) {}
+    boolean working,
+    LocalDate leavingOn) {}

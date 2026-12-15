@@ -15,7 +15,9 @@ import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.employee.EmploymentSpan;
+import vn.hrmpig.employee.internal.entity.Assignment;
 import vn.hrmpig.employee.internal.entity.Employee;
+import vn.hrmpig.employee.internal.repository.AssignmentRepository;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
 import vn.hrmpig.organization.UnitHeadDirectory;
 import vn.hrmpig.shared.BusinessException;
@@ -26,9 +28,11 @@ import vn.hrmpig.shared.CommonErrorCode;
 class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
 
   private final EmployeeRepository employees;
+  private final AssignmentRepository assignments;
 
-  EmployeeFacadeImpl(EmployeeRepository employees) {
+  EmployeeFacadeImpl(EmployeeRepository employees, AssignmentRepository assignments) {
     this.employees = employees;
+    this.assignments = assignments;
   }
 
   @Override
@@ -62,6 +66,16 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
   @Override
   @Transactional(readOnly = true)
   public List<EmploymentSpan> employedBetween(UUID companyId, LocalDate from, LocalDate to) {
+    Map<UUID, List<EmploymentSpan.UnitPeriod>> history =
+        assignments.findPrimariesBetween(companyId, from, to).stream()
+            .collect(
+                Collectors.groupingBy(
+                    Assignment::getEmployeeId,
+                    Collectors.mapping(
+                        a ->
+                            new EmploymentSpan.UnitPeriod(
+                                a.getUnitId(), a.getStartDate(), a.getEndDate()),
+                        Collectors.toList())));
     return employees.findEmployedBetween(companyId, from, to).stream()
         .map(e ->
             new EmploymentSpan(
@@ -72,7 +86,8 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
                 e.getFullName(),
                 e.getGender(),
                 e.getHireDate(),
-                e.getLeavingOn()))
+                e.getLeavingOn(),
+                history.getOrDefault(e.getId(), List.of())))
         .toList();
   }
 
@@ -150,6 +165,7 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
         e.getFullName(),
         e.getHireDate(),
         e.getAccountId(),
-        e.getStatus() == EmployeeStatus.ACTIVE);
+        e.getStatus() == EmployeeStatus.ACTIVE,
+        e.getLeavingOn());
   }
 }

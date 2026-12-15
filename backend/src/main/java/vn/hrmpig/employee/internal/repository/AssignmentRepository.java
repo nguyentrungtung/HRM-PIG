@@ -30,6 +30,14 @@ public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
           + " or (e.managerId is not null and a.managerId is null) or e.managerId <> a.managerId)")
   List<Assignment> findDuePrimaries(@Param("today") LocalDate today);
 
+  /** Main posts of a company that cover at least one day of the range (TASK-036 AC41). */
+  @Query(
+      "select a from Assignment a where a.companyId = :companyId and a.kind ="
+          + " vn.hrmpig.employee.internal.entity.AssignmentKind.PRIMARY and a.startDate <= :to"
+          + " and (a.endDate is null or a.endDate >= :from) order by a.employeeId, a.startDate")
+  List<Assignment> findPrimariesBetween(
+      @Param("companyId") UUID companyId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
   /** Employees with any work-history row at {@code unitId}: the unit cannot be deleted. */
   @Query("select count(distinct a.employeeId) from Assignment a where a.unitId = :unitId")
   long countEmployeesWithHistoryAt(@Param("unitId") UUID unitId);

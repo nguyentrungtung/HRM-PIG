@@ -18,7 +18,12 @@ import java.util.Map;
  * @param earlyCount days left early
  * @param earlyMinutes minutes left early in all
  * @param lateStayMinutes minutes stayed after the shift in all
- * @param overtimeHours approved overtime hours in all
+ * @param overtimeHours overtime hours in all (AC37)
+ * @param overtimeWeightedHours overtime hours times their rate (Q8)
+ * @param holidayUnits units of holidays
+ * @param unpaidUnits units of unpaid leave
+ * @param insuranceUnits units paid by social insurance
+ * @param noSocialInsurance 14 or more units of unpaid leave (AC33)
  */
 public record TimesheetTotalsDto(
     BigDecimal standardUnits,
@@ -32,4 +37,9 @@ public record TimesheetTotalsDto(
     int earlyCount,
     int earlyMinutes,
     int lateStayMinutes,
-    BigDecimal overtimeHours) {}
+    BigDecimal overtimeHours,
+    BigDecimal overtimeWeightedHours,
+    BigDecimal holidayUnits,
+    BigDecimal unpaidUnits,
+    BigDecimal insuranceUnits,
+    boolean noSocialInsurance) {}

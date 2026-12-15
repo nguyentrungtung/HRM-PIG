@@ -16,6 +16,7 @@ import vn.hrmpig.attendance.internal.entity.AttendancePunch;
 import vn.hrmpig.attendance.internal.repository.AttendancePunchRepository;
 import vn.hrmpig.attendance.internal.service.AttendanceErrorCode;
 import vn.hrmpig.attendance.internal.service.AttendanceGuard;
+import vn.hrmpig.attendance.internal.service.timesheet.TimesheetPeriodLock;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.organization.OrganizationFacade;
@@ -33,20 +34,24 @@ public class WebPunchService {
   private final AttendanceFacade attendance;
   private final AttendanceLocationService locations;
   private final AttendancePunchRepository punches;
+  private final TimesheetPeriodLock periodLock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   WebPunchService(
       AttendanceGuard guard,
       EmployeeFacade employees,
       OrganizationFacade organization,
       AttendanceFacade attendance,
       AttendanceLocationService locations,
-      AttendancePunchRepository punches) {
+      AttendancePunchRepository punches,
+      TimesheetPeriodLock periodLock) {
     this.guard = guard;
     this.employees = employees;
     this.organization = organization;
     this.attendance = attendance;
     this.locations = locations;
     this.punches = punches;
+    this.periodLock = periodLock;
   }
 
   /** Records a web punch using server time after verifying IP CIDR or GPS radius. */
@@ -83,6 +88,9 @@ public class WebPunchService {
         attendance
             .resolvePunchWorkDate(profile.companyId(), profile.id(), localNow)
             .orElse(localNow.toLocalDate());
+    if (periodLock.locked(profile.companyId(), workDate, workDate)) {
+      throw new BusinessException(AttendanceErrorCode.TIMESHEET_CLOSED, "Bảng công tháng đã chốt");
+    }
 
     AttendancePunch entity =
         AttendancePunch.web(organization.groupId(), profile, now, workDate, clientIp, request);

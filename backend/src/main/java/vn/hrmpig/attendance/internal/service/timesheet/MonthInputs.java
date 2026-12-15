@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -124,29 +125,29 @@ public class MonthInputs {
     Map<UUID, List<ReducedHours>> reducedByEmployee =
         reducedHours.findOverlapping(companyId, from, to).stream()
             .collect(Collectors.groupingBy(ReducedHours::getEmployeeId));
-    Map<UUID, List<UUID>> ancestry = new HashMap<>();
+    Map<UUID, List<UUID>> cache = new HashMap<>();
+    Function<UUID, List<UUID>> ancestry =
+        unit ->
+            unit == null
+                ? List.of()
+                : cache.computeIfAbsent(
+                    unit,
+                    u -> organization.unitAncestry(u).stream().map(UnitLink::unitId).toList());
     List<EmployeeMonth> months = new ArrayList<>();
     for (EmploymentSpan employee : staff) {
-      List<UUID> units =
-          ancestry.computeIfAbsent(
-              employee.unitId(),
-              unit ->
-                  unit == null
-                      ? List.of()
-                      : organization.unitAncestry(unit).stream().map(UnitLink::unitId).toList());
       Sources sources =
           new Sources(
               punchesByEmployee.getOrDefault(employee.id(), List.of()),
               requestsByEmployee.getOrDefault(employee.id(), List.of()),
               reducedByEmployee.getOrDefault(employee.id(), List.of()));
-      months.add(employeeMonth(employee, units, month, company, sources));
+      months.add(employeeMonth(employee, ancestry, month, company, sources));
     }
     return months;
   }
 
   private EmployeeMonth employeeMonth(
       EmploymentSpan employee,
-      List<UUID> units,
+      Function<UUID, List<UUID>> ancestry,
       YearMonth month,
       Company company,
       Sources sources) {
@@ -156,7 +157,8 @@ public class MonthInputs {
     for (int d = 1; d <= month.lengthOfMonth(); d++) {
       LocalDate date = month.atDay(d);
       Optional<ShiftSpec> shift =
-          ShiftScheduleResolver.resolveShift(employee.id(), units, date, company.rules());
+          ShiftScheduleResolver.resolveShift(
+              employee.id(), ancestry.apply(employee.unitOn(date)), date, company.rules());
       List<ShiftSession> sessions =
           shift.map(s -> s.sessionsOn(date.getDayOfWeek(), company.daysOff())).orElse(List.of());
       RequestCoverage.Cover cover = RequestCoverage.on(date, sources.requests());

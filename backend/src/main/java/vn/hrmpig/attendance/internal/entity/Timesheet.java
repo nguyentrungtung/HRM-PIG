@@ -37,6 +37,16 @@ public class Timesheet extends CompanyScopedEntity {
   @Column(name = "computed_by_name", length = 200)
   private String computedByName;
 
+  @Column(name = "closed_at")
+  private Instant closedAt;
+
+  @Column(name = "closed_by_name", length = 200)
+  private String closedByName;
+
+  /** How many times the month was closed (AC32). */
+  @Column(name = "versions", nullable = false)
+  private int versions;
+
   /** For JPA only. */
   protected Timesheet() {}
 
@@ -56,6 +66,34 @@ public class Timesheet extends CompanyScopedEntity {
   public void computed(Instant at, String byName) {
     this.computedAt = at;
     this.computedByName = byName;
+  }
+
+  /** Closes the month: official and read only; returns the number of this version (AC32). */
+  public int close(Instant at, String byName) {
+    status = Status.CLOSED;
+    closedAt = at;
+    closedByName = byName;
+    versions++;
+    return versions;
+  }
+
+  /** Opens the closed month again for changes (AC3). */
+  public void reopen() {
+    status = Status.DRAFT;
+    closedAt = null;
+    closedByName = null;
+  }
+
+  public Instant getClosedAt() {
+    return closedAt;
+  }
+
+  public String getClosedByName() {
+    return closedByName;
+  }
+
+  public int getVersions() {
+    return versions;
   }
 
   public YearMonth getMonth() {

@@ -315,6 +315,65 @@ class DayEvaluatorTest {
     assertThat(MonthCalculator.fit(List.of("WORK", "ABSENT"), 2)).containsExactly("WORK", "ABSENT");
   }
 
+  @Test
+  void applyLeaveTurnsTheUncoveredSessionsIntoAnnualLeave() {
+    // AC18: worked the morning only; the afternoon becomes P, no missing data
+    DayInput half = day(MONDAY).punches(at(MONDAY, "08:30"), at(MONDAY, "12:00")).build();
+    assertThat(MonthCalculator.leaveUnits(half, RULE)).isEqualByComparingTo("0.5");
+    DayResult plain = DayEvaluator.evaluate(half, RULE, false);
+    DayResult applied = DayEvaluator.evaluate(half, RULE, true);
+
+    assertThat(plain.uncoveredUnits()).isEqualByComparingTo("0.5");
+    assertThat(applied.absenceUnits()).containsEntry(AbsenceKind.ANNUAL, new BigDecimal("0.5"));
+    assertThat(applied.uncoveredUnits()).isZero();
+    assertThat(applied.missingData()).isFalse();
+    assertThat(MonthCalculator.leaveUnits(day(MONDAY).fullDay(AbsenceKind.SICK).build(), RULE))
+        .isZero();
+  }
+
+  @Test
+  void holidayOnWorkingDayIsPaidUnits() {
+    // AC31, AC40
+    DayResult holiday = evaluate(day(MONDAY).holiday());
+    DayResult sunday = evaluate(day(MONDAY.minusDays(1)).sessions(List.of()).holiday());
+
+    assertThat(holiday.holidayUnits()).isEqualByComparingTo("1");
+    assertThat(holiday.absentUnits()).isZero();
+    assertThat(sunday.holidayUnits()).isZero();
+    MonthTotals totals = MonthTotals.of(List.of(holiday), RULE);
+    assertThat(totals.holidayUnits()).isEqualByComparingTo("1");
+    assertThat(totals.paidUnits()).isEqualByComparingTo("1");
+  }
+
+  @Test
+  void overtimeIsTheSmallerOfApprovedAndStayed() {
+    // AC37: shift ends 17:30, out 19:00
+    DayInput stayed = day(MONDAY).punches(at(MONDAY, "08:30"), at(MONDAY, "19:00")).build();
+    assertThat(MonthCalculator.overtime(stayed, new BigDecimal("3"))).isEqualByComparingTo("1.5");
+    assertThat(MonthCalculator.overtime(stayed, new BigDecimal("1"))).isEqualByComparingTo("1");
+    assertThat(MonthCalculator.overtime(stayed, null)).isZero();
+    // a day without sessions: the whole time punched
+    LocalDate sunday = MONDAY.minusDays(1);
+    DayInput weekend =
+        day(sunday).sessions(List.of()).punches(at(sunday, "08:00"), at(sunday, "12:30")).build();
+    assertThat(MonthCalculator.overtime(weekend, new BigDecimal("8"))).isEqualByComparingTo("4.5");
+    assertThat(MonthCalculator.overtime(day(MONDAY).build(), BigDecimal.TEN)).isZero();
+  }
+
+  @Test
+  void fourteenUnpaidUnitsMeanNoSocialInsurance() {
+    // AC33
+    List<DayResult> days = new ArrayList<>();
+    for (int i = 0; i < 14; i++) {
+      days.add(evaluate(day(MONDAY).fullDay(AbsenceKind.UNPAID)));
+    }
+    assertThat(MonthTotals.of(days.subList(0, 13), RULE).noSocialInsurance()).isFalse();
+    MonthTotals totals = MonthTotals.of(days, RULE);
+    assertThat(totals.noSocialInsurance()).isTrue();
+    assertThat(totals.unpaidUnits()).isEqualByComparingTo("14");
+    assertThat(totals.paidUnits()).isZero();
+  }
+
   private static DayResult evaluate(DayInputBuilder builder) {
     return DayEvaluator.evaluate(builder.build(), RULE);
   }

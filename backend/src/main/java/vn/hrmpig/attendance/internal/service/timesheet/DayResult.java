@@ -1,6 +1,7 @@
 package vn.hrmpig.attendance.internal.service.timesheet;
 
 import java.math.BigDecimal;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,13 +31,14 @@ public record DayResult(
     int lateStayMinutes,
     int lateBucket,
     boolean missingData,
-    Set<Flag> flags) {
+    Set<Flag> flags,
+    BigDecimal holidayUnits) {
 
   /** Things HR should look at on a day. */
   public enum Flag {
     /** Punches on a day fully covered by approved leave or a business trip (AC35). */
     PUNCH_ON_LEAVE,
-    /** Punches on a holiday or a weekly day off without an overtime request (AC38). */
+    /** Punches on a holiday or a weekly day off without an approved overtime request (AC38). */
     PUNCH_ON_DAY_OFF
   }
 
@@ -44,5 +46,31 @@ public record DayResult(
   public DayResult {
     absenceUnits = Map.copyOf(absenceUnits);
     flags = Set.copyOf(flags);
+    holidayUnits = holidayUnits == null ? BigDecimal.ZERO : holidayUnits;
+  }
+
+  /** The same day without {@code flag}. */
+  public DayResult withoutFlag(Flag flag) {
+    Set<Flag> kept = new HashSet<>(flags);
+    kept.remove(flag);
+    return new DayResult(
+        symbol,
+        standardUnits,
+        workUnits,
+        absenceUnits,
+        absentUnits,
+        lateMinutes,
+        earlyMinutes,
+        lateStayMinutes,
+        lateBucket,
+        missingData,
+        kept,
+        holidayUnits);
+  }
+
+  /** Units neither worked nor covered by an absence: what "apply leave" can turn into leave. */
+  public BigDecimal uncoveredUnits() {
+    BigDecimal covered = absenceUnits.values().stream().reduce(workUnits, BigDecimal::add);
+    return standardUnits.subtract(covered).max(BigDecimal.ZERO);
   }
 }

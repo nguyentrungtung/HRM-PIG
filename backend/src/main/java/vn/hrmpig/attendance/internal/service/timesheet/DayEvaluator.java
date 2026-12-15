@@ -36,17 +36,28 @@ public final class DayEvaluator {
 
   /** Evaluates {@code day} under {@code rule}. */
   public static DayResult evaluate(DayInput day, TimesheetRule rule) {
+    return evaluate(day, rule, false);
+  }
+
+  /**
+   * Evaluates {@code day}; with {@code applyLeave} the sessions left absent or with a missing punch
+   * become annual leave (AC18, HR ticked "Áp dụng phép").
+   */
+  public static DayResult evaluate(DayInput day, TimesheetRule rule, boolean applyLeave) {
     if (!day.employed()) {
-      return dayOff(rule.symbol(TimesheetRule.OUTSIDE), Set.of());
+      return dayOff(rule.symbol(TimesheetRule.OUTSIDE), Set.of(), BigDecimal.ZERO);
     }
     Set<Flag> punchedOff = day.punches().isEmpty() ? Set.of() : Set.of(Flag.PUNCH_ON_DAY_OFF);
     if (day.holiday()) {
-      return dayOff(rule.symbol(TimesheetRule.HOLIDAY), punchedOff);
+      // a paid day off: worth the units the shift would have had (AC31, AC40)
+      BigDecimal units =
+          day.sessions().stream().map(ShiftSession::units).reduce(BigDecimal.ZERO, BigDecimal::add);
+      return dayOff(rule.symbol(TimesheetRule.HOLIDAY), punchedOff, units);
     }
     if (day.sessions().isEmpty()) {
-      return dayOff(rule.symbol(TimesheetRule.WEEKLY_OFF), punchedOff);
+      return dayOff(rule.symbol(TimesheetRule.WEEKLY_OFF), punchedOff, BigDecimal.ZERO);
     }
-    return new SessionDay(day, rule).result();
+    return new SessionDay(day, rule).result(applyLeave);
   }
 
   /** Codes HR may set on a session by hand (AC17). */
@@ -76,7 +87,7 @@ public final class DayEvaluator {
     return new SessionDay(day, rule, sessions, codes).manualResult(standard, late, early);
   }
 
-  private static DayResult dayOff(String symbol, Set<Flag> flags) {
+  private static DayResult dayOff(String symbol, Set<Flag> flags, BigDecimal holidayUnits) {
     return new DayResult(
         symbol,
         BigDecimal.ZERO,
@@ -88,7 +99,8 @@ public final class DayEvaluator {
         0,
         -1,
         false,
-        flags);
+        flags,
+        holidayUnits);
   }
 
   /** The sessions of one workday and what happened in each of them. */
@@ -133,8 +145,16 @@ public final class DayEvaluator {
       }
     }
 
-    DayResult result() {
+    DayResult result(boolean applyLeave) {
       judgeOpenSessions();
+      if (applyLeave) {
+        for (int i = 0; i < codes.length; i++) {
+          if (!TimesheetRule.WORK.equals(codes[i]) && AbsenceKind.byName(codes[i]).isEmpty()) {
+            codes[i] = AbsenceKind.ANNUAL.name();
+          }
+        }
+        missingData = false;
+      }
       return new DayResult(
           symbol(),
           units(s -> true),
@@ -146,7 +166,8 @@ public final class DayEvaluator {
           lateStayMinutes,
           rule.lateBucket(lateMinutes),
           missingData,
-          open.isEmpty() && !day.punches().isEmpty() ? Set.of(Flag.PUNCH_ON_LEAVE) : Set.of());
+          open.isEmpty() && !day.punches().isEmpty() ? Set.of(Flag.PUNCH_ON_LEAVE) : Set.of(),
+          BigDecimal.ZERO);
     }
 
     DayResult manualResult(BigDecimal standard, int late, int early) {
@@ -165,7 +186,8 @@ public final class DayEvaluator {
           0,
           rule.lateBucket(late),
           missing,
-          Set.of());
+          Set.of(),
+          BigDecimal.ZERO);
     }
 
     private void judgeOpenSessions() {

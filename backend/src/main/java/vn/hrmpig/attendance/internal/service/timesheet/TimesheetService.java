@@ -88,24 +88,31 @@ public class TimesheetService {
     CallerAccess caller = guard.caller();
     Timesheet timesheet = openDraft(companyId, month);
     TimesheetRule rule = rules.ruleOf(companyId);
+    compute(timesheet, rule, nameOf(caller));
+    return views.view(header(timesheet), rule, store.days(timesheet.getId()), caller);
+  }
+
+  /**
+   * Computes the locked draft {@code timesheet} again, keeping what HR set on it; returns the
+   * inputs of every employee for further use (closing).
+   */
+  List<EmployeeMonth> compute(Timesheet timesheet, TimesheetRule rule, String byName) {
     Map<UUID, List<StoredDay>> stored =
         store.days(timesheet.getId()).stream()
             .collect(Collectors.groupingBy(StoredDay::employeeId));
-    List<EmployeeMonth> months = inputs.load(companyId, month);
+    List<EmployeeMonth> months = inputs.load(timesheet.getCompanyId(), timesheet.getMonth());
     Set<UUID> staff = new HashSet<>();
     List<DayRow> rows = new ArrayList<>();
     for (EmployeeMonth m : months) {
       staff.add(m.employee().id());
       rows.addAll(
           MonthCalculator.rows(
-              m,
-              rule,
-              TimesheetViews.manualByDate(stored.getOrDefault(m.employee().id(), List.of()))));
+              m, rule, TimesheetViews.byDate(stored.getOrDefault(m.employee().id(), List.of()))));
     }
     store.write(timesheet, staff, rows);
-    timesheet.computed(clock.instant(), nameOf(caller));
-    Timesheet saved = timesheets.saveAndFlush(timesheet);
-    return views.view(header(saved), rule, store.days(saved.getId()), caller);
+    timesheet.computed(clock.instant(), byName);
+    timesheets.saveAndFlush(timesheet);
+    return months;
   }
 
   /**
@@ -121,7 +128,7 @@ public class TimesheetService {
       rows.addAll(MonthCalculator.rows(m, rule, Map.of()));
     }
     return views.view(
-        new Header(companyId, month, "PREVIEW", null, null),
+        new Header(companyId, month, "PREVIEW", null, null, null, null, 0),
         rule,
         TimesheetViews.unsaved(rows),
         guard.caller());
@@ -145,9 +152,7 @@ public class TimesheetService {
                   locked,
                   Set.of(employeeId),
                   MonthCalculator.rows(
-                      m,
-                      rule,
-                      TimesheetViews.manualByDate(store.days(locked.getId(), employeeId)))));
+                      m, rule, TimesheetViews.byDate(store.days(locked.getId(), employeeId)))));
     }
   }
 
@@ -178,6 +183,9 @@ public class TimesheetService {
         t.getMonth(),
         t.getStatus().name(),
         t.getComputedAt(),
-        t.getComputedByName());
+        t.getComputedByName(),
+        t.getClosedAt(),
+        t.getClosedByName(),
+        t.getVersions());
   }
 }

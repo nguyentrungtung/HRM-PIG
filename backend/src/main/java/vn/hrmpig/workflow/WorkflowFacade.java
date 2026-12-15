@@ -59,6 +59,17 @@ public interface WorkflowFacade {
   List<ApprovedRequest> approvedRequests(UUID companyId, LocalDate from, LocalDate to);
 
   /**
+   * Requests still waiting for a decision with a day in {@code [from, to]} (TASK-036 AC34): a month
+   * should not close while they are open.
+   *
+   * @param companyId the company
+   * @param from first day
+   * @param to last day
+   * @return the requests, oldest first
+   */
+  List<PendingRequest> pendingRequests(UUID companyId, LocalDate from, LocalDate to);
+
+  /**
    * An approved request as the timesheet sees it.
    *
    * @param requestId the request
@@ -81,6 +92,15 @@ public interface WorkflowFacade {
       WorkdayCalendarPort.Half toHalf,
       String kind,
       BigDecimal hours) {}
+
+  /** A request still waiting for a decision (TASK-036 AC34). */
+  record PendingRequest(
+      UUID requestId,
+      UUID employeeId,
+      String submitterName,
+      String typeName,
+      LocalDate from,
+      LocalDate to) {}
 
   /** Result of {@link #submitSystemRequest}. */
   record SubmittedRequest(UUID requestId, boolean approvedImmediately, List<StepInfo> steps) {}

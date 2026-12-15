@@ -23,6 +23,16 @@ public interface TimesheetRepository extends JpaRepository<Timesheet, UUID> {
   Optional<Timesheet> lockByCompanyIdAndMonth(
       @Param("companyId") UUID companyId, @Param("month") LocalDate month);
 
+  /** Whether a month from {@code from} to {@code to} (first days) has {@code status}. */
+  boolean existsByCompanyIdAndStatusAndMonthBetween(
+      UUID companyId, Timesheet.Status status, LocalDate from, LocalDate to);
+
+  /** First days of the company's closed months. */
+  @Query(
+      "select t.month from Timesheet t where t.companyId = :companyId"
+          + " and t.status = vn.hrmpig.attendance.internal.entity.Timesheet.Status.CLOSED")
+  List<LocalDate> closedMonths(@Param("companyId") UUID companyId);
+
   /** Drafts of a company, oldest first. */
   List<Timesheet> findByCompanyIdAndStatusOrderByMonthAsc(UUID companyId, Timesheet.Status status);
 }

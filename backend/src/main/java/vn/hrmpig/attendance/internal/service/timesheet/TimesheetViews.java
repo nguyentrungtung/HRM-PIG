@@ -1,6 +1,8 @@
 package vn.hrmpig.attendance.internal.service.timesheet;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -10,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.attendance.internal.dto.TimesheetDayDto;
@@ -36,13 +39,19 @@ class TimesheetViews {
    * @param status DRAFT, CLOSED or PREVIEW
    * @param computedAt when computed, or null
    * @param computedByName who computed it, or null
+   * @param closedAt when closed, or null
+   * @param closedByName who closed it, or null
+   * @param versions how many times it was closed
    */
   record Header(
       UUID companyId,
       YearMonth month,
       String status,
-      java.time.Instant computedAt,
-      String computedByName) {}
+      Instant computedAt,
+      String computedByName,
+      Instant closedAt,
+      String closedByName,
+      int versions) {}
 
   private final EmployeeFacade employees;
   private final OrganizationFacade organization;
@@ -55,10 +64,49 @@ class TimesheetViews {
   /** The timesheet of {@code days} limited to the employees {@code caller} reaches. */
   TimesheetResponse view(
       Header header, TimesheetRule rule, List<StoredDay> days, CallerAccess caller) {
+    return build(
+        header, rule, days, e -> caller.reaches(header.companyId(), e.unitId(), e.accountId()));
+  }
+
+  /** The whole timesheet, every employee: what a version keeps (AC32). */
+  TimesheetResponse viewAll(Header header, TimesheetRule rule, List<StoredDay> days) {
+    return build(header, rule, days, e -> true);
+  }
+
+  /** {@code sheet} limited to the employees {@code caller} reaches (a stored version). */
+  TimesheetResponse limit(TimesheetResponse sheet, CallerAccess caller) {
+    YearMonth month = YearMonth.parse(sheet.month());
+    Map<UUID, EmploymentSpan> staff =
+        employees.employedBetween(sheet.companyId(), month.atDay(1), month.atEndOfMonth()).stream()
+            .collect(Collectors.toMap(EmploymentSpan::id, e -> e));
+    List<TimesheetRowResponse> rows =
+        sheet.rows().stream()
+            .filter(r -> {
+              EmploymentSpan e = staff.get(r.employeeId());
+              return caller.reaches(
+                  sheet.companyId(), r.unitId(), e == null ? null : e.accountId());
+            })
+            .toList();
+    return new TimesheetResponse(
+        sheet.companyId(),
+        sheet.month(),
+        sheet.status(),
+        sheet.computedAt(),
+        sheet.computedByName(),
+        sheet.closedAt(),
+        sheet.closedByName(),
+        sheet.versions(),
+        sheet.lateBuckets(),
+        sheet.legend(),
+        rows);
+  }
+
+  private TimesheetResponse build(
+      Header header, TimesheetRule rule, List<StoredDay> days, Predicate<EmploymentSpan> shown) {
     YearMonth month = header.month();
     Map<UUID, EmploymentSpan> staff =
         employees.employedBetween(header.companyId(), month.atDay(1), month.atEndOfMonth()).stream()
-            .filter(e -> caller.reaches(header.companyId(), e.unitId(), e.accountId()))
+            .filter(shown)
             .collect(Collectors.toMap(EmploymentSpan::id, e -> e, (a, b) -> a, LinkedHashMap::new));
     Map<UUID, List<StoredDay>> byEmployee =
         days.stream()
@@ -83,6 +131,9 @@ class TimesheetViews {
         header.status(),
         header.computedAt(),
         header.computedByName(),
+        header.closedAt(),
+        header.closedByName(),
+        header.versions(),
         rule.lateBuckets(),
         AttendanceRuleService.legendOf(rule),
         rows);
@@ -126,7 +177,9 @@ class TimesheetViews {
         m == null
             ? null
             : new TimesheetDayManualDto(
-                m.codes(), m.lateMinutes(), m.earlyMinutes(), m.reason(), m.byName(), m.at()));
+                m.codes(), m.lateMinutes(), m.earlyMinutes(), m.reason(), m.byName(), m.at()),
+        d.applyLeave(),
+        d.leaveApplied() == null ? BigDecimal.ZERO : d.leaveApplied());
   }
 
   private static TimesheetTotalsDto totals(List<StoredDay> days, TimesheetRule rule) {
@@ -135,11 +188,20 @@ class TimesheetViews {
     t.absenceUnits().entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
         .forEach(e -> absence.put(e.getKey().name(), e.getValue()));
-    BigDecimal overtime =
-        days.stream()
-            .map(StoredDay::overtimeHours)
-            .filter(Objects::nonNull)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    BigDecimal overtime = BigDecimal.ZERO;
+    BigDecimal weighted = BigDecimal.ZERO;
+    String holiday = rule.symbol(TimesheetRule.HOLIDAY);
+    for (StoredDay d : days) {
+      BigDecimal hours = d.overtimeHours() == null ? BigDecimal.ZERO : d.overtimeHours();
+      int rate =
+          holiday.equals(d.result().symbol())
+              ? rule.overtime().holiday()
+              : d.result().standardUnits().signum() == 0
+                  ? rule.overtime().weeklyOff()
+                  : rule.overtime().weekday();
+      overtime = overtime.add(hours);
+      weighted = weighted.add(hours.multiply(BigDecimal.valueOf(rate)).movePointLeft(2));
+    }
     return new TimesheetTotalsDto(
         t.standardUnits(),
         t.workUnits(),
@@ -152,20 +214,31 @@ class TimesheetViews {
         t.earlyCount(),
         t.earlyMinutes(),
         t.lateStayMinutes(),
-        overtime);
+        overtime,
+        weighted.setScale(2, RoundingMode.HALF_UP),
+        t.holidayUnits(),
+        t.unpaidUnits(),
+        t.insuranceUnits(),
+        t.noSocialInsurance());
   }
 
   /** Days computed in memory, shaped like stored ones (for "Tính thử"). */
   static List<StoredDay> unsaved(List<TimesheetDayStore.DayRow> rows) {
     return rows.stream()
-        .map(
-            r -> new StoredDay(null, r.employeeId(), r.date(), r.result(), r.overtimeHours(), null))
+        .map(r ->
+            new StoredDay(
+                null,
+                r.employeeId(),
+                r.date(),
+                r.result(),
+                r.overtimeHours(),
+                null,
+                false,
+                BigDecimal.ZERO))
         .toList();
   }
 
-  static Map<LocalDate, Manual> manualByDate(List<StoredDay> days) {
-    return days.stream()
-        .filter(d -> d.manual() != null)
-        .collect(Collectors.toMap(StoredDay::date, StoredDay::manual));
+  static Map<LocalDate, StoredDay> byDate(List<StoredDay> days) {
+    return days.stream().collect(Collectors.toMap(StoredDay::date, d -> d));
   }
 }

@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,10 +14,15 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vn.hrmpig.attendance.internal.dto.ApplyLeaveRequest;
 import vn.hrmpig.attendance.internal.dto.AttendanceRuleRequest;
+import vn.hrmpig.attendance.internal.dto.TimesheetCloseRequest;
 import vn.hrmpig.attendance.internal.dto.TimesheetDayEditRequest;
+import vn.hrmpig.attendance.internal.dto.TimesheetReopenRequest;
 import vn.hrmpig.attendance.internal.dto.TimesheetResponse;
 import vn.hrmpig.attendance.internal.dto.TimesheetRowResponse;
+import vn.hrmpig.attendance.internal.dto.TimesheetVersionResponse;
+import vn.hrmpig.attendance.internal.service.timesheet.TimesheetCloser;
 import vn.hrmpig.attendance.internal.service.timesheet.TimesheetDayEditor;
 import vn.hrmpig.attendance.internal.service.timesheet.TimesheetService;
 import vn.hrmpig.shared.BusinessException;
@@ -29,10 +35,13 @@ class TimesheetController {
 
   private final TimesheetService timesheets;
   private final TimesheetDayEditor editor;
+  private final TimesheetCloser closer;
 
-  TimesheetController(TimesheetService timesheets, TimesheetDayEditor editor) {
+  TimesheetController(
+      TimesheetService timesheets, TimesheetDayEditor editor, TimesheetCloser closer) {
     this.timesheets = timesheets;
     this.editor = editor;
+    this.closer = closer;
   }
 
   @GetMapping
@@ -70,6 +79,44 @@ class TimesheetController {
       @PathVariable UUID employeeId,
       @PathVariable LocalDate date) {
     return editor.clear(companyId, parse(month), employeeId, date);
+  }
+
+  @PutMapping("/days/{employeeId}/{date}/apply-leave")
+  TimesheetRowResponse applyLeave(
+      @PathVariable UUID companyId,
+      @PathVariable String month,
+      @PathVariable UUID employeeId,
+      @PathVariable LocalDate date,
+      @RequestBody ApplyLeaveRequest body) {
+    return editor.applyLeave(companyId, parse(month), employeeId, date, body.apply());
+  }
+
+  @PostMapping("/close")
+  TimesheetResponse close(
+      @PathVariable UUID companyId,
+      @PathVariable String month,
+      @Valid @RequestBody(required = false) TimesheetCloseRequest body) {
+    return closer.close(companyId, parse(month), body);
+  }
+
+  @PostMapping("/reopen")
+  TimesheetResponse reopen(
+      @PathVariable UUID companyId,
+      @PathVariable String month,
+      @Valid @RequestBody TimesheetReopenRequest body) {
+    return closer.reopen(companyId, parse(month), body);
+  }
+
+  @GetMapping("/versions")
+  List<TimesheetVersionResponse> versions(
+      @PathVariable UUID companyId, @PathVariable String month) {
+    return closer.versions(companyId, parse(month));
+  }
+
+  @GetMapping("/versions/{number}")
+  TimesheetVersionResponse version(
+      @PathVariable UUID companyId, @PathVariable String month, @PathVariable int number) {
+    return closer.version(companyId, parse(month), number);
   }
 
   private static YearMonth parse(String month) {

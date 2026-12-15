@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import vn.hrmpig.leave.internal.service.LeaveCalculator.BalanceSnapshot;
 import vn.hrmpig.leave.internal.service.LeaveCalculator.DeductionSplit;
@@ -40,6 +41,45 @@ class LeaveCalculatorTest {
     assertThat(june.entitled()).isEqualByComparingTo("6.5");
     assertThat(december.entitled()).isEqualByComparingTo("13.0");
     assertThat(januaryUpfront.entitled()).isEqualByComparingTo("13.0");
+  }
+
+  @Test
+  void accrualStopsAtTheLeavingMonthAndSkipsPausedMonths() {
+    // TASK-036 Q10 and AC33
+    LocalDate hired = LocalDate.of(2020, 1, 10);
+    LocalDate december = LocalDate.of(2027, 12, 20);
+    StoredLedger zero = StoredLedger.ZERO;
+    BigDecimal full =
+        LeaveCalculator.compute(DEFAULT_POLICY, hired, 2027, december, zero).entitled();
+    BigDecimal untilJune =
+        LeaveCalculator.compute(DEFAULT_POLICY, hired, 2027, LocalDate.of(2027, 6, 20), zero)
+            .entitled();
+    BigDecimal leftInJune =
+        LeaveCalculator.compute(
+                DEFAULT_POLICY,
+                hired,
+                2027,
+                december,
+                zero,
+                new LeaveCalculator.Accrual(LocalDate.of(2027, 6, 10), Set.of()))
+            .entitled();
+    BigDecimal pausedNovember =
+        LeaveCalculator.compute(
+                DEFAULT_POLICY,
+                hired,
+                2027,
+                december,
+                zero,
+                new LeaveCalculator.Accrual(null, Set.of(11)))
+            .entitled();
+
+    assertThat(leftInJune).isEqualByComparingTo(untilJune).isLessThan(full);
+    assertThat(pausedNovember).isLessThan(full).isGreaterThan(untilJune);
+    assertThat(
+            LeaveCalculator.compute(
+                    DEFAULT_POLICY, hired, 2027, december, zero, LeaveCalculator.Accrual.NONE)
+                .entitled())
+        .isEqualByComparingTo(full);
   }
 
   @Test

@@ -2617,6 +2617,173 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/days/{employeeId}/{date}/apply-leave:
+    put:
+      tags: [attendance]
+      operationId: applyLeaveOnTimesheetDay
+      summary: Tick or untick "Áp dụng phép" on a day
+      description: >-
+        AC18. Sessions of the day with neither work nor an approved absence become annual leave (`P`); the days
+        are taken from the balance when the month is closed and given back when it is reopened. Needs
+        TIMESHEETS:UPDATE and the employee inside the data scope. 422 `ATT_TIMESHEET_DAY_INVALID` when the
+        day is set by hand or has nothing to cover; 422 `ATT_LEAVE_NOT_ENOUGH` (properties `remaining`,
+        `wanted`) when the ticked days of the month exceed the balance; 409 `ATT_TIMESHEET_CLOSED`.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplyLeaveRequest" }
+      responses:
+        "200":
+          description: The employee's row after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimesheetRow" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/close:
+    post:
+      tags: [attendance]
+      operationId: closeTimesheet
+      summary: Close the month
+      description: >-
+        AC32, AC34, AC18. Needs TIMESHEETS:UPDATE. Computes the month a last time, takes the days ticked
+        "Áp dụng phép" off the annual-leave balance and keeps the whole sheet as a new version. From then on
+        the month is read only: no recompute, edit, request, revoke or punch on its days (AC4). 409
+        `ATT_TIMESHEET_PENDING_REQUESTS` with property `pendingRequests` (requestId, employeeId,
+        submitterName, typeName, fromDate, toDate) while requests on its days still wait, unless `force` is
+        set with a reason (400 without one); 409 `ATT_TIMESHEET_CLOSED` when already closed; 422
+        `ATT_LEAVE_NOT_ENOUGH` when an employee's ticked days exceed the balance.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimesheetCloseRequest" }
+      responses:
+        "200":
+          description: The closed month, rows limited to the data scope
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/reopen:
+    post:
+      tags: [attendance]
+      operationId: reopenTimesheet
+      summary: Open a closed month again
+      description: >-
+        AC3, AC32. Needs TIMESHEETS:UPDATE and a reason (400 without). Gives back the leave days taken for
+        "Áp dụng phép" and records who reopened, when and why on the latest version. 409
+        `ATT_TIMESHEET_NOT_CLOSED` when the month is a draft.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimesheetReopenRequest" }
+      responses:
+        "200":
+          description: The month, now a draft again
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/versions:
+    get:
+      tags: [attendance]
+      operationId: listTimesheetVersions
+      summary: List the versions of a month
+      description: AC32. One per close, newest first, without their sheets. Needs TIMESHEETS:VIEW.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TimesheetVersion" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/versions/{number}:
+    get:
+      tags: [attendance]
+      operationId: getTimesheetVersion
+      summary: Read a version of a month
+      description: AC32. The sheet as it was closed, rows limited to the data scope. Needs TIMESHEETS:VIEW.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+        - { name: number, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The version with its sheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimesheetVersion" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /companies/{companyId}/reduced-hours:
     get:
       tags: [attendance]
@@ -5661,13 +5828,16 @@ components:
         version: { type: [integer, "null"], format: int64, description: null until the company saves its own rule }
     Timesheet:
       type: object
-      required: [companyId, month, status, lateBuckets, legend, rows]
+      required: [companyId, month, status, versions, lateBuckets, legend, rows]
       properties:
         companyId: { type: string, format: uuid }
         month: { type: string, description: YYYY-MM }
         status: { type: string, enum: [DRAFT, CLOSED, PREVIEW] }
         computedAt: { type: [string, "null"], format: date-time }
         computedByName: { type: [string, "null"] }
+        closedAt: { type: [string, "null"], format: date-time }
+        closedByName: { type: [string, "null"] }
+        versions: { type: integer, description: How many times the month was closed (AC32) }
         lateBuckets: { type: array, items: { type: integer }, description: Thresholds of the late counts in the totals }
         legend:
           type: array
@@ -5691,7 +5861,7 @@ components:
         totals: { $ref: "#/components/schemas/TimesheetTotals" }
     TimesheetDay:
       type: object
-      required: [date, symbol, standardUnits, workUnits, lateMinutes, earlyMinutes, lateStayMinutes, overtimeHours, missingData, flags]
+      required: [date, symbol, standardUnits, workUnits, lateMinutes, earlyMinutes, lateStayMinutes, overtimeHours, missingData, flags, applyLeave, leaveApplied]
       properties:
         date: { type: string, format: date }
         symbol: { type: string, description: "X, X/2, P/X, KR, — …; the company's symbols" }
@@ -5700,7 +5870,9 @@ components:
         lateMinutes: { type: integer }
         earlyMinutes: { type: integer }
         lateStayMinutes: { type: integer }
-        overtimeHours: { type: number, description: Hours of approved overtime requests that day }
+        overtimeHours:
+          type: number
+          description: Overtime hours, the smaller of the approved hours and the time stayed (AC37); 0 without a request
         missingData: { type: boolean, description: A punch is missing (AC2, AC13) }
         flags:
           type: array
@@ -5709,6 +5881,8 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/TimesheetDayManual" }
             - { type: "null" }
+        applyLeave: { type: boolean, description: HR ticked "Áp dụng phép" (AC18) }
+        leaveApplied: { type: number, description: Annual leave days taken from the balance at close }
     TimesheetDayManual:
       type: object
       required: [codes, lateMinutes, earlyMinutes, reason, byName, at]
@@ -5736,11 +5910,11 @@ components:
         reason: { type: string, minLength: 1, maxLength: 500 }
     TimesheetTotals:
       type: object
-      required: [standardUnits, workUnits, paidUnits, absentUnits, absenceUnits, missingDays, lateCounts, lateMinutes, earlyCount, earlyMinutes, lateStayMinutes, overtimeHours]
+      required: [standardUnits, workUnits, paidUnits, absentUnits, absenceUnits, missingDays, lateCounts, lateMinutes, earlyCount, earlyMinutes, lateStayMinutes, overtimeHours, overtimeWeightedHours, holidayUnits, unpaidUnits, insuranceUnits, noSocialInsurance]
       properties:
         standardUnits: { type: number, description: Personal standard units (AC1, AC20) or the fixed value (AC39) }
         workUnits: { type: number }
-        paidUnits: { type: number, description: Work plus paid absences }
+        paidUnits: { type: number, description: Work plus holidays plus paid absences (AC40) }
         absentUnits: { type: number }
         absenceUnits:
           type: object
@@ -5756,6 +5930,43 @@ components:
         earlyMinutes: { type: integer }
         lateStayMinutes: { type: integer }
         overtimeHours: { type: number }
+        overtimeWeightedHours: { type: number, description: Overtime hours weighted by the company's weekday, day-off and holiday rates }
+        holidayUnits: { type: number, description: Units of public and compensatory holidays (AC31) }
+        unpaidUnits: { type: number, description: Units of unpaid leave (AC40) }
+        insuranceUnits: { type: number, description: Units of leave paid by social insurance (AC40) }
+        noSocialInsurance:
+          type: boolean
+          description: 14 or more units of unpaid leave; no social insurance that month and no leave accrual once closed (AC33)
+    TimesheetCloseRequest:
+      type: object
+      properties:
+        force: { type: boolean, default: false, description: Close although requests of the month still wait }
+        reason: { type: [string, "null"], maxLength: 500, description: Required with force }
+    TimesheetReopenRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    ApplyLeaveRequest:
+      type: object
+      required: [apply]
+      properties:
+        apply: { type: boolean }
+    TimesheetVersion:
+      type: object
+      required: [number, closedAt, closedByName]
+      properties:
+        number: { type: integer }
+        closedAt: { type: string, format: date-time }
+        closedByName: { type: string }
+        closeReason: { type: [string, "null"] }
+        reopenedAt: { type: [string, "null"], format: date-time }
+        reopenedByName: { type: [string, "null"] }
+        reopenReason: { type: [string, "null"] }
+        sheet:
+          oneOf:
+            - { $ref: "#/components/schemas/Timesheet" }
+            - { type: "null" }
     ReducedHoursRequest:
       type: object
       required: [employeeId, kind, fromDate, toDate, minutes]
@@ -5803,15 +6014,20 @@ components:
       properties:
         holidayDate: { type: string, format: date }
         name: { type: string, minLength: 1, maxLength: 200 }
+        kind:
+          type: [string, "null"]
+          enum: [HOLIDAY, COMPENSATORY, null]
+          description: COMPENSATORY for a day off in lieu of a holiday on a weekly day off (AC31); default HOLIDAY
         version: { type: [integer, "null"], format: int64, minimum: 0 }
     Holiday:
       type: object
-      required: [id, companyId, holidayDate, name, version]
+      required: [id, companyId, holidayDate, name, kind, version]
       properties:
         id: { type: string, format: uuid }
         companyId: { type: string, format: uuid }
         holidayDate: { type: string, format: date }
         name: { type: string }
+        kind: { type: string, enum: [HOLIDAY, COMPENSATORY] }
         version: { type: integer, format: int64 }
     AssignmentTargetType:
       type: string

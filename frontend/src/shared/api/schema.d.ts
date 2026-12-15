@@ -1515,6 +1515,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/timesheets/{month}/days/{employeeId}/{date}/apply-leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Tick or untick "Áp dụng phép" on a day
+         * @description AC18. Sessions of the day with neither work nor an approved absence become annual leave (`P`); the days are taken from the balance when the month is closed and given back when it is reopened. Needs TIMESHEETS:UPDATE and the employee inside the data scope. 422 `ATT_TIMESHEET_DAY_INVALID` when the day is set by hand or has nothing to cover; 422 `ATT_LEAVE_NOT_ENOUGH` (properties `remaining`, `wanted`) when the ticked days of the month exceed the balance; 409 `ATT_TIMESHEET_CLOSED`.
+         */
+        put: operations["applyLeaveOnTimesheetDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/timesheets/{month}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close the month
+         * @description AC32, AC34, AC18. Needs TIMESHEETS:UPDATE. Computes the month a last time, takes the days ticked "Áp dụng phép" off the annual-leave balance and keeps the whole sheet as a new version. From then on the month is read only: no recompute, edit, request, revoke or punch on its days (AC4). 409 `ATT_TIMESHEET_PENDING_REQUESTS` with property `pendingRequests` (requestId, employeeId, submitterName, typeName, fromDate, toDate) while requests on its days still wait, unless `force` is set with a reason (400 without one); 409 `ATT_TIMESHEET_CLOSED` when already closed; 422 `ATT_LEAVE_NOT_ENOUGH` when an employee's ticked days exceed the balance.
+         */
+        post: operations["closeTimesheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/timesheets/{month}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a closed month again
+         * @description AC3, AC32. Needs TIMESHEETS:UPDATE and a reason (400 without). Gives back the leave days taken for "Áp dụng phép" and records who reopened, when and why on the latest version. 409 `ATT_TIMESHEET_NOT_CLOSED` when the month is a draft.
+         */
+        post: operations["reopenTimesheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/timesheets/{month}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the versions of a month
+         * @description AC32. One per close, newest first, without their sheets. Needs TIMESHEETS:VIEW.
+         */
+        get: operations["listTimesheetVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/timesheets/{month}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a version of a month
+         * @description AC32. The sheet as it was closed, rows limited to the data scope. Needs TIMESHEETS:VIEW.
+         */
+        get: operations["getTimesheetVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/reduced-hours": {
         parameters: {
             query?: never;
@@ -3827,6 +3927,11 @@ export interface components {
             /** Format: date-time */
             computedAt?: string | null;
             computedByName?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            closedByName?: string | null;
+            /** @description How many times the month was closed (AC32) */
+            versions: number;
             /** @description Thresholds of the late counts in the totals */
             lateBuckets: number[];
             legend: components["schemas"]["AttendanceSymbol"][];
@@ -3854,12 +3959,16 @@ export interface components {
             lateMinutes: number;
             earlyMinutes: number;
             lateStayMinutes: number;
-            /** @description Hours of approved overtime requests that day */
+            /** @description Overtime hours, the smaller of the approved hours and the time stayed (AC37); 0 without a request */
             overtimeHours: number;
             /** @description A punch is missing (AC2 */
             missingData: boolean;
             flags: ("PUNCH_ON_LEAVE" | "PUNCH_ON_DAY_OFF")[];
             manual?: components["schemas"]["TimesheetDayManual"] | null;
+            /** @description HR ticked "Áp dụng phép" (AC18) */
+            applyLeave: boolean;
+            /** @description Annual leave days taken from the balance at close */
+            leaveApplied: number;
         };
         TimesheetDayManual: {
             codes: string[];
@@ -3883,7 +3992,7 @@ export interface components {
             /** @description Personal standard units (AC1 */
             standardUnits: number;
             workUnits: number;
-            /** @description Work plus paid absences */
+            /** @description Work plus holidays plus paid absences (AC40) */
             paidUnits: number;
             absentUnits: number;
             /** @description Units by kind of absence (ANNUAL, SICK, BUSINESS_TRIP…) */
@@ -3898,6 +4007,43 @@ export interface components {
             earlyMinutes: number;
             lateStayMinutes: number;
             overtimeHours: number;
+            /** @description Overtime hours weighted by the company's weekday */
+            overtimeWeightedHours: number;
+            /** @description Units of public and compensatory holidays (AC31) */
+            holidayUnits: number;
+            /** @description Units of unpaid leave (AC40) */
+            unpaidUnits: number;
+            /** @description Units of leave paid by social insurance (AC40) */
+            insuranceUnits: number;
+            /** @description 14 or more units of unpaid leave; no social insurance that month and no leave accrual once closed (AC33) */
+            noSocialInsurance: boolean;
+        };
+        TimesheetCloseRequest: {
+            /**
+             * @description Close although requests of the month still wait
+             * @default false
+             */
+            force: boolean;
+            /** @description Required with force */
+            reason?: string | null;
+        };
+        TimesheetReopenRequest: {
+            reason: string;
+        };
+        ApplyLeaveRequest: {
+            apply: boolean;
+        };
+        TimesheetVersion: {
+            number: number;
+            /** Format: date-time */
+            closedAt: string;
+            closedByName: string;
+            closeReason?: string | null;
+            /** Format: date-time */
+            reopenedAt?: string | null;
+            reopenedByName?: string | null;
+            reopenReason?: string | null;
+            sheet?: components["schemas"]["Timesheet"] | null;
         };
         ReducedHoursRequest: {
             /** Format: uuid */
@@ -3942,6 +4088,11 @@ export interface components {
             /** Format: date */
             holidayDate: string;
             name: string;
+            /**
+             * @description COMPENSATORY for a day off in lieu of a holiday on a weekly day off (AC31); default HOLIDAY
+             * @enum {string|null}
+             */
+            kind?: "HOLIDAY" | "COMPENSATORY" | null;
             /** Format: int64 */
             version?: number | null;
         };
@@ -3953,6 +4104,8 @@ export interface components {
             /** Format: date */
             holidayDate: string;
             name: string;
+            /** @enum {string} */
+            kind: "HOLIDAY" | "COMPENSATORY";
             /** Format: int64 */
             version: number;
         };
@@ -7378,6 +7531,163 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    applyLeaveOnTimesheetDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+                employeeId: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyLeaveRequest"];
+            };
+        };
+        responses: {
+            /** @description The employee's row after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetRow"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    closeTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TimesheetCloseRequest"];
+            };
+        };
+        responses: {
+            /** @description The closed month, rows limited to the data scope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    reopenTimesheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimesheetReopenRequest"];
+            };
+        };
+        responses: {
+            /** @description The month, now a draft again */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timesheet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listTimesheetVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The versions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetVersion"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getTimesheetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                /** @description Month as YYYY-MM */
+                month: components["parameters"]["Month"];
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The version with its sheet */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetVersion"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     listReducedHours: {

@@ -18,6 +18,8 @@ import java.util.List;
  * @param missingData a punch is missing
  * @param flags things HR should look at
  * @param manual the hand-set value, or null
+ * @param applyLeave HR ticked "Áp dụng phép" (AC18)
+ * @param leaveApplied annual leave days taken from the balance at close
  */
 public record TimesheetDayDto(
     LocalDate date,
@@ -30,4 +32,6 @@ public record TimesheetDayDto(
     BigDecimal overtimeHours,
     boolean missingData,
     List<String> flags,
-    TimesheetDayManualDto manual) {}
+    TimesheetDayManualDto manual,
+    boolean applyLeave,
+    BigDecimal leaveApplied) {}

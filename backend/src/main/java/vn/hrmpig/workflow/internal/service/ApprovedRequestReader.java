@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.workflow.WorkdayCalendarPort.Half;
 import vn.hrmpig.workflow.WorkflowFacade.ApprovedRequest;
+import vn.hrmpig.workflow.WorkflowFacade.PendingRequest;
 
 /**
  * Reads approved requests that matter to the timesheet with their system values (TASK-036 §3 C):
@@ -45,6 +46,26 @@ class ApprovedRequestReader {
   /** Approved requests of the company with a day in {@code [from, to]}, oldest first. */
   List<ApprovedRequest> read(UUID companyId, LocalDate from, LocalDate to) {
     return jdbc.query(SQL, ApprovedRequestReader::toRequest, companyId, to, from);
+  }
+
+  /** Open requests of the company with a day in {@code [from, to]}, oldest first. */
+  List<PendingRequest> pending(UUID companyId, LocalDate from, LocalDate to) {
+    return jdbc.query(
+        "select id, submitter_employee_id, submitter_name, type_name, from_date,"
+            + " coalesce(to_date, from_date) from wf_request where company_id = ?"
+            + " and status in ('PENDING', 'IN_REVIEW') and from_date <= ?"
+            + " and coalesce(to_date, from_date) >= ? order by from_date, submitted_at",
+        (rs, i) ->
+            new PendingRequest(
+                rs.getObject(1, UUID.class),
+                rs.getObject(2, UUID.class),
+                rs.getString(3),
+                rs.getString(4),
+                rs.getObject(5, LocalDate.class),
+                rs.getObject(6, LocalDate.class)),
+        companyId,
+        to,
+        from);
   }
 
   private static ApprovedRequest toRequest(ResultSet rs, int row) throws SQLException {

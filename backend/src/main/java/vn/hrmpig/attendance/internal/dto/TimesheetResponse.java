@@ -12,6 +12,9 @@ import java.util.UUID;
  * @param status DRAFT, CLOSED or PREVIEW
  * @param computedAt when it was last computed
  * @param computedByName who computed it
+ * @param closedAt when it was closed, or null
+ * @param closedByName who closed it, or null
+ * @param versions how many times it was closed (AC32)
  * @param lateBuckets thresholds of the late counts
  * @param legend every code with its symbol
  * @param rows the employees inside the caller's data scope
@@ -22,6 +25,9 @@ public record TimesheetResponse(
     String status,
     Instant computedAt,
     String computedByName,
+    Instant closedAt,
+    String closedByName,
+    int versions,
     List<Integer> lateBuckets,
     List<AttendanceSymbolDto> legend,
     List<TimesheetRowResponse> rows) {}

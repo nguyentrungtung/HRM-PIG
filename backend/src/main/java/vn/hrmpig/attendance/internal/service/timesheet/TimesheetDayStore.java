@@ -60,6 +60,8 @@ class TimesheetDayStore {
    * @param result the day's values
    * @param overtimeHours approved overtime hours
    * @param manual the hand-set value, or null
+   * @param applyLeave HR ticked "Áp dụng phép" (AC18)
+   * @param leaveApplied annual leave days taken from the balance when the month was closed
    */
   record StoredDay(
       UUID id,
@@ -67,7 +69,9 @@ class TimesheetDayStore {
       LocalDate date,
       DayResult result,
       BigDecimal overtimeHours,
-      Manual manual) {}
+      Manual manual,
+      boolean applyLeave,
+      BigDecimal leaveApplied) {}
 
   /**
    * A day to write.
@@ -82,13 +86,14 @@ class TimesheetDayStore {
   private static final TypeReference<Map<String, BigDecimal>> UNITS = new TypeReference<>() {};
   private static final String COLUMNS =
       "symbol, standard_units, work_units, absent_units, absence_units, late_minutes,"
-          + " early_minutes, late_stay_minutes, late_bucket, ot_hours, missing_data, flags";
+          + " early_minutes, late_stay_minutes, late_bucket, ot_hours, missing_data, flags,"
+          + " holiday_units";
   private static final String UPSERT =
       "insert into att_timesheet_day (id, group_id, company_id, timesheet_id, employee_id,"
           + " work_date, "
           + COLUMNS
           + ") values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, ?, ?,"
-          + " string_to_array(?, ',')::varchar(20)[])"
+          + " string_to_array(?, ',')::varchar(20)[], ?)"
           + " on conflict (timesheet_id, employee_id, work_date) do update set"
           + " symbol = excluded.symbol, standard_units = excluded.standard_units,"
           + " work_units = excluded.work_units, absent_units = excluded.absent_units,"
@@ -96,13 +101,14 @@ class TimesheetDayStore {
           + " early_minutes = excluded.early_minutes,"
           + " late_stay_minutes = excluded.late_stay_minutes, late_bucket = excluded.late_bucket,"
           + " ot_hours = excluded.ot_hours, missing_data = excluded.missing_data,"
-          + " flags = excluded.flags";
+          + " flags = excluded.flags, holiday_units = excluded.holiday_units";
   private static final String SELECT =
       "select id, employee_id, work_date, symbol, standard_units, work_units, absent_units,"
           + " absence_units::text, late_minutes, early_minutes, late_stay_minutes, late_bucket,"
           + " ot_hours, missing_data, array_to_string(flags, ','),"
           + " array_to_string(manual_codes, ','), manual_late, manual_early, manual_reason,"
-          + " manual_by_name, manual_at from att_timesheet_day";
+          + " manual_by_name, manual_at, holiday_units, apply_leave, leave_applied"
+          + " from att_timesheet_day";
 
   private final JdbcTemplate jdbc;
   private final JsonMapper json = JsonMapper.builder().build();
@@ -130,9 +136,14 @@ class TimesheetDayStore {
 
   /**
    * Writes {@code rows} over the stored values; hand-set codes and reasons stay. Days of employees
-   * not in {@code employees} are removed (they no longer work in the month).
+   * not in {@code employees} are removed (they no longer work in the month); {@code null} removes
+   * nobody.
    */
   void write(Timesheet timesheet, Set<UUID> employees, List<DayRow> rows) {
+    if (employees == null) {
+      upsert(timesheet, rows);
+      return;
+    }
     List<StoredDay> stored = days(timesheet.getId());
     List<UUID> gone =
         stored.stream()
@@ -146,6 +157,10 @@ class TimesheetDayStore {
           timesheet.getId(),
           employee);
     }
+    upsert(timesheet, rows);
+  }
+
+  private void upsert(Timesheet timesheet, List<DayRow> rows) {
     List<Object[]> args = new ArrayList<>(rows.size());
     for (DayRow row : rows) {
       args.add(upsertArgs(timesheet, row));
@@ -171,6 +186,22 @@ class TimesheetDayStore {
         Date.valueOf(row.date()));
   }
 
+  /** Ticks or unticks "Áp dụng phép" on one day (AC18). */
+  void markApplyLeave(UUID timesheetId, UUID employeeId, LocalDate date, boolean apply) {
+    jdbc.update(
+        "update att_timesheet_day set apply_leave = ? where timesheet_id = ? and employee_id = ?"
+            + " and work_date = ?",
+        apply,
+        timesheetId,
+        employeeId,
+        Date.valueOf(date));
+  }
+
+  /** Records the leave days taken from the balance for one day at close (0 when reopened). */
+  void markLeaveApplied(UUID dayId, BigDecimal days) {
+    jdbc.update("update att_timesheet_day set leave_applied = ? where id = ?", days, dayId);
+  }
+
   private Object[] upsertArgs(Timesheet timesheet, DayRow row) {
     DayResult r = row.result();
     Map<String, BigDecimal> absence =
@@ -194,7 +225,8 @@ class TimesheetDayStore {
       r.lateBucket(),
       row.overtimeHours() == null ? BigDecimal.ZERO : row.overtimeHours(),
       r.missingData(),
-      r.flags().stream().map(Enum::name).sorted().collect(Collectors.joining(","))
+      r.flags().stream().map(Enum::name).sorted().collect(Collectors.joining(",")),
+      r.holidayUnits()
     };
   }
 
@@ -219,7 +251,8 @@ class TimesheetDayStore {
             rs.getInt(11),
             rs.getInt(12),
             rs.getBoolean(14),
-            flags);
+            flags,
+            rs.getBigDecimal(22));
     String codes = rs.getString(16);
     Manual manual =
         codes == null
@@ -237,6 +270,8 @@ class TimesheetDayStore {
         rs.getObject(3, LocalDate.class),
         result,
         rs.getBigDecimal(13),
-        manual);
+        manual,
+        rs.getBoolean(23),
+        rs.getBigDecimal(24));
   }
 }

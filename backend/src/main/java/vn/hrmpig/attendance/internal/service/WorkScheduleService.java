@@ -101,10 +101,11 @@ public class WorkScheduleService {
     guard.checkManage(companyId);
     checkCompanyVisible(companyId);
     checkUniqueDate(companyId, request.holidayDate(), NO_ID);
-    Holiday created =
-        holidays.saveAndFlush(
-            new Holiday(
-                organization.groupId(), companyId, request.holidayDate(), request.name().strip()));
+    Holiday holiday =
+        new Holiday(
+            organization.groupId(), companyId, request.holidayDate(), request.name().strip());
+    holiday.setKind(request.kind());
+    Holiday created = holidays.saveAndFlush(holiday);
     return toHolidayResponse(created);
   }
 
@@ -116,6 +117,7 @@ public class WorkScheduleService {
     StaleEdits.check(request.version(), holiday.getVersion());
     checkUniqueDate(holiday.getCompanyId(), request.holidayDate(), holiday.getId());
     holiday.apply(request.holidayDate(), request.name().strip());
+    holiday.setKind(request.kind());
     return toHolidayResponse(holidays.saveAndFlush(holiday));
   }
 
@@ -169,6 +171,6 @@ public class WorkScheduleService {
 
   private static HolidayResponse toHolidayResponse(Holiday h) {
     return new HolidayResponse(
-        h.getId(), h.getCompanyId(), h.getHolidayDate(), h.getName(), h.getVersion());
+        h.getId(), h.getCompanyId(), h.getHolidayDate(), h.getName(), h.getKind(), h.getVersion());
   }
 }

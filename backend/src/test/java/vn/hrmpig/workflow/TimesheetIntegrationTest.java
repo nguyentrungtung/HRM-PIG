@@ -2,7 +2,9 @@ package vn.hrmpig.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -33,9 +35,11 @@ import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
 
 /**
- * TASK-036 slice 4: the monthly draft from punches, shifts and approved requests (AC1, AC2, AC11,
- * AC15, AC20), hand-set days (AC17), "Tính thử" (AC21), data scope (AC30) and reduced hours (AC29).
- * Lives next to the workflow fixtures because requests feed the timesheet.
+ * TASK-036 slices 4–5: the monthly draft from punches, shifts and approved requests (AC1, AC2,
+ * AC11, AC15, AC20), hand-set days (AC17), "Tính thử" (AC21), data scope (AC30), reduced hours
+ * (AC29), closing, reopening and versions (AC3, AC4, AC32, AC34), "Áp dụng phép" (AC18), overtime
+ * and holidays (AC31, AC37, AC38, AC40), unpaid months (AC33) and unit changes (AC41). Lives next
+ * to the workflow fixtures because requests feed the timesheet.
  */
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -297,6 +301,214 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
         .isEqualTo(15);
   }
 
+  @Test
+  void closingNeedsNoWaitingRequestsAndKeepsVersions() {
+    // AC34, AC4, AC3, AC32
+    punch(world.staff.id(), "2026-11-02T08:30", "2026-11-02T17:30");
+    recompute(NOVEMBER);
+    String waiting = explain("2026-11-05");
+
+    HttpResponse<String> refused = close(NOVEMBER, "{}");
+    assertThat(refused.statusCode()).as(refused.body()).isEqualTo(409);
+    JsonNode listed = read(refused).get("pendingRequests");
+    assertThat(listed).hasSize(1);
+    assertThat(listed.get(0).get("requestId").asString()).isEqualTo(waiting);
+    assertThat(close(NOVEMBER, "{\"force\":true}").statusCode()).isEqualTo(400);
+    assertThat(world.managerClient.post(monthUrl(NOVEMBER) + "/close", "{}").statusCode())
+        .isEqualTo(403);
+
+    HttpResponse<String> closed =
+        close(NOVEMBER, "{\"force\":true,\"reason\":\"Đơn giải trình xử lý tháng sau\"}");
+    assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
+    assertThat(read(closed).get("status").asString()).isEqualTo("CLOSED");
+    assertThat(read(closed).get("versions").asInt()).isEqualTo(1);
+    assertThat(read(closed).get("closedByName").asString()).isNotBlank();
+    assertThat(close(NOVEMBER, "{}").statusCode()).isEqualTo(409);
+
+    // AC4: the closed month is read only
+    assertThat(world.hr.post(monthUrl(NOVEMBER) + "/recompute", "{}").statusCode()).isEqualTo(409);
+    assertThat(
+            world
+                .hr
+                .put(
+                    monthUrl(NOVEMBER) + "/days/" + world.staff.id() + "/2026-11-06",
+                    "{\"codes\":[\"ANNUAL\",\"WORK\"],\"reason\":\"x\"}")
+                .statusCode())
+        .isEqualTo(409);
+    String typeId = fx.typeId(world.hr, world.company, "Giải trình chấm công");
+    Map<String, Object> values = new LinkedHashMap<>();
+    values.put(world.fieldId(typeId, "Ngày"), "2026-11-06");
+    values.put(world.fieldId(typeId, "Nội dung giải trình"), "Quên chấm");
+    HttpResponse<String> late = world.submit(world.staffClient, world.body(typeId, values));
+    assertThat(late.statusCode()).as(late.body()).isBetween(400, 499);
+    assertThat(importNovember()).isEqualTo(0);
+
+    // AC3: no reason, no reopen
+    assertThat(world.hr.post(monthUrl(NOVEMBER) + "/reopen", "{}").statusCode()).isEqualTo(400);
+    assertThat(world.hr.post(monthUrl(NOVEMBER) + "/reopen", "{\"reason\":\" \"}").statusCode())
+        .isEqualTo(400);
+    HttpResponse<String> reopened =
+        world.hr.post(monthUrl(NOVEMBER) + "/reopen", "{\"reason\":\"Sai giờ ra ngày 02\"}");
+    assertThat(reopened.statusCode()).as(reopened.body()).isEqualTo(200);
+    assertThat(read(reopened).get("status").asString()).isEqualTo("DRAFT");
+    assertThat(world.hr.post(monthUrl(NOVEMBER) + "/reopen", "{\"reason\":\"x\"}").statusCode())
+        .isEqualTo(409);
+    recompute(NOVEMBER);
+    assertThat(close(NOVEMBER, "{\"force\":true,\"reason\":\"Vẫn còn đơn\"}").statusCode())
+        .isEqualTo(200);
+
+    // AC32: two versions, the first one says who reopened it and why
+    HttpResponse<String> listedVersions = world.hr.get(monthUrl(NOVEMBER) + "/versions");
+    assertThat(listedVersions.statusCode()).as(listedVersions.body()).isEqualTo(200);
+    JsonNode versions = read(listedVersions);
+    assertThat(versions).hasSize(2);
+    assertThat(versions.get(0).get("number").asInt()).isEqualTo(2);
+    assertThat(versions.get(0).get("reopenedAt").isNull()).isTrue();
+    assertThat(versions.get(1).get("reopenReason").asString()).isEqualTo("Sai giờ ra ngày 02");
+    assertThat(versions.get(1).get("reopenedByName").asString()).isNotBlank();
+    assertThat(versions.get(1).get("closeReason").asString())
+        .isEqualTo("Đơn giải trình xử lý tháng sau");
+    HttpResponse<String> first = world.hr.get(monthUrl(NOVEMBER) + "/versions/1");
+    assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
+    JsonNode sheet = read(first).get("sheet");
+    assertThat(sheet.get("status").asString()).isEqualTo("CLOSED");
+    assertThat(day(row(sheet, world.staff.id()), 2).get("symbol").asString()).isEqualTo("X");
+    assertThat(world.hr.get(monthUrl(NOVEMBER) + "/versions/3").statusCode()).isEqualTo(404);
+    assertThat(world.staffClient.get(monthUrl(NOVEMBER) + "/versions").statusCode()).isEqualTo(403);
+    assertThat(
+            owner.queryForObject(
+                "select count(*) from audit_log where entity_type = 'TIMESHEET'"
+                    + " and company_id = ?::uuid",
+                Long.class,
+                world.company))
+        .isEqualTo(3L);
+  }
+
+  @Test
+  void applyLeaveTakesTheBalanceAtCloseAndGivesItBackOnReopen() {
+    // AC18
+    world.setBalance(world.staff.id(), 2026, "12", "100");
+    recompute(NOVEMBER);
+    String url = monthUrl(NOVEMBER) + "/days/" + world.staff.id();
+    HttpResponse<String> poor = world.hr.put(url + "/2026-11-06/apply-leave", "{\"apply\":true}");
+    assertThat(poor.statusCode()).as(poor.body()).isEqualTo(422);
+    assertThat(read(poor).get("code").asString()).isEqualTo("ATT_LEAVE_NOT_ENOUGH");
+
+    owner.update(
+        "update lv_balance set used = 0 where employee_id = ?::uuid and year = 2026",
+        world.staff.id());
+    assertThat(world.hr.put(url + "/2026-11-01/apply-leave", "{\"apply\":true}").statusCode())
+        .isEqualTo(422);
+    HttpResponse<String> ticked = world.hr.put(url + "/2026-11-06/apply-leave", "{\"apply\":true}");
+    assertThat(ticked.statusCode()).as(ticked.body()).isEqualTo(200);
+    assertThat(day(read(ticked), 6).get("symbol").asString()).isEqualTo("P");
+    assertThat(day(read(ticked), 6).get("applyLeave").asBoolean()).isTrue();
+    // ticking stays through a recompute
+    assertThat(day(row(recompute(NOVEMBER), world.staff.id()), 6).get("symbol").asString())
+        .isEqualTo("P");
+
+    double before = world.used(world.staff.id(), 2026);
+    HttpResponse<String> closed = close(NOVEMBER, "{}");
+    assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
+    assertThat(world.used(world.staff.id(), 2026)).isEqualTo(before + 1);
+    JsonNode day = day(row(read(closed), world.staff.id()), 6);
+    assertThat(day.get("symbol").asString()).isEqualTo("P");
+    assertThat(day.get("leaveApplied").decimalValue()).isEqualByComparingTo("1");
+
+    assertThat(world.hr.post(monthUrl(NOVEMBER) + "/reopen", "{\"reason\":\"Sửa\"}").statusCode())
+        .isEqualTo(200);
+    assertThat(world.used(world.staff.id(), 2026)).isEqualTo(before);
+    HttpResponse<String> unticked =
+        world.hr.put(url + "/2026-11-06/apply-leave", "{\"apply\":false}");
+    assertThat(unticked.statusCode()).as(unticked.body()).isEqualTo(200);
+    assertThat(day(read(unticked), 6).get("symbol").asString()).isEqualTo("V");
+    assertThat(day(read(unticked), 6).get("leaveApplied").decimalValue()).isZero();
+  }
+
+  @Test
+  void overtimeNeedsRequestAndHolidaysArePaid() {
+    // AC37: approved 3 hours, stayed until 19:00 after a 17:30 shift end → 1.5 hours
+    punch(world.staff.id(), "2026-11-02T08:30", "2026-11-02T19:00");
+    punch(world.staff.id(), "2026-11-03T08:30", "2026-11-03T19:00");
+    // AC38: punches on a Sunday holiday without a request
+    punch(world.staff.id(), "2026-11-08T08:30", "2026-11-08T12:00");
+    String typeId = fx.typeId(world.hr, world.company, "Làm thêm giờ");
+    Map<String, Object> values = new LinkedHashMap<>();
+    values.put(world.fieldId(typeId, "Ngày"), "2026-11-02");
+    values.put(world.fieldId(typeId, "Số giờ"), 3);
+    values.put(world.fieldId(typeId, "Nội dung công việc"), "Chốt số liệu");
+    HttpResponse<String> sent = world.submit(world.staffClient, world.body(typeId, values));
+    assertThat(sent.statusCode()).as(sent.body()).isEqualTo(201);
+    HttpResponse<String> yes =
+        world.managerClient.post(
+            "/api/v1/requests/" + read(sent).get("id").asString() + "/approve", "{}");
+    assertThat(yes.statusCode()).as(yes.body()).isEqualTo(200);
+    // AC31: a holiday on Sunday 08/11 and its compensatory day on Monday 09/11
+    holiday("2026-11-08", "Lễ", "HOLIDAY");
+    holiday("2026-11-09", "Nghỉ bù lễ", "COMPENSATORY");
+
+    JsonNode staff = row(recompute(NOVEMBER), world.staff.id());
+    assertThat(day(staff, 2).get("overtimeHours").decimalValue()).isEqualByComparingTo("1.5");
+    assertThat(day(staff, 3).get("overtimeHours").decimalValue()).isZero();
+    assertThat(day(staff, 3).get("lateStayMinutes").asInt()).isEqualTo(90);
+    assertThat(day(staff, 8).get("symbol").asString()).isEqualTo("L");
+    assertThat(strings(day(staff, 8).get("flags"))).contains("PUNCH_ON_DAY_OFF");
+    assertThat(day(staff, 9).get("symbol").asString()).isEqualTo("L");
+    JsonNode totals = staff.get("totals");
+    assertThat(totals.get("overtimeHours").decimalValue()).isEqualByComparingTo("1.5");
+    // AC40: worked 2 days + 1 holiday are paid, the compensatory day is not an absence
+    assertThat(totals.get("holidayUnits").decimalValue()).isEqualByComparingTo("1");
+    assertThat(totals.get("paidUnits").decimalValue()).isEqualByComparingTo("3");
+    // 21 weekdays less 2 worked and the compensatory day
+    assertThat(totals.get("absentUnits").decimalValue()).isEqualByComparingTo("18");
+  }
+
+  @Test
+  void fourteenUnpaidDaysStopInsuranceAndLeaveAccrual() {
+    // AC33
+    recompute(NOVEMBER);
+    String url = monthUrl(NOVEMBER) + "/days/" + world.staff.id() + "/2026-11-";
+    int[] days = {2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 16, 17, 18, 19};
+    for (int d : days) {
+      HttpResponse<String> set =
+          world.hr.put(
+              url + String.format("%02d", d),
+              "{\"codes\":[\"UNPAID\",\"UNPAID\"],\"reason\":\"Nghỉ không lương\"}");
+      assertThat(set.statusCode()).as(set.body()).isEqualTo(200);
+    }
+    JsonNode staff = row(read(timesheet(world.hr, NOVEMBER)), world.staff.id());
+    assertThat(staff.get("totals").get("unpaidUnits").decimalValue()).isEqualByComparingTo("14");
+    assertThat(staff.get("totals").get("noSocialInsurance").asBoolean()).isTrue();
+    assertThat(
+            row(read(timesheet(world.hr, NOVEMBER)), world.manager.id())
+                .get("totals")
+                .get("noSocialInsurance")
+                .asBoolean())
+        .isFalse();
+
+    BigDecimal before = entitled(world.staff.id());
+    assertThat(close(NOVEMBER, "{}").statusCode()).isEqualTo(200);
+    assertThat(entitled(world.staff.id())).isLessThan(before);
+  }
+
+  @Test
+  void unitChangeMidMonthUsesEachUnitsShift() {
+    // AC41: 08:30 shift until the 15th, 07:30 shift from the 16th
+    String early = fx.newUnit(world.company, "Xưởng", null);
+    assignShift(early, "Ca sớm", "07:30", "16:30");
+    owner.update(
+        "delete from emp_assignment where employee_id = ?::uuid and kind = 'PRIMARY'",
+        world.staff.id());
+    primary(world.staff.id(), world.unit, "2026-01-01", "2026-11-15");
+    primary(world.staff.id(), early, "2026-11-16", null);
+    punch(world.staff.id(), "2026-11-10T08:30", "2026-11-10T17:30");
+    punch(world.staff.id(), "2026-11-17T08:00", "2026-11-17T16:30");
+
+    JsonNode staff = row(recompute(NOVEMBER), world.staff.id());
+    assertThat(day(staff, 10).get("lateMinutes").asInt()).isZero();
+    assertThat(day(staff, 17).get("lateMinutes").asInt()).isEqualTo(30);
+  }
+
   // --------------------------------------------------------------------------- helpers
 
   /** Weekends off and a single 08:30–17:30 shift (90 minutes lunch) for the unit. */
@@ -306,10 +518,15 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
             "/api/v1/companies/" + world.company + "/work-schedule",
             fx.write(Map.of("weeklyDaysOff", List.of(6, 7))));
     assertThat(schedule.statusCode()).as(schedule.body()).isEqualTo(200);
+    assignShift(world.unit, "Hành chính", "08:30", "17:30");
+  }
+
+  /** A shift with 90 minutes lunch and no grace, worked by {@code unitId} from 2026. */
+  private void assignShift(String unitId, String name, String start, String end) {
     Map<String, Object> shift = new LinkedHashMap<>();
-    shift.put("name", "Hành chính");
-    shift.put("startTime", "08:30");
-    shift.put("endTime", "17:30");
+    shift.put("name", name);
+    shift.put("startTime", start);
+    shift.put("endTime", end);
     shift.put("breakMinutes", 90);
     shift.put("lateGraceMinutes", 0);
     shift.put("earlyLeaveGraceMinutes", 0);
@@ -326,7 +543,7 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
                     "targetType",
                     "UNIT",
                     "unitId",
-                    world.unit,
+                    unitId,
                     "fromDate",
                     "2026-01-01")));
     assertThat(assigned.statusCode()).as(assigned.body()).isEqualTo(201);
@@ -347,6 +564,91 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
           Date.valueOf(at.toLocalDate()),
           Timestamp.from(Instant.now()));
     }
+  }
+
+  /** A main post of the employee in the unit (test data). */
+  private void primary(String employeeId, String unitId, String from, String to) {
+    owner.update(
+        "insert into emp_assignment (id, group_id, company_id, employee_id, kind, unit_id,"
+            + " job_title, start_date, end_date, created_at, updated_at) values (?, ?,"
+            + " ?::uuid, ?::uuid, 'PRIMARY', ?::uuid, 'Nhân viên', ?::date, ?::date, now(),"
+            + " now())",
+        UUID.randomUUID(),
+        organization.groupId(),
+        world.company,
+        employeeId,
+        unitId,
+        from,
+        to);
+  }
+
+  private void holiday(String date, String name, String kind) {
+    HttpResponse<String> created =
+        world.hr.post(
+            "/api/v1/companies/" + world.company + "/holidays",
+            fx.write(Map.of("holidayDate", date, "name", name, "kind", kind)));
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+  }
+
+  private BigDecimal entitled(String employeeId) {
+    HttpResponse<String> listed =
+        world.hr.get("/api/v1/companies/" + world.company + "/leave-balances?year=2026&size=100");
+    assertThat(listed.statusCode()).as(listed.body()).isEqualTo(200);
+    for (JsonNode b : read(listed).get("content")) {
+      if (b.get("employeeId").asString().equals(employeeId)) {
+        return b.get("entitled").decimalValue();
+      }
+    }
+    throw new AssertionError("no balance for " + employeeId);
+  }
+
+  /** Imports one punch of the staff member on 2026-11-09 from a CSV; returns the rows inserted. */
+  private int importNovember() {
+    String code =
+        owner.queryForObject(
+            "select code from emp_employee where id = ?::uuid", String.class, world.staff.id());
+    HttpResponse<String> mapping =
+        world.hr.post(
+            "/api/v1/companies/" + world.company + "/attendance-import-mappings",
+            fx.write(
+                Map.of(
+                    "name", "CSV",
+                    "attendanceCodeColumn", "MaCC",
+                    "timeMode", "SPLIT",
+                    "dateColumn", "Ngay",
+                    "timeColumn", "Gio",
+                    "dateFormat", "dd/MM/yyyy",
+                    "timeFormat", "HH:mm",
+                    "headerRow", 1)));
+    assertThat(mapping.statusCode()).as(mapping.body()).isEqualTo(201);
+    HttpResponse<String> imported =
+        world.hr.postMultipart(
+            "/api/v1/companies/"
+                + world.company
+                + "/attendance-imports?mappingId="
+                + read(mapping).get("id").asString(),
+            "file",
+            "punches.csv",
+            "text/csv",
+            ("MaCC,Ngay,Gio\n" + code + ",09/11/2026,08:00\n").getBytes(StandardCharsets.UTF_8));
+    assertThat(imported.statusCode()).as(imported.body()).isEqualTo(200);
+    JsonNode result = read(imported);
+    assertThat(result.get("errors").get(0).get("reason").asString()).contains("đã chốt");
+    return result.get("insertedCount").asInt();
+  }
+
+  private HttpResponse<String> close(String month, String body) {
+    return world.hr.post(monthUrl(month) + "/close", body);
+  }
+
+  private String monthUrl(String month) {
+    return "/api/v1/companies/" + world.company + "/timesheets/" + month;
+  }
+
+  private static List<String> strings(JsonNode array) {
+    List<String> values = new ArrayList<>();
+    array.forEach(v -> values.add(v.asString()));
+    return values;
   }
 
   private String explain(String date) {

@@ -7,6 +7,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.leave.LeaveAccrualPausePort;
 import vn.hrmpig.leave.internal.dto.LeaveAdjustmentRequest;
 import vn.hrmpig.leave.internal.dto.LeaveAdjustmentResponse;
 import vn.hrmpig.leave.internal.dto.LeaveBalanceResponse;
@@ -22,6 +24,7 @@ import vn.hrmpig.leave.internal.entity.LeaveAdjustment;
 import vn.hrmpig.leave.internal.entity.LeaveBalanceRecord;
 import vn.hrmpig.leave.internal.repository.LeaveAdjustmentRepository;
 import vn.hrmpig.leave.internal.repository.LeaveBalanceRecordRepository;
+import vn.hrmpig.leave.internal.service.LeaveCalculator.Accrual;
 import vn.hrmpig.leave.internal.service.LeaveCalculator.BalanceSnapshot;
 import vn.hrmpig.leave.internal.service.LeaveCalculator.DeductionSplit;
 import vn.hrmpig.leave.internal.service.LeaveCalculator.PolicySpec;
@@ -42,15 +45,19 @@ public class LeaveBalanceService {
   private final EmployeeFacade employees;
   private final LeaveGuard guard;
   private final Clock clock;
+  private final LeaveAccrualPausePort pauses;
 
-  /** Wires repositories, employee facade, guard and clock. */
+  /** Wires repositories, employee facade, guard, clock and the accrual pauses. */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   public LeaveBalanceService(
       LeavePolicyService policies,
       LeaveBalanceRecordRepository balances,
       LeaveAdjustmentRepository adjustments,
       EmployeeFacade employees,
       LeaveGuard guard,
-      Clock clock) {
+      Clock clock,
+      LeaveAccrualPausePort pauses) {
+    this.pauses = pauses;
     this.policies = policies;
     this.balances = balances;
     this.adjustments = adjustments;
@@ -89,7 +96,14 @@ public class LeaveBalanceService {
 
     List<LeaveBalanceResponse> rows =
         scoped.subList(from, to).stream()
-            .map(emp -> toResponse(emp, year, today, policy, toLedger(stored.get(emp.id()))))
+            .map(emp ->
+                toResponse(
+                    emp,
+                    year,
+                    today,
+                    policy,
+                    toLedger(stored.get(emp.id())),
+                    accrual(companyId, emp, year)))
             .toList();
     return new PageResponse<>(rows, clampedPage, clampedSize, total, totalPages);
   }
@@ -143,7 +157,13 @@ public class LeaveBalanceService {
             request.deltaDays(),
             request.reason().strip()));
     PolicySpec policy = policies.specFor(companyId);
-    return toResponse(emp, request.year(), today(), policy, toLedger(record));
+    return toResponse(
+        emp,
+        request.year(),
+        today(),
+        policy,
+        toLedger(record),
+        accrual(companyId, emp, request.year()));
   }
 
   /**
@@ -152,19 +172,18 @@ public class LeaveBalanceService {
   @Transactional(readOnly = true)
   public BigDecimal remaining(UUID companyId, UUID employeeId, int year) {
     LocalDate today = today();
+    Optional<EmployeeSummary> employee =
+        employees.summary(employeeId).filter(emp -> emp.companyId().equals(companyId));
     LocalDate hireDate =
-        employees
-            .summary(employeeId)
-            .filter(emp -> emp.companyId().equals(companyId))
-            .map(EmployeeSummary::hireDate)
-            .orElse(LocalDate.of(year - 1, 1, 1));
+        employee.map(EmployeeSummary::hireDate).orElse(LocalDate.of(year - 1, 1, 1));
+    Accrual accrual = employee.map(emp -> accrual(companyId, emp, year)).orElse(Accrual.NONE);
     PolicySpec policy = policies.specFor(companyId);
     StoredLedger ledger =
         balances
             .findByEmployeeIdAndYear(employeeId, year)
             .map(LeaveBalanceService::toLedger)
             .orElse(StoredLedger.ZERO);
-    return LeaveCalculator.compute(policy, hireDate, year, today, ledger).remaining();
+    return LeaveCalculator.compute(policy, hireDate, year, today, ledger, accrual).remaining();
   }
 
   /** Deducts approved annual leave, consuming unexpired carry-over first (TASK-032 Q2). */
@@ -223,9 +242,19 @@ public class LeaveBalanceService {
         record.getUsed());
   }
 
+  private Accrual accrual(UUID companyId, EmployeeSummary emp, int year) {
+    return new Accrual(emp.leavingOn(), pauses.pausedMonths(companyId, emp.id(), year));
+  }
+
   private static LeaveBalanceResponse toResponse(
-      EmployeeSummary emp, int year, LocalDate today, PolicySpec policy, StoredLedger ledger) {
-    BalanceSnapshot snap = LeaveCalculator.compute(policy, emp.hireDate(), year, today, ledger);
+      EmployeeSummary emp,
+      int year,
+      LocalDate today,
+      PolicySpec policy,
+      StoredLedger ledger,
+      Accrual accrual) {
+    BalanceSnapshot snap =
+        LeaveCalculator.compute(policy, emp.hireDate(), year, today, ledger, accrual);
     return new LeaveBalanceResponse(
         emp.id(),
         emp.code(),

@@ -44,6 +44,12 @@ class WorkflowFacadeImpl implements WorkflowFacade {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public List<PendingRequest> pendingRequests(UUID companyId, LocalDate from, LocalDate to) {
+    return approved.pending(companyId, from, to);
+  }
+
+  @Override
   @Transactional
   public SubmittedRequest submitSystemRequest(
       UUID companyId,

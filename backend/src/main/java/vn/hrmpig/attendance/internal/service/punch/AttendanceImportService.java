@@ -6,6 +6,7 @@ import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ import vn.hrmpig.attendance.internal.repository.AttendanceImportMappingRepositor
 import vn.hrmpig.attendance.internal.service.AttendanceErrorCode;
 import vn.hrmpig.attendance.internal.service.AttendanceGuard;
 import vn.hrmpig.attendance.internal.service.punch.TimekeeperFileParser.ParsedRow;
+import vn.hrmpig.attendance.internal.service.timesheet.TimesheetPeriodLock;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
@@ -58,6 +61,7 @@ public class AttendanceImportService {
   private final AttendanceImportBatchRepository batches;
   private final JdbcTemplate jdbc;
   private final MachineTotalStore machineTotals;
+  private final TimesheetPeriodLock periodLock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   AttendanceImportService(
@@ -68,7 +72,8 @@ public class AttendanceImportService {
       AttendanceImportMappingRepository mappings,
       AttendanceImportBatchRepository batches,
       JdbcTemplate jdbc,
-      MachineTotalStore machineTotals) {
+      MachineTotalStore machineTotals,
+      TimesheetPeriodLock periodLock) {
     this.guard = guard;
     this.organization = organization;
     this.employees = employees;
@@ -77,6 +82,7 @@ public class AttendanceImportService {
     this.batches = batches;
     this.jdbc = jdbc;
     this.machineTotals = machineTotals;
+    this.periodLock = periodLock;
   }
 
   /** Lists the 20 most recent import batches of {@code companyId}. */
@@ -240,6 +246,7 @@ public class AttendanceImportService {
       List<ParsedRow> parsed,
       Map<String, UUID> codeMap,
       List<ImportRowErrorDto> errors) {
+    Set<YearMonth> closed = periodLock.closedMonths(companyId);
     List<PunchRow> validRows = new ArrayList<>();
     for (ParsedRow row : parsed) {
       if (row.error() != null) {
@@ -267,6 +274,15 @@ public class AttendanceImportService {
           attendance
               .resolvePunchWorkDate(companyId, employeeId, row.timestamp())
               .orElse(row.timestamp().toLocalDate());
+      if (closed.contains(YearMonth.from(workDate))) {
+        errors.add(
+            new ImportRowErrorDto(
+                row.rowNumber(),
+                row.attendanceCode(),
+                row.rawTimestamp(),
+                "Bảng công tháng " + YearMonth.from(workDate) + " đã chốt"));
+        continue;
+      }
       validRows.add(new PunchRow(employeeId, punchedAt, workDate));
     }
     return validRows;

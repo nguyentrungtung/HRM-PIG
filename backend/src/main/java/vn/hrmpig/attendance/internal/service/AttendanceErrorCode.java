@@ -48,7 +48,13 @@ public enum AttendanceErrorCode implements ErrorCode {
   /**
    * Reduced hours that overlap, run backwards, exceed 3 days of menstruation or not a woman (Q16).
    */
-  REDUCED_HOURS_INVALID(HttpStatus.UNPROCESSABLE_CONTENT);
+  REDUCED_HOURS_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Requests still waiting on days of the month: close refused unless forced (AC34). */
+  TIMESHEET_PENDING_REQUESTS(HttpStatus.CONFLICT),
+  /** Reopen of a month that is not closed (AC35). */
+  TIMESHEET_NOT_CLOSED(HttpStatus.CONFLICT),
+  /** Not enough annual leave left for the days ticked "Áp dụng phép" (AC18). */
+  LEAVE_NOT_ENOUGH(HttpStatus.UNPROCESSABLE_CONTENT);
 
   private final HttpStatus status;
 
