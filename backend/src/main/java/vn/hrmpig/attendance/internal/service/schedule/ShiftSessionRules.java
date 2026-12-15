@@ -23,46 +23,39 @@ public final class ShiftSessionRules {
    * @throws BusinessException {@code SHIFT_SESSION_INVALID} on the first violation
    */
   public static void validate(List<ShiftSession> sessions) {
-    for (ShiftSession s : sessions) {
-      if (s.isoDow() < 1 || s.isoDow() > 7 || s.kind() == null) {
-        throw invalid("Weekday must be 1..7 and kind is required");
-      }
-      if (s.start() == null || s.end() == null || s.start().equals(s.end())) {
-        throw invalid("Session start and end must differ");
-      }
-      if (s.kind() != Kind.FULL && s.overnight()) {
-        throw invalid("Only a FULL session may cross midnight");
-      }
-    }
+    sessions.forEach(ShiftSessionRules::checkSession);
     Map<Integer, List<ShiftSession>> byDay =
         sessions.stream().collect(Collectors.groupingBy(ShiftSession::isoDow));
-    byDay.forEach((dow, day) -> checkDay(day));
+    byDay.values().forEach(ShiftSessionRules::checkDay);
+  }
+
+  private static void checkSession(ShiftSession s) {
+    boolean validDay = s.isoDow() >= 1 && s.isoDow() <= 7 && s.kind() != null;
+    require(validDay, "Weekday must be 1..7 and kind is required");
+    boolean hasSpan = s.start() != null && s.end() != null && !s.start().equals(s.end());
+    require(hasSpan, "Session start and end must differ");
+    require(s.kind() == Kind.FULL || !s.overnight(), "Only a FULL session may cross midnight");
   }
 
   private static void checkDay(List<ShiftSession> day) {
     Set<Kind> kinds = EnumSet.noneOf(Kind.class);
-    for (ShiftSession s : day) {
-      if (!kinds.add(s.kind())) {
-        throw invalid("Each session kind appears at most once a day");
-      }
-    }
-    if (kinds.contains(Kind.FULL) && kinds.size() > 1) {
-      throw invalid("A FULL session cannot be combined with a half session");
-    }
+    day.forEach(s -> require(kinds.add(s.kind()), "Each session kind appears at most once a day"));
+    require(
+        !kinds.contains(Kind.FULL) || kinds.size() == 1,
+        "A FULL session cannot be combined with a half session");
     if (kinds.size() == 2) {
-      ShiftSession morning = find(day, Kind.MORNING);
-      ShiftSession afternoon = find(day, Kind.AFTERNOON);
-      if (morning.end().isAfter(afternoon.start())) {
-        throw invalid("Morning must end before the afternoon starts");
-      }
+      boolean ordered = !find(day, Kind.MORNING).end().isAfter(find(day, Kind.AFTERNOON).start());
+      require(ordered, "Morning must end before the afternoon starts");
+    }
+  }
+
+  private static void require(boolean condition, String detail) {
+    if (!condition) {
+      throw new BusinessException(AttendanceErrorCode.SHIFT_SESSION_INVALID, detail);
     }
   }
 
   private static ShiftSession find(List<ShiftSession> day, Kind kind) {
     return day.stream().filter(s -> s.kind() == kind).findFirst().orElseThrow();
-  }
-
-  private static BusinessException invalid(String detail) {
-    return new BusinessException(AttendanceErrorCode.SHIFT_SESSION_INVALID, detail);
   }
 }

@@ -237,6 +237,7 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 17:04 — checkpoint cp-5: slice 0b: fix lint (checkstyle/PMD) for shift sessions
 - 2026-12-15 17:00 — checkpoint cp-4: slice 0b: att_shift_session + API sessions + weekly plan UI in shift dialog
 - 2026-12-15 16:55 — checkpoint cp-3: slice 0a: ShiftSession, sessionsOn/unitsOn, standardUnits, session rules (unit tests green)
 - 2026-12-15 16:52 — Plan approved by Tùng Nguyễn

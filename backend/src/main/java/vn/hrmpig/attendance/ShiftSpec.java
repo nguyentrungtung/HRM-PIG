@@ -40,6 +40,7 @@ public record ShiftSpec(
   }
 
   /** A legacy shift without weekly sessions. */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   public ShiftSpec(
       UUID id,
       String name,

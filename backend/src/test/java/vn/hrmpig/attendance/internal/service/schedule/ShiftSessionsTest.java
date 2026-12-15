@@ -24,7 +24,7 @@ class ShiftSessionsTest {
 
   private static final Set<Integer> SUNDAY_OFF = Set.of(7);
 
-  private static LocalTime t(String hhmm) {
+  private static LocalTime time(String hhmm) {
     return LocalTime.parse(hhmm);
   }
 
@@ -32,22 +32,23 @@ class ShiftSessionsTest {
   static ShiftSpec office() {
     List<ShiftSession> sessions = new ArrayList<>();
     for (int dow = 1; dow <= 5; dow++) {
-      sessions.add(new ShiftSession(dow, Kind.MORNING, t("08:30"), t("12:00")));
-      sessions.add(new ShiftSession(dow, Kind.AFTERNOON, t("13:30"), t("17:30")));
+      sessions.add(new ShiftSession(dow, Kind.MORNING, time("08:30"), time("12:00")));
+      sessions.add(new ShiftSession(dow, Kind.AFTERNOON, time("13:30"), time("17:30")));
     }
-    sessions.add(new ShiftSession(6, Kind.MORNING, t("08:30"), t("12:00")));
+    sessions.add(new ShiftSession(6, Kind.MORNING, time("08:30"), time("12:00")));
     return new ShiftSpec(
-        UUID.randomUUID(), "Hành chính", t("08:30"), t("17:30"), 90, 0, 0, sessions);
+        UUID.randomUUID(), "Hành chính", time("08:30"), time("17:30"), 90, 0, 0, sessions);
   }
 
   /** Warehouse shift: all seven days, 07:30–11:30 + 13:00–17:30. */
   static ShiftSpec warehouse() {
     List<ShiftSession> sessions = new ArrayList<>();
     for (int dow = 1; dow <= 7; dow++) {
-      sessions.add(new ShiftSession(dow, Kind.MORNING, t("07:30"), t("11:30")));
-      sessions.add(new ShiftSession(dow, Kind.AFTERNOON, t("13:00"), t("17:30")));
+      sessions.add(new ShiftSession(dow, Kind.MORNING, time("07:30"), time("11:30")));
+      sessions.add(new ShiftSession(dow, Kind.AFTERNOON, time("13:00"), time("17:30")));
     }
-    return new ShiftSpec(UUID.randomUUID(), "Kho", t("07:30"), t("17:30"), 90, 0, 0, sessions);
+    return new ShiftSpec(
+        UUID.randomUUID(), "Kho", time("07:30"), time("17:30"), 90, 0, 0, sessions);
   }
 
   @Test
@@ -63,30 +64,32 @@ class ShiftSessionsTest {
   }
 
   @Test
-  void warehouseSundayIsAWorkdayEvenWhenCompanyRestsOnSunday() {
+  void warehouseSundayIsWorkdayEvenWhenCompanyRestsOnSunday() {
     assertThat(warehouse().unitsOn(DayOfWeek.SUNDAY, SUNDAY_OFF)).isEqualByComparingTo("1");
   }
 
   @Test
   void legacyShiftWithoutSessionsSplitsAtTheBreakAndFollowsCompanyDaysOff() {
     // 08:00–17:00 with a 60-minute break: 4h morning, 1h break, 4h afternoon
-    ShiftSpec legacy = new ShiftSpec(UUID.randomUUID(), "Cũ", t("08:00"), t("17:00"), 60, 5, 5);
+    ShiftSpec legacy =
+        new ShiftSpec(UUID.randomUUID(), "Cũ", time("08:00"), time("17:00"), 60, 5, 5);
 
     List<ShiftSession> monday = legacy.sessionsOn(DayOfWeek.MONDAY, SUNDAY_OFF);
 
     assertThat(monday)
         .containsExactly(
-            new ShiftSession(1, Kind.MORNING, t("08:00"), t("12:00")),
-            new ShiftSession(1, Kind.AFTERNOON, t("13:00"), t("17:00")));
+            new ShiftSession(1, Kind.MORNING, time("08:00"), time("12:00")),
+            new ShiftSession(1, Kind.AFTERNOON, time("13:00"), time("17:00")));
     assertThat(legacy.sessionsOn(DayOfWeek.SUNDAY, SUNDAY_OFF)).isEmpty();
   }
 
   @Test
   void legacyOvernightShiftIsOneFullSession() {
-    ShiftSpec night = new ShiftSpec(UUID.randomUUID(), "Đêm", t("22:00"), t("06:00"), 30, 0, 0);
+    ShiftSpec night =
+        new ShiftSpec(UUID.randomUUID(), "Đêm", time("22:00"), time("06:00"), 30, 0, 0);
 
     assertThat(night.sessionsOn(DayOfWeek.TUESDAY, Set.of()))
-        .containsExactly(new ShiftSession(2, Kind.FULL, t("22:00"), t("06:00")));
+        .containsExactly(new ShiftSession(2, Kind.FULL, time("22:00"), time("06:00")));
     assertThat(night.unitsOn(DayOfWeek.TUESDAY, Set.of())).isEqualByComparingTo("1");
   }
 
@@ -116,8 +119,8 @@ class ShiftSessionsTest {
   void rejectsOverlappingMorningAndAfternoon() {
     List<ShiftSession> sessions =
         List.of(
-            new ShiftSession(1, Kind.MORNING, t("08:00"), t("12:30")),
-            new ShiftSession(1, Kind.AFTERNOON, t("12:00"), t("17:00")));
+            new ShiftSession(1, Kind.MORNING, time("08:00"), time("12:30")),
+            new ShiftSession(1, Kind.AFTERNOON, time("12:00"), time("17:00")));
 
     assertThatThrownBy(() -> ShiftSessionRules.validate(sessions))
         .isInstanceOf(BusinessException.class);
@@ -127,8 +130,8 @@ class ShiftSessionsTest {
   void rejectsFullSessionCombinedWithHalfSession() {
     List<ShiftSession> sessions =
         List.of(
-            new ShiftSession(3, Kind.FULL, t("22:00"), t("06:00")),
-            new ShiftSession(3, Kind.MORNING, t("08:00"), t("12:00")));
+            new ShiftSession(3, Kind.FULL, time("22:00"), time("06:00")),
+            new ShiftSession(3, Kind.MORNING, time("08:00"), time("12:00")));
 
     assertThatThrownBy(() -> ShiftSessionRules.validate(sessions))
         .isInstanceOf(BusinessException.class);
@@ -139,12 +142,12 @@ class ShiftSessionsTest {
     assertThatThrownBy(() ->
             ShiftSessionRules.validate(
                 List.of(
-                    new ShiftSession(2, Kind.MORNING, t("08:00"), t("12:00")),
-                    new ShiftSession(2, Kind.MORNING, t("08:30"), t("11:00")))))
+                    new ShiftSession(2, Kind.MORNING, time("08:00"), time("12:00")),
+                    new ShiftSession(2, Kind.MORNING, time("08:30"), time("11:00")))))
         .isInstanceOf(BusinessException.class);
     assertThatThrownBy(() ->
             ShiftSessionRules.validate(
-                List.of(new ShiftSession(8, Kind.MORNING, t("08:00"), t("12:00")))))
+                List.of(new ShiftSession(8, Kind.MORNING, time("08:00"), time("12:00")))))
         .isInstanceOf(BusinessException.class);
   }
 
@@ -152,7 +155,7 @@ class ShiftSessionsTest {
   void rejectsOvernightHalfSession() {
     assertThatThrownBy(() ->
             ShiftSessionRules.validate(
-                List.of(new ShiftSession(1, Kind.AFTERNOON, t("18:00"), t("02:00")))))
+                List.of(new ShiftSession(1, Kind.AFTERNOON, time("18:00"), time("02:00")))))
         .isInstanceOf(BusinessException.class);
   }
 }

@@ -209,9 +209,6 @@ class AttendanceScheduleIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void storesWeeklySessionsWithSaturdayMorningAndRejectsOverlap() {
-    String company = createCompany();
-    ApiClient hr = userWithRole(company, "HR");
-    String shiftsUrl = "/api/v1/companies/" + company + "/shifts";
     List<Map<String, Object>> week = new ArrayList<>();
     for (int dow = 1; dow <= 5; dow++) {
       week.add(Map.of("isoDow", dow, "kind", "MORNING", "start", "08:30", "end", "12:00"));
@@ -226,6 +223,9 @@ class AttendanceScheduleIntegrationTest extends IntegrationTestSupport {
     body.put("lateGraceMinutes", 0);
     body.put("earlyLeaveGraceMinutes", 0);
     body.put("sessions", week);
+    final String company = createCompany();
+    final ApiClient hr = userWithRole(company, "HR");
+    final String shiftsUrl = "/api/v1/companies/" + company + "/shifts";
 
     HttpResponse<String> created = hr.post(shiftsUrl, write(body));
 
