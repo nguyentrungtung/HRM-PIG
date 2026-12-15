@@ -1,7 +1,7 @@
 ---
 id: TASK-036
 title: Lập, chốt và mở khoá bảng công tháng + Nhập dữ liệu đầu kỳ: hợp đồng và quỹ phép
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G3
 change: 
 depends_on: [TASK-021, TASK-032, TASK-034]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-036-lap-chot-va-mo-khoa-bang-cong-thang-nhap
+worktree: ../HRM-TASK-036
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-15
 done:
 ---
 # TASK-036 — Lập, chốt và mở khoá bảng công tháng + Nhập dữ liệu đầu kỳ: hợp đồng và quỹ phép
@@ -108,6 +108,7 @@ TASK-043 — Source: US-53 (Nhập dữ liệu đầu kỳ, `docs/ba/stories/US-
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 16:24 — started in worktree ../HRM-TASK-036 on feature/TASK-036-lap-chot-va-mo-khoa-bang-cong-thang-nhap (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
