@@ -828,6 +828,13 @@ export const en: Messages = {
       lateGrace: 'Late grace (minutes)',
       earlyGrace: 'Early-leave grace (minutes)',
       timeHint: 'An end before the start means an overnight shift (it ends the next day).',
+      weekly: 'Weekly schedule',
+      weeklyHint:
+        'Turn on to set morning/afternoon sessions per weekday (e.g. Saturday morning only). Off: every day except the company weekly days off.',
+      morning: 'Morning',
+      afternoon: 'Afternoon',
+      dow: { 1: 'Mon', 2: 'Tue', 3: 'Wed', 4: 'Thu', 5: 'Fri', 6: 'Sat', 7: 'Sun' },
+      plan: { FULL: 'Full day', MORNING: 'Morning only', AFTERNOON: 'Afternoon only', OFF: 'Off' },
       breakHint: 'Break time during the shift; not counted as work time.',
       lateGraceHint: 'Arriving late by up to this many minutes still counts as on time.',
       earlyGraceHint: 'Leaving early by up to this many minutes still counts as a full shift.',
@@ -998,6 +1005,8 @@ export const en: Messages = {
     errors: {
       duplicateShiftName: 'The company already has a shift with this name',
       zeroDuration: 'The end time must differ from the start time',
+      sessionInvalid:
+        'Invalid sessions: the morning must end before the afternoon, each session once per day.',
       breakTooLong: 'The break must be shorter than the shift',
       shiftInUse: 'The shift is assigned and cannot be deleted',
       duplicateHoliday: 'This date is already a holiday',

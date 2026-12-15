@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.attendance.ShiftSession;
 import vn.hrmpig.attendance.ShiftSpec;
 import vn.hrmpig.attendance.internal.dto.ShiftRequest;
 import vn.hrmpig.attendance.internal.dto.ShiftResponse;
@@ -11,6 +12,7 @@ import vn.hrmpig.attendance.internal.entity.Shift;
 import vn.hrmpig.attendance.internal.entity.ShiftSettings;
 import vn.hrmpig.attendance.internal.repository.ShiftAssignmentRepository;
 import vn.hrmpig.attendance.internal.repository.ShiftRepository;
+import vn.hrmpig.attendance.internal.service.schedule.ShiftSessionRules;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
@@ -111,6 +113,8 @@ public class ShiftService {
     if (request.breakMinutes() >= probe.durationMinutes()) {
       throw new BusinessException(AttendanceErrorCode.SHIFT_BREAK_TOO_LONG);
     }
+    List<ShiftSession> sessions = request.sessions() == null ? List.of() : request.sessions();
+    ShiftSessionRules.validate(sessions);
     if (shifts.existsByCompanyIdAndNameIgnoreCaseAndIdNot(companyId, name, exceptId)) {
       throw new BusinessException(AttendanceErrorCode.DUPLICATE_SHIFT_NAME);
     }
@@ -120,7 +124,8 @@ public class ShiftService {
         request.endTime(),
         request.breakMinutes(),
         request.lateGraceMinutes(),
-        request.earlyLeaveGraceMinutes());
+        request.earlyLeaveGraceMinutes(),
+        sessions);
   }
 
   static ShiftResponse toResponse(Shift shift) {
@@ -135,6 +140,7 @@ public class ShiftService {
         shift.getLateGraceMinutes(),
         shift.getEarlyLeaveGraceMinutes(),
         spec.overnight(),
+        spec.sessions(),
         shift.getVersion());
   }
 }

@@ -3503,8 +3503,20 @@ export interface components {
             breakMinutes: number;
             lateGraceMinutes: number;
             earlyLeaveGraceMinutes: number;
+            /** @description Weekly sessions (TASK-036). Empty/omitted = every day except the company's weekly days off, split at the break. */
+            sessions?: components["schemas"]["ShiftSession"][];
             /** Format: int64 */
             version?: number | null;
+        };
+        ShiftSession: {
+            /** @description 1 = Monday .. 7 = Sunday */
+            isoDow: number;
+            /** @enum {string} */
+            kind: "MORNING" | "AFTERNOON" | "FULL";
+            /** @description HH:mm */
+            start: string;
+            /** @description HH:mm */
+            end: string;
         };
         Shift: {
             /** Format: uuid */
@@ -3518,6 +3530,8 @@ export interface components {
             lateGraceMinutes: number;
             earlyLeaveGraceMinutes: number;
             overnight: boolean;
+            /** @description Effective weekly sessions; empty for a legacy shift */
+            sessions: components["schemas"]["ShiftSession"][];
             /** Format: int64 */
             version: number;
         };

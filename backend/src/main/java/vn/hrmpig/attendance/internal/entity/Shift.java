@@ -1,9 +1,15 @@
 package vn.hrmpig.attendance.internal.entity;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import vn.hrmpig.attendance.ShiftSpec;
 import vn.hrmpig.shared.tenant.CompanyScopedEntity;
@@ -31,6 +37,10 @@ public class Shift extends CompanyScopedEntity {
   @Column(name = "early_leave_grace_minutes", nullable = false)
   private int earlyLeaveGraceMinutes;
 
+  @ElementCollection(fetch = FetchType.EAGER)
+  @CollectionTable(name = "att_shift_session", joinColumns = @JoinColumn(name = "shift_id"))
+  private List<ShiftSessionRow> sessions = new ArrayList<>();
+
   /** For JPA only. */
   protected Shift() {}
 
@@ -48,12 +58,21 @@ public class Shift extends CompanyScopedEntity {
     this.breakMinutes = settings.breakMinutes();
     this.lateGraceMinutes = settings.lateGraceMinutes();
     this.earlyLeaveGraceMinutes = settings.earlyLeaveGraceMinutes();
+    this.sessions.clear();
+    settings.sessions().forEach(session -> this.sessions.add(new ShiftSessionRow(session)));
   }
 
   /** Immutable snapshot for calculators. */
   public ShiftSpec toSpec() {
     return new ShiftSpec(
-        getId(), name, startTime, endTime, breakMinutes, lateGraceMinutes, earlyLeaveGraceMinutes);
+        getId(),
+        name,
+        startTime,
+        endTime,
+        breakMinutes,
+        lateGraceMinutes,
+        earlyLeaveGraceMinutes,
+        sessions.stream().map(ShiftSessionRow::toSession).toList());
   }
 
   public String getName() {

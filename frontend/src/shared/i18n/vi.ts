@@ -831,6 +831,21 @@ export const vi = {
       lateGrace: 'Dung sai muộn (phút)',
       earlyGrace: 'Dung sai sớm (phút)',
       timeHint: 'Giờ ra sớm hơn giờ vào nghĩa là ca qua đêm (ra vào ngày hôm sau).',
+      weekly: 'Lịch theo thứ trong tuần',
+      weeklyHint:
+        'Bật để khai buổi sáng/chiều cho từng thứ (vd thứ 7 chỉ làm sáng, kho làm cả Chủ nhật). Tắt: làm mọi ngày trừ ngày nghỉ tuần của công ty.',
+      morning: 'Buổi sáng',
+      afternoon: 'Buổi chiều',
+      dow: {
+        1: 'Thứ 2',
+        2: 'Thứ 3',
+        3: 'Thứ 4',
+        4: 'Thứ 5',
+        5: 'Thứ 6',
+        6: 'Thứ 7',
+        7: 'Chủ nhật',
+      },
+      plan: { FULL: 'Cả ngày', MORNING: 'Chỉ sáng', AFTERNOON: 'Chỉ chiều', OFF: 'Nghỉ' },
       breakHint: 'Thời gian nghỉ giữa ca, không tính vào giờ làm.',
       lateGraceHint: 'Vào muộn trong số phút này vẫn tính là đúng giờ.',
       earlyGraceHint: 'Về sớm trong số phút này vẫn tính là đủ giờ.',
@@ -999,6 +1014,8 @@ export const vi = {
     errors: {
       duplicateShiftName: 'Công ty đã có ca cùng tên',
       zeroDuration: 'Giờ ra phải khác giờ vào',
+      sessionInvalid:
+        'Buổi làm không hợp lệ: buổi sáng phải kết thúc trước buổi chiều, mỗi thứ mỗi buổi một lần.',
       breakTooLong: 'Thời gian nghỉ giữa ca phải ngắn hơn ca',
       shiftInUse: 'Ca đang được gán nên không xoá được',
       duplicateHoliday: 'Ngày này đã là ngày lễ',

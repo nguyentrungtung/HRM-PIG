@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalTime;
+import java.util.List;
+import vn.hrmpig.attendance.ShiftSession;
 
 /**
  * Payload to create or update a work shift (US-19, BR-14).
@@ -16,6 +18,7 @@ import java.time.LocalTime;
  * @param breakMinutes break duration in minutes (0..720)
  * @param lateGraceMinutes late grace in minutes (0..120)
  * @param earlyLeaveGraceMinutes early-leave grace in minutes (0..120)
+ * @param sessions weekly sessions (TASK-036); null or empty = legacy shift
  * @param version optimistic-lock version (required on update)
  */
 public record ShiftRequest(
@@ -25,4 +28,5 @@ public record ShiftRequest(
     @Min(0) @Max(720) int breakMinutes,
     @Min(0) @Max(120) int lateGraceMinutes,
     @Min(0) @Max(120) int earlyLeaveGraceMinutes,
+    @Size(max = 14) List<ShiftSession> sessions,
     Long version) {}

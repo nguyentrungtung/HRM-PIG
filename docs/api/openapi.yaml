@@ -5175,10 +5175,23 @@ components:
         breakMinutes: { type: integer, minimum: 0, maximum: 720 }
         lateGraceMinutes: { type: integer, minimum: 0, maximum: 120 }
         earlyLeaveGraceMinutes: { type: integer, minimum: 0, maximum: 120 }
+        sessions:
+          type: array
+          maxItems: 14
+          description: "Weekly sessions (TASK-036). Empty/omitted = every day except the company's weekly days off, split at the break."
+          items: { $ref: "#/components/schemas/ShiftSession" }
         version: { type: [integer, "null"], format: int64, minimum: 0 }
+    ShiftSession:
+      type: object
+      required: [isoDow, kind, start, end]
+      properties:
+        isoDow: { type: integer, minimum: 1, maximum: 7, description: "1 = Monday .. 7 = Sunday" }
+        kind: { type: string, enum: [MORNING, AFTERNOON, FULL] }
+        start: { type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", description: "HH:mm" }
+        end: { type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", description: "HH:mm" }
     Shift:
       type: object
-      required: [id, companyId, name, startTime, endTime, breakMinutes, lateGraceMinutes, earlyLeaveGraceMinutes, overnight, version]
+      required: [id, companyId, name, startTime, endTime, breakMinutes, lateGraceMinutes, earlyLeaveGraceMinutes, overnight, sessions, version]
       properties:
         id: { type: string, format: uuid }
         companyId: { type: string, format: uuid }
@@ -5189,6 +5202,7 @@ components:
         lateGraceMinutes: { type: integer }
         earlyLeaveGraceMinutes: { type: integer }
         overnight: { type: boolean }
+        sessions: { type: array, items: { $ref: "#/components/schemas/ShiftSession" }, description: "Effective weekly sessions; empty for a legacy shift" }
         version: { type: integer, format: int64 }
     WorkScheduleRequest:
       type: object

@@ -1,12 +1,15 @@
-import { Form, Input, InputNumber, Modal, TimePicker } from 'antd';
+import { Form, Input, InputNumber, Modal, Select, Switch, TimePicker } from 'antd';
 import type { FormInstance } from 'antd';
 import type { Dayjs } from 'dayjs';
 import { useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fromTime, TIME_FORMAT, toTime } from '../../../shared/ui/dates';
 import { useNotify } from '../../../shared/ui/useNotify';
-import { useSaveShift, type Shift } from '../api/useAttendance';
+import { useSaveShift, type Shift, type ShiftRequest } from '../api/useAttendance';
 import { ErrorAlert } from './ErrorAlert';
+import { DEFAULT_WEEK, fromSessions, toSessions, type DayPlan } from './weeklySessions';
+
+const DAY_PLANS: DayPlan[] = ['FULL', 'MORNING', 'AFTERNOON', 'OFF'];
 
 interface ShiftForm {
   name: string;
@@ -15,6 +18,24 @@ interface ShiftForm {
   breakMinutes: number;
   lateGraceMinutes: number;
   earlyLeaveGraceMinutes: number;
+  /** TASK-036: weekly morning / afternoon sessions instead of every day except company days off. */
+  weekly: boolean;
+  morning: [Dayjs | undefined, Dayjs | undefined];
+  afternoon: [Dayjs | undefined, Dayjs | undefined];
+  days: DayPlan[];
+}
+
+function weekValues(
+  shift: Shift | null,
+): Pick<ShiftForm, 'weekly' | 'morning' | 'afternoon' | 'days'> {
+  const plan = shift ? fromSessions(shift.sessions) : DEFAULT_WEEK;
+  const week = plan ?? DEFAULT_WEEK;
+  return {
+    weekly: plan !== undefined,
+    morning: [fromTime(week.morning[0]), fromTime(week.morning[1])],
+    afternoon: [fromTime(week.afternoon[0]), fromTime(week.afternoon[1])],
+    days: [...week.days],
+  };
 }
 
 function initialValues(shift: Shift | null): ShiftForm {
@@ -26,6 +47,7 @@ function initialValues(shift: Shift | null): ShiftForm {
       breakMinutes: 60,
       lateGraceMinutes: 0,
       earlyLeaveGraceMinutes: 0,
+      ...weekValues(null),
     };
   }
   return {
@@ -35,6 +57,96 @@ function initialValues(shift: Shift | null): ShiftForm {
     breakMinutes: shift.breakMinutes,
     lateGraceMinutes: shift.lateGraceMinutes,
     earlyLeaveGraceMinutes: shift.earlyLeaveGraceMinutes,
+    ...weekValues(shift),
+  };
+}
+
+function HalfRanges(): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div className="grid grid-cols-2 gap-x-4">
+      {(['morning', 'afternoon'] as const).map((half) => (
+        <Form.Item
+          key={half}
+          name={half}
+          label={t(`attendance.shifts.${half}`)}
+          rules={[{ required: true }]}
+        >
+          <TimePicker.RangePicker
+            className="w-full"
+            format={TIME_FORMAT}
+            minuteStep={5}
+            needConfirm={false}
+          />
+        </Form.Item>
+      ))}
+    </div>
+  );
+}
+
+function DayPlanGrid(): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div className="grid grid-cols-4 gap-x-3">
+      {Array.from({ length: 7 }, (_, index) => {
+        const label = t(`attendance.shifts.dow.${String(index + 1)}`);
+        return (
+          <Form.Item key={index} name={['days', index]} label={label}>
+            <Select
+              aria-label={label}
+              options={DAY_PLANS.map((plan) => ({
+                value: plan,
+                label: t(`attendance.shifts.plan.${plan}`),
+              }))}
+            />
+          </Form.Item>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Weekly plan: shared morning / afternoon hours and what each weekday works (TASK-036 AC23). */
+function WeekFields(): ReactElement {
+  const { t } = useTranslation();
+  const weekly = Form.useWatch<boolean>('weekly');
+  return (
+    <>
+      <Form.Item
+        name="weekly"
+        label={t('attendance.shifts.weekly')}
+        tooltip={t('attendance.shifts.weeklyHint')}
+        valuePropName="checked"
+      >
+        <Switch />
+      </Form.Item>
+      {weekly && (
+        <>
+          <HalfRanges />
+          <DayPlanGrid />
+        </>
+      )}
+    </>
+  );
+}
+
+/** Request body of the dialog values; weekly sessions only when the weekly plan is on. */
+function toBody(values: ShiftForm, shift: Shift | null): ShiftRequest {
+  const { weekly, morning, afternoon, days, ...fields } = values;
+  const time = (value: Dayjs | undefined): string => toTime(value) ?? '';
+  return {
+    ...fields,
+    name: values.name.trim(),
+    startTime: time(values.startTime),
+    endTime: time(values.endTime),
+    sessions: weekly
+      ? toSessions({
+          morning: [time(morning[0]), time(morning[1])],
+          afternoon: [time(afternoon[0]), time(afternoon[1])],
+          days,
+        })
+      : [],
+    version: shift?.version,
   };
 }
 
@@ -112,6 +224,7 @@ function ShiftFields({
         </Form.Item>
       </div>
       <MinuteFields />
+      <WeekFields />
     </Form>
   );
 }
@@ -142,17 +255,7 @@ export function ShiftModal({ companyId, shift, onClose }: ShiftModalProps): Reac
       return;
     }
     save.mutate(
-      {
-        companyId,
-        id: shift?.id,
-        body: {
-          ...values,
-          name: values.name.trim(),
-          startTime: toTime(values.startTime) ?? '',
-          endTime: toTime(values.endTime) ?? '',
-          version: shift?.version,
-        },
-      },
+      { companyId, id: shift?.id, body: toBody(values, shift) },
       {
         onSuccess: () => {
           notify.success('attendance.done.shift');

@@ -4,6 +4,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   ATT_DUPLICATE_SHIFT_NAME: 'attendance.errors.duplicateShiftName',
   ATT_SHIFT_ZERO_DURATION: 'attendance.errors.zeroDuration',
   ATT_SHIFT_BREAK_TOO_LONG: 'attendance.errors.breakTooLong',
+  ATT_SHIFT_SESSION_INVALID: 'attendance.errors.sessionInvalid',
   ATT_SHIFT_IN_USE: 'attendance.errors.shiftInUse',
   ATT_DUPLICATE_HOLIDAY_DATE: 'attendance.errors.duplicateHoliday',
   ATT_SHIFT_ASSIGNMENT_OVERLAP: 'attendance.errors.overlap',

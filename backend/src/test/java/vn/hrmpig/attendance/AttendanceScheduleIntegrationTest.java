@@ -6,6 +6,7 @@ import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -204,6 +205,47 @@ class AttendanceScheduleIntegrationTest extends IntegrationTestSupport {
                     "toDate", "2027-04-30")));
     assertThat(overlapUnit.statusCode()).as(overlapUnit.body()).isEqualTo(422);
     assertThat(read(overlapUnit).get("code").asString()).isEqualTo("ATT_SHIFT_ASSIGNMENT_OVERLAP");
+  }
+
+  @Test
+  void storesWeeklySessionsWithSaturdayMorningAndRejectsOverlap() {
+    String company = createCompany();
+    ApiClient hr = userWithRole(company, "HR");
+    String shiftsUrl = "/api/v1/companies/" + company + "/shifts";
+    List<Map<String, Object>> week = new ArrayList<>();
+    for (int dow = 1; dow <= 5; dow++) {
+      week.add(Map.of("isoDow", dow, "kind", "MORNING", "start", "08:30", "end", "12:00"));
+      week.add(Map.of("isoDow", dow, "kind", "AFTERNOON", "start", "13:30", "end", "17:30"));
+    }
+    week.add(Map.of("isoDow", 6, "kind", "MORNING", "start", "08:30", "end", "12:00"));
+    Map<String, Object> body = new HashMap<>();
+    body.put("name", "Hành chính T7 sáng");
+    body.put("startTime", "08:30");
+    body.put("endTime", "17:30");
+    body.put("breakMinutes", 90);
+    body.put("lateGraceMinutes", 0);
+    body.put("earlyLeaveGraceMinutes", 0);
+    body.put("sessions", week);
+
+    HttpResponse<String> created = hr.post(shiftsUrl, write(body));
+
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    HttpResponse<String> listed = hr.get(shiftsUrl);
+    JsonNode shift = read(listed).get(0);
+    assertThat(shift.get("sessions").size()).isEqualTo(11);
+    assertThat(shift.get("sessions").toString())
+        .contains("\"isoDow\":6")
+        .doesNotContain("\"isoDow\":7");
+
+    body.put("name", "Ca chồng giờ");
+    body.put(
+        "sessions",
+        List.of(
+            Map.of("isoDow", 1, "kind", "MORNING", "start", "08:00", "end", "12:30"),
+            Map.of("isoDow", 1, "kind", "AFTERNOON", "start", "12:00", "end", "17:00")));
+    HttpResponse<String> overlap = hr.post(shiftsUrl, write(body));
+    assertThat(overlap.statusCode()).as(overlap.body()).isEqualTo(422);
+    assertThat(read(overlap).get("code").asString()).isEqualTo("ATT_SHIFT_SESSION_INVALID");
   }
 
   @Test

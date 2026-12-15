@@ -136,26 +136,23 @@ class ShiftSessionsTest {
 
   @Test
   void rejectsDuplicateKindOnSameDayAndInvalidWeekday() {
-    assertThatThrownBy(
-            () ->
-                ShiftSessionRules.validate(
-                    List.of(
-                        new ShiftSession(2, Kind.MORNING, t("08:00"), t("12:00")),
-                        new ShiftSession(2, Kind.MORNING, t("08:30"), t("11:00")))))
+    assertThatThrownBy(() ->
+            ShiftSessionRules.validate(
+                List.of(
+                    new ShiftSession(2, Kind.MORNING, t("08:00"), t("12:00")),
+                    new ShiftSession(2, Kind.MORNING, t("08:30"), t("11:00")))))
         .isInstanceOf(BusinessException.class);
-    assertThatThrownBy(
-            () ->
-                ShiftSessionRules.validate(
-                    List.of(new ShiftSession(8, Kind.MORNING, t("08:00"), t("12:00")))))
+    assertThatThrownBy(() ->
+            ShiftSessionRules.validate(
+                List.of(new ShiftSession(8, Kind.MORNING, t("08:00"), t("12:00")))))
         .isInstanceOf(BusinessException.class);
   }
 
   @Test
   void rejectsOvernightHalfSession() {
-    assertThatThrownBy(
-            () ->
-                ShiftSessionRules.validate(
-                    List.of(new ShiftSession(1, Kind.AFTERNOON, t("18:00"), t("02:00")))))
+    assertThatThrownBy(() ->
+            ShiftSessionRules.validate(
+                List.of(new ShiftSession(1, Kind.AFTERNOON, t("18:00"), t("02:00")))))
         .isInstanceOf(BusinessException.class);
   }
 }

@@ -28,6 +28,7 @@ function attendanceBackend(permissions: string[]) {
       lateGraceMinutes: 15,
       earlyLeaveGraceMinutes: 15,
       overnight: false,
+      sessions: [],
       version: 0,
     },
   ];
@@ -104,6 +105,7 @@ function attendanceBackend(permissions: string[]) {
         lateGraceMinutes: body.lateGraceMinutes,
         earlyLeaveGraceMinutes: body.earlyLeaveGraceMinutes,
         overnight: body.endTime < body.startTime,
+        sessions: [],
         version: 0,
       };
       shifts.push(created);
