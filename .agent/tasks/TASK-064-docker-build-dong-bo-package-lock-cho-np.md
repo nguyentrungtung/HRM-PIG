@@ -120,14 +120,15 @@ Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Ga
 | API contract | n/a — không đổi API |
 | Security / personal data | n/a — chỉ thêm tên biến khoá, không có giá trị |
 | Glossary (`docs/GLOSSARY.md`) | n/a — không có thuật ngữ mới |
-| Architecture / module boundaries | n/a |
+| Architecture / module boundaries | n/a — không đổi module hay ranh giới |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — sửa lỗi hạ tầng |
 | Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | .agent/memory/LESSONS.md |
-| ADR | n/a |
+| ADR | n/a — cấu hình client theo ADR-0018 sẵn có, không có quyết định mới |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 10:53 — checkpoint cp-3: Test plan statuses and docs impact reasons
 - 2026-12-15 10:49 — checkpoint cp-2: Record review
 - 2026-12-15 10:49 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (init-garage default name is dev-only; staging/prod pass GARAGE_CONTAINER) — by agent self-review [code 3e6566c190f1]
 - 2026-12-15 10:42 — checkpoint cp-1: Garage S3 upload checksum WHEN_REQUIRED + regression test, npm 10 lock, garage container name, S3 key names
