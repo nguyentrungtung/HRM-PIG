@@ -361,6 +361,9 @@ export const vi = {
       type: 'Loại',
       startDate: 'Từ ngày',
       endDate: 'Đến ngày',
+      period: 'Thời hạn hợp đồng',
+      periodHint:
+        'Chọn ngày bắt đầu và ngày kết thúc. Hợp đồng không xác định thời hạn chỉ cần ngày bắt đầu.',
       status: 'Trạng thái',
       scan: 'File scan (giấy tờ của nhân viên)',
       note: 'Ghi chú',
@@ -425,6 +428,7 @@ export const vi = {
       end: 'Sửa ngày kết thúc',
       cancel: 'Huỷ điều chuyển',
       cancelConfirm: 'Huỷ mục chưa có hiệu lực này?',
+      period: 'Thời gian kiêm nhiệm',
       effectiveDate: 'Ngày hiệu lực',
       openEndHint: 'Để trống nếu chưa biết ngày kết thúc.',
       effectiveHint: 'Ngày đã qua: áp dụng ngay. Ngày tương lai: tự áp dụng vào ngày đó.',

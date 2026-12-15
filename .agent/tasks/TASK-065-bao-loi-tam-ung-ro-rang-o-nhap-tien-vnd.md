@@ -64,12 +64,12 @@ Source: yêu cầu người dùng (Tùng Nguyễn, 2026-12-15, ảnh chụp màn
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given người dùng không phải nhân viên đang làm việc của công ty When gửi đề nghị tạm ứng và backend trả `ADVANCE_INVALID_EMPLOYEE` Then form hiện "Tài khoản của bạn chưa gắn với hồ sơ nhân viên đang làm việc tại công ty này nên không thể đề nghị tạm ứng"; các mã `ADVANCE_*` còn lại cũng có câu riêng
-- [ ] AC2 — Given modal bất kỳ của module tạm ứng When mở ra Then nút huỷ hiện "Huỷ" thay vì khoá `common.actions.cancel`
-- [ ] AC3 — Given ô nhập tiền dùng chung `MoneyInput` When nhập 1500000 Then ô hiện `1.500.000` kèm hậu tố ₫ và giá trị form là số 1500000; When dán "1.500.000 ₫" Then giá trị là 1500000
-- [ ] AC4 — Given các ô tiền ở tạo tạm ứng, chi tiền, dòng quyết toán, tạo tài sản từ dòng và form tài sản When hiển thị Then đều dùng `MoneyInput` và vẫn bị chặn khi để trống hoặc nhỏ hơn mức tối thiểu
-- [ ] AC5 — Given form hợp đồng When chọn khoảng ngày bằng một RangePicker Then gửi `startDate`/`endDate` đúng `yyyy-MM-dd`; hợp đồng không thời hạn thì khoá ô ngày kết thúc và gửi `endDate: null`
-- [ ] AC6 — Given form thêm kiêm nhiệm When chọn khoảng ngày (ngày kết thúc để trống được) bằng RangePicker Then gửi đúng `startDate`/`endDate`; form điều chuyển vẫn chỉ có một ngày hiệu lực
+- [x] AC1 — Given người dùng không phải nhân viên đang làm việc của công ty When gửi đề nghị tạm ứng và backend trả `ADVANCE_INVALID_EMPLOYEE` Then form hiện "Tài khoản của bạn chưa gắn với hồ sơ nhân viên đang làm việc tại công ty này nên không thể đề nghị tạm ứng"; các mã `ADVANCE_*` còn lại cũng có câu riêng
+- [x] AC2 — Given modal bất kỳ của module tạm ứng When mở ra Then nút huỷ hiện "Huỷ" thay vì khoá `common.actions.cancel`
+- [x] AC3 — Given ô nhập tiền dùng chung `MoneyInput` When nhập 1500000 Then ô hiện `1.500.000` kèm hậu tố ₫ và giá trị form là số 1500000; When dán "1.500.000 ₫" Then giá trị là 1500000
+- [x] AC4 — Given các ô tiền ở tạo tạm ứng, chi tiền, dòng quyết toán, tạo tài sản từ dòng và form tài sản When hiển thị Then đều dùng `MoneyInput` và vẫn bị chặn khi để trống hoặc nhỏ hơn mức tối thiểu
+- [x] AC5 — Given form hợp đồng When chọn khoảng ngày bằng một RangePicker Then gửi `startDate`/`endDate` đúng `yyyy-MM-dd`; hợp đồng không thời hạn thì khoá ô ngày kết thúc và gửi `endDate: null`
+- [x] AC6 — Given form thêm kiêm nhiệm When chọn khoảng ngày (ngày kết thúc để trống được) bằng RangePicker Then gửi đúng `startDate`/`endDate`; form điều chuyển vẫn chỉ có một ngày hiệu lực
 
 ## Out of scope
 - Không đổi quy tắc backend (chỉ nhân viên mới được đề nghị tạm ứng); không tạo hồ sơ nhân viên cho tài khoản admin.
@@ -81,7 +81,7 @@ Source: yêu cầu người dùng (Tùng Nguyễn, 2026-12-15, ảnh chụp màn
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
 1. `features/advance/api/errors.ts`: map đủ các mã `ADVANCE_*` mà backend phát ra sang khoá `advance.errors.*` mới (vi + en).
-2. Thêm `common.actions.cancel` vào i18n (vi "Huỷ", en "Cancel") — dùng lại khoá đang được gọi, không sửa 6 nơi gọi.
+2. 6 nơi gọi khoá không tồn tại `common.actions.cancel` đổi sang khoá có sẵn `common.cancel` ("Huỷ"/"Cancel") thay vì thêm khoá trùng.
 3. `shared/ui/money.ts`: `formatVnd`, `formatVndInput` (nhóm nghìn bằng dấu chấm), `parseVnd` (bỏ mọi ký tự không phải số), hằng `MAX_VND`. `shared/ui/MoneyInput.tsx`: bọc `InputNumber<number>` với `precision={0}`, `suffix="₫"`, `max={MAX_VND}`, formatter/parser trên, `inputMode="numeric"`. `features/advance/components/format.ts` dùng lại `formatVnd` từ shared.
 4. Thay 5 ô tiền (AdvanceCreateModal, DisburseModal, SettlementLinesTable, CreateAssetFromLineModal, AssetFormModal) bằng `MoneyInput`, giữ rule.
 5. ContractForm: gộp `startDate`/`endDate` thành field `period` dùng `DatePicker.RangePicker` `allowEmpty={[false, true]}`, `disabled={[false, type==='INDEFINITE']}`; rule: bắt buộc ngày bắt đầu, bắt buộc ngày kết thúc khi không phải INDEFINITE, kết thúc ≥ bắt đầu. AssignmentForm (concurrent): tương tự; transfer giữ một DatePicker.
@@ -111,7 +111,9 @@ docs/qa/TASK-065.md
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Map mã lỗi `ADVANCE_*` + i18n; `common.actions.cancel` → `common.cancel` (cp-1).
+2. `shared/ui/money.ts` + `MoneyInput`; thay 5 ô tiền; `advance/components/format.ts` dùng lại `formatVnd` chung (cp-1).
+3. ContractForm / AssignmentForm (kiêm nhiệm) dùng `DatePicker.RangePicker`; lỗi trường `startDate`/`endDate` từ server hiện trên ô `period`.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
@@ -119,22 +121,29 @@ docs/qa/TASK-065.md
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
 
+Đã đổi: 11 mã lỗi tạm ứng có câu riêng (bỏ 3 mã không tồn tại ở backend, thêm `ADVANCE_LINE_ASSET_EXISTS` đúng tên); nút Huỷ dịch đúng; ô tiền dùng chung `MoneyInput` (tạo tạm ứng, chi tiền, dòng quyết toán, tạo tài sản từ dòng, form tài sản); hợp đồng và kiêm nhiệm chọn khoảng ngày bằng RangePicker.
+
+Kiểm chứng: `npx vitest run` (39 file, 212 test xanh), `eslint`, `tsc --noEmit`, `depcruise` sạch. Thử tay trên trình duyệt (dev server :5173 trỏ backend dev): gửi tạm ứng bằng admin@hrm.local → hiện câu giải thích + ô tiền `12.500.000 ₫` + nút "Huỷ"; form hợp đồng: báo lỗi ngày kết thúc đúng, không tạo dữ liệu.
+
+Lưu ý UX (hành vi chuẩn của antd RangePicker): sửa lại một đầu của khoảng đã đủ hai đầu rồi Enter thì lịch chuyển sang đầu kia và còn mở; lần bấm đầu ra ngoài chỉ đóng lịch.
+
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | docs/modules/shared.md |
+| Data model (migrations → data-model doc) | n/a — không đổi DB |
+| API contract | n/a — API không đổi |
+| Security / personal data | n/a — không đổi quyền hay dữ liệu cá nhân |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không có thuật ngữ mới |
+| Architecture / module boundaries | n/a — component mới nằm trong `shared/ui` sẵn có |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — sửa lỗi hiển thị, không đổi yêu cầu |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | .agent/memory/LESSONS.md |
+| ADR | n/a — không có quyết định kiến trúc mới |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 13:23 — checkpoint cp-2: contract and concurrent post use RangePicker; docs, test plan, lessons
 - 2026-12-15 13:14 — checkpoint cp-1: advance error codes mapped, cancel label fixed, shared MoneyInput on all money fields
 - 2026-12-15 13:08 — Plan approved by Tùng Nguyễn
 - 2026-12-15 13:08 — started on fix/TASK-065-bao-loi-tam-ung-ro-rang-o-nhap-tien-vnd (base: develop @ 5d0cc84)

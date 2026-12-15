@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { Contract, ContractRequest } from '../api/useContracts';
 import {
   api,
-  choose,
   COMPANY_ID,
   employeeRecord,
   FIRST_LOAD,
@@ -99,9 +98,11 @@ describe('contracts', () => {
       await user.keyboard('Có thử việc');
 
       // AC5: an overlapping contract is refused by the server
-      await user.click(end);
-      await user.clear(end);
-      await user.type(end, '14/06/2027{Enter}');
+      await user.tripleClick(end);
+      await user.keyboard('14/06/2027{Enter}');
+      // changing one end of a full range reopens the other: a click outside closes the calendar
+      await user.click(within(dialog).getByText('Thêm hợp đồng lao động'));
+      expect(end).toHaveValue('14/06/2027');
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
       expect(
         await screen.findByText('Nhân viên đã có hợp đồng hiệu lực trùng khoảng ngày này'),
@@ -129,7 +130,8 @@ describe('contracts', () => {
       await user.click(await screen.findByRole('button', { name: /Thêm hợp đồng/ }));
       const dialog = await screen.findByRole('dialog');
       await user.type(within(dialog).getByLabelText('Số hợp đồng'), 'HD-03');
-      await choose(user, 'Loại', 'Không xác định thời hạn');
+      await user.click(within(dialog).getByRole('combobox', { name: /Loại/ }));
+      await user.click((await screen.findAllByTitle('Không xác định thời hạn')).at(-1) as Element);
       expect(within(dialog).getByPlaceholderText('Đến ngày')).toBeDisabled();
       await user.type(within(dialog).getByLabelText('Thời hạn hợp đồng'), '01/07/2026{Enter}');
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));

@@ -84,6 +84,8 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
 ## Văn bản định dạng & lọc HTML (TASK-062)
 - `HtmlSanitizer` (`shared/text/`): lọc HTML bằng OWASP Java HTML Sanitizer theo whitelist (`p`, `br`, `strong`, `em`, `u`, `s`, `ul`, `ol`, `li`, `a[href http/https/mailto]` kèm `rel=noopener`); chuỗi HTML rỗng (`<p></p>`) chuẩn hoá về `null`.
 - Frontend `shared/ui/`: `RichTextEditor` / `RichTextView` (TipTap, chỉ đọc qua schema, không dùng `dangerouslySetInnerHTML`), `formRules.ts` (`endNotBefore`, `richTextMax`, `rangeStartRequired`, `allOrNone`, `notBeforeDay`).
+- Frontend tiền VND (TASK-065): `shared/ui/money.ts` (`formatVnd` hiển thị `1.500.000 đ`, `formatVndInput`, `parseVnd` bỏ mọi ký tự không phải số, `MAX_VND` = 999.999.999.999.999) và `MoneyInput` (ô nhập số nguyên, nhóm nghìn bằng dấu chấm, hậu tố ₫, nhận chuỗi dán như `1.500.000 ₫`). Mọi ô nhập số tiền dùng `MoneyInput`; rule `required` / `min` đặt trên `Form.Item` như cũ.
+- Khoảng ngày "từ – đến" trong form dùng một `DatePicker.RangePicker` (`allowEmpty={[false, true]}` khi ngày kết thúc để trống được) thay vì hai ô rời: gán ca, đơn từ `DATE_RANGE`, hợp đồng lao động, kiêm nhiệm (TASK-065).
 
 ## Điểm dễ sai
 - Đọc toàn tập đoàn trong một request thường: phải `callAs` + transaction mới (`REQUIRES_NEW`); RLS gắn vào connection lúc lấy.
