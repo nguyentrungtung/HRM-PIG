@@ -2,7 +2,7 @@
 # Idempotently initialize Garage single-node layout, employee-docs bucket, and access key (ADR-0018).
 set -euo pipefail
 
-CONTAINER="${GARAGE_CONTAINER:-hrm-garage-1}"
+CONTAINER="${GARAGE_CONTAINER:-hrm-pig-garage-1}"
 BUCKET="${S3_BUCKET_EMPLOYEE_DOCS:-employee-docs}"
 KEY_NAME="${GARAGE_KEY_NAME:-hrm-app-key}"
 

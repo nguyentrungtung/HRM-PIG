@@ -12,6 +12,8 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -151,6 +153,10 @@ class GarageS3Storage implements FileStoragePort {
                   .credentialsProvider(credentialsProvider(s3))
                   .serviceConfiguration(
                       S3Configuration.builder().pathStyleAccessEnabled(true).build())
+                  // SDK >= 2.30 sends aws-chunked bodies with a CRC32 trailer by default; Garage
+                  // rejects them ("Invalid payload signature"), so checksums only when required.
+                  .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+                  .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
                   .build();
         }
       }
