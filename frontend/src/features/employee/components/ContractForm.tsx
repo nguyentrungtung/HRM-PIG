@@ -20,12 +20,16 @@ const DATE_FORMAT = 'DD/MM/YYYY';
 const ISO = 'YYYY-MM-DD';
 /** Most visible characters of the note (formatted text, TASK-062). */
 const NOTE_MAX = 1000;
+/** Server field errors shown on the period range picker. */
+const PERIOD_FIELDS = new Set(['startDate', 'endDate']);
+
+/** Start and (open) end of the contract, picked as one range (TASK-065). */
+type Period = [Dayjs | null, Dayjs | null];
 
 interface Values {
   number: string;
   type: ContractType;
-  startDate?: Dayjs;
-  endDate?: Dayjs;
+  period?: Period;
   scanDocumentId?: string;
   note?: string;
 }
@@ -42,8 +46,9 @@ function toRequest(values: Values, version: number | undefined): ContractRequest
   return {
     number: values.number.trim(),
     type: values.type,
-    startDate: values.startDate ? values.startDate.format(ISO) : '',
-    endDate: values.type === 'INDEFINITE' || !values.endDate ? null : values.endDate.format(ISO),
+    startDate: values.period?.[0] ? values.period[0].format(ISO) : '',
+    endDate:
+      values.type === 'INDEFINITE' || !values.period?.[1] ? null : values.period[1].format(ISO),
     scanDocumentId: values.scanDocumentId ?? null,
     note: values.note ?? null,
     version: version ?? null,
@@ -57,25 +62,30 @@ function toValues(contract: Contract | undefined): Partial<Values> {
   return {
     number: contract.number,
     type: contract.type,
-    startDate: dayjs(contract.startDate),
-    endDate: contract.endDate ? dayjs(contract.endDate) : undefined,
+    period: [dayjs(contract.startDate), contract.endDate ? dayjs(contract.endDate) : null],
     scanDocumentId: contract.scanDocumentId ?? undefined,
     note: contract.note ?? undefined,
   };
 }
 
-/** BR-06: probation and fixed-term contracts end after they start; indefinite ones have no end. */
-function endDateRule(t: TFunction): FormRule {
+/**
+ * BR-06: every contract has a start; probation and fixed-term contracts end after they start,
+ * indefinite ones have no end.
+ */
+function periodRule(t: TFunction): FormRule {
   return ({ getFieldValue }) => ({
-    validator: (_, value: Dayjs | undefined) => {
-      const start = getFieldValue('startDate') as Dayjs | undefined;
+    validator: (_, period: Period | null | undefined) => {
+      const [start, value] = period ?? [null, null];
+      if (!start) {
+        return Promise.reject(new Error(t('employee.form.required')));
+      }
       if (getFieldValue('type') === 'INDEFINITE') {
         return Promise.resolve();
       }
       if (!value) {
         return Promise.reject(new Error(t('employee.contracts.invalid.endDate')));
       }
-      if (start && !value.isAfter(start, 'day')) {
+      if (!value.isAfter(start, 'day')) {
         return Promise.reject(new Error(t('employee.contracts.invalid.endAfterStart')));
       }
       return Promise.resolve();
@@ -139,20 +149,20 @@ function ContractFields(props: {
         />
       </Form.Item>
       <Form.Item
-        name="startDate"
-        label={t('employee.contracts.startDate')}
-        rules={[{ required: true, message: t('employee.form.required') }]}
+        name="period"
+        label={t('employee.contracts.period')}
+        tooltip={t('employee.contracts.periodHint')}
+        required
+        dependencies={['type']}
+        rules={[periodRule(t)]}
       >
-        <DatePicker className="w-full" format={DATE_FORMAT} />
-      </Form.Item>
-      <Form.Item
-        name="endDate"
-        label={t('employee.contracts.endDate')}
-        required={type !== 'INDEFINITE'}
-        dependencies={['type', 'startDate']}
-        rules={[endDateRule(t)]}
-      >
-        <DatePicker className="w-full" format={DATE_FORMAT} disabled={type === 'INDEFINITE'} />
+        <DatePicker.RangePicker
+          className="w-full"
+          format={DATE_FORMAT}
+          allowEmpty={[false, true]}
+          disabled={[false, type === 'INDEFINITE']}
+          placeholder={[t('employee.contracts.startDate'), t('employee.contracts.endDate')]}
+        />
       </Form.Item>
       {canViewDocs && <ScanField employeeId={props.employeeId} />}
       <Form.Item
@@ -187,7 +197,7 @@ export function ContractForm({ employeeId, contract, canViewDocs, onClose }: Pro
           if (fields.length > 0) {
             form.setFields(
               fields.map((e) => ({
-                name: e.field as keyof Values,
+                name: (PERIOD_FIELDS.has(e.field) ? 'period' : e.field) as keyof Values,
                 errors: [t(`employee.contracts.invalid.${e.field}`, { defaultValue: e.message })],
               })),
             );

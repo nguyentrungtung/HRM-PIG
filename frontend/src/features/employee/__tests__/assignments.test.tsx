@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { describe, expect, it } from 'vitest';
-import type { TransferRequest, WorkAssignment } from '../api/useAssignments';
+import type { ConcurrentPostRequest, TransferRequest, WorkAssignment } from '../api/useAssignments';
 import {
   api,
   choose,
@@ -15,6 +15,7 @@ import {
   unit,
   UNIT_ID,
 } from './fixtures.spec';
+import { pickRange } from '../../../shared/ui/__tests__/pickers.spec';
 
 const SALES = '0190f0d6-0000-7000-8000-0000000000u2';
 const employee = employeeRecord();
@@ -31,7 +32,11 @@ const first: WorkAssignment = {
   version: 0,
 };
 
-function backend(sent: TransferRequest[], history: WorkAssignment[]): HttpHandler[] {
+function backend(
+  sent: TransferRequest[],
+  history: WorkAssignment[],
+  posts: ConcurrentPostRequest[] = [],
+): HttpHandler[] {
   return [
     ...sessionHandlers(undefined, [
       unit(UNIT_ID, 'KT', 'Kế toán'),
@@ -54,6 +59,23 @@ function backend(sent: TransferRequest[], history: WorkAssignment[]): HttpHandle
         jobTitle: body.jobTitle,
         startDate: body.effectiveDate,
         status: 'PENDING',
+      };
+      history.push(row);
+      return HttpResponse.json(row, { status: 201 });
+    }),
+    http.post(`${api}/employees/:id/concurrent-posts`, async ({ request }) => {
+      const body = (await request.json()) as ConcurrentPostRequest;
+      posts.push(body);
+      const row: WorkAssignment = {
+        ...first,
+        id: 'a-3',
+        kind: 'CONCURRENT',
+        unitId: body.unitId,
+        unitName: 'Kinh doanh',
+        jobTitle: body.jobTitle,
+        startDate: body.startDate,
+        endDate: body.endDate,
+        status: 'CURRENT',
       };
       history.push(row);
       return HttpResponse.json(row, { status: 201 });
@@ -96,6 +118,57 @@ describe('work history', () => {
       // the future transfer waits for its day and can be cancelled
       expect(await screen.findByText('Chờ hiệu lực')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Huỷ điều chuyển' })).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'adds a concurrent post with one range picker (TASK-065 AC6)',
+    async () => {
+      const posts: ConcurrentPostRequest[] = [];
+      server.use(...backend([], [{ ...first }], posts));
+      const user = userEvent.setup();
+      renderAt('/employees/e-1');
+
+      await user.click(await screen.findByRole('tab', { name: 'Quá trình công tác' }, FIRST_LOAD));
+      await user.click(await screen.findByRole('button', { name: 'Kiêm nhiệm' }));
+      const dialog = await screen.findByRole('dialog');
+      await pickRange(user, 'Thời gian kiêm nhiệm', '01/03/2027', '31/12/2027');
+      await choose(user, 'Đơn vị', 'Kinh doanh (KD)');
+      await user.type(within(dialog).getByLabelText('Chức danh'), 'Trưởng nhóm bán hàng');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+      await waitFor(() => {
+        expect(posts[0]).toEqual({
+          unitId: SALES,
+          jobTitle: 'Trưởng nhóm bán hàng',
+          startDate: '2027-03-01',
+          endDate: '2027-12-31',
+        });
+      });
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'leaves the end of a concurrent post open (TASK-065 AC6)',
+    async () => {
+      const posts: ConcurrentPostRequest[] = [];
+      server.use(...backend([], [{ ...first }], posts));
+      const user = userEvent.setup();
+      renderAt('/employees/e-1');
+
+      await user.click(await screen.findByRole('tab', { name: 'Quá trình công tác' }, FIRST_LOAD));
+      await user.click(await screen.findByRole('button', { name: 'Kiêm nhiệm' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Thời gian kiêm nhiệm'), '01/03/2027{Enter}');
+      await choose(user, 'Đơn vị', 'Kinh doanh (KD)');
+      await user.type(within(dialog).getByLabelText('Chức danh'), 'Trưởng nhóm');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+      await waitFor(() => {
+        expect(posts[0]).toMatchObject({ startDate: '2027-03-01', endDate: null });
+      });
     },
     FLOW_TIMEOUT,
   );

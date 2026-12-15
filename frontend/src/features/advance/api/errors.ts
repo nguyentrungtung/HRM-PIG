@@ -1,11 +1,18 @@
 import { ApiError } from '../../../shared/api/client';
 
+/** Every `code` of the backend's AdvanceErrorCode plus the document and common codes it relays. */
 const ERROR_KEYS: Partial<Record<string, string>> = {
   ADVANCE_NOT_FOUND: 'advance.detail.notFound',
+  ADVANCE_LINE_NOT_FOUND: 'advance.errors.lineNotFound',
+  ADVANCE_RECEIPT_NOT_FOUND: 'advance.errors.receiptNotFound',
+  ADVANCE_CANNOT_CANCEL: 'advance.errors.cannotCancel',
   ADVANCE_INVALID_STATE: 'advance.errors.invalidState',
-  ADVANCE_AMOUNT_MISMATCH: 'advance.errors.amountMismatch',
-  ADVANCE_RECEIPT_REQUIRED: 'advance.errors.receiptRequired',
-  ADVANCE_ASSET_ALREADY_CREATED: 'advance.errors.assetAlreadyCreated',
+  ADVANCE_LINE_ASSET_EXISTS: 'advance.errors.assetAlreadyCreated',
+  ADVANCE_RECEIPT_OR_REASON_REQUIRED: 'advance.errors.receiptOrReasonRequired',
+  ADVANCE_INVALID_EMPLOYEE: 'advance.errors.notEmployee',
+  ADVANCE_INVALID_RECEIPT: 'advance.errors.invalidReceipt',
+  ADVANCE_SETTLEMENT_METHOD_REQUIRED: 'advance.errors.settlementMethodRequired',
+  ADVANCE_INVALID_PAGE: 'advance.errors.invalidPage',
   DOC_FILE_TOO_LARGE: 'advance.errors.receiptTooLarge',
   DOC_UNSUPPORTED_TYPE: 'advance.errors.receiptInvalidType',
   DOC_EMPTY_FILE: 'advance.errors.receiptInvalidType',

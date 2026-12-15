@@ -261,6 +261,50 @@ describe('Advance feature UI', () => {
     expect(await screen.findByText('ADV-2026-0001')).toBeInTheDocument();
   });
 
+  it('explains a refusal for a non-employee and labels the cancel button (TASK-065)', async () => {
+    const user = userEvent.setup();
+    let posted = false;
+
+    stubFetch(['ADVANCES:VIEW', 'ADVANCES:CREATE'], (path, _url, method) => {
+      if (path === `/companies/${COMPANY_ID}/advances` && method === 'GET') {
+        return jsonResponse({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
+      }
+      if (path === `/companies/${COMPANY_ID}/advances/unsettled-summary` && method === 'GET') {
+        return jsonResponse({ count: 0, totalDisbursed: 0 });
+      }
+      if (path === `/companies/${COMPANY_ID}/advances` && method === 'POST') {
+        posted = true;
+        return jsonResponse(
+          { status: 422, code: 'ADVANCE_INVALID_EMPLOYEE', detail: 'Not a working employee' },
+          422,
+        );
+      }
+      return undefined;
+    });
+
+    renderAdvanceRoutes(paths.advances);
+
+    await user.click(await screen.findByRole('button', { name: /Đề nghị tạm ứng/i }));
+    const dialog = await screen.findByRole('dialog');
+    // AC2: the cancel button is translated
+    expect(within(dialog).getByRole('button', { name: 'Huỷ' })).toBeInTheDocument();
+
+    // AC3/AC4: the amount is typed into the shared money input
+    const amountInput = within(dialog).getByLabelText('Số tiền tạm ứng (VND)');
+    await user.type(amountInput, '100000');
+    expect(amountInput).toHaveValue('100.000');
+    await user.type(within(dialog).getByLabelText('Mục đích mua sắm'), 'Mua giấy in');
+    await user.click(within(dialog).getByRole('button', { name: 'Gửi đề nghị' }));
+
+    // AC1: the reason is shown instead of the generic message
+    expect(
+      await within(dialog).findByText(
+        'Tài khoản của bạn chưa gắn với hồ sơ nhân viên đang làm việc tại công ty này nên không thể đề nghị tạm ứng',
+      ),
+    ).toBeInTheDocument();
+    expect(posted).toBe(true);
+  });
+
   it('allows HR to disburse and requester to upload receipt and submit settlement', async () => {
     const user = userEvent.setup();
     let current = advanceDetail({ status: 'PENDING_DISBURSEMENT' });

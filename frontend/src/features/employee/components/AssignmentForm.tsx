@@ -3,11 +3,16 @@ import type { Dayjs } from 'dayjs';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmployeeSelect } from '../../../shared/ui/EmployeeSelect';
-import { endNotBefore } from '../../../shared/ui/formRules';
+import { rangeStartRequired } from '../../../shared/ui/formRules';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { buildTree, useUnits } from '../../organization';
 import { errorKey } from '../api/errors';
-import { useAddConcurrentPost, useTransfer } from '../api/useAssignments';
+import {
+  useAddConcurrentPost,
+  useTransfer,
+  type ConcurrentPostRequest,
+  type TransferRequest,
+} from '../api/useAssignments';
 import type { Employee } from '../api/useEmployees';
 
 const DATE = 'YYYY-MM-DD';
@@ -19,8 +24,10 @@ interface Values {
   unitId?: string;
   jobTitle?: string;
   managerId?: string | null;
+  /** Transfer: the effective day. */
   startDate?: Dayjs;
-  endDate?: Dayjs;
+  /** Concurrent post: first and (open) last day, picked as one range (TASK-065). */
+  period?: [Dayjs | null, Dayjs | null];
 }
 
 /** Day, unit, title and (transfer) manager or (concurrent post) last day. */
@@ -31,25 +38,29 @@ function PostInputs({ employee, mode }: { employee: Employee; mode: Mode }): Rea
   const required = { required: true, message: t('employee.form.required') };
   return (
     <>
-      <Form.Item
-        name="startDate"
-        label={t(
-          isTransfer ? 'employee.assignments.effectiveDate' : 'employee.assignments.startDate',
-        )}
-        rules={[required]}
-        extra={isTransfer ? t('employee.assignments.effectiveHint') : undefined}
-      >
-        <DatePicker className="w-full" format={DATE_FORMAT} />
-      </Form.Item>
-      {!isTransfer && (
+      {isTransfer ? (
         <Form.Item
-          name="endDate"
-          label={t('employee.assignments.endDate')}
-          tooltip={t('employee.assignments.openEndHint')}
-          dependencies={['startDate']}
-          rules={[endNotBefore('startDate', t)]}
+          name="startDate"
+          label={t('employee.assignments.effectiveDate')}
+          rules={[required]}
+          extra={t('employee.assignments.effectiveHint')}
         >
           <DatePicker className="w-full" format={DATE_FORMAT} />
+        </Form.Item>
+      ) : (
+        <Form.Item
+          name="period"
+          label={t('employee.assignments.period')}
+          tooltip={t('employee.assignments.openEndHint')}
+          required
+          rules={[rangeStartRequired(t)]}
+        >
+          <DatePicker.RangePicker
+            className="w-full"
+            format={DATE_FORMAT}
+            allowEmpty={[false, true]}
+            placeholder={[t('employee.assignments.startDate'), t('employee.assignments.endDate')]}
+          />
         </Form.Item>
       )}
       <Form.Item name="unitId" label={t('employee.fields.unit')} rules={[required]}>
@@ -79,6 +90,25 @@ function PostInputs({ employee, mode }: { employee: Employee; mode: Mode }): Rea
   );
 }
 
+function toTransfer(values: Values): TransferRequest {
+  return {
+    effectiveDate: values.startDate?.format(DATE) ?? '',
+    unitId: values.unitId ?? '',
+    jobTitle: values.jobTitle?.trim() ?? '',
+    managerId: values.managerId ?? null,
+  };
+}
+
+function toConcurrentPost(values: Values): ConcurrentPostRequest {
+  const [start, end] = values.period ?? [null, null];
+  return {
+    unitId: values.unitId ?? '',
+    jobTitle: values.jobTitle?.trim() ?? '',
+    startDate: start?.format(DATE) ?? '',
+    endDate: end?.format(DATE) ?? null,
+  };
+}
+
 /** Sends the form as a transfer or a concurrent post. */
 function useSubmit(employee: Employee, mode: Mode, onDone: () => void) {
   const notify = useNotify();
@@ -96,20 +126,11 @@ function useSubmit(employee: Employee, mode: Mode, onDone: () => void) {
     },
   };
   const submit = (values: Values): void => {
-    const unitId = values.unitId ?? '';
-    const jobTitle = values.jobTitle?.trim() ?? '';
-    const start = values.startDate?.format(DATE) ?? '';
     if (mode === 'transfer') {
-      transfer.mutate(
-        { effectiveDate: start, unitId, jobTitle, managerId: values.managerId ?? null },
-        callbacks,
-      );
+      transfer.mutate(toTransfer(values), callbacks);
       return;
     }
-    concurrent.mutate(
-      { unitId, jobTitle, startDate: start, endDate: values.endDate?.format(DATE) ?? null },
-      callbacks,
-    );
+    concurrent.mutate(toConcurrentPost(values), callbacks);
   };
   return { submit, pending: transfer.isPending || concurrent.isPending };
 }

@@ -1,15 +1,5 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import {
-  Button,
-  DatePicker,
-  Input,
-  InputNumber,
-  Select,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from 'antd';
+import { Button, DatePicker, Input, Select, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import type { TFunction } from 'i18next';
@@ -17,6 +7,7 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { paths } from '../../../shared/paths';
+import { MoneyInput } from '../../../shared/ui/MoneyInput';
 import type { AdvanceReceipt, SettlementLine } from '../api/useAdvances';
 import { formatDate, formatVnd } from './format';
 
@@ -141,8 +132,7 @@ function EditableLineFields({
         />
       </div>
       <div className="md:col-span-2">
-        <InputNumber
-          className="w-full"
+        <MoneyInput
           min={1}
           step={10000}
           placeholder={t('advance.settlement.lineTotal')}

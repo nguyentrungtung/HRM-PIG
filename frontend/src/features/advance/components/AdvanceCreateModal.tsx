@@ -1,7 +1,8 @@
-import { Alert, DatePicker, Form, Input, InputNumber, Modal, Select } from 'antd';
+import { Alert, DatePicker, Form, Input, Modal, Select } from 'antd';
 import type { Dayjs } from 'dayjs';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MoneyInput } from '../../../shared/ui/MoneyInput';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { advanceErrorKey } from '../api/errors';
 import {
@@ -46,7 +47,7 @@ function AdvanceCreateFields(): ReactElement {
           { type: 'number', min: 1, message: t('advance.create.amountInvalid') },
         ]}
       >
-        <InputNumber className="w-full" min={1} step={10000} />
+        <MoneyInput min={1} step={10000} />
       </Form.Item>
       <Form.Item
         name="purpose"
@@ -126,7 +127,7 @@ export function AdvanceCreateModal({
       open={open}
       title={t('advance.create.title')}
       okText={t('advance.create.submit')}
-      cancelText={t('common.actions.cancel')}
+      cancelText={t('common.cancel')}
       confirmLoading={submit.isPending}
       onCancel={onClose}
       onOk={() => {

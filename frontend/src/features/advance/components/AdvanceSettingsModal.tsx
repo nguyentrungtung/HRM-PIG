@@ -61,7 +61,7 @@ export function AdvanceSettingsModal({
       open={open}
       title={t('advance.settings.title')}
       okText={t('advance.settings.save')}
-      cancelText={t('common.actions.cancel')}
+      cancelText={t('common.cancel')}
       confirmLoading={update.isPending}
       onCancel={onClose}
       onOk={() => {

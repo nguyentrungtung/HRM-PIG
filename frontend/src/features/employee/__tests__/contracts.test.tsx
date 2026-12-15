@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse, type HttpHandler } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -73,7 +73,8 @@ describe('contracts', () => {
       await user.click(screen.getByRole('button', { name: /Thêm hợp đồng/ }));
       const dialog = await screen.findByRole('dialog');
       await user.type(within(dialog).getByLabelText('Số hợp đồng'), 'HD-02');
-      await user.type(within(dialog).getByLabelText('Từ ngày'), '15/06/2026{Enter}');
+      // TASK-065 AC5: start and end are one range picker; the end may be left for now
+      await user.type(within(dialog).getByLabelText('Thời hạn hợp đồng'), '15/06/2026{Enter}');
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
       expect(
         await within(dialog).findByText(
@@ -82,8 +83,10 @@ describe('contracts', () => {
       ).toBeInTheDocument();
       expect(sent).toHaveLength(0);
 
-      // TASK-062 AC3: an end before the start is refused on the form
-      await user.type(within(dialog).getByLabelText('Đến ngày'), '01/06/2026{Enter}');
+      // TASK-062 AC3: an end that is not after the start is refused on the form
+      const end = within(dialog).getByPlaceholderText('Đến ngày');
+      await user.click(end);
+      await user.type(end, '15/06/2026{Enter}');
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
       expect(
         await within(dialog).findByText('Ngày kết thúc phải sau ngày bắt đầu'),
@@ -95,8 +98,11 @@ describe('contracts', () => {
       await user.keyboard('Có thử việc');
 
       // AC5: an overlapping contract is refused by the server
-      await user.clear(within(dialog).getByLabelText('Đến ngày'));
-      await user.type(within(dialog).getByLabelText('Đến ngày'), '14/06/2027{Enter}');
+      await user.tripleClick(end);
+      await user.keyboard('14/06/2027{Enter}');
+      // changing one end of a full range reopens the other: a click outside closes the calendar
+      await user.click(within(dialog).getByText('Thêm hợp đồng lao động'));
+      expect(end).toHaveValue('14/06/2027');
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
       expect(
         await screen.findByText('Nhân viên đã có hợp đồng hiệu lực trùng khoảng ngày này'),
@@ -107,6 +113,36 @@ describe('contracts', () => {
         startDate: '2026-06-15',
         endDate: '2027-06-14',
         note: '<p>Có thử việc</p>',
+      });
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'sends an indefinite contract without an end date (TASK-065 AC5)',
+    async () => {
+      const sent: ContractRequest[] = [];
+      server.use(...backend(sent));
+      const user = userEvent.setup();
+      renderAt(`/employees/${EMPLOYEE_ID}`);
+
+      await user.click(await screen.findByRole('tab', { name: 'Hợp đồng' }, FIRST_LOAD));
+      await user.click(await screen.findByRole('button', { name: /Thêm hợp đồng/ }));
+      const dialog = await screen.findByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Số hợp đồng'), 'HD-03');
+      await user.click(within(dialog).getByRole('combobox', { name: /Loại/ }));
+      await user.click((await screen.findAllByTitle('Không xác định thời hạn')).at(-1) as Element);
+      expect(within(dialog).getByPlaceholderText('Đến ngày')).toBeDisabled();
+      await user.type(within(dialog).getByLabelText('Thời hạn hợp đồng'), '01/07/2026{Enter}');
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+      await waitFor(() => {
+        expect(sent[0]).toMatchObject({
+          number: 'HD-03',
+          type: 'INDEFINITE',
+          startDate: '2026-07-01',
+          endDate: null,
+        });
       });
     },
     FLOW_TIMEOUT,

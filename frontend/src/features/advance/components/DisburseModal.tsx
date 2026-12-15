@@ -1,7 +1,8 @@
-import { DatePicker, Form, Input, InputNumber, Modal, Select } from 'antd';
+import { DatePicker, Form, Input, Modal, Select } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MoneyInput } from '../../../shared/ui/MoneyInput';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { advanceErrorKey } from '../api/errors';
 import {
@@ -31,7 +32,7 @@ function DisburseFields(): ReactElement {
           { type: 'number', min: 1, message: t('advance.create.amountInvalid') },
         ]}
       >
-        <InputNumber className="w-full" min={1} step={10000} />
+        <MoneyInput min={1} step={10000} />
       </Form.Item>
       <Form.Item
         name="method"
@@ -107,7 +108,7 @@ export function DisburseModal({
       open={open}
       title={t('advance.disburse.title')}
       okText={t('advance.disburse.submit')}
-      cancelText={t('common.actions.cancel')}
+      cancelText={t('common.cancel')}
       confirmLoading={disburse.isPending}
       onCancel={onClose}
       onOk={() => {

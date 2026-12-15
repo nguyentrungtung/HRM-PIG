@@ -107,7 +107,7 @@ function ReturnModal({
       open={open}
       title={t('advance.settlement.returnTitle')}
       okText={t('advance.settlement.returnSubmit')}
-      cancelText={t('common.actions.cancel')}
+      cancelText={t('common.cancel')}
       confirmLoading={pending}
       onCancel={onClose}
       onOk={() => {
@@ -146,7 +146,7 @@ function ConfirmModal({
       open={open}
       title={t('advance.settlement.confirmTitle')}
       okText={t('advance.settlement.confirmButton')}
-      cancelText={t('common.actions.cancel')}
+      cancelText={t('common.cancel')}
       confirmLoading={pending}
       onCancel={onClose}
       onOk={() => {
