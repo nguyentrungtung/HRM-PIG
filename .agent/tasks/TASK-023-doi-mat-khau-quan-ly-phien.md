@@ -223,6 +223,8 @@ nghỉ việc chưa tự nhận hạn khoá (HR ghi nhận lại là đủ). Phi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 09:36 — checkpoint cp-11: Record re-review
+- 2026-12-15 09:36 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — re-review of cp-10 (log wording only) — by agent self-review [code c848a2bf9773]
 - 2026-12-15 09:34 — checkpoint cp-10: Reword password-change log line (gitleaks false positive in test reports)
 - 2026-12-15 09:18 — checkpoint cp-9: Record code review
 - 2026-12-15 09:16 — Review: BLOCKER 0 · MAJOR 1 fixed (AccountDeactivationScheduler: self-invocation bypassed @Transactional, now TransactionTemplate + test on scheduledRun) · MINOR 2 → follow-up (password-change e-mail SEC-20; lock date for an account linked after leaving is recorded) — by agent self-review [code 82142910b787]
