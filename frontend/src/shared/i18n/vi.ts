@@ -2,6 +2,21 @@
 export const vi = {
   app: { name: 'HRM-PIG' },
   common: {
+    excelImport: {
+      template: 'Tải file mẫu',
+      upload: 'Chọn file .xlsx và tải lên',
+      tooLarge: 'File lớn hơn 10 MB',
+      done: 'Đã nhập {{count}} dòng',
+      rowsInvalid: '{{count}} dòng không hợp lệ, chưa ghi dòng nào. Sửa file rồi tải lên lại.',
+      errorFile: 'Tải file lỗi',
+      row: 'Dòng',
+      column: 'Cột',
+      reason: 'Lý do',
+      fileInvalid: 'Không đọc được file: cần file Excel .xlsx theo mẫu, có dòng dữ liệu',
+      missingColumns: 'File thiếu cột: {{columns}}',
+      forbidden: 'Bạn không có quyền nhập dữ liệu này',
+      failed: 'Không nhập được file, vui lòng thử lại',
+    },
     save: 'Lưu',
     delete: 'Xoá',
     cancel: 'Huỷ',
@@ -250,6 +265,10 @@ export const vi = {
     },
   },
   employee: {
+    contractImport: {
+      title: 'Nhập hợp đồng đầu kỳ',
+      hint: 'Mỗi dòng là một hợp đồng của nhân viên đã có hồ sơ. Chỉ cần một dòng sai là không ghi dòng nào.',
+    },
     hints: {
       nationalId: 'Số căn cước công dân gồm 12 chữ số.',
       phone: 'Số di động 10 chữ số, bắt đầu bằng 0.',
@@ -777,6 +796,10 @@ export const vi = {
     },
   },
   leave: {
+    openingImport: {
+      title: 'Nhập quỹ phép đầu kỳ',
+      hint: 'Mỗi dòng ghi số ngày phép còn lại của một nhân viên trong năm, cộng thêm vào phép hệ thống tính. Chỉ cần một dòng sai là không ghi dòng nào.',
+    },
     nav: { balances: 'Quỹ phép' },
     balances: {
       title: 'Quỹ phép năm',

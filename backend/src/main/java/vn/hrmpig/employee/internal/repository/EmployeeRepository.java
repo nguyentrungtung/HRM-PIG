@@ -52,6 +52,9 @@ public interface EmployeeRepository
   java.util.List<String> findTakenAttendanceCodes(
       @Param("companyId") UUID companyId, @Param("codes") java.util.Collection<String> codes);
 
+  /** Every employee of a company, any state (TASK-036 imports). */
+  List<Employee> findByCompanyId(UUID companyId);
+
   /** The record linked to a login account. */
   Optional<Employee> findByAccountId(UUID accountId);
 

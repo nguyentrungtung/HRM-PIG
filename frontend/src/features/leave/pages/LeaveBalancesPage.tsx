@@ -1,11 +1,13 @@
 import { Button, Input, Select, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { can, useMe } from '../../identity';
+import { ExcelImportPanel } from '../../../shared/ui/ExcelImportPanel';
 import { useWorkingCompany } from '../../workspace';
-import { useLeaveBalances, type LeaveBalance } from '../api/useLeave';
+import { leaveKeys, useLeaveBalances, type LeaveBalance } from '../api/useLeave';
 import { AdjustModal } from '../components/AdjustModal';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { PolicyCard } from '../components/PolicyCard';
@@ -87,6 +89,33 @@ function BalanceToolbar({
   );
 }
 
+/** Opening balances from Excel (TASK-036 AC5). */
+function OpeningImport({ companyId }: { companyId: string }): ReactElement {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  return (
+    <ExcelImportPanel
+      title={t('leave.openingImport.title')}
+      hint={t('leave.openingImport.hint')}
+      templateUrl="/api/v1/leave-opening-import-template"
+      uploadPath={`/companies/${encodeURIComponent(companyId)}/leave-balances/opening-imports`}
+      onImported={() => {
+        void queryClient.invalidateQueries({ queryKey: leaveKeys.all });
+      }}
+    />
+  );
+}
+
+/** HR only: the policy and the opening-balance import. */
+function ManageCards({ companyId }: { companyId: string }): ReactElement {
+  return (
+    <>
+      <PolicyCard companyId={companyId} />
+      <OpeningImport companyId={companyId} />
+    </>
+  );
+}
+
 /** Leave balances of the working company (US-18): everyone sees what their data scope allows; HR also edits the policy. */
 export function LeaveBalancesPage(): ReactElement {
   const { t } = useTranslation();
@@ -104,7 +133,7 @@ export function LeaveBalancesPage(): ReactElement {
       <Typography.Title level={3} className="mb-4">
         {t('leave.balances.title')}
       </Typography.Title>
-      {canManage && companyId && <PolicyCard companyId={companyId} />}
+      {canManage && companyId && <ManageCards companyId={companyId} />}
       <BalanceToolbar
         year={year}
         onYear={(next) => {

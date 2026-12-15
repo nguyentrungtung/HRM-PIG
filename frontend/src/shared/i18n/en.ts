@@ -4,6 +4,21 @@ import type { Messages } from './vi';
 export const en: Messages = {
   app: { name: 'HRM-PIG' },
   common: {
+    excelImport: {
+      template: 'Download template',
+      upload: 'Choose an .xlsx file and upload',
+      tooLarge: 'The file is larger than 10 MB',
+      done: '{{count}} rows imported',
+      rowsInvalid: '{{count}} invalid rows, nothing was written. Fix the file and upload it again.',
+      errorFile: 'Download error file',
+      row: 'Row',
+      column: 'Column',
+      reason: 'Reason',
+      fileInvalid: 'The file cannot be read: use the .xlsx template with data rows',
+      missingColumns: 'Missing columns: {{columns}}',
+      forbidden: 'You may not import this data',
+      failed: 'The file could not be imported, please try again',
+    },
     save: 'Save',
     delete: 'Delete',
     cancel: 'Cancel',
@@ -251,6 +266,10 @@ export const en: Messages = {
     },
   },
   employee: {
+    contractImport: {
+      title: 'Import opening contracts',
+      hint: 'One contract per row, for employees who already have a record. One bad row and nothing is written.',
+    },
     hints: {
       nationalId: 'Citizen ID number, 12 digits.',
       phone: 'Mobile number, 10 digits starting with 0.',
@@ -773,6 +792,10 @@ export const en: Messages = {
     },
   },
   leave: {
+    openingImport: {
+      title: 'Import opening leave balances',
+      hint: 'Each row holds the leave days an employee carries into the year, added to what the policy accrues. One bad row and nothing is written.',
+    },
     nav: { balances: 'Leave balances' },
     balances: {
       title: 'Annual leave balances',

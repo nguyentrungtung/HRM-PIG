@@ -602,7 +602,7 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
   }
 
   @Test
-  void revokingApprovedLeaveRecomputesTheDraftButNotAClosedMonth() throws InterruptedException {
+  void revokingApprovedLeaveRecomputesDraftButNotClosedMonth() throws InterruptedException {
     // AC36
     world.setBalance(world.staff.id(), 2026, "12", "0");
     String first = approvedLeave("2026-11-09/2026-11-09");

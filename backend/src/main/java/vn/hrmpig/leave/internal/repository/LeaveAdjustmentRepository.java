@@ -11,4 +11,7 @@ public interface LeaveAdjustmentRepository extends JpaRepository<LeaveAdjustment
   /** Adjustments of an employee in a year, newest first. */
   List<LeaveAdjustment> findByCompanyIdAndEmployeeIdAndYearOrderByCreatedAtDesc(
       UUID companyId, UUID employeeId, int year);
+
+  /** Adjustments of a company with this reason (TASK-036: opening balances already imported). */
+  List<LeaveAdjustment> findByCompanyIdAndReason(UUID companyId, String reason);
 }

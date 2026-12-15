@@ -619,6 +619,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contract-import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Excel template for opening labour contracts
+         * @description The .xlsx template: the header row (one column per field) and a sheet "Hướng dẫn" describing each column. Needs an authenticated caller.
+         */
+        get: operations["downloadContractImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/contract-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import opening labour contracts from Excel
+         * @description TASK-036 AC6. Needs EMPLOYEES:UPDATE in the company (403); an employee outside the caller's data scope reads as unknown. Columns Mã nhân viên, Số hợp đồng, Loại hợp đồng (Thử việc · Có thời hạn · Không thời hạn), Ngày bắt đầu, Ngày kết thúc, Ghi chú. Each row is checked like createContract (BR-06): number unique in the company and the file, dates by type, no overlap with stored contracts or other rows of the employee. File ≤ 10 MB, ≤ 5 000 data rows, header row with the template's titles; otherwise 422 COMMON_IMPORT_FILE_INVALID (missing titles in `missingColumns`). All or nothing: when any row is refused nothing is written and the answer is 422 COMMON_IMPORT_ROWS_INVALID with `totalRows` and `errors` (row, column, message); send `errors` to createImportErrorReport for the error file.
+         */
+        post: operations["importContracts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leave-opening-import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Excel template for opening leave balances
+         * @description The .xlsx template: the header row (one column per field) and a sheet "Hướng dẫn" describing each column. Needs an authenticated caller.
+         */
+        get: operations["downloadLeaveOpeningImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/leave-balances/opening-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import opening leave balances from Excel
+         * @description TASK-036 AC5. Needs ATTENDANCE:UPDATE in the company (403). Columns Mã nhân viên (working employee in scope), Năm, Số dư đầu kỳ (0..366, step 0.5), Ghi chú (not stored). Each row creates the yearly ledger and, when not 0, an adjustment with reason "Số dư đầu kỳ" added on top of the policy's accrual; an employee gets one opening balance per year (a second one is refused). File ≤ 10 MB, ≤ 5 000 data rows, header row with the template's titles; otherwise 422 COMMON_IMPORT_FILE_INVALID (missing titles in `missingColumns`). All or nothing: when any row is refused nothing is written and the answer is 422 COMMON_IMPORT_ROWS_INVALID with `totalRows` and `errors` (row, column, message); send `errors` to createImportErrorReport for the error file.
+         */
+        post: operations["importOpeningLeaveBalances"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/import-error-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The error file of a refused import
+         * @description Turns the `errors` of a 422 COMMON_IMPORT_ROWS_INVALID answer into an .xlsx (sheet "Lỗi": Dòng, Cột, Lý do). Stateless; needs an authenticated caller.
+         */
+        post: operations["createImportErrorReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/employees/import-template": {
         parameters: {
             query?: never;
@@ -2903,6 +3003,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ImportResult: {
+            /** @description Rows written */
+            imported: number;
+        };
+        ImportRowError: {
+            /** @description Excel row number (1 = header) */
+            row: number;
+            /** @description Column title */
+            column?: string | null;
+            message: string;
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -4020,7 +4131,7 @@ export interface components {
             at: string;
         };
         TimesheetDayEditRequest: {
-            /** @description One code per session of the day, morning first (WORK, ABSENT, MISSING_OUT, MISSING_IN or a kind of absence such as ANNUAL); one code for a day with a single session or no session */
+            /** @description One code per session of the day, morning first (WORK, ABSENT, MISSING_OUT, MISSING_IN or a kind of absence such as ANNUAL), or one code for the whole day, applied to each of its sessions */
             codes: string[];
             /** @default 0 */
             lateMinutes: number;
@@ -6016,6 +6127,140 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    downloadContractImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    importContracts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Every row was written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    downloadLeaveOpeningImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    importOpeningLeaveBalances: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Every row was written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    createImportErrorReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    errors: components["schemas"]["ImportRowError"][];
+                };
+            };
+        };
+        responses: {
+            /** @description The error file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
         };
     };
     downloadEmployeeImportTemplate: {

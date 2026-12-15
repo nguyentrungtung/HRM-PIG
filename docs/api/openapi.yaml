@@ -12,6 +12,8 @@ servers:
 tags:
   - name: health
     description: Liveness and readiness
+  - name: shared
+    description: Helpers shared by every module, e.g. the error file of a refused Excel import (TASK-036)
   - name: identity
     description: Login, logout and the current account (ADR-0004, US-10)
   - name: access
@@ -1080,6 +1082,151 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /contract-import-template:
+    get:
+      tags: [employee]
+      operationId: downloadContractImportTemplate
+      summary: Excel template for opening labour contracts
+      description: >-
+        The .xlsx template: the header row (one column per field) and a sheet "Hướng dẫn" describing each column.
+        Needs an authenticated caller.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+            $ref: "#/components/responses/Problem"
+  /companies/{companyId}/contract-imports:
+    post:
+      tags: [employee]
+      operationId: importContracts
+      summary: Import opening labour contracts from Excel
+      description: >-
+        TASK-036 AC6. Needs EMPLOYEES:UPDATE in the company (403); an employee outside the caller's data scope reads as
+        unknown. Columns Mã nhân viên, Số hợp đồng, Loại hợp đồng (Thử việc · Có thời hạn · Không thời hạn), Ngày bắt đầu,
+        Ngày kết thúc, Ghi chú. Each row is checked like createContract (BR-06): number unique in the company and the
+        file, dates by type, no overlap with stored contracts or other rows of the employee.
+        File ≤ 10 MB, ≤ 5 000 data rows, header row with the template's titles; otherwise 422
+        COMMON_IMPORT_FILE_INVALID (missing titles in `missingColumns`). All or nothing: when any row is refused nothing is
+        written and the answer is 422 COMMON_IMPORT_ROWS_INVALID with `totalRows` and `errors` (row, column, message);
+        send `errors` to createImportErrorReport for the error file.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Every row was written
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "422":
+            $ref: "#/components/responses/Problem"
+  /leave-opening-import-template:
+    get:
+      tags: [leave]
+      operationId: downloadLeaveOpeningImportTemplate
+      summary: Excel template for opening leave balances
+      description: >-
+        The .xlsx template: the header row (one column per field) and a sheet "Hướng dẫn" describing each column.
+        Needs an authenticated caller.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+            $ref: "#/components/responses/Problem"
+  /companies/{companyId}/leave-balances/opening-imports:
+    post:
+      tags: [leave]
+      operationId: importOpeningLeaveBalances
+      summary: Import opening leave balances from Excel
+      description: >-
+        TASK-036 AC5. Needs ATTENDANCE:UPDATE in the company (403). Columns Mã nhân viên (working employee in scope), Năm,
+        Số dư đầu kỳ (0..366, step 0.5), Ghi chú (not stored). Each row creates the yearly ledger and, when not 0, an
+        adjustment with reason "Số dư đầu kỳ" added on top of the policy's accrual; an employee gets one opening
+        balance per year (a second one is refused).
+        File ≤ 10 MB, ≤ 5 000 data rows, header row with the template's titles; otherwise 422
+        COMMON_IMPORT_FILE_INVALID (missing titles in `missingColumns`). All or nothing: when any row is refused nothing is
+        written and the answer is 422 COMMON_IMPORT_ROWS_INVALID with `totalRows` and `errors` (row, column, message);
+        send `errors` to createImportErrorReport for the error file.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Every row was written
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "422":
+            $ref: "#/components/responses/Problem"
+  /import-error-reports:
+    post:
+      tags: [shared]
+      operationId: createImportErrorReport
+      summary: The error file of a refused import
+      description: >-
+        Turns the `errors` of a 422 COMMON_IMPORT_ROWS_INVALID answer into an .xlsx (sheet "Lỗi": Dòng, Cột, Lý do).
+        Stateless; needs an authenticated caller.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [errors]
+              properties:
+                errors:
+                  type: array
+                  maxItems: 50000
+                  items: { $ref: "#/components/schemas/ImportRowError" }
+      responses:
+        "200":
+          description: The error file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "400":
+            $ref: "#/components/responses/Problem"
+        "401":
+            $ref: "#/components/responses/Problem"
   /employees/import-template:
     get:
       tags: [employee]
@@ -4835,6 +4982,18 @@ components:
     sessionCookie: { type: apiKey, in: cookie, name: SESSION, description: Spring Session id stored in Redis (ADR-0004) }
     csrfHeader: { type: apiKey, in: header, name: X-XSRF-TOKEN, description: Value of cookie XSRF-TOKEN (GET /auth/csrf); required on every state-changing request }
   schemas:
+    ImportResult:
+      type: object
+      required: [imported]
+      properties:
+        imported: { type: integer, minimum: 0, description: Rows written }
+    ImportRowError:
+      type: object
+      required: [row, message]
+      properties:
+        row: { type: integer, description: Excel row number (1 = header) }
+        column: { type: [string, "null"], description: Column title }
+        message: { type: string }
     LoginRequest:
       type: object
       required: [email, password]

@@ -79,8 +79,8 @@ Facts đã đọc/đo (2026-12-15):
 - [x] AC2 — When lập bảng công mà ngày 05/03 nhân viên X có giờ vào nhưng không có giờ ra và không có đơn giải trình Then ngày 05/03 của X là 0 công, ký hiệu `KR` và được đánh dấu "thiếu dữ liệu"
 - [x] AC3 — When tôi mở khoá bảng công tháng 3 đã chốt mà không nhập lý do Then hệ thống không cho mở khoá (negative)
 - [x] AC4 — When nhân viên chấm công bổ sung hoặc gửi đơn cho ngày 05/03 thuộc bảng công tháng 3 đã chốt Then hệ thống từ chối (negative)
-- [ ] AC5 — When tôi tải file quỹ phép đầu kỳ hợp lệ 200 dòng cho 200 nhân viên đã có hồ sơ Then 200 quỹ phép được ghi với điều chỉnh "Số dư đầu kỳ"
-- [ ] AC6 — When tôi tải file hợp đồng có 1 dòng mã nhân viên không tồn tại Then không dòng nào được ghi và tôi nhận file lỗi chỉ đúng dòng đó (negative)
+- [x] AC5 — When tôi tải file quỹ phép đầu kỳ hợp lệ 200 dòng cho 200 nhân viên đã có hồ sơ Then 200 quỹ phép được ghi với điều chỉnh "Số dư đầu kỳ"
+- [x] AC6 — When tôi tải file hợp đồng có 1 dòng mã nhân viên không tồn tại Then không dòng nào được ghi và tôi nhận file lỗi chỉ đúng dòng đó (negative)
 - [x] AC7 — When tôi nhập file `T11.26.xlsx` bằng mẫu "Wise Eye On 39" Then mỗi giờ `HH:mm` ở dòng Vào/Ra thành một lượt chấm đúng ngày 11/2026 của nhân viên có mã chấm công tương ứng, `Off`/`V`/ô rỗng không tạo lượt chấm, dòng phòng ban và chú thích bị bỏ qua
 - [x] AC8 — When tôi nhập một file Wise Eye tháng 31 ngày (`T10.26.xlsx`) Then đọc đủ 31 ngày và số liệu máy (ngày công, vào trễ lần/phút, ra sớm lần/phút) được lưu để đối chiếu
 - [x] AC9 — When tôi nhập lại cùng file lần hai Then không lượt chấm nào bị ghi trùng và lịch sử nhập ghi đúng số dòng trùng
@@ -280,9 +280,17 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 - Ngày lễ: thêm chọn loại "Ngày lễ / Nghỉ bù lễ" ở màn Ca làm & lịch (AC31).
 - AC36: thêm test thu hồi đơn → bảng tạm tự tính lại (P → V); kỳ đã chốt → 422 `WORKFLOW_PERIOD_LOCKED`.
 
+**Slice 7 — ghi chú:**
+- Hai file nhập đồng bộ, **tất cả hoặc không**: một dòng sai → 422 `COMMON_IMPORT_ROWS_INVALID` kèm `totalRows` và `errors` (dòng, cột, lý do), không ghi gì. Giao diện gửi lại `errors` cho `POST /import-error-reports` để tải "file lỗi" (Dòng/Cột/Lý do) — không lưu file tạm trên máy chủ. File sai mẫu/thiếu cột → 422 `COMMON_IMPORT_FILE_INVALID` (`missingColumns`). Giới hạn 10 MB, 5 000 dòng. Tiện ích dùng chung `shared/excel` (`ExcelImports` đọc theo tên cột, `ExcelSheets` mẫu + file lỗi).
+- **Hợp đồng đầu kỳ** (AC6, quyền "Hồ sơ – Sửa", khung dưới màn Nhập hồ sơ): Mã NV, Số HĐ, Loại (Thử việc · Có thời hạn · Không thời hạn, nhận cả không dấu), Ngày bắt đầu, Ngày kết thúc, Ghi chú. Kiểm như thêm tay (BR-06): số HĐ không trùng trong công ty và trong file, ngày theo loại, không chồng với HĐ đã có hay dòng khác của cùng NV. NV ngoài phạm vi dữ liệu báo như mã không tồn tại. Ghi `audit_log` CREATE từng HĐ.
+- **Quỹ phép đầu kỳ** (AC5, quyền "Chấm công – Sửa", khung trên màn Quỹ phép): Mã NV (đang làm việc), Năm, Số dư đầu kỳ (0–366, bước 0,5), Ghi chú (không lưu). Mỗi dòng tạo sổ phép năm đó + điều chỉnh lý do "Số dư đầu kỳ"; mỗi NV một lần/năm (nhập lại → từng dòng báo "đã có số dư đầu kỳ").
+- `ASSUMPTION:` số dư đầu kỳ **cộng thêm** vào phép hệ thống tự tính theo chính sách (không thay thế) — HR nhập phần còn lại mang sang từ hệ thống cũ.
+- `ASSUMPTION:` số dư 0 chỉ tạo sổ phép, không ghi điều chỉnh (`lv_adjustment.delta_days <> 0`).
+
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 22:12 — checkpoint cp-13: slice 7: opening leave balances and contracts import
 - 2026-12-15 21:53 — checkpoint cp-12: slice 6: timesheet UI, rule form, my timesheet, legend, Excel export, reduced hours, holiday kind
 - 2026-12-15 21:27 — checkpoint cp-11: slice 5: close/reopen with versions, apply leave, period lock, overtime, holidays, accrual pause
 - 2026-12-15 20:47 — checkpoint cp-10: slice 4: draft timesheet recompute, hand-set days, preview, scope, reduced hours
