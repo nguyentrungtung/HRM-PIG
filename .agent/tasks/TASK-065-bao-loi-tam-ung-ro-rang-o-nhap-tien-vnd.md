@@ -1,7 +1,7 @@
 ---
 id: TASK-065
 title: Báo lỗi tạm ứng rõ ràng, ô nhập tiền VND dùng chung, chọn khoảng ngày
-status: in-progress
+status: review
 type: fix
 priority: P1
 tags: [frontend, advance, ui]
@@ -143,6 +143,7 @@ Lưu ý UX (hành vi chuẩn của antd RangePicker): sửa lại một đầu c
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 13:35 — finished, PR to develop
 - 2026-12-15 13:30 — checkpoint cp-3: test plan references, review recorded, testcov green
 - 2026-12-15 13:25 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — self-review of diff vs kit/TASK-065/base, manual browser check [code 5a787927e3a2]
 - 2026-12-15 13:23 — checkpoint cp-2: contract and concurrent post use RangePicker; docs, test plan, lessons
