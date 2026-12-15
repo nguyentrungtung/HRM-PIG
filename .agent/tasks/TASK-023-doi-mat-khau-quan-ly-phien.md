@@ -1,7 +1,7 @@
 ---
 id: TASK-023
 title: Đổi mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ + Tự khoá tài khoản khi nghỉ việc
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -223,6 +223,7 @@ nghỉ việc chưa tự nhận hạn khoá (HR ghi nhận lại là đủ). Phi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 09:42 — finished, PR to develop
 - 2026-12-15 09:36 — checkpoint cp-11: Record re-review
 - 2026-12-15 09:36 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — re-review of cp-10 (log wording only) — by agent self-review [code c848a2bf9773]
 - 2026-12-15 09:34 — checkpoint cp-10: Reword password-change log line (gitleaks false positive in test reports)
