@@ -50,6 +50,17 @@ public class LeaveBalanceRecord extends CompanyScopedEntity {
     this.used = this.used.add(fromCurrentYear);
   }
 
+  /**
+   * Gives back leave of a revoked request (TASK-036 AC36): current-year days first, then the
+   * carry-over, never below zero.
+   */
+  public void recordRefund(BigDecimal days) {
+    BigDecimal fromCurrentYear = days.min(used);
+    this.used = used.subtract(fromCurrentYear);
+    this.carriedOverUsed =
+        carriedOverUsed.subtract(days.subtract(fromCurrentYear)).max(BigDecimal.ZERO);
+  }
+
   /** Applies a manual adjustment delta. */
   public void addAdjustment(BigDecimal deltaDays) {
     this.adjusted = this.adjusted.add(deltaDays);

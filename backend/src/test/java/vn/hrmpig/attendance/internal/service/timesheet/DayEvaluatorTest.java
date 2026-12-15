@@ -8,8 +8,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import vn.hrmpig.attendance.ShiftSession;
 import vn.hrmpig.attendance.ShiftSession.Kind;
@@ -87,6 +89,19 @@ class DayEvaluatorTest {
     assertThat(result.workUnits()).isEqualByComparingTo("1");
     assertThat(result.missingData()).isFalse();
     assertThat(result.lateMinutes()).isZero();
+  }
+
+  @Test
+  void anApprovedLateRequestForgivesOnlyTheLateness() {
+    DayResult result =
+        evaluate(
+            day(MONDAY)
+                .excuse(DayInput.Excuse.LATE)
+                .punches(at(MONDAY, "09:10"), at(MONDAY, "17:00")));
+
+    assertThat(result.lateMinutes()).isZero();
+    assertThat(result.earlyMinutes()).isEqualTo(30);
+    assertThat(result.symbol()).isEqualTo("X");
   }
 
   @Test
@@ -282,7 +297,7 @@ class DayEvaluatorTest {
     private final List<DayAbsence> absences = new ArrayList<>();
     private boolean employed = true;
     private boolean holiday;
-    private boolean excused;
+    private final Set<DayInput.Excuse> excuses = EnumSet.noneOf(DayInput.Excuse.class);
     private int reducedMinutes;
     private int lateGrace;
     private int earlyGrace;
@@ -325,7 +340,11 @@ class DayEvaluatorTest {
     }
 
     DayInputBuilder excused() {
-      excused = true;
+      return excuse(DayInput.Excuse.DAY);
+    }
+
+    DayInputBuilder excuse(DayInput.Excuse value) {
+      excuses.add(value);
       return this;
     }
 
@@ -353,7 +372,7 @@ class DayEvaluatorTest {
           new DayInput.Grace(lateGrace, earlyGrace, reducedMinutes),
           punches,
           absences,
-          excused);
+          excuses);
     }
   }
 }

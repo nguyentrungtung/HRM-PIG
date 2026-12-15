@@ -16,6 +16,8 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   WORKFLOW_PERIOD_LOCKED: 'workflow.errors.periodLocked',
   WORKFLOW_NO_APPROVER: 'workflow.errors.noApprover',
   WORKFLOW_REQUEST_CLOSED: 'workflow.errors.requestClosed',
+  WORKFLOW_REQUEST_NOT_APPROVED: 'workflow.errors.requestNotApproved',
+  WORKFLOW_SYSTEM_MANAGED_TYPE: 'workflow.errors.systemManaged',
   COMMON_CONFLICT: 'workflow.errors.conflict',
   COMMON_FORBIDDEN: 'workflow.errors.forbidden',
 };

@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import vn.hrmpig.attendance.ShiftSession;
 
 /**
@@ -16,7 +17,7 @@ import vn.hrmpig.attendance.ShiftSession;
  * @param grace allowed late/early minutes of the shift and the reduced hours of the employee
  * @param punches punches assigned to this work date
  * @param absences approved leave, statutory leave or business-trip requests covering the date
- * @param excused an approved explanation or late/early request for the date (AC15)
+ * @param excuses what approved explanation or late/early requests forgive that day (AC15)
  */
 public record DayInput(
     LocalDate date,
@@ -26,7 +27,17 @@ public record DayInput(
     Grace grace,
     List<LocalDateTime> punches,
     List<DayAbsence> absences,
-    boolean excused) {
+    Set<Excuse> excuses) {
+
+  /** What an approved request forgives on a day. */
+  public enum Excuse {
+    /** A late-arrival request: lateness does not count. */
+    LATE,
+    /** An early-leave request: early leave does not count. */
+    EARLY,
+    /** An attendance explanation: every open session counts as worked (AC15). */
+    DAY
+  }
 
   /**
    * Minutes forgiven before lateness and early leave count.
@@ -50,5 +61,6 @@ public record DayInput(
     punches = punches == null ? List.of() : punches.stream().sorted().toList();
     absences = absences == null ? List.of() : List.copyOf(absences);
     grace = grace == null ? Grace.NONE : grace;
+    excuses = excuses == null || excuses.isEmpty() ? Set.of() : Set.copyOf(excuses);
   }
 }

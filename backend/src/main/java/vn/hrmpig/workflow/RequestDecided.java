@@ -30,6 +30,8 @@ public record RequestDecided(
     /** A step was rejected. */
     REJECTED,
     /** Cancelled by the submitter before final decision. */
-    CANCELLED
+    CANCELLED,
+    /** HR revoked an approved request (TASK-036 AC36). */
+    REVOKED
   }
 }

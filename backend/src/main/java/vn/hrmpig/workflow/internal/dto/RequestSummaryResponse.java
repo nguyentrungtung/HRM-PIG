@@ -24,4 +24,6 @@ public record RequestSummaryResponse(
     Instant submittedAt,
     Instant decidedAt,
     long version,
-    BigDecimal submitterRemainingLeave) {}
+    BigDecimal submitterRemainingLeave,
+    Integer quotaSeq,
+    Integer quotaLimit) {}

@@ -3,14 +3,17 @@ import { useEffect, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface RejectModalProps {
+  /** `revoke`: HR takes back an approved request (TASK-036 AC36). */
+  mode?: 'reject' | 'revoke';
   open: boolean;
   loading: boolean;
   onCancel: () => void;
   onConfirm: (reason: string) => Promise<void>;
 }
 
-/** Prompts for the mandatory rejection reason (BR-11, AC6). */
+/** Prompts for the mandatory reason of a rejection (BR-11, AC6) or a revocation (AC36). */
 export function RejectModal({
+  mode = 'reject',
   open,
   loading,
   onCancel,
@@ -37,8 +40,8 @@ export function RejectModal({
   return (
     <Modal
       open={open}
-      title={t('workflow.requests.rejectTitle')}
-      okText={t('workflow.requests.reject')}
+      title={t(`workflow.requests.${mode}Title`)}
+      okText={t(`workflow.requests.${mode}`)}
       cancelText={t('workflow.cancel')}
       okButtonProps={{ danger: true, loading }}
       onCancel={onCancel}
@@ -49,12 +52,12 @@ export function RejectModal({
       <Form form={form} layout="vertical">
         <Form.Item
           name="reason"
-          label={t('workflow.requests.rejectReason')}
+          label={t(`workflow.requests.${mode}Reason`)}
           rules={[
             {
               required: true,
               whitespace: true,
-              message: t('workflow.requests.rejectReasonRequired'),
+              message: t(`workflow.requests.${mode}ReasonRequired`),
             },
           ]}
         >
@@ -62,7 +65,7 @@ export function RejectModal({
             rows={3}
             maxLength={500}
             showCount
-            placeholder={t('workflow.requests.rejectReasonPlaceholder')}
+            placeholder={t(`workflow.requests.${mode}ReasonPlaceholder`)}
           />
         </Form.Item>
       </Form>

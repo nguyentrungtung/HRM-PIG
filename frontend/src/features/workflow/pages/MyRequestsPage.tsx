@@ -18,6 +18,7 @@ import {
   type RequestSummary,
 } from '../api/useRequests';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { QuotaTag } from '../components/QuotaTag';
 import { RequestStatusTag } from '../components/RequestStatusTag';
 
 const PAGE_SIZE = 20;
@@ -75,7 +76,12 @@ function buildColumns(
     {
       title: t('workflow.requests.type'),
       dataIndex: 'typeName',
-      render: (name: string, row) => <Link to={paths.request(row.id)}>{name}</Link>,
+      render: (name: string, row) => (
+        <>
+          <Link to={paths.request(row.id)}>{name}</Link>{' '}
+          <QuotaTag seq={row.quotaSeq} limit={row.quotaLimit} />
+        </>
+      ),
     },
     { title: t('workflow.requests.periodOrDate'), render: (_, row) => formatPeriod(row) },
     {

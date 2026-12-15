@@ -1,5 +1,6 @@
 package vn.hrmpig.workflow.internal.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -23,14 +24,23 @@ class WorkflowFacadeImpl implements WorkflowFacade {
   private final RequestService requestService;
   private final RequestDecisionService decisionService;
   private final RequestRepository requests;
+  private final ApprovedRequestReader approved;
 
   WorkflowFacadeImpl(
       RequestService requestService,
       RequestDecisionService decisionService,
-      RequestRepository requests) {
+      RequestRepository requests,
+      ApprovedRequestReader approved) {
     this.requestService = requestService;
     this.decisionService = decisionService;
     this.requests = requests;
+    this.approved = approved;
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<ApprovedRequest> approvedRequests(UUID companyId, LocalDate from, LocalDate to) {
+    return approved.read(companyId, from, to);
   }
 
   @Override

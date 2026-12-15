@@ -30,4 +30,15 @@ public interface LeaveBalancePort {
    * @param days days to take
    */
   void deduct(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days);
+
+  /**
+   * Gives back {@code days} of a revoked approved request (TASK-036 AC36).
+   *
+   * @param groupId group of the employee
+   * @param companyId company of the employee
+   * @param employeeId the employee
+   * @param year calendar year of the leave
+   * @param days days to give back
+   */
+  void refund(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days);
 }

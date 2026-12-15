@@ -27,5 +27,9 @@ public record RequestResponse(
     Instant decidedAt,
     long version,
     BigDecimal submitterRemainingLeave,
+    Integer quotaSeq,
+    Integer quotaLimit,
+    String revokeReason,
+    String revokedByName,
     List<RequestValueResponse> values,
     List<RequestStepResponse> steps) {}

@@ -15,7 +15,9 @@ public enum AbsenceKind {
   RECOVERY("DS", Pay.INSURANCE),
   MARRIAGE("H", Pay.PAID),
   CHILD_MARRIAGE("HC", Pay.PAID),
-  FUNERAL("T", Pay.PAID);
+  FUNERAL("T", Pay.PAID),
+  /** Older "Hiếu hỷ" requests and unknown statutory kinds: paid personal leave. */
+  PERSONAL_PAID("R", Pay.PAID);
 
   /** Who pays for the day: the company, nobody, or social insurance. */
   public enum Pay {

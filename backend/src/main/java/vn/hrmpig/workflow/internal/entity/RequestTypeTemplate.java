@@ -12,7 +12,19 @@ public enum RequestTypeTemplate {
   STATUTORY_LEAVE(
       "Nghỉ chế độ",
       List.of(
-          system("kind", "Loại chế độ", FieldType.SELECT, List.of("Ốm đau", "Thai sản", "Hiếu hỷ")),
+          system(
+              "kind",
+              "Loại chế độ",
+              FieldType.SELECT,
+              List.of(
+                  "Ốm đau",
+                  "Con ốm",
+                  "Thai sản",
+                  "Khám thai",
+                  "Dưỡng sức",
+                  "Kết hôn",
+                  "Con kết hôn",
+                  "Tang")),
           system("period", "Từ ngày – đến ngày", FieldType.DATE_RANGE, List.of()),
           sessionFrom(),
           sessionTo(),

@@ -2,7 +2,6 @@ package vn.hrmpig.attendance.internal.service.timesheet;
 
 import java.math.BigDecimal;
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -64,6 +63,7 @@ public final class DayEvaluator {
     private final List<ShiftSession> sessions;
     private final String[] codes;
     private final List<ShiftSession> open = new ArrayList<>();
+    private final PunchJudge judge;
     private int lateMinutes;
     private int earlyMinutes;
     private int lateStayMinutes;
@@ -74,6 +74,7 @@ public final class DayEvaluator {
       this.rule = rule;
       this.sessions = day.sessions();
       this.codes = new String[sessions.size()];
+      this.judge = new PunchJudge(day, rule);
       for (int i = 0; i < sessions.size(); i++) {
         ShiftSession session = sessions.get(i);
         codes[i] =
@@ -109,7 +110,7 @@ public final class DayEvaluator {
         return;
       }
       List<LocalDateTime> punches = day.punches();
-      if (day.excused()) {
+      if (day.excuses().contains(DayInput.Excuse.DAY)) {
         mark(open, TimesheetRule.WORK);
       } else if (punches.isEmpty()) {
         mark(open, TimesheetRule.ABSENT);
@@ -122,61 +123,24 @@ public final class DayEvaluator {
 
     /** One punch: before the middle of the open sessions it is an arrival (AC2, AC13). */
     private void markMissing(LocalDateTime punch) {
-      LocalDateTime from = start(open.getFirst());
-      LocalDateTime middle = from.plus(Duration.between(from, end(open.getLast())).dividedBy(2));
+      LocalDateTime from = judge.start(open.getFirst());
+      LocalDateTime middle =
+          from.plus(Duration.between(from, judge.end(open.getLast())).dividedBy(2));
       mark(open, punch.isBefore(middle) ? TimesheetRule.MISSING_OUT : TimesheetRule.MISSING_IN);
       missingData = true;
     }
 
     private void judgeAttendance(LocalDateTime in, LocalDateTime out) {
-      List<ShiftSession> worked = new ArrayList<>();
-      for (ShiftSession s : open) {
-        if (in.isBefore(end(s)) && out.isAfter(start(s))) {
-          worked.add(s);
-        }
-      }
-      if (worked.isEmpty()) {
+      PunchJudge.Judgement judged = judge.judge(open, in, out);
+      if (judged == null) {
         markMissing(in);
         return;
       }
-      int reduced = day.grace().reducedMinutes();
-      int rawLate = 0;
-      while (!worked.isEmpty()) {
-        rawLate = minutes(start(worked.getFirst()).plusMinutes(day.grace().lateMinutes()), in);
-        lateMinutes = Math.max(0, rawLate - reduced);
-        if (!loses(lateMinutes)) {
-          break;
-        }
-        worked.removeFirst();
-        lateMinutes = 0;
-        rawLate = 0;
-      }
-      int left = reduced - Math.min(rawLate, reduced);
-      while (!worked.isEmpty()) {
-        int rawEarly = minutes(out, end(worked.getLast()).minusMinutes(day.grace().earlyMinutes()));
-        earlyMinutes = Math.max(0, rawEarly - left);
-        if (!loses(earlyMinutes)) {
-          break;
-        }
-        worked.removeLast();
-        earlyMinutes = 0;
-      }
-      lateStayMinutes = lateStay(worked, out);
+      lateMinutes = judged.lateMinutes();
+      earlyMinutes = judged.earlyMinutes();
+      lateStayMinutes = judged.lateStay();
       mark(open, TimesheetRule.ABSENT);
-      mark(worked, TimesheetRule.WORK);
-    }
-
-    private int lateStay(List<ShiftSession> worked, LocalDateTime out) {
-      if (worked.isEmpty() || !worked.getLast().equals(open.getLast())) {
-        return 0;
-      }
-      int stayed = minutes(end(open.getLast()), out);
-      return stayed > 0 && stayed >= rule.lateStayFromMinutes() ? stayed : 0;
-    }
-
-    private boolean loses(int minutes) {
-      Integer limit = rule.loseSessionAfterMinutes();
-      return limit != null && minutes > limit;
+      mark(judged.worked(), TimesheetRule.WORK);
     }
 
     private void mark(List<ShiftSession> which, String code) {
@@ -220,20 +184,6 @@ public final class DayEvaluator {
         }
       }
       return byKind;
-    }
-
-    private LocalDateTime start(ShiftSession s) {
-      return day.date().atTime(s.start());
-    }
-
-    private LocalDateTime end(ShiftSession s) {
-      LocalDate endDate = s.overnight() ? day.date().plusDays(1) : day.date();
-      return endDate.atTime(s.end());
-    }
-
-    /** Whole minutes from {@code from} to {@code to}, 0 when {@code to} is not after it. */
-    private static int minutes(LocalDateTime from, LocalDateTime to) {
-      return to.isAfter(from) ? (int) Duration.between(from, to).toMinutes() : 0;
     }
   }
 }

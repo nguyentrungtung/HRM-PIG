@@ -11,7 +11,9 @@ public enum RequestStatus {
   /** A step rejected it (BR-11). */
   REJECTED,
   /** The submitter withdrew it before it was decided. */
-  CANCELLED;
+  CANCELLED,
+  /** HR took an approved request back, with a reason (TASK-036 AC36). */
+  REVOKED;
 
   /** Whether the request can still be decided or cancelled. */
   public boolean open() {

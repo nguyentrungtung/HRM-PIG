@@ -30,4 +30,9 @@ class LeaveBalancePortAdapter implements LeaveBalancePort, LeaveFacade {
   public void deduct(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
     balances.deduct(groupId, companyId, employeeId, year, days);
   }
+
+  @Override
+  public void refund(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
+    balances.refund(groupId, companyId, employeeId, year, days);
+  }
 }

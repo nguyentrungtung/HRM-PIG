@@ -88,9 +88,9 @@ Facts đã đọc/đo (2026-12-15):
 - [x] AC11 — When quy tắc có ngưỡng muộn `[10]`, ca 08:30–17:30, miễn 0 phút và nhân viên vào 08:35, 08:45, 08:39 trong ba ngày Then tổng hợp tháng: muộn < 10 phút 2 lần, muộn ≥ 10 phút 1 lần, tổng phút muộn 29
 - [x] AC12 — When ca kết thúc 17:30, nhân viên ra 17:10 một ngày và 18:00 ngày khác Then tổng phút về sớm 20 và tổng phút về muộn 30
 - [x] AC13 — When nhân viên chỉ có một lượt chấm 17:42 trong ca 08:30–17:30 Then lượt đó được coi là giờ ra, ngày ký hiệu `KV` (thiếu giờ vào), 0 công, "thiếu dữ liệu"
-- [ ] AC14 — When ngày đó nhân viên có đơn Công tác (hoặc Nghỉ phép năm, Nghỉ chế độ "Ốm đau") đã duyệt và không có lượt chấm Then ngày ký hiệu `CT` (hoặc `P`, `Ô`), không tính vắng
+- [x] AC14 — When ngày đó nhân viên có đơn Công tác (hoặc Nghỉ phép năm, Nghỉ chế độ "Ốm đau") đã duyệt và không có lượt chấm Then ngày ký hiệu `CT` (hoặc `P`, `Ô`), không tính vắng
 - [ ] AC15 — When đơn giải trình cho ngày `KR` được duyệt (dù đơn mang nhãn "Vượt hạn mức") Then sau khi tính lại ngày đó đủ công; When đơn bị từ chối Then ngày giữ `KR`
-- [ ] AC16 — When công ty đặt hạn mức 3 đơn "Đi muộn/về sớm"/tháng và nhân viên gửi đơn thứ 4 trong tháng Then đơn vẫn được tạo, mang nhãn "Vượt hạn mức (4/3)" mà người duyệt thấy trong danh sách và chi tiết đơn
+- [x] AC16 — When công ty đặt hạn mức 3 đơn "Đi muộn/về sớm"/tháng và nhân viên gửi đơn thứ 4 trong tháng Then đơn vẫn được tạo, mang nhãn "Vượt hạn mức (4/3)" mà người duyệt thấy trong danh sách và chi tiết đơn
 - [ ] AC17 — When HR sửa tay ngày công mà không nhập lý do Then bị từ chối (negative); When có lý do Then giá trị sửa tay được giữ sau khi tính lại và ghi nhật ký
 - [ ] AC18 — When HR tích "Áp dụng phép" cho một ngày `V` rồi chốt bảng công Then ngày thành `P`, quỹ phép năm của nhân viên giảm 1 ngày; When quỹ không đủ Then không cho tích (negative)
 - [ ] AC19 — When nhân viên xem bảng công tháng đã chốt Then chỉ thấy dòng của mình, kèm bảng chú thích ký hiệu; When xem kỳ chưa chốt Then thấy bản tạm có nhãn "Tạm tính"
@@ -243,9 +243,17 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 
 ## 7. Result
 
+**Slice 3 — ghi chú:**
+- `ASSUMPTION:` thu hồi đơn đã duyệt cần quyền "Bảng công – Sửa" (`TIMESHEETS:UPDATE`, HR có, quản lý không) — không thêm quyền mới.
+- `ASSUMPTION:` loại nghỉ cũ "Hiếu hỷ" (và loại không nhận ra) tính là nghỉ có lương `R`, khớp ký hiệu `R` của Wise Eye.
+- Đơn "Đi muộn/về sớm" chỉ miễn phần muộn hoặc sớm tương ứng (giá trị "Đi muộn"/"Về sớm"; khác → cả hai); đơn giải trình miễn cả ngày.
+- Hạn mức đếm theo tháng của ngày bắt đầu đơn, không tính đơn huỷ/từ chối/thu hồi; nhãn không chặn gửi hay duyệt.
+- AC15 (tính lại sau quyết định) và AC36 (chặn kỳ đã chốt, bảng tạm tính lại) còn chờ slice 4/5 (`PeriodLockPort` thật) — logic tính và API thu hồi đã xong.
+
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 20:22 — checkpoint cp-9: slice 3: approved requests for timesheet, monthly quota tag, revoke with leave refund, statutory kinds
 - 2026-12-15 17:37 — checkpoint cp-8: slice 2: att_rule + rule API, DayEvaluator by session, month totals
 - 2026-12-15 17:25 — checkpoint cp-7: slice 1: Wise Eye On 39 import, machine totals, code links + UI
 - 2026-12-15 17:10 — checkpoint cp-6: slice 0c: AC25 leave/trip by half day (WorkdayCalendarPort, session fields + migration)

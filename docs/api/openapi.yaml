@@ -2045,6 +2045,44 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /requests/{id}/revoke:
+    post:
+      tags: [workflow]
+      operationId: revokeRequest
+      summary: Revoke an approved request (HR)
+      description: >-
+        TASK-036 AC36. Needs TIMESHEETS:UPDATE in the request's company. The request becomes REVOKED with the
+        reason; approved annual leave comes back to the balance and the timesheet no longer counts it.
+        409 `WORKFLOW_REQUEST_NOT_APPROVED` unless APPROVED; 422 `WORKFLOW_PERIOD_LOCKED` once its period is closed;
+        422 `WORKFLOW_SYSTEM_MANAGED_TYPE` for requests another module owns (advances).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RevokeRequestRequest" }
+      responses:
+        "200":
+          description: Revoked request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
   /requests/{id}/cancel:
     post:
       tags: [workflow]
@@ -4738,6 +4776,13 @@ components:
           type: array
           maxItems: 10
           items: { $ref: "#/components/schemas/RouteStep" }
+        monthlyQuota:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 100
+          description: >-
+            TASK-036 AC16. Requests a month per employee before new ones are tagged "over quota" (never refused);
+            null = no quota
         version: { type: [integer, "null"], format: int64, minimum: 0, description: Required on update }
     RequestType:
       type: object
@@ -4754,6 +4799,7 @@ components:
         status: { $ref: "#/components/schemas/RequestTypeStatus" }
         fields: { type: array, items: { $ref: "#/components/schemas/RequestTypeField" } }
         steps: { type: array, items: { $ref: "#/components/schemas/RouteStep" } }
+        monthlyQuota: { type: [integer, "null"], description: Requests a month per employee before new ones are tagged }
         version: { type: integer, format: int64 }
     RoutePreviewRequest:
       type: object
@@ -4796,7 +4842,8 @@ components:
         steps: { type: array, items: { $ref: "#/components/schemas/PreviewStep" } }
     RequestStatus:
       type: string
-      enum: [PENDING, IN_REVIEW, APPROVED, REJECTED, CANCELLED]
+      enum: [PENDING, IN_REVIEW, APPROVED, REJECTED, CANCELLED, REVOKED]
+      description: REVOKED = HR took an approved request back (TASK-036 AC36)
     StepState:
       type: string
       enum: [WAITING, PENDING, APPROVED, REJECTED, SKIPPED]
@@ -4814,6 +4861,12 @@ components:
     DecideRequestRequest:
       type: object
       properties:
+        version: { type: ["integer", "null"], format: int64 }
+    RevokeRequestRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
         version: { type: ["integer", "null"], format: int64 }
     RejectRequestRequest:
       type: object
@@ -4866,6 +4919,12 @@ components:
         decidedAt: { type: ["string", "null"], format: date-time }
         version: { type: integer, format: int64 }
         submitterRemainingLeave: { type: ["number", "null"] }
+        quotaSeq:
+          type: ["integer", "null"]
+          description: >-
+            TASK-036 AC16. Place of the request among the submitter's requests of the type in its month
+            (cancelled, rejected and revoked ones not counted); over quota when greater than quotaLimit
+        quotaLimit: { type: ["integer", "null"], description: The type's monthly quota when the request was sent }
     RequestSummaryPage:
       type: object
       required: [content, page, size, totalElements, totalPages]
@@ -4899,6 +4958,14 @@ components:
         decidedAt: { type: ["string", "null"], format: date-time }
         version: { type: integer, format: int64 }
         submitterRemainingLeave: { type: ["number", "null"] }
+        quotaSeq:
+          type: ["integer", "null"]
+          description: >-
+            TASK-036 AC16. Place of the request among the submitter's requests of the type in its month
+            (cancelled, rejected and revoked ones not counted); over quota when greater than quotaLimit
+        quotaLimit: { type: ["integer", "null"], description: The type's monthly quota when the request was sent }
+        revokeReason: { type: ["string", "null"], description: Why HR revoked it (TASK-036 AC36) }
+        revokedByName: { type: ["string", "null"] }
         values: { type: array, items: { $ref: "#/components/schemas/RequestValue" } }
         steps: { type: array, items: { $ref: "#/components/schemas/RequestStep" } }
     EmployeeRequest:

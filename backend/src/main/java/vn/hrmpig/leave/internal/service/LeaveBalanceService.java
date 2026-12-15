@@ -178,6 +178,14 @@ public class LeaveBalanceService {
     balances.saveAndFlush(record);
   }
 
+  /** Gives back the days of a revoked approved leave (TASK-036 AC36). */
+  @Transactional
+  public void refund(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
+    LeaveBalanceRecord record = lockOrCreate(groupId, companyId, employeeId, year);
+    record.recordRefund(days);
+    balances.saveAndFlush(record);
+  }
+
   private LeaveBalanceRecord lockOrCreate(UUID groupId, UUID companyId, UUID employeeId, int year) {
     return balances
         .findForUpdateByEmployeeIdAndYear(employeeId, year)

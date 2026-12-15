@@ -8,18 +8,20 @@ import { DATE_FORMAT } from '../../../shared/ui/dates';
 import { RichTextDisplay } from '../../../shared/ui/RichTextDisplay';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
-import { useMe } from '../../identity';
+import { can, useMe, type CurrentAccount } from '../../identity';
 import { errorMessage } from '../api/errors';
 import {
   useApproveRequest,
   useCancelRequest,
   useRejectRequest,
   useRequest,
+  useRevokeRequest,
   type RequestDetail,
   type RequestStep,
   type StepState,
 } from '../api/useRequests';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { QuotaTag } from '../components/QuotaTag';
 import { RejectModal } from '../components/RejectModal';
 import { RequestStatusTag } from '../components/RequestStatusTag';
 
@@ -102,6 +104,11 @@ function RequestValuesCard({
               {t('workflow.requests.remainingLeaveDays', { days: req.submitterRemainingLeave })}
             </Descriptions.Item>
           )}
+          {req.revokeReason && (
+            <Descriptions.Item label={t('workflow.requests.revokedBy')} span="filled">
+              {`${req.revokedByName ?? ''}: ${req.revokeReason}`}
+            </Descriptions.Item>
+          )}
           {req.values.map((v) => (
             <Descriptions.Item key={v.fieldId} label={v.label}>
               <FieldValueText type={v.type} value={v.value} />
@@ -156,27 +163,42 @@ function canAct(
   };
 }
 
+/** HR (timesheet editors) may take back an approved request (TASK-036 AC36). */
+function canRevoke(req: RequestDetail | undefined, me: CurrentAccount | null | undefined): boolean {
+  return req?.status === 'APPROVED' && can(me, req.companyId, 'TIMESHEETS:UPDATE');
+}
+
 function HeaderActions({
   approver,
   submitter,
+  revoker,
   approving,
   cancelling,
   t,
   onApprove,
   onReject,
   onCancel,
+  onRevoke,
 }: {
   approver: boolean;
   submitter: boolean;
+  /** HR may take back an approved request (TASK-036 AC36). */
+  revoker: boolean;
   approving: boolean;
   cancelling: boolean;
   t: TFunction;
   onApprove: () => void;
   onReject: () => void;
   onCancel: () => void;
+  onRevoke: () => void;
 }): ReactElement {
   return (
     <Space>
+      {revoker && (
+        <Button danger onClick={onRevoke}>
+          {t('workflow.requests.revoke')}
+        </Button>
+      )}
       {approver && (
         <>
           <Button type="primary" loading={approving} onClick={onApprove}>
@@ -219,10 +241,11 @@ function useDetailActions(req: RequestDetail | undefined, t: TFunction) {
   const approve = useApproveRequest();
   const reject = useRejectRequest();
   const cancel = useCancelRequest();
+  const revoke = useRevokeRequest();
   return {
-    error: approve.error ?? reject.error ?? cancel.error,
+    error: approve.error ?? reject.error ?? cancel.error ?? revoke.error,
     approving: approve.isPending,
-    rejecting: reject.isPending,
+    rejecting: reject.isPending || revoke.isPending,
     cancelling: cancel.isPending,
     onApprove: () => {
       if (req) {
@@ -239,6 +262,15 @@ function useDetailActions(req: RequestDetail | undefined, t: TFunction) {
         ? runAction(
             reject.mutateAsync({ id: req.id, reason, version: req.version }).then(onDone),
             'workflow.requests.done.reject',
+            t,
+            notify,
+          )
+        : Promise.resolve(),
+    onRevoke: (reason: string, onDone: () => void) =>
+      req
+        ? runAction(
+            revoke.mutateAsync({ id: req.id, reason, version: req.version }).then(onDone),
+            'workflow.requests.done.revoke',
             t,
             notify,
           )
@@ -267,9 +299,10 @@ export function RequestDetailPage(): ReactElement {
   const { t } = useTranslation();
   const { data: me } = useMe();
   const detail = useRequest(id);
-  const [rejectOpen, setRejectOpen] = useState(false);
+  const [reasonFor, setReasonFor] = useState<'reject' | 'revoke' | null>(null);
   const req = detail.data;
   const roles = canAct(req, me?.id);
+  const revoker = canRevoke(req, me);
   const actions = useDetailActions(req, t);
 
   return (
@@ -280,32 +313,38 @@ export function RequestDetailPage(): ReactElement {
             {req?.typeName ?? t('workflow.requests.detailTitle')}
           </Typography.Title>
           {req && <RequestStatusTag status={req.status} />}
+          <QuotaTag seq={req?.quotaSeq} limit={req?.quotaLimit} />
         </Space>
         <HeaderActions
           approver={roles.approver}
           submitter={roles.submitter}
+          revoker={revoker}
           approving={actions.approving}
           cancelling={actions.cancelling}
           t={t}
           onApprove={actions.onApprove}
           onReject={() => {
-            setRejectOpen(true);
+            setReasonFor('reject');
           }}
           onCancel={actions.onCancel}
+          onRevoke={() => {
+            setReasonFor('revoke');
+          }}
         />
       </div>
       <ErrorAlert error={detail.error ?? actions.error} />
       <RequestValuesCard req={req} loading={detail.isLoading} t={t} />
       <RequestTimelineCard req={req} loading={detail.isLoading} t={t} />
       <RejectModal
-        open={rejectOpen}
+        mode={reasonFor ?? 'reject'}
+        open={reasonFor !== null}
         loading={actions.rejecting}
         onCancel={() => {
-          setRejectOpen(false);
+          setReasonFor(null);
         }}
         onConfirm={(reason) =>
-          actions.onReject(reason, () => {
-            setRejectOpen(false);
+          (reasonFor === 'revoke' ? actions.onRevoke : actions.onReject)(reason, () => {
+            setReasonFor(null);
           })
         }
       />

@@ -116,6 +116,7 @@ public class RequestTypeService {
     RequestType type =
         new RequestType(organization.groupId(), companyId, null, RequestTypeStatus.INACTIVE);
     type.define(name, HtmlSanitizer.clean(request.description()), fields, steps);
+    type.setMonthlyQuota(request.monthlyQuota());
     return mapper.toResponse(save(type));
   }
 
@@ -139,6 +140,7 @@ public class RequestTypeService {
       throw routeRequired();
     }
     type.define(name, HtmlSanitizer.clean(request.description()), fields, steps);
+    type.setMonthlyQuota(request.monthlyQuota());
     return mapper.toResponse(save(type));
   }
 

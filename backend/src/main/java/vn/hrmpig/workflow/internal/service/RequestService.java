@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -132,11 +133,25 @@ public class RequestService {
     } else {
       entity.waitAt(frozen.firstOpenStep());
     }
+    countAgainstQuota(entity, type, submitter.id(), parsed.from());
 
     Request saved = requests.saveAndFlush(entity);
     events.publishEvent(
         new RequestSubmitted(saved.getId(), companyId, frozen.firstApproverAccounts()));
     return RequestMapper.toResponse(saved, remaining);
+  }
+
+  /** Tags the request with its place in the month when the type has a quota (AC16, Q4). */
+  private void countAgainstQuota(
+      Request entity, RequestType type, UUID employeeId, LocalDate from) {
+    Integer quota = type.getMonthlyQuota();
+    if (quota == null || from == null) {
+      return;
+    }
+    YearMonth month = YearMonth.from(from);
+    long before =
+        requests.countTowardsQuota(type.getId(), employeeId, month.atDay(1), month.atEndOfMonth());
+    entity.countAgainstQuota((int) before + 1, quota);
   }
 
   private RequestType loadActiveType(UUID companyId, UUID typeId) {

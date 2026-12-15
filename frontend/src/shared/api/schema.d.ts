@@ -1227,6 +1227,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/requests/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an approved request (HR)
+         * @description TASK-036 AC36. Needs TIMESHEETS:UPDATE in the request's company. The request becomes REVOKED with the reason; approved annual leave comes back to the balance and the timesheet no longer counts it. 409 `WORKFLOW_REQUEST_NOT_APPROVED` unless APPROVED; 422 `WORKFLOW_PERIOD_LOCKED` once its period is closed; 422 `WORKFLOW_SYSTEM_MANAGED_TYPE` for requests another module owns (advances).
+         */
+        post: operations["revokeRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/requests/{id}/cancel": {
         parameters: {
             query?: never;
@@ -2986,6 +3006,8 @@ export interface components {
             description?: string | null;
             fields: components["schemas"]["RequestTypeFieldRequest"][];
             steps: components["schemas"]["RouteStep"][];
+            /** @description TASK-036 AC16. Requests a month per employee before new ones are tagged "over quota" (never refused); null = no quota */
+            monthlyQuota?: number | null;
             /**
              * Format: int64
              * @description Required on update
@@ -3003,6 +3025,8 @@ export interface components {
             status: components["schemas"]["RequestTypeStatus"];
             fields: components["schemas"]["RequestTypeField"][];
             steps: components["schemas"]["RouteStep"][];
+            /** @description Requests a month per employee before new ones are tagged */
+            monthlyQuota?: number | null;
             /** Format: int64 */
             version: number;
         };
@@ -3046,8 +3070,11 @@ export interface components {
         RoutePreview: {
             steps: components["schemas"]["PreviewStep"][];
         };
-        /** @enum {string} */
-        RequestStatus: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED";
+        /**
+         * @description REVOKED = HR took an approved request back (TASK-036 AC36)
+         * @enum {string}
+         */
+        RequestStatus: "PENDING" | "IN_REVIEW" | "APPROVED" | "REJECTED" | "CANCELLED" | "REVOKED";
         /** @enum {string} */
         StepState: "WAITING" | "PENDING" | "APPROVED" | "REJECTED" | "SKIPPED";
         SubmitRequestRequest: {
@@ -3059,6 +3086,11 @@ export interface components {
             };
         };
         DecideRequestRequest: {
+            /** Format: int64 */
+            version?: number | null;
+        };
+        RevokeRequestRequest: {
+            reason: string;
             /** Format: int64 */
             version?: number | null;
         };
@@ -3113,6 +3145,10 @@ export interface components {
             /** Format: int64 */
             version: number;
             submitterRemainingLeave?: number | null;
+            /** @description TASK-036 AC16. Place of the request among the submitter's requests of the type in its month (cancelled, rejected and revoked ones not counted); over quota when greater than quotaLimit */
+            quotaSeq?: number | null;
+            /** @description The type's monthly quota when the request was sent */
+            quotaLimit?: number | null;
         };
         RequestSummaryPage: {
             content: components["schemas"]["RequestSummary"][];
@@ -3150,6 +3186,13 @@ export interface components {
             /** Format: int64 */
             version: number;
             submitterRemainingLeave?: number | null;
+            /** @description TASK-036 AC16. Place of the request among the submitter's requests of the type in its month (cancelled, rejected and revoked ones not counted); over quota when greater than quotaLimit */
+            quotaSeq?: number | null;
+            /** @description The type's monthly quota when the request was sent */
+            quotaLimit?: number | null;
+            /** @description Why HR revoked it (TASK-036 AC36) */
+            revokeReason?: string | null;
+            revokedByName?: string | null;
             values: components["schemas"]["RequestValue"][];
             steps: components["schemas"]["RequestStep"][];
         };
@@ -6505,6 +6548,38 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    revokeRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description Revoked request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     cancelRequest: {

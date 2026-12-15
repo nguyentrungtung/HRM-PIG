@@ -56,6 +56,16 @@ class WorkflowGuard {
     return caller().can(companyId, Feature.REQUESTS, Action.APPROVE);
   }
 
+  /**
+   * 403 unless the caller may edit timesheets of the company: revoking an approved request changes
+   * the timesheet and the leave balance, so it is HR's (TASK-036 AC36).
+   */
+  void checkRevoke(UUID companyId) {
+    if (!caller().can(companyId, Feature.TIMESHEETS, Action.UPDATE)) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to revoke requests");
+    }
+  }
+
   /** 403 unless the caller may configure ({@code action}) request types of the company. */
   void checkConfigure(UUID companyId, Action action) {
     if (!canConfigure(companyId, action)) {

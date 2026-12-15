@@ -46,4 +46,10 @@ class DefaultLeaveBalance implements LeaveBalancePort {
                         groupId, companyId, employeeId, year, new BigDecimal(ALLOWANCE))));
     balance.use(days);
   }
+
+  @Override
+  @Transactional
+  public void refund(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
+    balances.findForUpdateByEmployeeIdAndYear(employeeId, year).ifPresent(b -> b.giveBack(days));
+  }
 }
