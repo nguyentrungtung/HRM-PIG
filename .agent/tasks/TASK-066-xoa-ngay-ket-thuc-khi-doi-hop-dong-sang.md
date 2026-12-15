@@ -116,6 +116,7 @@ Trong `ContractForm.tsx` thêm `onValuesChange` cho `Form`: khi `type` đổi th
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 15:02 — finished, PR to develop
 - 2026-12-15 14:56 — finished, PR to develop
 - 2026-12-15 14:51 — checkpoint cp-2: record review and update STATE
 - 2026-12-15 14:47 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — tự review diff (onValuesChange chỉ chạy khi người dùng đổi; giữ ngày bắt đầu) [code c7ecb2f944df]
