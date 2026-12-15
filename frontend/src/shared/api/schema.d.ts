@@ -55,7 +55,7 @@ export interface paths {
         put?: never;
         /**
          * Log in with e-mail and password
-         * @description Creates a server-side session (cookie SESSION, HttpOnly). Wrong e-mail and wrong password give the same error; 5 consecutive failures lock the account for 15 minutes.
+         * @description Creates a server-side session (cookie SESSION, HttpOnly). Wrong e-mail and wrong password give the same error; 5 consecutive failures lock the account for 15 minutes. A browser without a known HRM_DEVICE cookie gets a new one (random, HttpOnly, 1 year, path /api/v1/auth; only its hash is stored); when the account already has a known browser the owner is e-mailed the time, IP and browser (BR-40, TASK-023). With the right password, an account locked because its employee left gives 403 IDENTITY_ACCOUNT_DEACTIVATED (BR-41).
          */
         post: operations["login"];
         delete?: never;
@@ -99,6 +99,66 @@ export interface paths {
          */
         post: operations["activateAccount"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change my password
+         * @description BR-39 (TASK-023). The current password must be right (400 IDENTITY_WRONG_PASSWORD, counted like a failed login). The new one has 10–128 characters, is not among ~10,000 common passwords (case ignored) and differs from the current one (400 IDENTITY_WEAK_PASSWORD with property reason TOO_SHORT, TOO_LONG, COMMON or SAME_AS_CURRENT). This session continues under a new id; every other session of the account ends.
+         */
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My open sessions
+         * @description BR-40 (TASK-023). Newest first. A session is named by a handle (part of a SHA-256 of its id), never by the session id itself; current marks this session.
+         */
+        get: operations["listMySessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessions/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Log out one of my sessions
+         * @description The session stops working on its next request (TASK-023 AC4). 404 when the account has no such session.
+         */
+        delete: operations["endMySession"];
         options?: never;
         head?: never;
         patch?: never;
@@ -403,6 +463,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/accounts/{id}/sessions/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End every session of an account
+         * @description BR-40 (TASK-023 AC5): every session of the account stops working on its next request; the holder can log in again. Needs USERS:UPDATE in a company of the account (or the system administrator), same rule as lock (403).
+         */
+        post: operations["revokeAccountSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/accounts/{id}/unlock": {
         parameters: {
             query?: never;
@@ -414,7 +494,7 @@ export interface paths {
         put?: never;
         /**
          * Unlock an account
-         * @description Back to ACTIVE, or PENDING when the account was never activated.
+         * @description Back to ACTIVE, or PENDING when the account was never activated. A lock for leaving (disabledReason LEFT) and a planned one (deactivateAfter) are cleared too (TASK-023 Q5).
          */
         post: operations["unlockAccount"];
         delete?: never;
@@ -508,6 +588,32 @@ export interface paths {
         put: operations["updateEmployee"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/{id}/leaving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Record or move the last working day
+         * @description BR-41 (TASK-023, TASK-058). Needs EMPLOYEES:UPDATE and the record in the caller's data scope (403). The last day is not before the hire date (422 EMPLOYEE_LEAVING_INVALID). The record stays ACTIVE until that day ends, then the daily job (00:05 Vietnam time) sets TERMINATED; the linked login account stops working from the next day. A record that already left gives 409 EMPLOYEE_LEAVING_NOT_CANCELLABLE.
+         */
+        put: operations["recordEmployeeLeaving"];
+        post?: never;
+        /**
+         * Cancel a recorded leaving
+         * @description Before the last working day is over (TASK-023 AC8): the record and its account keep working. 409 EMPLOYEE_LEAVING_NOT_CANCELLABLE once the employee has left. Same rights as recording it.
+         */
+        delete: operations["cancelEmployeeLeaving"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2661,6 +2767,48 @@ export interface components {
             systemAdmin: boolean;
             /** @description The role in the company asked for (null when the account has none there) */
             role: components["schemas"]["Assignment"] | null;
+            /**
+             * @description LEFT when locked because the employee left (TASK-023); null otherwise
+             * @enum {string|null}
+             */
+            disabledReason?: "LEFT" | null;
+            /**
+             * Format: date
+             * @description Last day of use when the employee is leaving
+             */
+            deactivateAfter?: string | null;
+        };
+        ChangePasswordRequest: {
+            /** Format: password */
+            currentPassword: string;
+            /** Format: password */
+            newPassword: string;
+        };
+        Session: {
+            /** @description Stands for the session; never the session id */
+            handle: string;
+            /** @description Chrome, Edge, Firefox, Safari, Opera or Khác */
+            browser: string;
+            /** @description Windows, macOS, iOS, Android, Linux or Khác */
+            os: string;
+            ip: string;
+            /**
+             * Format: date-time
+             * @description Signed in at
+             */
+            createdAt: string;
+            /** Format: date-time */
+            lastAccessedAt: string;
+            /** @description This session */
+            current: boolean;
+        };
+        LeavingRequest: {
+            /**
+             * Format: date
+             * @description Last working day
+             */
+            lastDay: string;
+            reason: string;
         };
         ActivateRequest: {
             token: string;
@@ -3044,6 +3192,12 @@ export interface components {
             customValues: {
                 [key: string]: string;
             };
+            /**
+             * Format: date
+             * @description Last working day once leaving is recorded (TASK-023)
+             */
+            leavingOn?: string | null;
+            leavingReason?: string | null;
         };
         EmployeeListItem: {
             /** Format: uuid */
@@ -3061,6 +3215,11 @@ export interface components {
             /** Format: date */
             hireDate: string;
             status: components["schemas"]["EmployeeStatus"];
+            /**
+             * Format: date
+             * @description Last working day once leaving is recorded (TASK-058)
+             */
+            leavingOn?: string | null;
         };
         EmployeePage: {
             content: components["schemas"]["EmployeeListItem"][];
@@ -4202,7 +4361,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Logged in; cookie SESSION set */
+            /** @description Logged in; cookie SESSION set (and HRM_DEVICE for a new browser) */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -4219,7 +4378,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            403: components["responses"]["Problem"];
+            /** @description IDENTITY_ACCOUNT_DEACTIVATED (password right, employee left) or a missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     logout: {
@@ -4264,6 +4431,75 @@ export interface operations {
             };
             400: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Password changed; other sessions ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listMySessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessions of the signed-in account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    endMySession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Session ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
     getCurrentAccount: {
@@ -4869,6 +5105,29 @@ export interface operations {
             409: components["responses"]["Problem"];
         };
     };
+    revokeAccountSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessions ended */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
     unlockAccount: {
         parameters: {
             query?: never;
@@ -5058,6 +5317,60 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    recordEmployeeLeaving: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeavingRequest"];
+            };
+        };
+        responses: {
+            /** @description Leaving recorded */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    cancelEmployeeLeaving: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Leaving cancelled (or there was none) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     downloadEmployeeImportTemplate: {

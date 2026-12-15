@@ -1,5 +1,6 @@
 package vn.hrmpig.identity.internal.service;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -126,5 +127,11 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
             account.systemAdmin() || access.systemAdmin(),
             access.companyAuthorities(),
             access.scope()));
+  }
+
+  @Override
+  @Transactional
+  public void scheduleDeactivation(UUID accountId, LocalDate lastDay) {
+    accounts.findById(accountId).ifPresent(a -> a.scheduleDeactivation(lastDay));
   }
 }

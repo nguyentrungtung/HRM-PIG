@@ -36,12 +36,14 @@ public class LoginService {
 
   /**
    * Returns the account when the password matches; otherwise throws a {@link BusinessException}
-   * that does not reveal whether the e-mail exists.
+   * that does not reveal whether the e-mail exists. An account locked because its employee left
+   * says so, but only when the password is right (TASK-023 AC7).
    */
   @Transactional(noRollbackFor = BusinessException.class)
   public AuthenticatedAccount login(String email, String rawPassword) {
     Account account = accounts.findForLogin(email.strip()).orElse(null);
-    if (account == null || account.getStatus() != AccountStatus.ACTIVE) {
+    boolean left = account != null && account.hasLeft(Dates.today(clock));
+    if (account == null || (account.getStatus() != AccountStatus.ACTIVE && !left)) {
       passwordEncoder.matches(rawPassword, dummyHash); // same cost as a real check
       throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);
     }
@@ -51,6 +53,10 @@ public class LoginService {
     if (!passwordEncoder.matches(rawPassword, account.getPasswordHash())) {
       account.recordFailure(clock.instant());
       throw new BusinessException(IdentityErrorCode.BAD_CREDENTIALS);
+    }
+    if (left) {
+      // only a caller who knows the password learns why (TASK-023 Q4)
+      throw new BusinessException(IdentityErrorCode.ACCOUNT_DEACTIVATED);
     }
     account.recordSuccess();
     return new AuthenticatedAccount(

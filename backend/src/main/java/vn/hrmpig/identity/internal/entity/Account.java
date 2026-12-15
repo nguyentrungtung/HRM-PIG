@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import vn.hrmpig.shared.BaseEntity;
 
 /**
@@ -21,6 +22,9 @@ public class Account extends BaseEntity {
 
   /** How long a lock lasts before it lifts by itself (Q4). */
   public static final Duration LOCK_DURATION = Duration.ofMinutes(15);
+
+  /** {@link #getDisabledReason()} of an account locked because its employee left (BR-41). */
+  public static final String LEFT = "LEFT";
 
   @Column(name = "email", nullable = false, length = 254)
   private String email;
@@ -40,6 +44,14 @@ public class Account extends BaseEntity {
 
   @Column(name = "system_admin", nullable = false)
   private boolean systemAdmin;
+
+  /** Last day the account may be used: its employee's last working day (TASK-023). */
+  @Column(name = "deactivate_after")
+  private LocalDate deactivateAfter;
+
+  /** Why the account is locked: {@link #LEFT}, or null when an administrator locked it. */
+  @Column(name = "disabled_reason", length = 20)
+  private String disabledReason;
 
   /** For JPA only. */
   protected Account() {}
@@ -75,12 +87,40 @@ public class Account extends BaseEntity {
   /** Locks the account: its sessions end on their next request (US-09 AC2). */
   public void disable() {
     this.status = AccountStatus.DISABLED;
+    this.disabledReason = null;
   }
 
-  /** Unlocks: back to active, or to pending when the invitation was never accepted. */
+  /**
+   * Unlocks: back to active, or to pending when the invitation was never accepted. A planned lock
+   * for leaving is dropped too (TASK-023 Q5).
+   */
   public void enable() {
     this.status = NO_PASSWORD.equals(passwordHash) ? AccountStatus.PENDING : AccountStatus.ACTIVE;
+    this.deactivateAfter = null;
+    this.disabledReason = null;
     recordSuccess();
+  }
+
+  /** Sets (or with null clears) the last day the account may be used (BR-41). */
+  public void scheduleDeactivation(LocalDate lastDay) {
+    this.deactivateAfter = lastDay;
+  }
+
+  /** The employee's last working day is over: lock for leaving (BR-41). */
+  public void deactivateForLeaving() {
+    this.status = AccountStatus.DISABLED;
+    this.disabledReason = LEFT;
+  }
+
+  /** Active, and its employee's last working day is not over on {@code today}. */
+  public boolean isActiveOn(LocalDate today) {
+    return status == AccountStatus.ACTIVE && !hasLeft(today);
+  }
+
+  /** Locked for leaving, or past the last working day though the job has not run yet. */
+  public boolean hasLeft(LocalDate today) {
+    return LEFT.equals(disabledReason)
+        || (deactivateAfter != null && today.isAfter(deactivateAfter));
   }
 
   /** Makes this account the system administrator (sees the whole group, TASK-013 Q3). */
@@ -133,5 +173,13 @@ public class Account extends BaseEntity {
 
   public boolean isSystemAdmin() {
     return systemAdmin;
+  }
+
+  public LocalDate getDeactivateAfter() {
+    return deactivateAfter;
+  }
+
+  public String getDisabledReason() {
+    return disabledReason;
   }
 }

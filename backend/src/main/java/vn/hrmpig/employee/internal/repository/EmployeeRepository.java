@@ -1,6 +1,8 @@
 package vn.hrmpig.employee.internal.repository;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,6 +24,12 @@ public interface EmployeeRepository
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select e from Employee e where e.id = :id")
   Optional<Employee> findLockedById(@Param("id") UUID id);
+
+  /** Working employees whose last working day is before {@code today} (TASK-023). */
+  @Query(
+      "select e from Employee e where e.status = vn.hrmpig.employee.EmployeeStatus.ACTIVE"
+          + " and e.leavingOn < :today")
+  List<Employee> findLeftBefore(@Param("today") LocalDate today);
 
   /**
    * National-id blind indexes among {@code hashes} already held by a working employee (BR-04).

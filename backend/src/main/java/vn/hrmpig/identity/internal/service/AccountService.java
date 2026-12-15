@@ -233,7 +233,9 @@ public class AccountService {
         account.getEmail(),
         account.getStatus(),
         account.isSystemAdmin(),
-        toAssignment(held, roleById));
+        toAssignment(held, roleById),
+        account.getDisabledReason(),
+        account.getDeactivateAfter());
   }
 
   private static AccountResponse toLegacyResponse(

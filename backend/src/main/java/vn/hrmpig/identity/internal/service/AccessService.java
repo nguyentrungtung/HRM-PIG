@@ -1,5 +1,6 @@
 package vn.hrmpig.identity.internal.service;
 
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -18,7 +19,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.identity.IdentityPermissions;
 import vn.hrmpig.identity.internal.entity.Account;
-import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.entity.Role;
 import vn.hrmpig.identity.internal.entity.RoleAssignment;
 import vn.hrmpig.identity.internal.entity.RolePermission;
@@ -45,6 +45,7 @@ public class AccessService {
   private final OrganizationFacade organization;
   private final CurrentTenant currentTenant;
   private final TransactionTemplate transaction;
+  private final Clock clock;
 
   /** Wires repositories, the organization module, the tenant context and transactions. */
   public AccessService(
@@ -53,7 +54,9 @@ public class AccessService {
       RoleRepository roles,
       OrganizationFacade organization,
       CurrentTenant currentTenant,
-      TransactionTemplate transaction) {
+      TransactionTemplate transaction,
+      Clock clock) {
+    this.clock = clock;
     this.accounts = accounts;
     this.assignments = assignments;
     this.roles = roles;
@@ -94,10 +97,7 @@ public class AccessService {
    * takes effect at once even when a stale access is cached (AC5).
    */
   public boolean isActive(UUID accountId) {
-    return accounts
-        .findById(accountId)
-        .map(a -> a.getStatus() == AccountStatus.ACTIVE)
-        .orElse(false);
+    return accounts.findById(accountId).map(a -> a.isActiveOn(Dates.today(clock))).orElse(false);
   }
 
   private AccountAccess compute(UUID accountId) {
@@ -131,7 +131,7 @@ public class AccessService {
     perCompany.values().forEach(authorities::addAll);
     return new AccountAccess(
         accountId,
-        account.getStatus() == AccountStatus.ACTIVE,
+        account.isActiveOn(Dates.today(clock)),
         account.isSystemAdmin(),
         authorities,
         perCompany,

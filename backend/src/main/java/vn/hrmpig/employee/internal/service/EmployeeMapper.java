@@ -67,7 +67,9 @@ final class EmployeeMapper {
         e.getAccountId(),
         masked,
         e.getVersion(),
-        e.getCustomValues());
+        e.getCustomValues(),
+        e.getLeavingOn(),
+        e.getLeavingReason());
   }
 
   static EmployeeListItem toListItem(Employee e) {
@@ -81,7 +83,8 @@ final class EmployeeMapper {
         e.getEmail(),
         e.getPhone(),
         e.getHireDate(),
-        e.getStatus());
+        e.getStatus(),
+        e.getLeavingOn());
   }
 
   static EmployeeSaved toSaved(Employee e) {

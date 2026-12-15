@@ -27,7 +27,11 @@ public enum IdentityErrorCode implements ErrorCode {
    * The new password breaks BR-39; {@code reason} is TOO_SHORT, TOO_LONG, COMMON or
    * SAME_AS_CURRENT.
    */
-  WEAK_PASSWORD(HttpStatus.BAD_REQUEST);
+  WEAK_PASSWORD(HttpStatus.BAD_REQUEST),
+  /**
+   * The password is right but the account was locked because its employee left (TASK-023 AC7, Q4).
+   */
+  ACCOUNT_DEACTIVATED(HttpStatus.FORBIDDEN);
 
   private final HttpStatus status;
 

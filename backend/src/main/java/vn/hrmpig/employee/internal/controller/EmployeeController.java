@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,7 @@ import vn.hrmpig.employee.internal.dto.EmployeeListItem;
 import vn.hrmpig.employee.internal.dto.EmployeeRequest;
 import vn.hrmpig.employee.internal.dto.EmployeeResponse;
 import vn.hrmpig.employee.internal.dto.EmployeeSaved;
+import vn.hrmpig.employee.internal.dto.LeavingRequest;
 import vn.hrmpig.employee.internal.service.EmployeeQueries;
 import vn.hrmpig.employee.internal.service.EmployeeService;
 import vn.hrmpig.shared.PageResponse;
@@ -65,5 +67,20 @@ class EmployeeController {
   @PutMapping("/{id}")
   EmployeeSaved update(@PathVariable UUID id, @Valid @RequestBody EmployeeRequest body) {
     return service.update(id, body);
+  }
+
+  /** Records or moves the last working day (BR-41, TASK-023). */
+  @PutMapping("/{id}/leaving")
+  ResponseEntity<Void> recordLeaving(
+      @PathVariable UUID id, @Valid @RequestBody LeavingRequest body) {
+    service.recordLeaving(id, body);
+    return ResponseEntity.noContent().build();
+  }
+
+  /** Withdraws a recorded leaving before it takes effect. */
+  @DeleteMapping("/{id}/leaving")
+  ResponseEntity<Void> cancelLeaving(@PathVariable UUID id) {
+    service.cancelLeaving(id);
+    return ResponseEntity.noContent().build();
   }
 }

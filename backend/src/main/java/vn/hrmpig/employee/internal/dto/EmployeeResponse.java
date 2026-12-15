@@ -38,6 +38,8 @@ import vn.hrmpig.employee.Gender;
  * @param accountId linked login account, or null
  * @param sensitiveMasked whether sensitive fields are masked
  * @param version optimistic-lock version
+ * @param leavingOn last working day once leaving is recorded, else null (TASK-023)
+ * @param leavingReason why the employee leaves, else null
  * @param customValues custom field values by field id (US-03), hidden fields included
  */
 public record EmployeeResponse(
@@ -68,4 +70,6 @@ public record EmployeeResponse(
     UUID accountId,
     boolean sensitiveMasked,
     long version,
-    Map<String, String> customValues) {}
+    Map<String, String> customValues,
+    LocalDate leavingOn,
+    String leavingReason) {}

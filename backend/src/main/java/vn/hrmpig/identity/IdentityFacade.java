@@ -1,5 +1,6 @@
 package vn.hrmpig.identity;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -65,4 +66,14 @@ public interface IdentityFacade {
 
   /** Whether {@code roleId} belongs to {@code companyId} (TASK-040). */
   boolean roleExistsInCompany(UUID companyId, UUID roleId);
+
+  /**
+   * Sets the last day the account may be used: its employee's last working day (BR-41, TASK-023).
+   * From the next day (Vietnam time) it can no longer sign in, its sessions stop working, and the
+   * daily job locks it. Joins the caller's transaction.
+   *
+   * @param accountId the account
+   * @param lastDay last working day, or null to cancel a planned lock
+   */
+  void scheduleDeactivation(UUID accountId, LocalDate lastDay);
 }

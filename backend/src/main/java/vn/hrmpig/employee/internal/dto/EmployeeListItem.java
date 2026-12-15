@@ -17,6 +17,7 @@ import vn.hrmpig.employee.EmployeeStatus;
  * @param phone phone
  * @param hireDate hire date
  * @param status working state
+ * @param leavingOn last working day once leaving is recorded, else null (TASK-058)
  */
 public record EmployeeListItem(
     UUID id,
@@ -28,4 +29,5 @@ public record EmployeeListItem(
     String email,
     String phone,
     LocalDate hireDate,
-    EmployeeStatus status) {}
+    EmployeeStatus status,
+    LocalDate leavingOn) {}
