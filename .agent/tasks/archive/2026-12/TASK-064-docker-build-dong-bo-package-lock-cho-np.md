@@ -1,7 +1,7 @@
 ---
 id: TASK-064
 title: Docker build: đồng bộ package-lock cho npm 10, sửa tên container Garage mặc định
-status: review
+status: done
 type: bugfix
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-15
 plan_approved:
 started: 2026-12-15
-done:
+done: 2026-12-15
 ---
 # TASK-064 — Docker build: đồng bộ package-lock cho npm 10, sửa tên container Garage mặc định
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

@@ -1,7 +1,7 @@
 ---
 id: TASK-063
 title: Upload tài liệu: sửa cấu hình ClamAV/S3/nginx, thêm định dạng và nâng giới hạn 200 MB
-status: review
+status: done
 type: bugfix
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-14
 plan_approved: Tùng Nguyễn 2026-12-14 20:46
 started: 2026-12-14
-done:
+done: 2026-12-15
 ---
 # TASK-063 — Upload tài liệu: sửa cấu hình ClamAV/S3/nginx, thêm định dạng và nâng giới hạn 200 MB
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

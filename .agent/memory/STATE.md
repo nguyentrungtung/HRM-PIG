@@ -4,10 +4,10 @@
 **Updated:** 2026-12-15 · **By:** agent
 
 ## Now
-- `develop` đã có #42 (TASK-063 upload), #43, #44 (ADR-0023 accepted). TASK-063: còn chờ người kiểm tay TC-01/02/10 (cần `S3_*` trong `.env`).
-- `TASK-023` (đổi mật khẩu, phiên, cảnh báo thiết bị lạ, tự khoá khi nghỉ việc; gộp TASK-024, TASK-058) xong 8/8 slice, PR #45 →
-  `develop`. Sau deploy: người dùng có thể phải đăng nhập lại một lần (kho phiên indexed + namespace `hrm:session` mới có hiệu lực).
-- `size_exclude_regex` có thêm `common-passwords.txt` (người sửa `.agent/project.yaml`, 2026-12-15).
+- `develop` có #43 (TASK-063 upload), #45 (TASK-023 mật khẩu/phiên/nghỉ việc), #46 (TASK-064 Docker build + upload Garage). Cả ba đã đóng, vào archive (PR này).
+- TASK-063 còn TC-10 chưa chạy (upload 199 MB, theo dõi RAM backend bằng `docker stats`) — người chạy khi tiện.
+- Sau deploy TASK-023: người dùng có thể phải đăng nhập lại một lần (kho phiên indexed, namespace `hrm:session`).
+- Stack dev đọc `compose/.env.dev` (không phải `.env` gốc); khoá S3 tạo bằng `deploy/garage/init-garage.sh`.
 
 ## Next up (ordered)
 1. Task P1 sẵn sàng (`kit-board --ready`): `TASK-036` (bảng công tháng + dữ liệu đầu kỳ), `TASK-044` (hạ tầng prod), rồi `TASK-045` (kiểm tra bảo mật/hiệu năng trước go-live M1).
@@ -27,4 +27,5 @@
 - Mỗi `*IntegrationTest` dùng `AtomicLong SEQ` và `employeeCodePrefix` riêng; giữ `IntegrationTestSupport` `max_connections=300` / `maximum-pool-size=5`.
 - Worktree từ phiên mở ở repo chính: dùng `git -C /abs/path/HRM-TASK-NNN …` (hook đọc nhánh theo `-C`, không theo `cd`).
 - Quyền: kiểm theo công ty (`CallerAccess`/`RoleGuard`). Đổi OpenAPI → `kit-run apigen` và commit. Ghi chú định dạng → `HtmlSanitizer` (TASK-062).
+- Merge PR task bằng **merge commit**, không squash: squash làm `kit-task start` không tự đóng/archive task (phải đóng tay như PR này, #42).
 - Plan → người chạy `kit-task plan-ok`; AC có "When … Then …" trên dòng đầu. Commit subject ≤ 100 ký tự.
