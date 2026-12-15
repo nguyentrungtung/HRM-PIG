@@ -128,6 +128,8 @@ Kiểm tay TC-01/02/10 của TASK-063 (đóng riêng); test tích hợp với Ga
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-15 10:49 — checkpoint cp-2: Record review
+- 2026-12-15 10:49 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (init-garage default name is dev-only; staging/prod pass GARAGE_CONTAINER) — by agent self-review [code 3e6566c190f1]
 - 2026-12-15 10:42 — checkpoint cp-1: Garage S3 upload checksum WHEN_REQUIRED + regression test, npm 10 lock, garage container name, S3 key names
 - 2026-12-15 10:21 — started on bugfix/TASK-064-docker-build-dong-bo-package-lock-cho-np (base: develop @ 5865789)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
