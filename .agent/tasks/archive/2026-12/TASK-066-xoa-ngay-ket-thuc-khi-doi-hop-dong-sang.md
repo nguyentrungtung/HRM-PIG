@@ -1,7 +1,7 @@
 ---
 id: TASK-066
 title: Xoá ngày kết thúc khi đổi hợp đồng sang không xác định thời hạn
-status: review
+status: done
 type: bugfix
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-15
 plan_approved:
 started: 2026-12-15
-done:
+done: 2026-12-15
 ---
 # TASK-066 — Xoá ngày kết thúc khi đổi hợp đồng sang không xác định thời hạn
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
@@ -123,6 +123,7 @@ Trong `ContractForm.tsx` thêm `onValuesChange` cho `Form`: khi `type` đổi th
 - 2026-12-15 14:45 — checkpoint cp-1: clear the end date when a contract becomes indefinite
 - 2026-12-15 14:43 — started in worktree ../HRM-TASK-066 on bugfix/TASK-066-xoa-ngay-ket-thuc-khi-doi-hop-dong-sang (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
+- 2026-12-15 — merged in PR #51 (merge commit eadf594); closed and archived
 - 2026-12-15 — created
 
 ## Handoff notes

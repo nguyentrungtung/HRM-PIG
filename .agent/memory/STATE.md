@@ -4,7 +4,7 @@
 **Updated:** 2026-12-15 · **By:** agent
 
 ## Now
-- `develop` có #48 (TASK-065: câu lỗi tạm ứng rõ ràng, `MoneyInput` VND dùng chung, RangePicker cho hợp đồng/kiêm nhiệm) — đã đóng, vào archive. Trước đó #43/#45/#46 (TASK-063/023/064) đã đóng.
+- `develop` có #48 (TASK-065: câu lỗi tạm ứng rõ ràng, `MoneyInput` VND dùng chung, RangePicker cho hợp đồng/kiêm nhiệm) — đã đóng, vào archive. #51 (TASK-066: hợp đồng không thời hạn xoá ngày kết thúc) cũng đã đóng. Trước đó #43/#45/#46 (TASK-063/023/064) đã đóng.
 - Tạo tạm ứng chỉ cho tài khoản gắn hồ sơ nhân viên đang làm việc (`admin@hrm.local` không có; thử bằng `admin.pig@hrm.local`).
 - TASK-063 còn TC-10 chưa chạy (upload 199 MB, theo dõi RAM backend bằng `docker stats`) — người chạy khi tiện.
 - Sau deploy TASK-023: người dùng có thể phải đăng nhập lại một lần (kho phiên indexed, namespace `hrm:session`).
@@ -12,7 +12,7 @@
 
 ## Next up (ordered)
 1. Task P1 sẵn sàng (`kit-board --ready`): `TASK-036` (bảng công tháng + dữ liệu đầu kỳ), `TASK-044` (hạ tầng prod), rồi `TASK-045` (kiểm tra bảo mật/hiệu năng trước go-live M1).
-2. TASK-066 (xoá ngày kết thúc khi đổi hợp đồng sang "Không xác định thời hạn") đang chờ merge PR. Lập task sau TASK-023: email báo khi đổi mật khẩu (SEC-20); đặt hạn khoá cho tài khoản gắn vào hồ sơ đã ghi nhận nghỉ việc.
+2. Lập task sau TASK-023: email báo khi đổi mật khẩu (SEC-20); đặt hạn khoá cho tài khoản gắn vào hồ sơ đã ghi nhận nghỉ việc.
 3. Task P2: `TASK-030` (uỷ quyền duyệt + thông báo nội bộ), `TASK-042` (danh bạ + sơ đồ tổ chức), `TASK-025` (nhật ký truy cập + báo cáo).
 
 ## Open questions for the human
