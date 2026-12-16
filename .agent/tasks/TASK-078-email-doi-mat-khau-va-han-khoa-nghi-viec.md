@@ -1,7 +1,7 @@
 ---
 id: TASK-078
 title: Email đổi mật khẩu và hạn khoá nghỉ việc
-status: in-progress
+status: review
 type: feature
 priority: P2
 tags: []
@@ -125,6 +125,7 @@ Source: `STATE.md` ("Lập task sau TASK-023", 2026-12-15); SEC-20 (`docs/securi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:14 — finished, PR to develop
 - 2026-12-16 17:09 — checkpoint cp-2: docs(TASK-078): record self-review
 - 2026-12-16 17:09 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — self-review [code 91673c6277d3]
 - 2026-12-16 17:09 — checkpoint cp-1: feat(TASK-078): password change email and leaving deactivation sync on account create/link
