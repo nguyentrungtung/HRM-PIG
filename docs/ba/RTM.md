@@ -66,8 +66,8 @@
 | G5 | FR-48 | US-39 | AC1–AC5 | TASK-060 | [docs/qa/TASK-060.md](../qa/TASK-060.md) | done |
 | G5 | FR-48 | US-47 | AC1–AC3 | TASK-072 | [docs/qa/TASK-072.md](../qa/TASK-072.md) TC-03…TC-07 | done |
 | G5 | FR-49 | US-38 | AC1–AC2 | — | — | deferred (giai đoạn 2) |
-| G5 | FR-50 | US-40 | AC1–AC3 | TASK-070 | — | planned |
-| G5 | FR-51 | US-41 | AC1–AC3 | TASK-070 | — | planned |
+| G5 | FR-50 | US-40 | AC1–AC3 | TASK-070 | [docs/qa/TASK-070.md](../qa/TASK-070.md) TC-01…TC-03, TC-07…TC-13 | done |
+| G5 | FR-51 | US-41 | AC1–AC3 | TASK-070 | [docs/qa/TASK-070.md](../qa/TASK-070.md) TC-04…TC-07 | done |
 | G5 | FR-52 | US-42 | AC1–AC3 | TASK-071 | — | planned |
 | G5 | FR-53 | US-43 | AC1–AC3 | TASK-071 | — | planned |
 | G8 | FR-54 | US-44 | AC1–AC3 | TASK-069 | [docs/qa/TASK-069.md](../qa/TASK-069.md) TC-01…TC-03, TC-08…TC-14 | done |

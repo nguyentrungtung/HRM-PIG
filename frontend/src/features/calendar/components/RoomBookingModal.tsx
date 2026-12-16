@@ -10,7 +10,7 @@ import {
   type FormInstance,
 } from 'antd';
 import type { Dayjs } from 'dayjs';
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DATE_FORMAT, fromIsoDate, toIsoDate } from '../../../shared/ui/dates';
 import { useCalendarEmployees } from '../api/useCalendarApi';
@@ -22,7 +22,7 @@ import {
   type RoomBookingRequest,
 } from '../api/useMeetingRoomApi';
 import { vnDateKey } from './calendarUtils';
-import { TIME_OPTIONS, vnInstant, vnTime } from './roomTime';
+import { isBookableDay, TIME_OPTIONS, vnInstant, vnTime } from './roomTime';
 
 /** Initial values of a new booking picked on the grid. */
 export interface BookingDraft {
@@ -149,7 +149,11 @@ function TimeFields(): ReactElement {
         rules={[{ required: true }]}
         className="w-1/2"
       >
-        <DatePicker format={DATE_FORMAT} className="w-full" />
+        <DatePicker
+          format={DATE_FORMAT}
+          className="w-full"
+          disabledDate={(d) => !isBookableDay(d.format('YYYY-MM-DD'))}
+        />
       </Form.Item>
       <Form.Item
         name="start"
@@ -250,13 +254,11 @@ export function RoomBookingModal({
 }: RoomBookingModalProps): ReactElement {
   const { t } = useTranslation();
   const [form] = Form.useForm<FormValues>();
-  const [overCapacity, setOverCapacity] = useState(false);
-
-  const checkCapacity = (_: unknown, all: Partial<FormValues>): void => {
-    const room = rooms.find((r) => r.id === all.roomId);
-    const count = all.attendeeEmployeeIds?.length ?? 0;
-    setOverCapacity(room !== undefined && count + 1 > room.capacity);
-  };
+  const roomId = Form.useWatch('roomId', form);
+  // Watched values are undefined until the field mounts, whatever the form type says.
+  const invited = (Form.useWatch('attendeeEmployeeIds', form) as string[] | undefined) ?? [];
+  const room = rooms.find((r) => r.id === roomId);
+  const overCapacity = room !== undefined && invited.length + 1 > room.capacity;
 
   return (
     <Modal
@@ -278,7 +280,6 @@ export function RoomBookingModal({
         form={form}
         layout="vertical"
         initialValues={initialValues(draft, editing)}
-        onValuesChange={checkCapacity}
         onFinish={(values) => {
           onSubmit(toRequest(values, draft.date, editing));
         }}

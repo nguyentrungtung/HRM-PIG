@@ -2348,7 +2348,7 @@ export const vi = {
     suggestions: 'Khung giờ trống gợi ý:',
     overCapacity: 'Số người tham dự vượt sức chứa của phòng',
     cancelConfirm: 'Huỷ lượt đặt "{{title}}"?',
-    deleteConfirm: 'Xoá phòng "{{name}}"? Phòng đã có lượt đặt sẽ chuyển sang ngừng dùng.',
+    deleteConfirm: 'Xoá phòng "{{name}}"? Phòng đã có lượt đặt sẽ chuyển sang ngừng dùng và các lượt sắp tới bị huỷ.',
     emptyMine: 'Bạn chưa có lượt đặt phòng nào sắp tới',
     emptyRooms: 'Công ty chưa có phòng họp nào',
     emptyRoomsManager: 'Chưa có phòng họp — thêm phòng ở tab "Danh mục phòng"',

@@ -327,6 +327,10 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 - `V202612161610__iam_add_calendar_permission.sql`: bổ sung quyền `CALENDAR` cho các vai trò mẫu đã có.
 - `V202612161620__notification_add_event_reminder_kind.sql`: thêm giá trị `EVENT_REMINDER` vào `ntf_notification.kind`.
 
+### calendar — phòng họp & đặt phòng có duyệt (TASK-070)
+- `V202612162300__calendar_meeting_rooms.sql`: tạo `cal_room` (`name` duy nhất theo `(company_id, lower(name))`, `capacity` 1–1000, `equipment`, `location`, `requires_approval`, `active`, `@Version`, RLS), `cal_booking` (`room_id`, `title`, `description`, `booker_account_id`, `booker_employee_id`, `start_at`/`end_at` (`end_at > start_at`), `status`: `PENDING|CONFIRMED|REJECTED|CANCELLED`, `request_id` (duy nhất khi có), `event_id` → `cal_event` `on delete set null`, `rejection_reason`, `@Version`, RLS) với **exclusion constraint** `ex_cal_booking_room_overlap` `EXCLUDE USING gist (room_id WITH =, tstzrange(start_at, end_at, '[)') WITH &&) WHERE status IN ('PENDING','CONFIRMED')` (BR-33: lượt chờ duyệt cũng giữ chỗ; hai lượt liền kề không trùng), `cal_booking_attendee` (`booking_id` cascade, `employee_id`, RLS); thêm `cal_event.booking_id` (duy nhất khi có) đánh dấu sự kiện lịch sinh từ lượt đặt.
+- `V202612162310__workflow_add_meeting_room_template.sql`: cho phép `MEETING_ROOM_BOOKING` trong `wf_request_type.template_code` (giữ cả `OUTGOING_LETTER` của TASK-071 để thứ tự merge nào cũng đúng).
+
 ### onboarding — mẫu và checklist tiếp nhận, nghỉ việc (`TASK-072`, `V202612161510__onboarding_module.sql`)
 ```mermaid
 erDiagram

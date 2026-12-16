@@ -21,6 +21,26 @@ export function vnInstant(date: string, time: string): string {
   return new Date(`${date}T${time}:00+07:00`).toISOString();
 }
 
+/** Furthest day ahead a room may be booked (BR-33). */
+export const MAX_DAYS_AHEAD = 90;
+
+/** Today (YYYY-MM-DD) in Vietnam time, whatever the browser's zone. */
+export function vnToday(now: Date = new Date()): string {
+  return now.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+}
+
+/** Whether `date` (YYYY-MM-DD) is between today and 90 days ahead in Vietnam time. */
+export function isBookableDay(date: string, now: Date = new Date()): boolean {
+  const today = vnToday(now);
+  const last = vnToday(new Date(now.getTime() + MAX_DAYS_AHEAD * 86_400_000));
+  return date >= today && date <= last;
+}
+
+/** Whether the slot starting at `time` on `date` has already begun. */
+export function isPastSlot(date: string, time: string, now: Date = new Date()): boolean {
+  return new Date(vnInstant(date, time)).getTime() <= now.getTime();
+}
+
 /** "HH:mm" of an instant in Vietnam time. */
 export function vnTime(iso: string): string {
   return vnTimeText(iso);

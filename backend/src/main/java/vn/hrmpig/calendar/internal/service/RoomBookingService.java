@@ -2,6 +2,7 @@ package vn.hrmpig.calendar.internal.service;
 
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -56,6 +57,7 @@ public class RoomBookingService {
   private static final String OVERLAP_CONSTRAINT = "ex_cal_booking_room_overlap";
   private static final String EXCLUSION_VIOLATION = "23P01";
   private static final int SUGGESTIONS = 3;
+  private static final Duration UPCOMING_HORIZON = Duration.ofDays(400);
   private static final DateTimeFormatter SLOT_FORMAT =
       DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(RecurrenceExpander.VN_ZONE);
   private static final DateTimeFormatter TIME_FORMAT =
@@ -180,6 +182,24 @@ public class RoomBookingService {
     calendar.remove(booking);
     RoomBooking saved = bookings.saveAndFlush(booking);
     return toResponse(saved, loadRoom(saved.getRoomId()), inviteeIds(saved), caller);
+  }
+
+  /**
+   * Cancels the upcoming live bookings of a room taken out of use, with their open requests and
+   * calendar events, so nobody keeps a slot or a reminder for a room that is gone.
+   */
+  @Transactional
+  public void cancelUpcomingInRoom(UUID roomId) {
+    Instant now = clock.instant();
+    Instant horizon = now.plus(UPCOMING_HORIZON);
+    for (RoomBooking booking : bookings.findLiveInRoom(roomId, now, horizon)) {
+      if (booking.getStartAt().isAfter(now)) {
+        cancelOpenRequest(booking);
+        booking.cancel();
+        calendar.remove(booking);
+        bookings.saveAndFlush(booking);
+      }
+    }
   }
 
   /** One booking, for its booker, its attendees or CALENDAR:DELETE holders. */

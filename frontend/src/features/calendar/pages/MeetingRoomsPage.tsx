@@ -20,6 +20,7 @@ import { MeetingRoomCatalog } from '../components/MeetingRoomCatalog';
 import { MyRoomBookings } from '../components/MyRoomBookings';
 import { RoomBookingModal, type BookingDraft } from '../components/RoomBookingModal';
 import { RoomScheduleGrid } from '../components/RoomScheduleGrid';
+import { vnToday } from '../components/roomTime';
 
 interface ModalState {
   draft: BookingDraft;
@@ -73,6 +74,8 @@ interface ScheduleTabProps {
   canManageRooms: boolean;
   onDateChange: (date: string) => void;
   onOpen: (draft: BookingDraft) => void;
+  /** Set for CALENDAR:DELETE holders, who may cancel anyone's booking (Q3). */
+  onCancelBooking?: (booking: { id: string; title: string }) => void;
 }
 
 function ScheduleBody({
@@ -80,6 +83,7 @@ function ScheduleBody({
   schedule,
   canManageRooms,
   onOpen,
+  onCancelBooking,
 }: Omit<ScheduleTabProps, 'onDateChange'>): ReactElement | null {
   const { t } = useTranslation();
   if (schedule.isLoading) {
@@ -106,6 +110,7 @@ function ScheduleBody({
       onPick={(roomId, start) => {
         onOpen({ roomId, date, start });
       }}
+      onCancelBooking={onCancelBooking}
     />
   );
 }
@@ -161,7 +166,7 @@ function useBookingActions(companyId: string | undefined) {
         },
       );
     },
-    cancel: (b: RoomBooking) => {
+    cancel: (b: { id: string; title: string }) => {
       cancel.mutate(b.id, {
         onSuccess: () => {
           notify.success('meetingRoom.done.cancelled', { title: b.title });
@@ -183,7 +188,11 @@ function MyBookingsTab({
   actions: ReturnType<typeof useBookingActions>;
   date: string;
 }): ReactElement {
+  const { t } = useTranslation();
   const mine = useMyRoomBookings(companyId);
+  if (mine.error) {
+    return <Alert type="error" showIcon title={t(meetingRoomErrorKey(mine.error))} />;
+  }
   return (
     <MyRoomBookings
       bookings={mine.data ?? []}
@@ -202,7 +211,7 @@ export function MeetingRoomsPage(): ReactElement {
   const { companyId } = useWorkingCompany();
   const me = useMe();
   const canManageRooms = can(me.data, companyId, 'CALENDAR:CREATE');
-  const [date, setDate] = useState(() => dayjs().format(ISO));
+  const [date, setDate] = useState(() => vnToday());
   const schedule = useRoomSchedule(companyId, date);
   const actions = useBookingActions(companyId);
   const items = [
@@ -218,6 +227,7 @@ export function MeetingRoomsPage(): ReactElement {
           onOpen={(draft) => {
             actions.open({ draft, editing: null });
           }}
+          onCancelBooking={can(me.data, companyId, 'CALENDAR:DELETE') ? actions.cancel : undefined}
         />
       ),
     },

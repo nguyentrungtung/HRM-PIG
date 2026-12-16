@@ -17,6 +17,14 @@ const ACCOUNT_ID = '0190f0d6-0000-7000-8000-0000000000a1';
 const FLOW_TIMEOUT = 20_000;
 const FIRST_LOAD = { timeout: 10_000 };
 
+function systemType(
+  id: string,
+  templateCode: RequestType['templateCode'],
+  name: string,
+): RequestType {
+  return { ...annualLeaveType(), id, templateCode, name, fields: [] };
+}
+
 function annualLeaveType(): RequestType {
   return {
     id: 't-annual',
@@ -159,7 +167,11 @@ function requestBackend(permissions: string[], initial?: RequestDetail[]) {
       }),
     ),
     http.get(`${api}/companies/${COMPANY_ID}/request-types`, () =>
-      HttpResponse.json([annualLeaveType()]),
+      HttpResponse.json([
+        annualLeaveType(),
+        systemType('t-advance', 'ADVANCE_PURCHASE', 'Tạm ứng mua sắm'),
+        systemType('t-room', 'MEETING_ROOM_BOOKING', 'Đặt phòng họp'),
+      ]),
     ),
     http.post(`${api}/companies/${COMPANY_ID}/requests`, async ({ request }) => {
       submitted = (await request.json()) as SubmitRequestBody;
@@ -317,6 +329,23 @@ async function choose(user: UserEvent, label: string, option: string) {
 }
 
 describe('workflow requests', () => {
+  it(
+    'hides system-only request types from the new request form',
+    async () => {
+      const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:CREATE']);
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/requests/new');
+
+      await screen.findByRole('heading', { name: 'Tạo đơn' }, FIRST_LOAD);
+      await user.click(await screen.findByRole('combobox', { name: 'Loại đơn' }));
+      expect((await screen.findAllByTitle('Nghỉ phép năm')).length).toBeGreaterThan(0);
+      expect(screen.queryByTitle('Tạm ứng mua sắm')).not.toBeInTheDocument();
+      expect(screen.queryByTitle('Đặt phòng họp')).not.toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
   it(
     'creates a request from the type fields',
     async () => {

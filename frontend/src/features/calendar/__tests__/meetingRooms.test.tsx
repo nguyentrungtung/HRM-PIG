@@ -1,7 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import dayjs from 'dayjs';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -12,7 +11,10 @@ import type { MeetingRoom, RoomBooking, RoomSchedule } from '../api/useMeetingRo
 
 const api = `${window.location.origin}/api/v1`;
 const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
-const TODAY = dayjs().format('YYYY-MM-DD');
+/** Tomorrow in Vietnam time, so every slot is bookable whenever the test runs. */
+const DAY = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+});
 const FLOW_TIMEOUT = 20_000;
 const server = setupServer();
 
@@ -26,7 +28,7 @@ afterAll(() => {
   server.close();
 });
 
-const at = (time: string): string => new Date(`${TODAY}T${time}:00+07:00`).toISOString();
+const at = (time: string): string => new Date(`${DAY}T${time}:00+07:00`).toISOString();
 
 const ROOM: MeetingRoom = {
   id: 'room-1',
@@ -41,7 +43,7 @@ const ROOM: MeetingRoom = {
 };
 
 const SCHEDULE: RoomSchedule = {
-  date: TODAY,
+  date: DAY,
   rooms: [ROOM],
   bookings: [
     {
@@ -105,6 +107,10 @@ function baseHandlers(permissions: string[]) {
   ];
 }
 
+async function openTomorrow(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  await user.click(await screen.findByRole('button', { name: 'Ngày sau' }));
+}
+
 function renderPage(): void {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(routes, { initialEntries: ['/meeting-rooms'] });
@@ -162,11 +168,12 @@ describe('meeting rooms (TASK-070)', () => {
       );
 
       renderPage();
+      await openTomorrow(user);
 
       expect(await screen.findByTestId('room-booking-cell')).toHaveTextContent('Giao ban');
       expect(screen.queryByRole('tab', { name: 'Danh mục phòng' })).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: 'Đặt Họp 1 lúc 10:30' }) as HTMLElement);
+      await user.click(screen.getByRole('button', { name: 'Đặt Họp 1 lúc 10:30' }));
       const dialog = await screen.findByRole('dialog');
       await user.type(within(dialog).getByLabelText('Tiêu đề'), 'Họp dự án');
       await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
@@ -198,6 +205,52 @@ describe('meeting rooms (TASK-070)', () => {
       await user.click(tab);
       expect(await screen.findByRole('button', { name: /Thêm phòng/ })).toBeVisible();
       expect(await screen.findByRole('cell', { name: 'Tầng 3' })).toBeVisible();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'lets CALENDAR:DELETE holders cancel another booking from the grid',
+    async () => {
+      const user = userEvent.setup();
+      const cancelled: string[] = [];
+      server.use(
+        ...baseHandlers(['CALENDAR:VIEW', 'CALENDAR:DELETE']),
+        http.post(`${api}/room-bookings/:id/cancel`, ({ params }) => {
+          cancelled.push(String(params.id));
+          return HttpResponse.json({ ...booking(at('09:00'), at('10:00')), status: 'CANCELLED' });
+        }),
+      );
+
+      renderPage();
+      await openTomorrow(user);
+
+      await user.click(await screen.findByRole('button', { name: 'Huỷ lượt đặt: Giao ban' }));
+      const confirm = await screen.findByRole('tooltip');
+      await user.click(within(confirm).getByRole('button', { name: 'Huỷ lượt đặt' }));
+
+      await waitFor(() => {
+        expect(cancelled).toEqual(['b-1']);
+      });
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'keeps booked cells read-only without CALENDAR:DELETE and locks slots that have passed',
+    async () => {
+      const user = userEvent.setup();
+      server.use(...baseHandlers(['CALENDAR:VIEW']));
+
+      renderPage();
+      await openTomorrow(user);
+      expect(await screen.findByTestId('room-booking-cell')).toBeVisible();
+      expect(screen.queryByRole('button', { name: /Huỷ lượt đặt/ })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Đặt Họp 1 lúc 19:45' })).toBeEnabled();
+
+      await user.click(screen.getByRole('button', { name: 'Ngày trước' }));
+      await user.click(screen.getByRole('button', { name: 'Ngày trước' }));
+      expect(await screen.findByRole('button', { name: 'Đặt Họp 1 lúc 19:45' })).toBeDisabled();
     },
     FLOW_TIMEOUT,
   );

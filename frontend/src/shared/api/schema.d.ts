@@ -4384,7 +4384,7 @@ export interface components {
          * @description BR-09 template
          * @enum {string}
          */
-        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE";
+        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE" | "MEETING_ROOM_BOOKING";
         /** @enum {string} */
         FieldType: "TEXT" | "NUMBER" | "DATE" | "DATE_RANGE" | "SELECT" | "FILE";
         /**

@@ -81,6 +81,37 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   }
 
   @Test
+  void rejectsSlotInThePast() {
+    String roomId = createRoom("Họp 1", false);
+    day = java.time.LocalDate.now(VN).minusDays(1);
+
+    HttpResponse<String> past = book(staffAClient, roomId, at(9, 0), at(10, 0), List.of());
+
+    assertThat(past.statusCode()).isEqualTo(400);
+    assertThat(fx.read(past).get("code").asString()).isEqualTo("CAL_BOOKING_INVALID_SLOT");
+  }
+
+  @Test
+  void otherStaffCannotChangeOrCancelABooking() {
+    String roomId = createRoom("Họp 1", false);
+    JsonNode booking = fx.read(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of()));
+    String id = booking.get("id").asString();
+    long version = booking.get("version").asLong();
+
+    HttpResponse<String> changed =
+        staffBClient.put(
+            "/api/v1/room-bookings/" + id,
+            fx.write(booking(roomId, "Chiếm phòng", at(9, 0), at(10, 0), List.of(), version)));
+    HttpResponse<String> cancelled =
+        staffBClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}");
+
+    assertThat(changed.statusCode()).as(changed.body()).isEqualTo(403);
+    assertThat(cancelled.statusCode()).as(cancelled.body()).isEqualTo(403);
+    assertThat(fx.read(staffAClient.get("/api/v1/room-bookings/" + id)).get("status").asString())
+        .isEqualTo("CONFIRMED");
+  }
+
+  @Test
   void rejectsMoreThanNinetyDaysAhead() {
     String roomId = createRoom("Họp 1", false);
     day = java.time.LocalDate.now(VN).plusDays(91);

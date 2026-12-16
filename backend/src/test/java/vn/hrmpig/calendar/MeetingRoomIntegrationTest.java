@@ -97,10 +97,19 @@ class MeetingRoomIntegrationTest extends RoomBookingTestBase {
   void deletingAUsedRoomDeactivatesIt() {
     String used = createRoom("Họp 1", false);
     String unused = createRoom("Họp 2", false);
-    assertThat(book(staffAClient, used, at(9, 0), at(10, 0), List.of()).statusCode())
-        .isEqualTo(201);
+    HttpResponse<String> upcoming =
+        book(staffAClient, used, at(9, 0), at(10, 0), List.of(staffB.id()));
+    assertThat(upcoming.statusCode()).isEqualTo(201);
+    String bookingId = fx.read(upcoming).get("id").asString();
 
     assertThat(hrClient.delete("/api/v1/meeting-rooms/" + used).statusCode()).isEqualTo(204);
+    assertThat(
+            fx.read(staffAClient.get("/api/v1/room-bookings/" + bookingId))
+                .get("status")
+                .asString())
+        .as("upcoming booking of a deactivated room is cancelled")
+        .isEqualTo("CANCELLED");
+    assertThat(meetingsOn(staffBClient)).isEmpty();
     assertThat(hrClient.delete("/api/v1/meeting-rooms/" + unused).statusCode()).isEqualTo(204);
 
     JsonNode all =

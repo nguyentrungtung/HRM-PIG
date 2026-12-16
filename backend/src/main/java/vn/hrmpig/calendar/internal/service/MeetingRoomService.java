@@ -20,16 +20,19 @@ public class MeetingRoomService {
 
   private final MeetingRoomRepository rooms;
   private final RoomBookingRepository bookings;
+  private final RoomBookingService roomBookings;
   private final CalendarGuard guard;
   private final OrganizationFacade organization;
 
   MeetingRoomService(
       MeetingRoomRepository rooms,
       RoomBookingRepository bookings,
+      RoomBookingService roomBookings,
       CalendarGuard guard,
       OrganizationFacade organization) {
     this.rooms = rooms;
     this.bookings = bookings;
+    this.roomBookings = roomBookings;
     this.guard = guard;
     this.organization = organization;
   }
@@ -45,10 +48,11 @@ public class MeetingRoomService {
     return found.stream().map(MeetingRoomService::toResponse).toList();
   }
 
-  /** Adds a room. */
+  /** Adds a room; the company lock makes the name check safe against concurrent creates. */
   @Transactional
   public MeetingRoomResponse create(UUID companyId, MeetingRoomRequest request) {
     guard.checkManageCompanyEvent(companyId, Action.CREATE);
+    organization.lockCompany(companyId);
     String name = request.name().strip();
     if (rooms.existsByCompanyIdAndNameIgnoreCase(companyId, name)) {
       throw nameTaken();
@@ -64,15 +68,24 @@ public class MeetingRoomService {
     MeetingRoom room = load(roomId);
     guard.checkManageCompanyEvent(room.getCompanyId(), Action.UPDATE);
     StaleEdits.check(request.version(), room.getVersion());
+    organization.lockCompany(room.getCompanyId());
     if (rooms.existsByCompanyIdAndNameIgnoreCaseAndIdNot(
         room.getCompanyId(), request.name().strip(), roomId)) {
       throw nameTaken();
     }
+    boolean wasActive = room.isActive();
     room.apply(details(request));
-    return toResponse(rooms.saveAndFlush(room));
+    MeetingRoom saved = rooms.saveAndFlush(room);
+    if (wasActive && !saved.isActive()) {
+      roomBookings.cancelUpcomingInRoom(roomId);
+    }
+    return toResponse(saved);
   }
 
-  /** Deletes an unused room; a room with bookings is deactivated to keep history. */
+  /**
+   * Deletes an unused room; a room with bookings is deactivated to keep history and its upcoming
+   * bookings are cancelled.
+   */
   @Transactional
   public void delete(UUID roomId) {
     MeetingRoom room = load(roomId);
@@ -80,6 +93,7 @@ public class MeetingRoomService {
     if (bookings.existsByRoomId(roomId)) {
       room.deactivate();
       rooms.saveAndFlush(room);
+      roomBookings.cancelUpcomingInRoom(roomId);
     } else {
       rooms.delete(room);
       rooms.flush();

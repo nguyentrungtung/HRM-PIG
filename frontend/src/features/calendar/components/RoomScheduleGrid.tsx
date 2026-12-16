@@ -1,14 +1,16 @@
-import { Tooltip } from 'antd';
+import { Popconfirm, Tooltip } from 'antd';
 import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MeetingRoom, RoomScheduleBooking } from '../api/useMeetingRoomApi';
-import { SLOT_STARTS, slotIndex, vnTime } from './roomTime';
+import { isPastSlot, SLOT_STARTS, slotIndex, vnTime } from './roomTime';
 
 interface RoomScheduleGridProps {
   date: string;
   rooms: readonly MeetingRoom[];
   bookings: readonly RoomScheduleBooking[];
   onPick: (roomId: string, start: string) => void;
+  /** Given to CALENDAR:DELETE holders: cancels someone else's booking from the grid. */
+  onCancelBooking?: (booking: RoomScheduleBooking) => void;
 }
 
 interface Cell {
@@ -39,24 +41,83 @@ function cellsOf(date: string, bookings: readonly RoomScheduleBooking[]): Cell[]
   return cells;
 }
 
-function BookedCell({ booking }: { booking: RoomScheduleBooking }): ReactElement {
+const PENDING_CLASS =
+  'block w-full truncate rounded border border-dashed border-amber-600 bg-amber-50 px-1 py-1 text-left text-amber-900';
+const CONFIRMED_CLASS = 'block w-full truncate rounded bg-blue-700 px-1 py-1 text-left text-white';
+
+function BookedCell({
+  booking,
+  onCancel,
+}: {
+  booking: RoomScheduleBooking;
+  onCancel?: (booking: RoomScheduleBooking) => void;
+}): ReactElement {
   const { t } = useTranslation();
   const pending = booking.status === 'PENDING';
+  const label = pending ? `${t('meetingRoom.status.PENDING')}: ${booking.title}` : booking.title;
+  const className = pending ? PENDING_CLASS : CONFIRMED_CLASS;
+  const tip = `${booking.title} · ${booking.bookerName} (${vnTime(booking.startAt)}–${vnTime(booking.endAt)})`;
+  if (!onCancel || booking.mine) {
+    return (
+      <Tooltip title={tip}>
+        <div data-testid="room-booking-cell" className={className}>
+          {label}
+        </div>
+      </Tooltip>
+    );
+  }
   return (
-    <Tooltip
-      title={`${booking.title} · ${booking.bookerName} (${vnTime(booking.startAt)}–${vnTime(booking.endAt)})`}
+    <Popconfirm
+      title={t('meetingRoom.cancelConfirm', { title: booking.title })}
+      okText={t('meetingRoom.actions.cancelBooking')}
+      cancelText={t('common.cancel')}
+      onConfirm={() => {
+        onCancel(booking);
+      }}
     >
-      <div
-        data-testid="room-booking-cell"
-        className={
-          pending
-            ? 'truncate rounded border border-dashed border-amber-600 bg-amber-50 px-1 py-1 text-amber-900'
-            : 'truncate rounded bg-blue-700 px-1 py-1 text-white'
-        }
-      >
-        {pending ? `${t('meetingRoom.status.PENDING')}: ${booking.title}` : booking.title}
-      </div>
-    </Tooltip>
+      <Tooltip title={tip}>
+        <button
+          type="button"
+          data-testid="room-booking-cell"
+          className={className}
+          aria-label={`${t('meetingRoom.actions.cancelBooking')}: ${booking.title}`}
+        >
+          {label}
+        </button>
+      </Tooltip>
+    </Popconfirm>
+  );
+}
+
+function FreeCell({
+  date,
+  room,
+  start,
+  onPick,
+}: {
+  date: string;
+  room: MeetingRoom;
+  start: string;
+  onPick: (roomId: string, start: string) => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  const past = isPastSlot(date, start);
+  return (
+    <td
+      className={
+        past ? 'border-l border-border/40 bg-black/5 p-0' : 'border-l border-border/40 p-0'
+      }
+    >
+      <button
+        type="button"
+        disabled={past}
+        className="block h-8 w-full min-w-4 hover:bg-blue-50 focus:bg-blue-100 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+        aria-label={t('meetingRoom.grid.pick', { room: room.name, time: start })}
+        onClick={() => {
+          onPick(room.id, start);
+        }}
+      />
+    </td>
   );
 }
 
@@ -89,9 +150,10 @@ interface RoomRowProps {
   room: MeetingRoom;
   bookings: readonly RoomScheduleBooking[];
   onPick: (roomId: string, start: string) => void;
+  onCancelBooking?: (booking: RoomScheduleBooking) => void;
 }
 
-function RoomRow({ date, room, bookings, onPick }: RoomRowProps): ReactElement {
+function RoomRow({ date, room, bookings, onPick, onCancelBooking }: RoomRowProps): ReactElement {
   const { t } = useTranslation();
   return (
     <tr className="border-t border-border">
@@ -105,19 +167,10 @@ function RoomRow({ date, room, bookings, onPick }: RoomRowProps): ReactElement {
       {cellsOf(date, bookings).map((cell) =>
         cell.booking ? (
           <td key={cell.id} colSpan={cell.span} className="p-0.5">
-            <BookedCell booking={cell.booking} />
+            <BookedCell booking={cell.booking} onCancel={onCancelBooking} />
           </td>
         ) : (
-          <td key={cell.id} className="border-l border-border/40 p-0">
-            <button
-              type="button"
-              className="block h-8 w-full min-w-4 hover:bg-blue-50 focus:bg-blue-100"
-              aria-label={t('meetingRoom.grid.pick', { room: room.name, time: cell.start })}
-              onClick={() => {
-                onPick(room.id, cell.start);
-              }}
-            />
-          </td>
+          <FreeCell key={cell.id} date={date} room={room} start={cell.start} onPick={onPick} />
         ),
       )}
     </tr>
@@ -130,6 +183,7 @@ export function RoomScheduleGrid({
   rooms,
   bookings,
   onPick,
+  onCancelBooking,
 }: RoomScheduleGridProps): ReactElement {
   const { t } = useTranslation();
   return (
@@ -144,6 +198,7 @@ export function RoomScheduleGrid({
               room={room}
               bookings={bookings.filter((b) => b.roomId === room.id)}
               onPick={onPick}
+              onCancelBooking={onCancelBooking}
             />
           ))}
         </tbody>

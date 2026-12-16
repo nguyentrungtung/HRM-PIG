@@ -77,16 +77,16 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given phòng "Họp 1" trống 09:00–10:00 When tôi đặt 09:00–10:00 và mời A, B Then lượt đặt được xác nhận và A, B thấy sự kiện trên lịch
-- [ ] AC2 — Given phòng "Họp 1" đã đặt 09:00–10:00 When tôi đặt 09:30–10:30 Then hệ thống từ chối và gợi ý 10:00–11:00 (negative)
-- [ ] AC3 — Given tôi đặt 09:10–09:40 When lưu Then hệ thống yêu cầu theo bước 15 phút (negative)
-- [ ] AC4 — Given phòng "VIP" có cờ cần duyệt When nhân viên đặt 14:00–15:00 Then lượt đặt ở Chờ duyệt, giữ chỗ, và người duyệt nhận thông báo
-- [ ] AC5 — Given lượt đặt đang chờ duyệt giữ 14:00–15:00 When người khác đặt 14:30–15:30 Then bị từ chối vì trùng (negative)
-- [ ] AC6 — Given người duyệt từ chối When xử lý Then khung giờ được giải phóng và người đặt nhận lý do
-- [ ] AC7 — Given lượt đặt đã xác nhận của tôi When tôi đổi giờ sang khung trống hoặc huỷ Then lịch người tham dự cập nhật theo (sự kiện dời giờ / biến mất) và khung cũ được giải phóng (UC-24 A2, Q3)
-- [ ] AC8 — Given tôi đặt ngày quá hôm nay + 90 ngày hoặc giờ đã qua When lưu Then hệ thống từ chối (negative, BR-33)
-- [ ] AC9 — Given hai người cùng lúc đặt "Họp 1" với khung giao nhau When cả hai lưu đồng thời Then chỉ một lượt thành công, lượt kia nhận lỗi trùng (concurrency, BR-33)
-- [ ] AC10 — Given tài khoản không có `CALENDAR:CREATE` When tạo/sửa phòng Then bị từ chối 403; Given HR When tạo phòng trùng tên Then 409 (security/negative)
+- [x] AC1 — Given phòng "Họp 1" trống 09:00–10:00 When tôi đặt 09:00–10:00 và mời A, B Then lượt đặt được xác nhận và A, B thấy sự kiện trên lịch
+- [x] AC2 — Given phòng "Họp 1" đã đặt 09:00–10:00 When tôi đặt 09:30–10:30 Then hệ thống từ chối và gợi ý 10:00–11:00 (negative)
+- [x] AC3 — Given tôi đặt 09:10–09:40 When lưu Then hệ thống yêu cầu theo bước 15 phút (negative)
+- [x] AC4 — Given phòng "VIP" có cờ cần duyệt When nhân viên đặt 14:00–15:00 Then lượt đặt ở Chờ duyệt, giữ chỗ, và người duyệt nhận thông báo
+- [x] AC5 — Given lượt đặt đang chờ duyệt giữ 14:00–15:00 When người khác đặt 14:30–15:30 Then bị từ chối vì trùng (negative)
+- [x] AC6 — Given người duyệt từ chối When xử lý Then khung giờ được giải phóng và người đặt nhận lý do
+- [x] AC7 — Given lượt đặt đã xác nhận của tôi When tôi đổi giờ sang khung trống hoặc huỷ Then lịch người tham dự cập nhật theo (sự kiện dời giờ / biến mất) và khung cũ được giải phóng (UC-24 A2, Q3)
+- [x] AC8 — Given tôi đặt ngày quá hôm nay + 90 ngày hoặc giờ đã qua When lưu Then hệ thống từ chối (negative, BR-33)
+- [x] AC9 — Given hai người cùng lúc đặt "Họp 1" với khung giao nhau When cả hai lưu đồng thời Then chỉ một lượt thành công, lượt kia nhận lỗi trùng (concurrency, BR-33)
+- [x] AC10 — Given tài khoản không có `CALENDAR:CREATE` When tạo/sửa phòng Then bị từ chối 403; Given HR When tạo phòng trùng tên Then 409 (security/negative)
 
 ## Out of scope
 - Sự kiện lịch công ty/cá nhân và sự kiện tự động (thuộc `TASK-069`).
@@ -170,13 +170,34 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Contract OpenAPI (phòng, lượt đặt, lịch phòng, lớp `MEETING`, `BookingConflictProblem`) + `apigen`; migration `V202612162300`, `V202612162310`; `BookingSlotRules` + `FreeSlotFinder` (unit test thấy đỏ trước) — cp-1.
+2. Entity/repository, `MeetingRoomService`, `RoomBookingService`, `RoomBookingEventSync`, `RoomBookingWorkflowListener`, `MeetingRoomController`; chặn sửa sự kiện liên kết; feed `MEETING`; mẫu `MEETING_ROOM_BOOKING` — 23 test tích hợp xanh — cp-2.
+3. Frontend `/meeting-rooms` (lưới, modal đặt + gợi ý, lượt của tôi, danh mục phòng), nav/router/i18n, lớp Họp trên `/calendar`, `meetingRooms.test.tsx` — cp-3.
+4. E2E `meeting-rooms.spec.ts`, DevSeed 2 phòng, tài liệu (module, data-model, RTM).
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+*### Docs impact
+| Area | Updated (file changed in this branch) or n/a — why |
+|---|---|
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/calendar.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | n/a — không thêm dữ liệu cá nhân mới (chỉ tên người đặt/người mời đã có trong danh bạ); quyền dùng lại `CALENDAR` |
+| Glossary (`docs/GLOSSARY.md`) | n/a — "phòng họp", "đặt phòng" đã là từ phổ thông, không thêm thuật ngữ miền |
+| Architecture / module boundaries | n/a — `calendar → workflow` qua `WorkflowFacade` + `RequestDecided` đã có trong `.agent/rules/project/modules.md` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | n/a — exclusion constraint đã chốt ở SOLUTION §7b; không có quyết định mới cấp dự án |
+
+st` (11, gồm đặt đồng thời), `RoomBookingApprovalIntegrationTest` (6); hồi quy calendar/workflow/advance/kiến trúc 167 test (sửa `RequestTypeIntegrationTest` vì thêm mẫu mới); FE Vitest `src/features/calendar` + `src/app` 58/58 (sửa `layout.test.tsx` vì thêm mục menu); Playwright `meeting-rooms.spec.ts` + `calendar.spec.ts` xanh. `layout.spec.ts` có 3 ca đỏ cả khi bỏ mục menu mới (lỗi sẵn có/không ổn định của môi trường, không do task này). `kit-run testcov`: xem Progress log.
+**Review (code-reviewer, 2026-12-17):** 2 MAJOR đã sửa: ẩn loại đơn hệ thống `MEETING_ROOM_BOOKING` khỏi "Tạo đơn" (TC-18), thêm giá trị vào enum `RequestTypeTemplate` của OpenAPI rồi chạy `apigen`. Các MINOR đã sửa: ngừng dùng phòng thì huỷ lượt sắp tới kèm đơn và sự kiện lịch (TC-14); khoá company trước khi kiểm tra trùng tên phòng; bổ sung test 403, giờ đã qua, chuyển phòng (TC-15, TC-16); FE khoá ô/ngày đã qua, cảnh báo sức chứa khi mở form sửa, cho `CALENDAR:DELETE` huỷ lượt trên lưới, báo lỗi ở tab "Lượt của tôi", ngày mặc định theo giờ VN (TC-17).
+**Chấp nhận, không sửa:** (a) khi đua ghi rơi vào nhánh dự phòng 23P01, phản hồi 409 không kèm gợi ý; lần thử lại sẽ qua kiểm tra trước và có gợi ý. (b) Listener duyệt có thể gặp optimistic lock nếu người đặt sửa đúng lúc duyệt; sự kiện chưa xong sẽ được phát lại khi khởi động (`republish-outstanding-events-on-restart: true`). (c) Sửa chỉ tiêu đề lượt đang chờ duyệt không cập nhật tiêu đề đơn.
+**Follow-up:** không tạo task mới.
+
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
@@ -194,6 +215,7 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 00:14 — checkpoint cp-4: sửa theo review: ẩn loại đơn hệ thống, enum OpenAPI, huỷ lượt khi ngừng phòng, khoá ô đã qua, HR huỷ trên lưới, e2e/seed/tài liệu
 - 2026-12-16 23:54 — checkpoint cp-3: frontend phòng họp: lưới phòng, đặt + gợi ý giờ trống, lượt của tôi, danh mục phòng, lớp Họp
 - 2026-12-16 23:40 — checkpoint cp-2: backend phòng họp: danh mục, đặt phòng, chống trùng, gợi ý, duyệt qua workflow, lớp MEETING
 - 2026-12-16 23:33 — checkpoint cp-1: contract OpenAPI, migrations, quy tắc bước 15 phút và gợi ý giờ trống

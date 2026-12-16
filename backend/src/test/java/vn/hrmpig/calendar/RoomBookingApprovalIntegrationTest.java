@@ -156,4 +156,52 @@ class RoomBookingApprovalIntegrationTest extends RoomBookingTestBase {
     assertThat(book(staffBClient, vip, at(14, 0), at(15, 0), List.of()).statusCode())
         .isEqualTo(201);
   }
+
+  @Test
+  void movingPendingBookingToRoomWithoutApprovalConfirmsIt() {
+    String vip = createRoom("VIP", true);
+    String plain = createRoom("Họp 1", false);
+    JsonNode booking = fx.read(book(staffAClient, vip, at(14, 0), at(15, 0), List.of(staffB.id())));
+    String id = booking.get("id").asString();
+    String requestId = booking.get("requestId").asString();
+
+    HttpResponse<String> moved =
+        staffAClient.put(
+            "/api/v1/room-bookings/" + id,
+            fx.write(
+                booking(
+                    plain,
+                    "Họp dự án",
+                    at(14, 0),
+                    at(15, 0),
+                    List.of(staffB.id()),
+                    booking.get("version").asLong())));
+
+    assertThat(moved.statusCode()).as(moved.body()).isEqualTo(200);
+    assertThat(fx.read(moved).get("status").asString()).isEqualTo("CONFIRMED");
+    assertThat(fx.read(staffAClient.get("/api/v1/requests/" + requestId)).get("status").asString())
+        .isEqualTo("CANCELLED");
+    assertThat(meetingsOn(staffBClient)).hasSize(1);
+  }
+
+  @Test
+  void deactivatingRoomCancelsUpcomingBookingsAndRequests() {
+    String vip = createRoom("VIP", true);
+    JsonNode booking = fx.read(book(staffAClient, vip, at(14, 0), at(15, 0), List.of()));
+    String id = booking.get("id").asString();
+    String requestId = booking.get("requestId").asString();
+    JsonNode room =
+        fx.read(hrClient.get("/api/v1/companies/" + companyId + "/meeting-rooms")).get(0);
+    Map<String, Object> body = room("VIP", true);
+    body.put("active", false);
+    body.put("version", room.get("version").asLong());
+
+    HttpResponse<String> updated = hrClient.put("/api/v1/meeting-rooms/" + vip, fx.write(body));
+
+    assertThat(updated.statusCode()).as(updated.body()).isEqualTo(200);
+    assertThat(fx.read(staffAClient.get("/api/v1/room-bookings/" + id)).get("status").asString())
+        .isEqualTo("CANCELLED");
+    assertThat(fx.read(staffAClient.get("/api/v1/requests/" + requestId)).get("status").asString())
+        .isEqualTo("CANCELLED");
+  }
 }
