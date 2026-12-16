@@ -3671,6 +3671,286 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/correspondence/registers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List correspondence registers of a company
+         * @description Requires CORRESPONDENCE:VIEW in the company; optionally filters by direction and year.
+         */
+        get: operations["listCorrespondenceRegisters"];
+        put?: never;
+        /**
+         * Create an annual correspondence register
+         * @description Requires company-scoped CORRESPONDENCE:CREATE. Keeps at most one active default register per (company, direction, year).
+         */
+        post: operations["createCorrespondenceRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/registers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a correspondence register
+         * @description Requires company-scoped CORRESPONDENCE:UPDATE; checks optimistic lock version.
+         */
+        put: operations["updateCorrespondenceRegister"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/correspondence/incoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List incoming letters of a company
+         * @description Requires CORRESPONDENCE:VIEW. Filtered by data scope (EMPLOYEE sees only assigned incoming letters).
+         */
+        get: operations["listIncomingLetters"];
+        put?: never;
+        /**
+         * Register a new incoming letter and assign sequential arrival number
+         * @description Requires company-scoped CORRESPONDENCE:CREATE (AC1).
+         */
+        post: operations["registerIncomingLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/incoming/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get incoming letter details and handling assignments
+         * @description Readable by company HR, managers in scope, or assigned employees.
+         */
+        get: operations["getIncomingLetter"];
+        /**
+         * Update incoming letter metadata or scan before completion
+         * @description Requires company-scoped CORRESPONDENCE:UPDATE. Arrival number and register remain immutable; locked once COMPLETED.
+         */
+        put: operations["updateIncomingLetter"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/incoming/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign an incoming letter to an employee with instruction and due date
+         * @description Requires CORRESPONDENCE:UPDATE and data-scope reach over the assignee (AC2).
+         */
+        post: operations["assignIncomingLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/incoming/{id}/assignments/{assignmentId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a handling assignment turn on an incoming letter
+         * @description Allowed for the assignee or unit manager/HR with CORRESPONDENCE:UPDATE; closes the letter when no pending turns remain.
+         */
+        post: operations["completeIncomingAssignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/correspondence/outgoing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List outgoing letters of a company
+         * @description Requires CORRESPONDENCE:VIEW. Filtered by data scope (EMPLOYEE sees self-authored letters).
+         */
+        get: operations["listOutgoingLetters"];
+        put?: never;
+        /**
+         * Create an outgoing correspondence draft
+         * @description Requires CORRESPONDENCE:CREATE. Starts in DRAFT without assigning an outgoing number (BR-35).
+         */
+        post: operations["createOutgoingDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/outgoing/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get outgoing letter details and approval timeline
+         * @description Readable by author, unit manager in scope, or company HR.
+         */
+        get: operations["getOutgoingLetter"];
+        /**
+         * Update an editable outgoing draft
+         * @description Allowed for the author or company HR while status is DRAFT.
+         */
+        put: operations["updateOutgoingDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/outgoing/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit or resubmit an outgoing draft for workflow approval
+         * @description Requires OUTGOING_LETTER to have an active configured approval route (422 COR_APPROVAL_ROUTE_NOT_CONFIGURED otherwise).
+         */
+        post: operations["submitOutgoingLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/outgoing/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a pending submission back to DRAFT or cancel a DRAFT
+         * @description Allowed for the author or company HR before approval numbering.
+         */
+        post: operations["cancelOutgoingLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/outgoing/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish a numbered outgoing letter with a signed scan
+         * @description Requires company-scoped CORRESPONDENCE:UPDATE on a NUMBERED letter and a valid scan attachment (422 COR_SCAN_REQUIRED otherwise).
+         */
+        post: operations["publishOutgoingLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/correspondence/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload and virus-scan a correspondence scan or draft file
+         * @description Requires CORRESPONDENCE:CREATE or CORRESPONDENCE:UPDATE. Max 20 MB; magic-byte and ClamAV scanned.
+         */
+        post: operations["uploadCorrespondenceAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/correspondence/letters/{id}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download or preview an attachment linked to a correspondence letter
+         * @description Checks read access on the letter and verifies the attachment belongs to it.
+         */
+        get: operations["readCorrespondenceAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3789,7 +4069,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES" | "CALENDAR" | "ONBOARDING";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES" | "CALENDAR" | "ONBOARDING" | "CORRESPONDENCE";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**
@@ -3996,7 +4276,7 @@ export interface components {
          * @description BR-09 template
          * @enum {string}
          */
-        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE";
+        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE" | "OUTGOING_LETTER";
         /** @enum {string} */
         FieldType: "TEXT" | "NUMBER" | "DATE" | "DATE_RANGE" | "SELECT" | "FILE";
         /**
@@ -5784,7 +6064,7 @@ export interface components {
             approvalReminderHours: number;
         };
         /** @enum {string} */
-        NotificationKind: "REQUEST_ASSIGNED" | "REQUEST_REMINDER" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "ANNOUNCEMENT" | "EVENT_REMINDER";
+        NotificationKind: "REQUEST_ASSIGNED" | "REQUEST_REMINDER" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "ANNOUNCEMENT" | "EVENT_REMINDER" | "CORRESPONDENCE_ASSIGNED" | "CORRESPONDENCE_REMINDER";
         NotificationResponse: {
             /** Format: uuid */
             id: string;
@@ -6274,6 +6554,293 @@ export interface components {
         };
         SkipChecklistItemRequest: {
             reason: string;
+        };
+        /** @enum {string} */
+        LetterDirection: "INCOMING" | "OUTGOING";
+        /** @enum {string} */
+        LetterStatus: "NEW" | "IN_PROGRESS" | "COMPLETED" | "DRAFT" | "PENDING_APPROVAL" | "NUMBERED" | "PUBLISHED" | "CANCELLED";
+        /** @enum {string} */
+        LetterAssignmentStatus: "PENDING" | "COMPLETED";
+        /** @enum {string} */
+        CorrespondenceAttachmentKind: "SCAN" | "DRAFT";
+        CorrespondenceAttachmentResponse: {
+            /** Format: uuid */
+            id: string;
+            originalName: string;
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes: number;
+        };
+        CreateRegisterRequest: {
+            direction: components["schemas"]["LetterDirection"];
+            name: string;
+            code?: string | null;
+            year: number;
+            isDefault?: boolean | null;
+        };
+        UpdateRegisterRequest: {
+            name: string;
+            code?: string | null;
+            active: boolean;
+            isDefault: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CorrespondenceRegisterResponse: {
+            /** Format: uuid */
+            id: string;
+            direction: components["schemas"]["LetterDirection"];
+            name: string;
+            code?: string | null;
+            year: number;
+            currentNumber: number;
+            active: boolean;
+            isDefault: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        RegisterIncomingRequest: {
+            /** Format: uuid */
+            registerId: string;
+            originalNumber: string;
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            receivedDate: string;
+            sender: string;
+            subject: string;
+            content?: string | null;
+            /** Format: uuid */
+            scanAttachmentId?: string | null;
+        };
+        UpdateIncomingRequest: {
+            originalNumber: string;
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            receivedDate: string;
+            sender: string;
+            subject: string;
+            content?: string | null;
+            /** Format: uuid */
+            scanAttachmentId?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        AssignLetterRequest: {
+            /** Format: uuid */
+            assigneeEmployeeId: string;
+            instruction: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        CompleteAssignmentRequest: {
+            resultNote?: string | null;
+        };
+        LetterAssignmentResponse: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            /** Format: uuid */
+            assignedByAccountId: string;
+            assignedByName: string;
+            /** Format: uuid */
+            assigneeEmployeeId: string;
+            /** Format: uuid */
+            assigneeAccountId: string;
+            assigneeName: string;
+            instruction: string;
+            /** Format: date */
+            dueDate: string;
+            status: components["schemas"]["LetterAssignmentStatus"];
+            overdue: boolean;
+            resultNote?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: date-time */
+            remindedAt?: string | null;
+        };
+        IncomingLetterSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            registerId: string;
+            registerName: string;
+            year: number;
+            number: number;
+            formattedNumber: string;
+            originalNumber: string;
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            receivedDate: string;
+            sender: string;
+            subject: string;
+            status: components["schemas"]["LetterStatus"];
+            hasOverdueAssignment: boolean;
+            /** Format: date */
+            nextDueDate?: string | null;
+            currentAssignees?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        IncomingLetterPage: {
+            content: components["schemas"]["IncomingLetterSummaryResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        IncomingLetterDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            registerId: string;
+            registerName: string;
+            year: number;
+            number: number;
+            formattedNumber: string;
+            originalNumber: string;
+            /** Format: date */
+            documentDate: string;
+            /** Format: date */
+            receivedDate: string;
+            sender: string;
+            subject: string;
+            content?: string | null;
+            /** Format: uuid */
+            scanAttachmentId?: string | null;
+            scanAttachmentName?: string | null;
+            status: components["schemas"]["LetterStatus"];
+            hasOverdueAssignment: boolean;
+            assignments: components["schemas"]["LetterAssignmentResponse"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateOutgoingDraftRequest: {
+            /** Format: uuid */
+            registerId: string;
+            subject: string;
+            content?: string | null;
+            recipient: string;
+            /** Format: uuid */
+            draftAttachmentId?: string | null;
+        };
+        UpdateOutgoingDraftRequest: {
+            subject: string;
+            content?: string | null;
+            recipient: string;
+            /** Format: uuid */
+            draftAttachmentId?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        OutgoingActionRequest: {
+            /** Format: int64 */
+            version?: number | null;
+        };
+        PublishOutgoingRequest: {
+            /** Format: uuid */
+            scanAttachmentId?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        ApprovalStepResponse: {
+            position: number;
+            kind: string;
+            state: string;
+            approverNames: string[];
+            decidedByName?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            reason?: string | null;
+        };
+        OutgoingLetterSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            registerId: string;
+            registerName: string;
+            year: number;
+            number?: number | null;
+            formattedNumber?: string | null;
+            subject: string;
+            recipient: string;
+            /** Format: uuid */
+            authorEmployeeId?: string | null;
+            /** Format: uuid */
+            authorAccountId?: string | null;
+            authorName: string | null;
+            status: components["schemas"]["LetterStatus"];
+            /** Format: date-time */
+            numberedAt?: string | null;
+            /** Format: date-time */
+            publishedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        OutgoingLetterPage: {
+            content: components["schemas"]["OutgoingLetterSummaryResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        OutgoingLetterDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            registerId: string;
+            registerName: string;
+            year: number;
+            number?: number | null;
+            formattedNumber?: string | null;
+            subject: string;
+            content?: string | null;
+            recipient: string;
+            /** Format: uuid */
+            authorEmployeeId?: string | null;
+            /** Format: uuid */
+            authorAccountId?: string | null;
+            authorName?: string | null;
+            /** Format: uuid */
+            workflowRequestId?: string | null;
+            lastRejectionReason?: string | null;
+            /** Format: date-time */
+            numberedAt?: string | null;
+            /** Format: date-time */
+            publishedAt?: string | null;
+            /** Format: uuid */
+            publishedByAccountId?: string | null;
+            publishedByName?: string | null;
+            /** Format: uuid */
+            draftAttachmentId?: string | null;
+            draftAttachmentName?: string | null;
+            /** Format: uuid */
+            scanAttachmentId?: string | null;
+            scanAttachmentName?: string | null;
+            status: components["schemas"]["LetterStatus"];
+            approvalSteps: components["schemas"]["ApprovalStepResponse"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
         };
     };
     responses: {
@@ -12636,6 +13203,566 @@ export interface operations {
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
             422: components["responses"]["Problem"];
+        };
+    };
+    listCorrespondenceRegisters: {
+        parameters: {
+            query?: {
+                direction?: components["schemas"]["LetterDirection"];
+                year?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Registers of the company */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrespondenceRegisterResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createCorrespondenceRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Register created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrespondenceRegisterResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updateCorrespondenceRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description Register updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrespondenceRegisterResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listIncomingLetters: {
+        parameters: {
+            query?: {
+                registerId?: string;
+                year?: number;
+                status?: components["schemas"]["LetterStatus"];
+                overdueOnly?: boolean;
+                q?: string;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of incoming letters */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomingLetterPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    registerIncomingLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIncomingRequest"];
+            };
+        };
+        responses: {
+            /** @description Incoming letter registered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getIncomingLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Incoming letter details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomingLetterDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateIncomingLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateIncomingRequest"];
+            };
+        };
+        responses: {
+            /** @description Incoming letter updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    assignIncomingLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignLetterRequest"];
+            };
+        };
+        responses: {
+            /** @description Incoming letter assigned */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    completeIncomingAssignment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                assignmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CompleteAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Assignment completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncomingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    listOutgoingLetters: {
+        parameters: {
+            query?: {
+                registerId?: string;
+                year?: number;
+                status?: components["schemas"]["LetterStatus"];
+                mineOnly?: boolean;
+                q?: string;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of outgoing letters */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutgoingLetterPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createOutgoingDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateOutgoingDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Outgoing draft created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutgoingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getOutgoingLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Outgoing letter details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutgoingLetterDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateOutgoingDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOutgoingDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description Outgoing draft updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutgoingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    submitOutgoingLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OutgoingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Outgoing letter submitted for approval */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutgoingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    cancelOutgoingLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OutgoingActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Outgoing letter updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutgoingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    publishOutgoingLetter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PublishOutgoingRequest"];
+            };
+        };
+        responses: {
+            /** @description Outgoing letter published */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutgoingLetterDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    uploadCorrespondenceAttachment: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["CorrespondenceAttachmentKind"];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Attachment stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorrespondenceAttachmentResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    readCorrespondenceAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Binary attachment stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
 }
