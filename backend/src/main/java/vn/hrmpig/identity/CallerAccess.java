@@ -14,6 +14,7 @@ import vn.hrmpig.identity.DataScope.CompanyReach;
  * @param email login e-mail, for the audit log
  * @param systemAdmin may do everything in the group
  * @param companyAuthorities {@code FEATURE:ACTION} (and {@code SENSITIVE:VIEW}) per company
+ * @param groupAuthorities authorities held through {@code GROUP}-scoped roles
  * @param scope data scope, union of the assignments
  */
 public record CallerAccess(
@@ -21,6 +22,7 @@ public record CallerAccess(
     String email,
     boolean systemAdmin,
     Map<UUID, Set<String>> companyAuthorities,
+    Set<String> groupAuthorities,
     DataScope scope) {
 
   /** Copies the rights so they cannot change after they are built. */
@@ -28,6 +30,17 @@ public record CallerAccess(
     Map<UUID, Set<String>> copy = new HashMap<>();
     companyAuthorities.forEach((company, held) -> copy.put(company, Set.copyOf(held)));
     companyAuthorities = Map.copyOf(copy);
+    groupAuthorities = groupAuthorities == null ? Set.of() : Set.copyOf(groupAuthorities);
+  }
+
+  /** Legacy 5-arg constructor with empty group-scoped authorities. */
+  public CallerAccess(
+      UUID accountId,
+      String email,
+      boolean systemAdmin,
+      Map<UUID, Set<String>> companyAuthorities,
+      DataScope scope) {
+    this(accountId, email, systemAdmin, companyAuthorities, Set.of(), scope);
   }
 
   /**
@@ -36,6 +49,14 @@ public record CallerAccess(
    */
   public boolean can(UUID companyId, Feature feature, Action action) {
     return holds(companyId, IdentityPermissions.authority(feature, action));
+  }
+
+  /**
+   * Whether the caller holds {@code feature:action} across the group (via {@code systemAdmin} or a
+   * {@code GROUP}-scoped role).
+   */
+  public boolean hasGroupAuthority(Feature feature, Action action) {
+    return systemAdmin || groupAuthorities.contains(IdentityPermissions.authority(feature, action));
   }
 
   /** Whether the caller may see sensitive fields of records in {@code companyId} (BR-03). */

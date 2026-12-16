@@ -34,6 +34,8 @@ tags:
     description: Asset types, assets with generated codes and QR labels, holder/location and history (US-37, US-39, BR-31)
   - name: advance
     description: Purchasing advances, disbursements, settlements with receipts, and asset creation (US-54, US-55, BR-45)
+  - name: reporting
+    description: Access audit log lookup/export and consolidated HR headcount reports (US-51, US-23)
 paths:
   /health:
     get:
@@ -4958,6 +4960,119 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /audit-logs:
+    get:
+      tags: [reporting]
+      operationId: searchAuditLogs
+      summary: Search access and change audit logs
+      description: Needs AUDIT_LOGS:VIEW (BR-42). Filter bounds are interpreted in Asia/Ho_Chi_Minh and capped at 12 months. Records a VIEW entry after reading.
+      parameters:
+        - { name: companyId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: actorId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: systemOnly, in: query, required: false, schema: { type: boolean, default: false } }
+        - { name: entityType, in: query, required: false, schema: { $ref: "#/components/schemas/AuditEntityType" } }
+        - { name: entityId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: query, required: false, description: "Employee id; matches EMPLOYEE, CONTRACT and ASSIGNMENT entries for that employee", schema: { type: string, format: uuid } }
+        - { name: action, in: query, required: false, schema: { $ref: "#/components/schemas/AuditAction" } }
+        - { name: from, in: query, required: false, description: Start date YYYY-MM-DD (Asia/Ho_Chi_Minh), schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, description: End date YYYY-MM-DD (Asia/Ho_Chi_Minh), schema: { type: string, format: date } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Size" }
+      responses:
+        "200":
+          description: Matching audit log page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditLogPageResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /audit-logs/export:
+    get:
+      tags: [reporting]
+      operationId: exportAuditLogs
+      summary: Export filtered audit logs to Excel (.xlsx)
+      description: Needs AUDIT_LOGS:VIEW (BR-42). Capped at 10,000 rows (422 REPORTING_EXPORT_TOO_LARGE). Formula-safe (SEC-14) and records an EXPORT audit entry.
+      parameters:
+        - { name: companyId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: actorId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: systemOnly, in: query, required: false, schema: { type: boolean, default: false } }
+        - { name: entityType, in: query, required: false, schema: { $ref: "#/components/schemas/AuditEntityType" } }
+        - { name: entityId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: action, in: query, required: false, schema: { $ref: "#/components/schemas/AuditAction" } }
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Formula-safe Excel export
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /reports/headcount:
+    get:
+      tags: [reporting]
+      operationId: getHeadcountReport
+      summary: Consolidated monthly headcount and contract breakdown report
+      description: Needs REPORTS:VIEW. Group-scoped callers see all companies and groupTotal; company/unit-scoped callers see only their scope with groupTotal = null.
+      parameters:
+        - { name: month, in: query, required: false, description: Month as YYYY-MM (defaults to current month in Asia/Ho_Chi_Minh), schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" } }
+        - { name: companyId, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Consolidated headcount report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HeadcountReportResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /reports/headcount/export:
+    get:
+      tags: [reporting]
+      operationId: exportHeadcountReport
+      summary: Export consolidated headcount report as 2-sheet Excel (.xlsx)
+      description: Needs REPORTS:VIEW. Sheet 1 summarizes companies (and group total if authorized); Sheet 2 lists unit breakdown. Formula-safe (SEC-14) and records an EXPORT audit entry.
+      parameters:
+        - { name: month, in: query, required: false, schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" } }
+        - { name: companyId, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Formula-safe 2-sheet Excel workbook
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /reports/headcount/companies/{companyId}/units:
+    get:
+      tags: [reporting]
+      operationId: getCompanyUnitHeadcount
+      summary: Unit-level headcount breakdown for a company in a month
+      description: Needs REPORTS:VIEW on the company. Assigns each employee to their PRIMARY assignment unit at month end (fallback emp_employee.unit_id).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: month, in: query, required: false, schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" } }
+      responses:
+        "200":
+          description: Unit headcount breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/UnitHeadcountItem" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
 components:
   responses:
     Problem:
@@ -5106,7 +5221,7 @@ components:
     Feature:
       type: string
       description: Function group (BR-02)
-      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, USERS, ASSETS, ADVANCES]
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES]
     PermissionAction:
       type: string
       enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
@@ -6976,5 +7091,94 @@ components:
         version: { type: integer, format: int64 }
         lines: { type: array, items: { $ref: "#/components/schemas/SettlementLineResponse" } }
         steps: { type: array, items: { $ref: "#/components/schemas/AdvanceStepResponse" } }
+    AuditAction:
+      type: string
+      enum: [VIEW_SENSITIVE, CREATE, UPDATE, DELETE, VIEW, EXPORT]
+    AuditEntityType:
+      type: string
+      enum: [EMPLOYEE, CONTRACT, ASSIGNMENT, DOCUMENT, TIMESHEET, TIMESHEET_DAY, ROLE, ACCOUNT, AUDIT_LOG, HEADCOUNT_REPORT]
+    AuditLogItem:
+      type: object
+      required: [id, companyName, actorDisplay, action, entityType, entityId, fields, fieldLabels, occurredAt, occurredAtDisplay]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: [string, "null"], format: uuid }
+        companyName: { type: string }
+        actorId: { type: [string, "null"], format: uuid }
+        actorEmail: { type: [string, "null"] }
+        actorDisplay: { type: string }
+        action: { $ref: "#/components/schemas/AuditAction" }
+        entityType: { type: string }
+        entityId: { type: string, format: uuid }
+        entityLabel: { type: [string, "null"] }
+        fields: { type: array, items: { type: string } }
+        fieldLabels: { type: array, items: { type: string } }
+        occurredAt: { type: string, format: date-time }
+        occurredAtDisplay: { type: string }
+        ipAddress: { type: [string, "null"] }
+    AuditLogPageResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content: { type: array, items: { $ref: "#/components/schemas/AuditLogItem" } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    ContractBreakdown:
+      type: object
+      required: [probation, fixedTerm, indefinite, noContract]
+      properties:
+        probation: { type: integer, format: int64 }
+        fixedTerm: { type: integer, format: int64 }
+        indefinite: { type: integer, format: int64 }
+        noContract: { type: integer, format: int64 }
+    CompanyHeadcountItem:
+      type: object
+      required: [companyName, opening, joined, left, closing, turnoverRatePct, expiringContracts, contracts]
+      properties:
+        companyId: { type: [string, "null"], format: uuid }
+        companyCode: { type: [string, "null"] }
+        companyName: { type: string }
+        companyStatus: { type: [string, "null"] }
+        opening: { type: integer, format: int64 }
+        joined: { type: integer, format: int64 }
+        left: { type: integer, format: int64 }
+        closing: { type: integer, format: int64 }
+        turnoverRatePct: { type: number, format: double }
+        expiringContracts: { type: integer, format: int64 }
+        contracts: { $ref: "#/components/schemas/ContractBreakdown" }
+    UnitHeadcountItem:
+      type: object
+      required: [unitId, unitCode, unitName, opening, joined, left, closing, turnoverRatePct, expiringContracts, contracts]
+      properties:
+        unitId: { type: string, format: uuid }
+        unitCode: { type: string }
+        unitName: { type: string }
+        parentId: { type: [string, "null"], format: uuid }
+        opening: { type: integer, format: int64 }
+        joined: { type: integer, format: int64 }
+        left: { type: integer, format: int64 }
+        closing: { type: integer, format: int64 }
+        turnoverRatePct: { type: number, format: double }
+        expiringContracts: { type: integer, format: int64 }
+        contracts: { $ref: "#/components/schemas/ContractBreakdown" }
+    HeadcountReportScope:
+      type: string
+      enum: [GROUP, COMPANY, UNIT]
+    HeadcountReportResponse:
+      type: object
+      required: [month, periodStart, periodEnd, asOf, scope, companies]
+      properties:
+        month: { type: string }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        asOf: { type: string, format: date }
+        scope: { $ref: "#/components/schemas/HeadcountReportScope" }
+        companies: { type: array, items: { $ref: "#/components/schemas/CompanyHeadcountItem" } }
+        groupTotal:
+          oneOf:
+            - $ref: "#/components/schemas/CompanyHeadcountItem"
+            - type: "null"
 security:
   - sessionCookie: []

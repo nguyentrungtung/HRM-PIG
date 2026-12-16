@@ -2999,6 +2999,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search access and change audit logs
+         * @description Needs AUDIT_LOGS:VIEW (BR-42). Filter bounds are interpreted in Asia/Ho_Chi_Minh and capped at 12 months. Records a VIEW entry after reading.
+         */
+        get: operations["searchAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export filtered audit logs to Excel (.xlsx)
+         * @description Needs AUDIT_LOGS:VIEW (BR-42). Capped at 10,000 rows (422 REPORTING_EXPORT_TOO_LARGE). Formula-safe (SEC-14) and records an EXPORT audit entry.
+         */
+        get: operations["exportAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/headcount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consolidated monthly headcount and contract breakdown report
+         * @description Needs REPORTS:VIEW. Group-scoped callers see all companies and groupTotal; company/unit-scoped callers see only their scope with groupTotal = null.
+         */
+        get: operations["getHeadcountReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/headcount/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export consolidated headcount report as 2-sheet Excel (.xlsx)
+         * @description Needs REPORTS:VIEW. Sheet 1 summarizes companies (and group total if authorized); Sheet 2 lists unit breakdown. Formula-safe (SEC-14) and records an EXPORT audit entry.
+         */
+        get: operations["exportHeadcountReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/headcount/companies/{companyId}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unit-level headcount breakdown for a company in a month
+         * @description Needs REPORTS:VIEW on the company. Assigns each employee to their PRIMARY assignment unit at month end (fallback emp_employee.unit_id).
+         */
+        get: operations["getCompanyUnitHeadcount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3117,7 +3217,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "USERS" | "ASSETS" | "ADVANCES";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**
@@ -5030,6 +5130,105 @@ export interface components {
             version: number;
             lines: components["schemas"]["SettlementLineResponse"][];
             steps: components["schemas"]["AdvanceStepResponse"][];
+        };
+        /** @enum {string} */
+        AuditAction: "VIEW_SENSITIVE" | "CREATE" | "UPDATE" | "DELETE" | "VIEW" | "EXPORT";
+        /** @enum {string} */
+        AuditEntityType: "EMPLOYEE" | "CONTRACT" | "ASSIGNMENT" | "DOCUMENT" | "TIMESHEET" | "TIMESHEET_DAY" | "ROLE" | "ACCOUNT" | "AUDIT_LOG" | "HEADCOUNT_REPORT";
+        AuditLogItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId?: string | null;
+            companyName: string;
+            /** Format: uuid */
+            actorId?: string | null;
+            actorEmail?: string | null;
+            actorDisplay: string;
+            action: components["schemas"]["AuditAction"];
+            entityType: string;
+            /** Format: uuid */
+            entityId: string;
+            entityLabel?: string | null;
+            fields: string[];
+            fieldLabels: string[];
+            /** Format: date-time */
+            occurredAt: string;
+            occurredAtDisplay: string;
+            ipAddress?: string | null;
+        };
+        AuditLogPageResponse: {
+            content: components["schemas"]["AuditLogItem"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        ContractBreakdown: {
+            /** Format: int64 */
+            probation: number;
+            /** Format: int64 */
+            fixedTerm: number;
+            /** Format: int64 */
+            indefinite: number;
+            /** Format: int64 */
+            noContract: number;
+        };
+        CompanyHeadcountItem: {
+            /** Format: uuid */
+            companyId?: string | null;
+            companyCode?: string | null;
+            companyName: string;
+            companyStatus?: string | null;
+            /** Format: int64 */
+            opening: number;
+            /** Format: int64 */
+            joined: number;
+            /** Format: int64 */
+            left: number;
+            /** Format: int64 */
+            closing: number;
+            /** Format: double */
+            turnoverRatePct: number;
+            /** Format: int64 */
+            expiringContracts: number;
+            contracts: components["schemas"]["ContractBreakdown"];
+        };
+        UnitHeadcountItem: {
+            /** Format: uuid */
+            unitId: string;
+            unitCode: string;
+            unitName: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int64 */
+            opening: number;
+            /** Format: int64 */
+            joined: number;
+            /** Format: int64 */
+            left: number;
+            /** Format: int64 */
+            closing: number;
+            /** Format: double */
+            turnoverRatePct: number;
+            /** Format: int64 */
+            expiringContracts: number;
+            contracts: components["schemas"]["ContractBreakdown"];
+        };
+        /** @enum {string} */
+        HeadcountReportScope: "GROUP" | "COMPANY" | "UNIT";
+        HeadcountReportResponse: {
+            month: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            /** Format: date */
+            asOf: string;
+            scope: components["schemas"]["HeadcountReportScope"];
+            companies: components["schemas"]["CompanyHeadcountItem"][];
+            groupTotal?: components["schemas"]["CompanyHeadcountItem"] | null;
         };
     };
     responses: {
@@ -10248,6 +10447,164 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    searchAuditLogs: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                actorId?: string;
+                systemOnly?: boolean;
+                entityType?: components["schemas"]["AuditEntityType"];
+                entityId?: string;
+                /** @description Employee id; matches EMPLOYEE, CONTRACT and ASSIGNMENT entries for that employee */
+                employeeId?: string;
+                action?: components["schemas"]["AuditAction"];
+                /** @description Start date YYYY-MM-DD (Asia/Ho_Chi_Minh) */
+                from?: string;
+                /** @description End date YYYY-MM-DD (Asia/Ho_Chi_Minh) */
+                to?: string;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching audit log page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPageResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    exportAuditLogs: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                actorId?: string;
+                systemOnly?: boolean;
+                entityType?: components["schemas"]["AuditEntityType"];
+                entityId?: string;
+                employeeId?: string;
+                action?: components["schemas"]["AuditAction"];
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formula-safe Excel export */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getHeadcountReport: {
+        parameters: {
+            query?: {
+                /** @description Month as YYYY-MM (defaults to current month in Asia/Ho_Chi_Minh) */
+                month?: string;
+                companyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consolidated headcount report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadcountReportResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    exportHeadcountReport: {
+        parameters: {
+            query?: {
+                month?: string;
+                companyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formula-safe 2-sheet Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getCompanyUnitHeadcount: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unit headcount breakdown */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitHeadcountItem"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
 }

@@ -1,11 +1,13 @@
 package vn.hrmpig.employee.internal.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import vn.hrmpig.employee.internal.dto.HeadcountRows;
 import vn.hrmpig.employee.internal.entity.Assignment;
 import vn.hrmpig.employee.internal.entity.AssignmentKind;
 
@@ -41,4 +43,13 @@ public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
   /** Employees with any work-history row at {@code unitId}: the unit cannot be deleted. */
   @Query("select count(distinct a.employeeId) from Assignment a where a.unitId = :unitId")
   long countEmployeesWithHistoryAt(@Param("unitId") UUID unitId);
+
+  /** Minimal primary assignment rows across companies for period-end unit lookup. */
+  @Query(
+      "select new vn.hrmpig.employee.internal.dto.HeadcountRows$AssignmentRow("
+          + "a.companyId, a.employeeId, a.unitId, a.startDate, a.endDate)"
+          + " from Assignment a where a.companyId in :companyIds and a.kind ="
+          + " vn.hrmpig.employee.internal.entity.AssignmentKind.PRIMARY")
+  List<HeadcountRows.AssignmentRow> findPrimaryRows(
+      @Param("companyIds") Collection<UUID> companyIds);
 }

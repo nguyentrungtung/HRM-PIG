@@ -154,6 +154,7 @@ docs/qa/TASK-025.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 12:22 — checkpoint cp-2: Slice 2: OpenAPI, identity groupAuthorities & SEC-09, organization/employee facades
 - 2026-12-16 12:03 — checkpoint cp-1: Slice 1: migrations, ClientIpFilter, ExcelExports, AuditFacade search
 - 2026-12-16 11:38 — Plan approved by Tùng Nguyễn
 - 2026-12-16 11:05 — started in worktree ../HRM-TASK-025 on feature/TASK-025-xem-va-tra-cuu-nhat-ky-truy-cap-bao-cao (base: origin/develop)
