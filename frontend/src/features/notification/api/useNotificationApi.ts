@@ -32,9 +32,14 @@ const ERR_KEYS: Partial<Record<string, string>> = {
   NTF_INVALID_TARGET_UNIT: 'notification.errors.invalidTargetUnit',
   NTF_TOO_MANY_ATTACHMENTS: 'notification.errors.tooManyAttachments',
   NTF_EMPTY_CONTENT: 'notification.errors.emptyContent',
+  NTF_ATTACHMENT_NOT_FOUND: 'notification.errors.attachmentNotFound',
+  NTF_FILE_TOO_LARGE: 'notification.errors.fileTooLarge',
+  NTF_INVALID_ATTACHMENT: 'notification.errors.invalidAttachment',
+  DOC_EMPTY_FILE: 'notification.errors.emptyFile',
   DOC_FILE_TOO_LARGE: 'notification.errors.fileTooLarge',
   DOC_UNSUPPORTED_TYPE: 'notification.errors.unsupportedFile',
   DOC_VIRUS_DETECTED: 'notification.errors.virusDetected',
+  DOC_VIRUS_SCAN_UNAVAILABLE: 'notification.errors.virusScanUnavailable',
   COMMON_FORBIDDEN: 'notification.errors.forbidden',
 };
 

@@ -9,6 +9,7 @@ public enum NotificationErrorCode implements ErrorCode {
   TOO_MANY_ATTACHMENTS(HttpStatus.UNPROCESSABLE_CONTENT),
   EMPTY_CONTENT(HttpStatus.UNPROCESSABLE_CONTENT),
   ATTACHMENT_NOT_FOUND(HttpStatus.UNPROCESSABLE_CONTENT),
+  FILE_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT),
   INVALID_ATTACHMENT(HttpStatus.BAD_REQUEST);
 
   private final HttpStatus status;

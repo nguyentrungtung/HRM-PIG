@@ -1,34 +1,40 @@
 package vn.hrmpig.notification.internal.service;
 
+import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailParseException;
+import org.springframework.mail.MailPreparationException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.notification.internal.entity.Notification;
 import vn.hrmpig.notification.internal.repository.NotificationRepository;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
+import vn.hrmpig.shared.tenant.TenantSessions;
 
 /**
- * Sends notification e-mails after commit (AC2). Marks each notification {@code email_sent_at} in
- * its own short transaction after SMTP succeeds, and lets SMTP exceptions propagate so Spring
- * Modulith's outbox retries only unsent recipients.
+ * Sends one notification e-mail per outbox event after commit (AC2). Binds tenant filters and
+ * PostgreSQL RLS to the active listener transaction via {@link TenantSessions#apply} without
+ * borrowing extra connections, skips permanent address/preparation errors, and lets transient SMTP
+ * failures propagate for retry.
  */
 @Component
 class NotificationEmailListener {
+
+  private static final Logger LOG = LoggerFactory.getLogger(NotificationEmailListener.class);
 
   private final NotificationRepository notifications;
   private final NotificationService notificationService;
@@ -36,8 +42,7 @@ class NotificationEmailListener {
   private final OrganizationFacade orgs;
   private final CurrentTenant tenant;
   private final ObjectProvider<JavaMailSender> mailSender;
-  private final TransactionTemplate readTx;
-  private final TransactionTemplate writeTx;
+  private final EntityManager entityManager;
   private final Clock clock;
   private final String mailFrom;
   private final String publicUrl;
@@ -50,7 +55,7 @@ class NotificationEmailListener {
       OrganizationFacade orgs,
       CurrentTenant tenant,
       ObjectProvider<JavaMailSender> mailSender,
-      PlatformTransactionManager txManager,
+      EntityManager entityManager,
       Clock clock,
       @Value("${app.identity.mail-from:HRM <no-reply@hrm.local>}") String mailFrom,
       @Value("${app.identity.public-url:http://127.0.0.1:8081}") String publicUrl) {
@@ -60,11 +65,7 @@ class NotificationEmailListener {
     this.orgs = orgs;
     this.tenant = tenant;
     this.mailSender = mailSender;
-    this.readTx = new TransactionTemplate(txManager);
-    this.readTx.setReadOnly(true);
-    this.readTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-    this.writeTx = new TransactionTemplate(txManager);
-    this.writeTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.entityManager = entityManager;
     this.clock = clock;
     this.mailFrom = mailFrom;
     this.publicUrl = publicUrl;
@@ -80,24 +81,30 @@ class NotificationEmailListener {
       return;
     }
     TenantContext context = TenantContext.companies(orgs.groupId(), Set.of(event.companyId()));
-    List<PendingMail> pending =
-        tenant.callAs(context, () -> readTx.execute(s -> loadPending(event.notificationIds())));
-    if (pending == null || pending.isEmpty()) {
+    tenant.runAs(
+        context,
+        () -> {
+          TenantSessions.apply(entityManager, context);
+          List<PendingMail> pending = loadPending(event.notificationIds());
+          for (PendingMail item : pending) {
+            sendOne(sender, item);
+          }
+        });
+  }
+
+  private void sendOne(JavaMailSender sender, PendingMail item) {
+    SimpleMailMessage message = new SimpleMailMessage();
+    message.setFrom(mailFrom);
+    message.setTo(item.to());
+    message.setSubject(item.subject());
+    message.setText(item.body());
+    try {
+      sender.send(message);
+    } catch (MailParseException | MailPreparationException ex) {
+      LOG.warn("Skipping invalid notification e-mail notificationId={}", item.id(), ex);
       return;
     }
-    for (PendingMail item : pending) {
-      SimpleMailMessage message = new SimpleMailMessage();
-      message.setFrom(mailFrom);
-      message.setTo(item.to());
-      message.setSubject(item.subject());
-      message.setText(item.body());
-      sender.send(message);
-      tenant.runAs(
-          context,
-          () ->
-              writeTx.executeWithoutResult(
-                  s -> notificationService.markEmailSent(item.id(), clock.instant())));
-    }
+    notificationService.markEmailSent(item.id(), clock.instant());
   }
 
   private List<PendingMail> loadPending(List<UUID> notificationIds) {

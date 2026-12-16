@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -13,10 +14,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.document.AttachmentFacade;
 import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.identity.DataScope;
 import vn.hrmpig.notification.internal.dto.AnnouncementAttachmentResponse;
 import vn.hrmpig.notification.internal.dto.AnnouncementDetailResponse;
 import vn.hrmpig.notification.internal.dto.AnnouncementResponse;
 import vn.hrmpig.notification.internal.entity.Announcement;
+import vn.hrmpig.notification.internal.entity.AnnouncementTargetType;
 import vn.hrmpig.notification.internal.entity.Notification;
 import vn.hrmpig.notification.internal.repository.AnnouncementRepository;
 import vn.hrmpig.notification.internal.repository.NotificationRepository;
@@ -60,15 +63,12 @@ public class AnnouncementQueryService {
     if (!organization.companyVisible(companyId)) {
       throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
     }
-    boolean canManage = guard.canCreateAnnouncement(companyId);
+    boolean canCreate = guard.canCreateAnnouncement(companyId);
     PageRequest pageable = PageRequest.of(Math.max(0, page), clampSize(size));
-    Page<Announcement> found =
-        canManage
-            ? announcements.findByCompanyIdOrderByPublishedAtDesc(companyId, pageable)
-            : announcements.findVisibleToRecipient(companyId, caller.accountId(), pageable);
+    Page<Announcement> found = queryPage(companyId, caller, canCreate, pageable);
     List<UUID> ids = found.getContent().stream().map(Announcement::getId).toList();
     Map<UUID, Instant> readAtByAnnouncement = readAtMap(ids, caller.accountId());
-    Map<UUID, Integer> readCounts = canManage ? readCountMap(ids) : Map.of();
+    Map<UUID, Integer> readCounts = canCreate ? readCountMap(ids) : Map.of();
     return PageResponse.from(
         found.map(a ->
             new AnnouncementResponse(
@@ -80,7 +80,7 @@ public class AnnouncementQueryService {
                 a.getAuthorName(),
                 a.getPublishedAt(),
                 a.getRecipientCount(),
-                readCounts.getOrDefault(a.getId(), 0),
+                canManage(caller, a) ? readCounts.getOrDefault(a.getId(), 0) : 0,
                 readAtByAnnouncement.get(a.getId()))));
   }
 
@@ -101,7 +101,7 @@ public class AnnouncementQueryService {
       readAt = notification.getReadAt();
     }
     int readCount =
-        guard.canCreateAnnouncement(announcement.getCompanyId())
+        canManage(caller, announcement)
             ? Math.toIntExact(notifications.countByAnnouncementIdAndReadAtIsNotNull(id))
             : 0;
     return toDetail(announcement, readCount, readAt);
@@ -139,13 +139,40 @@ public class AnnouncementQueryService {
         files);
   }
 
+  private Page<Announcement> queryPage(
+      UUID companyId, CallerAccess caller, boolean canCreate, PageRequest pageable) {
+    if (!canCreate) {
+      return announcements.findVisibleToRecipient(companyId, caller.accountId(), pageable);
+    }
+    if (caller.reaches(companyId, null, null)) {
+      return announcements.findByCompanyIdOrderByPublishedAtDesc(companyId, pageable);
+    }
+    DataScope.CompanyReach reach = caller.scope().companies().get(companyId);
+    Set<UUID> unitIds = reach == null ? Set.of() : reach.unitIds();
+    return unitIds.isEmpty()
+        ? announcements.findVisibleToRecipient(companyId, caller.accountId(), pageable)
+        : announcements.findVisibleToScopedCreator(
+            companyId, caller.accountId(), unitIds, pageable);
+  }
+
+  private boolean canManage(CallerAccess caller, Announcement announcement) {
+    if (!guard.canCreateAnnouncement(announcement.getCompanyId())) {
+      return false;
+    }
+    UUID unitId =
+        announcement.getTargetType() == AnnouncementTargetType.COMPANY
+            ? null
+            : announcement.getTargetUnitId();
+    return caller.reaches(announcement.getCompanyId(), unitId, null);
+  }
+
   private Announcement loadAuthorized(UUID id, CallerAccess caller) {
     Announcement announcement =
         announcements
             .findById(id)
             .orElseThrow(
                 () -> new BusinessException(CommonErrorCode.NOT_FOUND, "Announcement not found"));
-    boolean canManage = guard.canCreateAnnouncement(announcement.getCompanyId());
+    boolean canManage = canManage(caller, announcement);
     boolean isRecipient =
         notifications.findByAnnouncementIdAndRecipientAccountId(id, caller.accountId()).isPresent();
     if (!canManage && !isRecipient) {

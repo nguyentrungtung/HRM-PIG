@@ -1,4 +1,4 @@
-import { Button, Segmented, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Segmented, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useWorkingCompany } from '../../workspace';
 import {
+  notificationErrorKey,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
@@ -48,6 +49,44 @@ function buildColumns(
   ];
 }
 
+interface HeaderProps {
+  unreadOnly: boolean;
+  markPending: boolean;
+  onFilter: (unread: boolean) => void;
+  onMarkAll: () => void;
+}
+
+function NotificationsHeader({
+  unreadOnly,
+  markPending,
+  onFilter,
+  onMarkAll,
+}: HeaderProps): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <Typography.Title level={3} className="!mb-0">
+        {t('notification.nav.all')}
+      </Typography.Title>
+      <div className="flex flex-wrap items-center gap-2">
+        <Segmented
+          value={unreadOnly ? 'unread' : 'all'}
+          options={[
+            { label: t('notification.filterAll'), value: 'all' },
+            { label: t('notification.filterUnread'), value: 'unread' },
+          ]}
+          onChange={(v) => {
+            onFilter(v === 'unread');
+          }}
+        />
+        <Button loading={markPending} onClick={onMarkAll}>
+          {t('notification.actions.markAllRead')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function NotificationsPage(): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -57,6 +96,7 @@ export function NotificationsPage(): ReactElement {
   const list = useNotifications(companyId, unreadOnly, page, 20);
   const markRead = useMarkNotificationRead(companyId);
   const markAll = useMarkAllNotificationsRead(companyId);
+  const err = list.error ?? markRead.error ?? markAll.error;
   const columns = buildColumns(t, (r) => {
     if (!r.readAt) markRead.mutate(r.id);
     void navigate(r.link);
@@ -64,32 +104,18 @@ export function NotificationsPage(): ReactElement {
 
   return (
     <section>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Typography.Title level={3} className="!mb-0">
-          {t('notification.nav.all')}
-        </Typography.Title>
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            value={unreadOnly ? 'unread' : 'all'}
-            options={[
-              { label: t('notification.filterAll'), value: 'all' },
-              { label: t('notification.filterUnread'), value: 'unread' },
-            ]}
-            onChange={(v) => {
-              setPage(0);
-              setUnreadOnly(v === 'unread');
-            }}
-          />
-          <Button
-            loading={markAll.isPending}
-            onClick={() => {
-              markAll.mutate();
-            }}
-          >
-            {t('notification.actions.markAllRead')}
-          </Button>
-        </div>
-      </div>
+      <NotificationsHeader
+        unreadOnly={unreadOnly}
+        markPending={markAll.isPending}
+        onFilter={(u) => {
+          setPage(0);
+          setUnreadOnly(u);
+        }}
+        onMarkAll={() => {
+          markAll.mutate();
+        }}
+      />
+      {err && <Alert type="error" showIcon className="mb-3" title={t(notificationErrorKey(err))} />}
       <Table<NotificationItem>
         rowKey="id"
         loading={list.isLoading}

@@ -83,13 +83,13 @@ CONFIRMED (Tùng Nguyễn, 2026-12-16): Bổ sung endpoint + ô chỉnh approval
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC15.1 — Given tôi uỷ quyền cho Y từ 10/03 đến 14/03 When ngày 11/03 một đơn tới lượt tôi Then đơn giao cho Y và Y nhận thông báo
-- [ ] AC15.2 — Given Y đang nhận uỷ quyền từ tôi When Y uỷ quyền tiếp cho Z Then hệ thống từ chối uỷ quyền chuỗi (negative)
-- [ ] AC16.1 — Given công ty đặt N = 8 giờ When một đơn chờ ở bước của tôi quá 8 giờ Then tôi nhận nhắc qua email và trong ứng dụng
-- [ ] AC16.2 — Given đơn đã được duyệt trước mốc 8 giờ When tới mốc 8 giờ Then không có nhắc nào được gửi (negative)
-- [ ] AC1 — Given tôi chọn người nhận là phòng Kinh doanh When tôi đăng thông báo Then mọi nhân viên phòng Kinh doanh thấy thông báo trong ứng dụng và nhận email
-- [ ] AC2 — Given máy chủ email tạm lỗi When tôi đăng thông báo Then thông báo trong ứng dụng vẫn hiển thị và email được gửi lại tự động (negative)
-- [ ] AC3 — Given tôi là nhân viên phòng Kế toán When phòng Kinh doanh nhận thông báo Then tôi không thấy thông báo đó (negative)
+- [x] AC15.1 — Given tôi uỷ quyền cho Y từ 10/03 đến 14/03 When ngày 11/03 một đơn tới lượt tôi Then đơn giao cho Y và Y nhận thông báo
+- [x] AC15.2 — Given Y đang nhận uỷ quyền từ tôi When Y uỷ quyền tiếp cho Z Then hệ thống từ chối uỷ quyền chuỗi (negative)
+- [x] AC16.1 — Given công ty đặt N = 8 giờ When một đơn chờ ở bước của tôi quá 8 giờ Then tôi nhận nhắc qua email và trong ứng dụng
+- [x] AC16.2 — Given đơn đã được duyệt trước mốc 8 giờ When tới mốc 8 giờ Then không có nhắc nào được gửi (negative)
+- [x] AC1 — Given tôi chọn người nhận là phòng Kinh doanh When tôi đăng thông báo Then mọi nhân viên phòng Kinh doanh thấy thông báo trong ứng dụng và nhận email
+- [x] AC2 — Given máy chủ email tạm lỗi When tôi đăng thông báo Then thông báo trong ứng dụng vẫn hiển thị và email được gửi lại tự động (negative)
+- [x] AC3 — Given tôi là nhân viên phòng Kế toán When phòng Kinh doanh nhận thông báo Then tôi không thấy thông báo đó (negative)
 
 ## Out of scope
 - Đẩy realtime qua WebSocket hoặc Server-Sent Events (dùng TanStack Query refetch/invalidate và polling nhẹ cho chuông thông báo).
@@ -161,13 +161,34 @@ Chi tiết bộ ca kiểm thử (TC-01 … TC-25) xem tại `docs/qa/TASK-030.md
 7. Slice 7 — Frontend Chuông thông báo & Thông báo nội bộ (`NotificationBell`, `NotificationsPage`, `AnnouncementsPage`, `AnnouncementDetailPage`, Vitest) + Docs sống + `kit-run testcov` + checkpoint.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+Đã hoàn thành trọn vẹn US-15 (uỷ quyền duyệt + chống chuỗi 2 chiều), US-16 (nhắc đơn chờ duyệt quá N giờ + cấu hình N giờ theo công ty), US-17 & BR-19 (module `notification`, chuông thông báo, thông báo nội bộ kèm tệp đính kèm & outbox retry email). Ghi chú phạm vi: khi vượt ngưỡng cảnh báo `kit-task size`, Tùng Nguyễn (2026-12-16) đã xác nhận giữ nguyên đầy đủ US-15, US-16, US-17 trong cùng PR `TASK-030` (bao gồm 811 dòng sinh tự động trong `frontend/src/shared/api/schema.d.ts`).
+
+- **Thay đổi chính:**
+  - DB & Facade: 2 migration (`V202612161400__workflow_delegation_and_reminder.sql`, `V202612161410__notification_module.sql`); mở rộng `OrganizationFacade` (`approvalReminderHours*`), `IdentityFacade` (`emailsByAccountIds`), `WorkflowFacade` (`notificationRequestInfo`), `AttachmentFacade` (`metadata`); thêm `TenantSessions.apply` cho các `@ApplicationModuleListener`.
+  - Backend (`workflow` + `notification`): CRUD/thu hồi uỷ quyền, chống chuỗi & GiST chồng ngày, áp uỷ quyền khi mở bước (`DelegationResolver`), nhắc đơn quá hạn (`ApprovalReminderScheduler` + `SKIP LOCKED` + `PESSIMISTIC_WRITE`), module `notification` (`NotificationService`, `WorkflowNotificationListener`, `NotificationEmailListener` gửi 1 email/sự kiện & retry outbox, `AnnouncementService` kiểm phạm vi đơn vị & `HtmlSanitizer`).
+  - Frontend: `DelegationsPage`, nhãn người uỷ quyền ở `PendingApprovalsPage` & `RequestDetailPage`, cấu hình N giờ ở `RequestTypesPage`, `NotificationBell` ở header, `NotificationsPage`, `AnnouncementsPage`, `AnnouncementDetailPage`, map đầy đủ mã lỗi + i18n `vi`/`en`; giới hạn `maxWorkers: 2` trong `frontend/vite.config.ts` và sửa race ở `attendance-punch.test.tsx`.
+- **Kiểm chứng:**
+  - `.agent/scripts/kit-run testcov`: pass (backend `mvn -B verify -Dcoverage.min=0.70` đạt 269 integration tests 0 lỗi/0 thất bại + JaCoCo đạt ngưỡng; frontend 44/44 test files, 231/231 tests pass + `c8` ≥ 70%).
+  - `.agent/scripts/kit-run format`, `lint`, `typecheck`, `arch` (284 modules, 1725 dependencies, 0 vi phạm), `kit-ci api` (Spectral + `apigen` 0 lỗi), `kit-run docs` (101/101 diagram OK).
+  - Rà soát code độc lập (subagent `research`): đã khắc phục 1 BLOCKER, 5 MAJOR và 3 MINOR (1 MINOR giữ nguyên có chủ đích để nhân viên thường không thấy link 403 trên sidebar) + sửa deadlock HikariPool trong async listener (`TenantSessions.apply`).
+
+### Docs impact
+| Area | Updated (file changed in this branch) or n/a — why |
+|---|---|
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/notification.md`, `docs/modules/workflow.md`, `docs/modules/organization.md`, `docs/modules/README.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | `n/a — dùng lại Session auth, RLS app_company_visible, HtmlSanitizer và ClamAV/S3 AttachmentFacade sẵn có` |
+| Glossary (`docs/GLOSSARY.md`) | `n/a — không phát sinh thuật ngữ miền mới ngoài danh sách đã có` |
+| Architecture / module boundaries | `n/a — tuân thủ ranh giới DAG đã khai báo sẵn trong modules.md và xác thực qua ModularityTest / depcruise` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | `n/a — tái sử dụng cơ chế Spring Modulith Outbox (ADR-0005), RLS (ADR-0003) và Document AttachmentFacade hiện hữu` |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 14:56 — checkpoint cp-8: Fix module listener HikariPool deadlock, stabilize frontend tests, update QA and task docs
 - 2026-12-16 13:50 — checkpoint cp-7: Slice 7: frontend notification bell, announcements and living docs
 - 2026-12-16 13:21 — checkpoint cp-6: Slice 6: frontend approval delegations and reminder settings
 - 2026-12-16 13:08 — checkpoint cp-5: Slice 5: internal announcements with attachments and read tracking (US-17)

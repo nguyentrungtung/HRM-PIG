@@ -20,6 +20,7 @@ class AnnouncementAttachments {
 
   private static final int MAX_ATTACHMENTS = 5;
   private static final int MAX_FILE_BYTES = 20 * 1024 * 1024;
+  private static final String OWNER_MODULE = "notification";
   private static final Set<String> ALLOWED_TYPES =
       Set.of(
           "application/pdf",
@@ -46,7 +47,7 @@ class AnnouncementAttachments {
     AttachmentFacade.StoredAttachment stored =
         attachments.store(
             companyId,
-            "notification",
+            OWNER_MODULE,
             file == null ? null : file.getOriginalFilename(),
             readBytes(file),
             ALLOWED_TYPES,
@@ -55,7 +56,7 @@ class AnnouncementAttachments {
         stored.id(), stored.originalName(), stored.contentType(), stored.sizeBytes());
   }
 
-  List<AnnouncementAttachment> resolve(List<UUID> attachmentIds) {
+  List<AnnouncementAttachment> resolve(UUID companyId, List<UUID> attachmentIds) {
     if (attachmentIds == null || attachmentIds.isEmpty()) {
       return List.of();
     }
@@ -67,15 +68,15 @@ class AnnouncementAttachments {
     }
     return unique.stream()
         .map(id -> {
-          AttachmentFacade.AttachmentContent content =
+          AttachmentFacade.StoredAttachment meta =
               attachments
-                  .read(id)
+                  .metadata(companyId, OWNER_MODULE, id)
                   .orElseThrow(() ->
                       new BusinessException(
                           NotificationErrorCode.ATTACHMENT_NOT_FOUND,
                           "Uploaded attachment not found"));
           return new AnnouncementAttachment(
-              id, content.filename(), content.contentType(), content.bytes().length);
+              id, meta.originalName(), meta.contentType(), meta.sizeBytes());
         })
         .toList();
   }
@@ -93,6 +94,10 @@ class AnnouncementAttachments {
   private static byte[] readBytes(MultipartFile file) {
     if (file == null) {
       throw new BusinessException(NotificationErrorCode.INVALID_ATTACHMENT, "Missing file");
+    }
+    if (file.getSize() > MAX_FILE_BYTES) {
+      throw new BusinessException(
+          NotificationErrorCode.FILE_TOO_LARGE, "Attachment exceeds 20 MB limit");
     }
     try {
       return file.getBytes();

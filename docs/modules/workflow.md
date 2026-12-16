@@ -91,8 +91,8 @@ Vai trò mẫu: Quản trị có đủ `REQUEST_TYPES:*`; HR có VIEW/CREATE/UPD
 - Duyệt / từ chối / huỷ khoá bản ghi đơn (`PESSIMISTIC_WRITE`) + `version` nên hai người duyệt đồng thời không trừ phép hai lần.
 
 ## Uỷ quyền duyệt & nhắc duyệt quá hạn (TASK-030)
-- `V202612161400__workflow_delegation_and_reminder.sql`: thêm `wf_delegation` (ràng buộc GiST `excl_wf_delegation_overlap` chống trùng khoảng ngày còn hiệu lực), thêm `opened_at`/`reminded_at` trên `wf_request_step`, thêm `delegated_from_account_id`/`delegated_from_name` trên `wf_request_approver`.
-- Tạo / thu hồi uỷ quyền: `POST/GET /api/v1/companies/{companyId}/delegations` (`REQUESTS:APPROVE` để tạo; bất kỳ ai nhận đều xem được), `POST /api/v1/delegations/{id}/revoke` (gỡ người nhận uỷ quyền khỏi các bước đang chờ và trả lại cho người uỷ quyền gốc). Chống bắc cầu A→B→C (422 `WORKFLOW_DELEGATION_CHAIN`), tự uỷ quyền (`WORKFLOW_DELEGATION_SELF`), trùng ngày (409 `WORKFLOW_DELEGATION_OVERLAP`).
+- `V202612161400__workflow_delegation_and_reminder.sql`: thêm `wf_delegation` (ràng buộc GiST `ex_wf_delegation_overlap` chống trùng khoảng ngày còn hiệu lực), thêm `opened_at`/`reminded_at` trên `wf_request_step`, thêm `delegated_from_account_id`/`delegated_from_name` trên `wf_request_approver`.
+- Tạo / thu hồi uỷ quyền: `POST/GET /api/v1/companies/{companyId}/delegations` (`REQUESTS:APPROVE` để tạo; bất kỳ ai nhận đều xem được), `POST /api/v1/delegations/{id}/revoke` (ngừng áp dụng cho các bước mở mới sau thời điểm thu hồi; đơn đang chờ sẵn ở bước cũ giữ nguyên người đã giao). Chống bắc cầu A→B→C (422 `WORKFLOW_DELEGATION_CHAIN`), tự uỷ quyền (`WORKFLOW_DELEGATION_SELF`), trùng ngày (409 `WORKFLOW_DELEGATION_OVERLAP`).
 - Nhắc duyệt quá hạn (`ApprovalReminderScheduler`, `@Scheduled` mỗi 15 phút): bước `PENDING` mở lâu hơn `approvalReminderHours` giờ (1–168h, cấu hình qua `GET/PUT /api/v1/companies/{companyId}/workflow-settings` quyền `REQUEST_TYPES:VIEW`/`UPDATE`) và chưa nhắc (`reminded_at is null`) được phát sự kiện `RequestStepOverdue` một lần duy nhất.
 
 ## Điểm dễ sai

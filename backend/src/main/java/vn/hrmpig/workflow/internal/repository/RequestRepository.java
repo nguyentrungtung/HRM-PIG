@@ -1,6 +1,8 @@
 package vn.hrmpig.workflow.internal.repository;
 
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.QueryHint;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -10,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 import vn.hrmpig.workflow.internal.entity.Request;
 import vn.hrmpig.workflow.internal.entity.RequestStatus;
@@ -66,12 +69,18 @@ public interface RequestRepository extends JpaRepository<Request, UUID> {
           + " vn.hrmpig.workflow.internal.entity.RequestStatus.IN_REVIEW)")
   boolean existsWaitingFor(@Param("companyId") UUID companyId, @Param("accountId") UUID accountId);
 
-  /** Open requests whose current step is waiting and has not been reminded yet. */
+  /** Claims a request without waiting on rows locked by concurrent decisions. */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))
+  @Query("select r from Request r where r.id = :id")
+  Optional<Request> findForUpdateSkipLockedById(@Param("id") UUID id);
+
+  /** Open requests whose current step has been pending since {@code cutoff} and un-reminded. */
   @Query(
       "select r.id from Request r join r.steps s"
           + " where r.status in (vn.hrmpig.workflow.internal.entity.RequestStatus.PENDING,"
           + " vn.hrmpig.workflow.internal.entity.RequestStatus.IN_REVIEW)"
           + " and s.state = vn.hrmpig.workflow.internal.entity.StepState.PENDING"
-          + " and s.remindedAt is null and s.openedAt is not null")
-  List<UUID> findOpenStepIdsPendingReminder();
+          + " and s.remindedAt is null and s.openedAt is not null and s.openedAt <= :cutoff")
+  List<UUID> findOpenStepIdsPendingReminder(@Param("cutoff") Instant cutoff);
 }

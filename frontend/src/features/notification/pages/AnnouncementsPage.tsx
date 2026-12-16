@@ -248,7 +248,7 @@ function buildColumns(t: TFunction, canCreate: boolean): ColumnsType<Announcemen
       title: t('notification.announcements.scope'),
       render: (_, r) =>
         r.targetType === 'UNIT'
-          ? (r.targetUnitName ?? 'UNIT')
+          ? (r.targetUnitName ?? t('notification.announcements.unitSubtree'))
           : t('notification.announcements.companyWide'),
     },
     { title: t('notification.announcements.author'), dataIndex: 'authorName' },
@@ -300,6 +300,9 @@ export function AnnouncementsPage(): ReactElement {
           </Button>
         )}
       </div>
+      {list.error && (
+        <Alert type="error" showIcon className="mb-3" title={t(notificationErrorKey(list.error))} />
+      )}
       <Table<AnnouncementItem>
         rowKey="id"
         loading={list.isLoading}

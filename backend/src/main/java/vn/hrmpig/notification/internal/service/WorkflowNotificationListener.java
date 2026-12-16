@@ -1,17 +1,16 @@
 package vn.hrmpig.notification.internal.service;
 
+import jakarta.persistence.EntityManager;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.notification.internal.entity.Notification;
 import vn.hrmpig.notification.internal.entity.NotificationKind;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
+import vn.hrmpig.shared.tenant.TenantSessions;
 import vn.hrmpig.workflow.RequestDecided;
 import vn.hrmpig.workflow.RequestStepOverdue;
 import vn.hrmpig.workflow.RequestSubmitted;
@@ -19,7 +18,8 @@ import vn.hrmpig.workflow.WorkflowFacade;
 
 /**
  * Listens to workflow outbox events and creates in-app + queued e-mail notifications (US-15, US-16,
- * BR-19).
+ * BR-19). Binds tenant context onto the active listener transaction via {@link
+ * TenantSessions#apply}.
  */
 @Component
 class WorkflowNotificationListener {
@@ -28,20 +28,19 @@ class WorkflowNotificationListener {
   private final WorkflowFacade workflow;
   private final OrganizationFacade orgs;
   private final CurrentTenant tenant;
-  private final TransactionTemplate tx;
+  private final EntityManager entityManager;
 
   WorkflowNotificationListener(
       NotificationService notifications,
       WorkflowFacade workflow,
       OrganizationFacade orgs,
       CurrentTenant tenant,
-      PlatformTransactionManager txManager) {
+      EntityManager entityManager) {
     this.notifications = notifications;
     this.workflow = workflow;
     this.orgs = orgs;
     this.tenant = tenant;
-    this.tx = new TransactionTemplate(txManager);
-    this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.entityManager = entityManager;
   }
 
   @ApplicationModuleListener
@@ -182,6 +181,11 @@ class WorkflowNotificationListener {
   private void runInCompany(UUID companyId, java.util.function.Consumer<UUID> work) {
     UUID groupId = orgs.groupId();
     TenantContext context = TenantContext.companies(groupId, Set.of(companyId));
-    tenant.runAs(context, () -> tx.executeWithoutResult(s -> work.accept(groupId)));
+    tenant.runAs(
+        context,
+        () -> {
+          TenantSessions.apply(entityManager, context);
+          work.accept(groupId);
+        });
   }
 }

@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -32,6 +34,7 @@ import vn.hrmpig.workflow.internal.repository.RequestRepository;
 @Service
 public class ApprovalReminderScheduler {
 
+  private static final Logger LOG = LoggerFactory.getLogger(ApprovalReminderScheduler.class);
   private static final int DEFAULT_HOURS = 24;
 
   private final RequestRepository requests;
@@ -64,19 +67,29 @@ public class ApprovalReminderScheduler {
     Map<UUID, Integer> hoursByCompany =
         tenant.callAs(
             wholeGroup, () -> ownTx.execute(s -> organization.approvalReminderHoursByCompany()));
+    int minHours =
+        hoursByCompany == null || hoursByCompany.isEmpty()
+            ? DEFAULT_HOURS
+            : hoursByCompany.values().stream().min(Integer::compareTo).orElse(DEFAULT_HOURS);
+    Instant minCutoff = clock.instant().minus(Duration.ofHours(minHours));
     List<UUID> candidateIds =
         tenant.callAs(
-            wholeGroup, () -> ownTx.execute(s -> requests.findOpenStepIdsPendingReminder()));
+            wholeGroup,
+            () -> ownTx.execute(s -> requests.findOpenStepIdsPendingReminder(minCutoff)));
     if (candidateIds == null || candidateIds.isEmpty()) {
       return;
     }
     for (UUID id : candidateIds) {
-      tenant.callAs(wholeGroup, () -> ownTx.execute(s -> remindIfOverdue(id, hoursByCompany)));
+      try {
+        tenant.callAs(wholeGroup, () -> ownTx.execute(s -> remindIfOverdue(id, hoursByCompany)));
+      } catch (RuntimeException ex) {
+        LOG.warn("Failed approval reminder check for request {}", id, ex);
+      }
     }
   }
 
   private boolean remindIfOverdue(UUID requestId, Map<UUID, Integer> hoursByCompany) {
-    Request request = requests.findForUpdateById(requestId).orElse(null);
+    Request request = requests.findForUpdateSkipLockedById(requestId).orElse(null);
     if (request == null || !request.getStatus().open() || request.getCurrentStep() == null) {
       return false;
     }

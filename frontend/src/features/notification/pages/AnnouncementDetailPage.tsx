@@ -67,7 +67,7 @@ export function AnnouncementDetailPage(): ReactElement {
               <span>{d.publishedAt.slice(0, 16).replace('T', ' ')}</span>
               <Tag>
                 {d.targetType === 'UNIT'
-                  ? (d.targetUnitName ?? 'UNIT')
+                  ? (d.targetUnitName ?? t('notification.announcements.unitSubtree'))
                   : t('notification.announcements.companyWide')}
               </Tag>
               {canCreate && (

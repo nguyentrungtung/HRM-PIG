@@ -406,6 +406,139 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
     assertThat(otherHr.get("/api/v1/announcements/" + annId).statusCode()).isEqualTo(404);
     assertThat(otherHr.get("/api/v1/companies/" + companyId + "/announcements").statusCode())
         .isEqualTo(404);
+
+    // BLOCKER 1: Attachment from another module ("advance") cannot be linked into an announcement
+    org.springframework.jdbc.core.JdbcTemplate owner =
+        new org.springframework.jdbc.core.JdbcTemplate(
+            new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+    UUID foreignAttachmentId = UUID.randomUUID();
+    owner.update(
+        "insert into doc_attachment (id, group_id, company_id, owner_module, storage_bucket,"
+            + " storage_key, original_name, content_type, size_bytes, uploaded_by, uploaded_at,"
+            + " created_at, updated_at, version)"
+            + " values (?, ?, ?::uuid, 'advance', 'test-bucket', 'k', 'receipt.pdf',"
+            + " 'application/pdf', 100, ?::uuid, now(), now(), now(), 0)",
+        foreignAttachmentId,
+        groupId,
+        companyId,
+        UUID.randomUUID().toString());
+    assertThat(
+            hrClient
+                .post(
+                    "/api/v1/companies/" + companyId + "/announcements",
+                    write(
+                        Map.of(
+                            "title",
+                            "IDOR file",
+                            "content",
+                            "<p>Body</p>",
+                            "targetType",
+                            "COMPANY",
+                            "attachmentIds",
+                            List.of(foreignAttachmentId.toString()))))
+                .statusCode())
+        .isEqualTo(422);
+
+    // TC-18: UNIT-scoped ANNOUNCEMENTS:CREATE role (scope=UNIT on techUnitId)
+    String unitRoleId = createUnitScopedCreateRole(companyId);
+    ApiClient unitHr =
+        login(newPersonWithRoleId(companyId, techUnitId, "HR Kỹ Thuật", unitRoleId).email());
+    assertThat(
+            unitHr
+                .post(
+                    "/api/v1/companies/" + companyId + "/announcements",
+                    write(
+                        Map.of(
+                            "title", "No global", "content", "<p>x</p>", "targetType", "COMPANY")))
+                .statusCode())
+        .isEqualTo(403);
+    assertThat(
+            unitHr
+                .post(
+                    "/api/v1/companies/" + companyId + "/announcements",
+                    write(
+                        Map.of(
+                            "title",
+                            "No sibling",
+                            "content",
+                            "<p>x</p>",
+                            "targetType",
+                            "UNIT",
+                            "targetUnitId",
+                            accountingUnitId)))
+                .statusCode())
+        .isEqualTo(403);
+    assertThat(
+            unitHr
+                .post(
+                    "/api/v1/companies/" + companyId + "/announcements",
+                    write(
+                        Map.of(
+                            "title",
+                            "Tech only",
+                            "content",
+                            "<p>x</p>",
+                            "targetType",
+                            "UNIT",
+                            "targetUnitId",
+                            backendUnitId)))
+                .statusCode())
+        .isEqualTo(201);
+  }
+
+  private String createUnitScopedCreateRole(String compId) {
+    HttpResponse<String> created =
+        admin.post(
+            "/api/v1/companies/" + compId + "/roles",
+            write(
+                Map.of(
+                    "name",
+                    "UnitAnnCreator" + SEQ.incrementAndGet(),
+                    "scope",
+                    "UNIT",
+                    "viewSensitive",
+                    false,
+                    "permissions",
+                    List.of(Map.of("feature", "ANNOUNCEMENTS", "action", "CREATE")))));
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    return read(created).get("id").asString();
+  }
+
+  private Person newPersonWithRoleId(String compId, String unit, String fullName, String roleId) {
+    long n = SEQ.incrementAndGet();
+    String email = "ann-unit-" + n + "@hrm.test";
+    Account account =
+        accounts.saveAndFlush(
+            new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE));
+    org.springframework.jdbc.core.JdbcTemplate owner =
+        new org.springframework.jdbc.core.JdbcTemplate(
+            new org.springframework.jdbc.datasource.DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+    owner.update(
+        "insert into iam_role_assignment (id, group_id, company_id, account_id, role_id,"
+            + " unit_id, created_at, updated_at, version) values (?::uuid, ?, ?::uuid, ?::uuid,"
+            + " ?::uuid, ?::uuid, now(), now(), 0)",
+        UUID.randomUUID().toString(),
+        groupId,
+        compId,
+        account.getId().toString(),
+        roleId,
+        unit);
+    Map<String, Object> empBody = new LinkedHashMap<>();
+    empBody.put("companyId", compId);
+    empBody.put("unitId", unit);
+    empBody.put("fullName", fullName);
+    empBody.put("dateOfBirth", "1991-04-01");
+    empBody.put("gender", "MALE");
+    empBody.put("nationalId", String.format("%012d", n));
+    empBody.put("phone", "0912345678");
+    empBody.put("email", email);
+    empBody.put("hireDate", "2024-01-01");
+    empBody.put("jobTitle", "HR");
+    HttpResponse<String> created = admin.post("/api/v1/employees", write(empBody));
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    return new Person(read(created).get("id").asString(), email);
   }
 
   private record Person(String employeeId, String email) {}

@@ -1,11 +1,13 @@
 import { BellOutlined } from '@ant-design/icons';
-import { Badge, Button, List, Popover, Typography } from 'antd';
+import { Alert, Badge, Button, List, Popover, Typography } from 'antd';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { paths } from '../../../shared/paths';
+import { IconButton } from '../../../shared/ui/IconButton';
 import { useWorkingCompany } from '../../workspace';
 import {
+  notificationErrorKey,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
@@ -21,16 +23,19 @@ function BellRow({
   onPick: (n: NotificationItem) => void;
 }): ReactElement {
   return (
-    <List.Item
-      className="cursor-pointer hover:opacity-80"
-      onClick={() => {
-        onPick(item);
-      }}
-    >
-      <List.Item.Meta
-        title={<span className={item.readAt ? 'opacity-70' : 'font-semibold'}>{item.title}</span>}
-        description={<span className="line-clamp-2 text-xs">{item.body}</span>}
-      />
+    <List.Item>
+      <button
+        type="button"
+        className="w-full cursor-pointer text-left hover:opacity-80"
+        onClick={() => {
+          onPick(item);
+        }}
+      >
+        <div className={item.readAt ? 'text-sm opacity-70' : 'text-sm font-semibold'}>
+          {item.title}
+        </div>
+        <div className="line-clamp-2 text-xs opacity-75">{item.body}</div>
+      </button>
     </List.Item>
   );
 }
@@ -47,6 +52,7 @@ function BellContent({
   const list = useNotifications(companyId, false, 0, 5);
   const markRead = useMarkNotificationRead(companyId);
   const markAll = useMarkAllNotificationsRead(companyId);
+  const err = list.error ?? markAll.error;
 
   const openItem = (item: NotificationItem): void => {
     if (!item.readAt) markRead.mutate(item.id);
@@ -69,6 +75,7 @@ function BellContent({
           {t('notification.actions.markAllRead')}
         </Button>
       </div>
+      {err && <Alert type="error" showIcon className="mb-2" title={t(notificationErrorKey(err))} />}
       <List
         size="small"
         loading={list.isLoading}
@@ -119,10 +126,10 @@ export function NotificationBell(): ReactElement | null {
     >
       <span className="inline-flex">
         <Badge count={unread.data?.count ?? 0} size="small" overflowCount={99}>
-          <Button
-            type="text"
+          <IconButton
+            label={t('notification.bell.ariaLabel')}
             icon={<BellOutlined />}
-            aria-label={t('notification.bell.ariaLabel')}
+            expanded={open}
             onClick={() => {
               setOpen((prev) => !prev);
             }}

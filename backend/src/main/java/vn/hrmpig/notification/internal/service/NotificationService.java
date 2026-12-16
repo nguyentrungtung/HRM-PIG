@@ -138,7 +138,9 @@ public class NotificationService {
       createdIds.add(saved.getId());
     }
     notifications.flush();
-    events.publishEvent(new NotificationEmailRequested(companyId, List.copyOf(createdIds)));
+    for (UUID id : createdIds) {
+      events.publishEvent(new NotificationEmailRequested(companyId, List.of(id)));
+    }
   }
 
   void markEmailSent(UUID notificationId, Instant at) {

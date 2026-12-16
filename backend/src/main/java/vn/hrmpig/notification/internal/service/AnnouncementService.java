@@ -72,8 +72,9 @@ public class AnnouncementService {
     }
 
     AnnouncementTargetResolver.ResolvedTarget target =
-        targetResolver.resolve(companyId, request.targetType(), request.targetUnitId());
-    List<AnnouncementAttachment> resolvedAttachments = attachments.resolve(request.attachmentIds());
+        targetResolver.resolve(companyId, caller, request.targetType(), request.targetUnitId());
+    List<AnnouncementAttachment> resolvedAttachments =
+        attachments.resolve(companyId, request.attachmentIds());
     String authorName = targetResolver.authorName(caller.accountId(), caller.email());
     Instant now = clock.instant();
     Announcement saved =

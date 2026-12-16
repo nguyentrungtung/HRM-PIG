@@ -231,8 +231,11 @@ function ReminderSettingsBar({
   const notify = useNotify();
   const settings = useWorkflowSettings(companyId);
   const update = useUpdateWorkflowSettings(companyId);
-  const [draftHours, setDraftHours] = useState<number | null>(null);
-  const hours = draftHours ?? settings.data?.approvalReminderHours ?? 24;
+  const [draft, setDraft] = useState<{ companyId: string; value: number | null } | null>(null);
+  const hours =
+    draft && draft.companyId === companyId
+      ? draft.value
+      : (settings.data?.approvalReminderHours ?? 24);
 
   if (!companyId || (!settings.data && !canUpdate)) {
     return null;
@@ -249,17 +252,19 @@ function ReminderSettingsBar({
             disabled={!canUpdate}
             value={hours}
             onChange={(v) => {
-              if (typeof v === 'number') setDraftHours(v);
+              setDraft({ companyId, value: typeof v === 'number' ? v : null });
             }}
           />
           <span>{t('workflow.settings.hoursUnit')}</span>
           {canUpdate && (
             <Button
               loading={update.isPending}
+              disabled={hours === null}
               onClick={() => {
+                if (hours === null) return;
                 void update.mutateAsync(hours).then(
                   () => {
-                    setDraftHours(null);
+                    setDraft(null);
                     notify.success(t('workflow.settings.saved'));
                   },
                   () => undefined,

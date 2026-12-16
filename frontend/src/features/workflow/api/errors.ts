@@ -24,6 +24,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   WORKFLOW_DELEGATION_INVALID_DELEGATE: 'workflow.errors.delegationInvalidDelegate',
   WORKFLOW_DELEGATION_PAST_DATE: 'workflow.errors.delegationPastDate',
   WORKFLOW_DELEGATION_ALREADY_REVOKED: 'workflow.errors.delegationAlreadyRevoked',
+  COMMON_VALIDATION_FAILED: 'workflow.errors.validationFailed',
   COMMON_CONFLICT: 'workflow.errors.conflict',
   COMMON_FORBIDDEN: 'workflow.errors.forbidden',
 };
