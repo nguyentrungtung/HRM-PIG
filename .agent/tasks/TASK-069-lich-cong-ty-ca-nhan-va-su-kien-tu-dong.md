@@ -75,12 +75,12 @@ Source: US-44 (`docs/ba/stories/US-44-lich-cong-ty-va-nhac-su-kien.md`), US-45 (
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given tôi tạo sự kiện "Đào tạo PCCC" 14:00 ngày 15/03 mời phòng Kho, nhắc trước 30 phút When tới 13:30 ngày 15/03 Then nhân viên phòng Kho nhận nhắc qua email và trong ứng dụng
-- [ ] AC2 — Given sự kiện "Giao ban" lặp hằng tuần thứ Hai When xem lịch tháng Then mọi thứ Hai có "Giao ban"
-- [ ] AC3 — Given tôi là nhân viên không có quyền When tạo sự kiện công ty Then hệ thống không cho (negative)
-- [ ] AC4 — Given đơn nghỉ phép 10–11/03 của tôi đã duyệt When tôi mở lịch tháng 3 Then thấy "Nghỉ phép" ngày 10 và 11
-- [ ] AC5 — Given tôi tạo nhắc việc cá nhân "Nộp báo cáo" 16:00 When đồng nghiệp xem lịch Then không thấy nhắc việc của tôi (negative)
-- [ ] AC6 — Given hôm nay là sinh nhật đồng nghiệp A cùng công ty When tôi mở lịch Then thấy "Sinh nhật A" mà không thấy năm sinh
+- [x] AC1 — Given tôi tạo sự kiện "Đào tạo PCCC" 14:00 ngày 15/03 mời phòng Kho, nhắc trước 30 phút When tới 13:30 ngày 15/03 Then nhân viên phòng Kho nhận nhắc qua email và trong ứng dụng
+- [x] AC2 — Given sự kiện "Giao ban" lặp hằng tuần thứ Hai When xem lịch tháng Then mọi thứ Hai có "Giao ban"
+- [x] AC3 — Given tôi là nhân viên không có quyền When tạo sự kiện công ty Then hệ thống không cho (negative)
+- [x] AC4 — Given đơn nghỉ phép 10–11/03 của tôi đã duyệt When tôi mở lịch tháng 3 Then thấy "Nghỉ phép" ngày 10 và 11
+- [x] AC5 — Given tôi tạo nhắc việc cá nhân "Nộp báo cáo" 16:00 When đồng nghiệp xem lịch Then không thấy nhắc việc của tôi (negative)
+- [x] AC6 — Given hôm nay là sinh nhật đồng nghiệp A cùng công ty When tôi mở lịch Then thấy "Sinh nhật A" mà không thấy năm sinh
 
 ## Out of scope
 - Quản lý phòng họp và đặt phòng họp (thuộc `TASK-070`).
@@ -174,27 +174,31 @@ Xem đầy đủ bộ test case TDD tại [docs/qa/TASK-069.md](docs/qa/TASK-069
 6. Slice 6: Triển khai `CalendarPage` (Ngày/Tuần/Tháng, bộ lọc lớp, form/drawer, 4 trạng thái), test Vitest + E2E Playwright + axe, và cập nhật living docs (`docs/modules/*`, `data-model.md`, `SOLUTION.md`, `RTM.md`) → `kit-run check` + `kit-task checkpoint`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Phân quyền & Schema DB (`V202612161600`..`V202612161620`):** Bổ sung `Feature.CALENDAR` vào `RoleTemplate` (`ADMIN` đủ 5 action, `HR` `VIEW/CREATE/UPDATE/DELETE`, `MANAGER`/`EMPLOYEE` `VIEW`) và backfill `iam_role_permission`; tạo bảng `cal_event`, `cal_attendee` bật RLS `app_company_visible`; thêm `NotificationKind.EVENT_REMINDER`.
+- **Module `calendar` & Liên module:** Triển khai `CalendarEventService`, `RecurrenceExpander` (`NONE|DAILY|WEEKLY|MONTHLY|YEARLY`), `CalendarFeedService` + `CalendarAutoEventProvider` (hợp nhất nghỉ phép theo `DataScope`, ngày lễ qua `AttendanceFacade.holidaysBetween`, sinh nhật không năm sinh qua `EmployeeFacade.activeBirthdays`, hợp đồng & giấy tờ sắp hết hạn chỉ hiển thị cho HR), `CalendarReminderScheduler` (`@SchedulerLock` Redis + `FOR UPDATE SKIP LOCKED`) phát `EventReminderDue` sang `CalendarNotificationListener` (`notification`), và `CalendarDevSeed`.
+- **API & Frontend (`/calendar`):** Cập nhật `docs/api/openapi.yaml` + tái sinh `frontend/src/shared/api/schema.d.ts`, thêm menu & route `/calendar`, `CalendarPage` với chế độ Tháng/Tuần/Ngày, thanh lọc lớp hiển thị có phân quyền, form tạo/sửa (`EventFormModal`) kèm khoá double-submit đồng bộ và `EventDetailDrawer` xác nhận xoá qua `useConfirm`.
+- **Kiểm thử sau lần sửa cuối:** `kit-run testcov` xanh (`backend` 220 unit + 305 integration tests, JaCoCo 91.3% instructions / 91.7% lines; `frontend` 50 files / 255 tests, c8 ≥ 70%); Playwright `e2e/calendar.spec.ts` + `@axe-core/playwright` (sáng/tối) 1/1 pass với 0 vi phạm WCAG 2.1 AA; `kit-run api`, `kit-run arch`, `kit-run check` xanh.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/calendar.md`, `docs/modules/README.md`, `docs/modules/attendance.md`, `docs/modules/employee.md`, `docs/modules/document.md`, `docs/modules/identity.md`, `docs/modules/notification.md`, `docs/qa/TASK-069.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml`, `frontend/src/shared/api/schema.d.ts` |
+| Security / personal data | n/a — `BirthdayItem` chỉ trả ngày–tháng (không lộ năm sinh/`dateOfBirth`), sự kiện `PERSONAL` chỉ chính `owner_account_id` xem/sửa/xoá và bảng mới dùng `app_company_visible` RLS hiện có |
+| Glossary (`docs/GLOSSARY.md`) | n/a — tái sử dụng thuật ngữ miền sẵn có (công ty, đơn vị, sự kiện, nhắc lịch, nghỉ phép) |
+| Architecture / module boundaries | `.agent/rules/project/modules.md` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | n/a — tái sử dụng ShedLock + Redis theo `ADR-0005` và `SOLUTION.md` §7c |
 
 ## Risks / rollback notes
+- Nếu cần hoàn tác: revert PR trước khi chạy migration; hoặc chạy SQL xoá bảng `cal_attendee`, `cal_event`, xoá bản ghi `CALENDAR` trong `iam_role_permission`, và xoá `EVENT_REMINDER` khỏi `ntf_notification` (nếu không còn dữ liệu lịch cần giữ).
+- Nếu một lần nhắc trùng giờ bảo trì SMTP, thông báo trong ứng dụng vẫn có sẵn ngay và outbox Spring Modulith tự thử gửi lại email khi SMTP hồi phục.
 
 ## Progress log
+- 2026-12-16 19:23 — checkpoint cp-9: result: review, QA pass va docs impact
+- 2026-12-16 19:23 — Review: BLOCKER 0 · MAJOR 2 fixed (double-submit form lock + WCAG AA Tag contrast) — self-review [code 336bd68df9d9]
 - 2026-12-16 19:16 — checkpoint cp-8: docs: living docs va fix layout.test + isolated prefixes
 - 2026-12-16 18:59 — checkpoint cp-7: slice 6: giao dien CalendarPage, unit test Vitest va E2E Playwright + axe
 - 2026-12-16 17:51 — checkpoint cp-6: slice 5: OpenAPI calendar, apigen client va ha tang route/i18n/api frontend
