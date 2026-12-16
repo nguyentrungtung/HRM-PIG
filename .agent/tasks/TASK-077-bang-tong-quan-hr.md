@@ -190,6 +190,7 @@ Xem chi tiết tại [docs/qa/TASK-077.md](../../docs/qa/TASK-077.md) (bao gồm
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 21:38 — checkpoint cp-6: Slice 4: Frontend HrDashboardPage, HomePage, i18n, permission-aware drill-down and Vitest tests
 - 2026-12-16 21:24 — checkpoint cp-5: Slice 3 green: HrDashboardIntegrationTest passing
 - 2026-12-16 21:21 — checkpoint cp-4: Slice 3: HrDashboardController, HrDashboardService, ReportingGuard and backend unit/integration tests
 - 2026-12-16 21:13 — checkpoint cp-3: Slice 2: Read-only dashboard facade hooks in employee, document, workflow

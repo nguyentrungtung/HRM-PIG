@@ -63,6 +63,7 @@ export const paths = {
   checklists: '/checklists',
   checklist: (id: string): string => `/checklists/${encodeURIComponent(id)}`,
   auditLogs: '/audit-logs',
+  dashboard: '/reports/dashboard',
   headcountReport: '/reports/headcount',
   systemStatus: '/system-status',
 } as const;
