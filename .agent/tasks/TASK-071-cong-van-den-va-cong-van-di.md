@@ -218,6 +218,7 @@ Xem bộ ca kiểm thử chi tiết (AC1–AC6, boundary, negative, concurrency 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 21:05 — checkpoint cp-2: Slice 1: CORRESPONDENCE permission, OUTGOING_LETTER template, NotificationKind, Flyway migrations
 - 2026-12-16 20:59 — checkpoint cp-1: plan approved and test plan ready
 - 2026-12-16 20:59 — Plan approved by Tùng Nguyễn
 - 2026-12-16 20:32 — started in worktree ../HRM-TASK-071 on feature/TASK-071-cong-van-den-va-cong-van-di (base: origin/develop)

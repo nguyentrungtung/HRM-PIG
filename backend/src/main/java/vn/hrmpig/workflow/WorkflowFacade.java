@@ -15,6 +15,16 @@ import java.util.UUID;
 public interface WorkflowFacade {
 
   /**
+   * Checks whether {@code templateCode} is active and has at least one configured approval step in
+   * {@code companyId} (TASK-071).
+   *
+   * @param companyId target company
+   * @param templateCode {@code RequestTypeTemplate} name, e.g. {@code OUTGOING_LETTER}
+   * @return {@code true} when active with at least one approval step
+   */
+  boolean hasConfiguredRoute(UUID companyId, String templateCode);
+
+  /**
    * Submits a request of a company's {@code templateCode} on behalf of {@code submitterAccountId}
    * using values keyed by field {@code systemKey}.
    *

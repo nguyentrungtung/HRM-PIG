@@ -11,7 +11,8 @@
       "employee",
       "workflow",
       "document",
-      "calendar"
+      "calendar",
+      "correspondence"
     })
 package vn.hrmpig.notification;
 
