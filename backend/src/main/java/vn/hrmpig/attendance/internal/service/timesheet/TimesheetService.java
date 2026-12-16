@@ -186,6 +186,7 @@ public class TimesheetService {
 
   /** Locks the draft of {@code month}, creating it when missing; refuses a closed month. */
   Timesheet openDraft(UUID companyId, YearMonth month) {
+    timesheets.acquireMonthLock("att_timesheet:" + companyId + ":" + month);
     Timesheet timesheet =
         timesheets
             .lockByCompanyIdAndMonth(companyId, month.atDay(1))

@@ -18,6 +18,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -528,6 +531,108 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
     JsonNode staff = row(recompute(NOVEMBER), world.staff.id());
     assertThat(day(staff, 10).get("lateMinutes").asInt()).isZero();
     assertThat(day(staff, 17).get("lateMinutes").asInt()).isEqualTo(30);
+  }
+
+  @Test
+  void concurrentFirstRecomputesCreateOneTimesheet() throws Exception {
+    ApiClient hr2 = fx.userWithRole(world.company, "HR");
+    String october = "2026-10";
+    String url = monthUrl(october) + "/recompute";
+    CyclicBarrier barrier = new CyclicBarrier(2);
+    CompletableFuture<HttpResponse<String>> first =
+        CompletableFuture.supplyAsync(() -> {
+          try {
+            barrier.await(5, TimeUnit.SECONDS);
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+          return world.hr.post(url, "{}");
+        });
+    CompletableFuture<HttpResponse<String>> second =
+        CompletableFuture.supplyAsync(() -> {
+          try {
+            barrier.await(5, TimeUnit.SECONDS);
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+          return hr2.post(url, "{}");
+        });
+
+    HttpResponse<String> r1 = first.get(15, TimeUnit.SECONDS);
+    HttpResponse<String> r2 = second.get(15, TimeUnit.SECONDS);
+    assertThat(r1.statusCode()).as(r1.body()).isEqualTo(200);
+    assertThat(r2.statusCode()).as(r2.body()).isEqualTo(200);
+    assertThat(
+            owner.queryForObject(
+                "select count(*) from att_timesheet where company_id = ?::uuid"
+                    + " and month = date '2026-10-01'",
+                Integer.class,
+                world.company))
+        .isEqualTo(1);
+  }
+
+  @Test
+  void closedTimesheetKeepsRowsAfterEmploymentDatesChange() throws IOException {
+    WorkflowFixture.Person movedHire =
+        fx.newPerson(world.company, world.unit, "Trần Đổi Ngày Vào", "Nhân viên", null);
+    WorkflowFixture.Person decNewcomer =
+        fx.newPerson(world.company, world.unit, "Lê Vào Tháng 12", "Nhân viên", null);
+    owner.update(
+        "update emp_employee set hire_date = date '2026-12-05' where id = ?::uuid",
+        decNewcomer.id());
+    punch(world.staff.id(), "2026-11-02T08:30", "2026-11-02T17:30");
+
+    JsonNode beforeClose = recompute(NOVEMBER);
+    assertThat(employees(beforeClose))
+        .contains(world.staff.id(), movedHire.id())
+        .doesNotContain(decNewcomer.id());
+    HttpResponse<String> closed = close(NOVEMBER, "{}");
+    assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
+
+    owner.update(
+        "update emp_employee set leaving_on = date '2026-10-15', status = 'TERMINATED'"
+            + " where id = ?::uuid",
+        world.staff.id());
+    owner.update(
+        "update emp_employee set hire_date = date '2026-12-10' where id = ?::uuid", movedHire.id());
+
+    HttpResponse<String> viewed = timesheet(world.hr, NOVEMBER);
+    assertThat(viewed.statusCode()).as(viewed.body()).isEqualTo(200);
+    assertThat(employees(read(viewed)))
+        .contains(world.staff.id(), movedHire.id())
+        .doesNotContain(decNewcomer.id());
+
+    HttpResponse<byte[]> exported = world.hr.getBytes(monthUrl(NOVEMBER) + "/export");
+    assertThat(exported.statusCode()).isEqualTo(200);
+    List<String> exportedCodes = new ArrayList<>();
+    try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(exported.body()))) {
+      DataFormatter fmt = new DataFormatter();
+      for (Row r : wb.getSheetAt(0)) {
+        String cell = fmt.formatCellValue(r.getCell(1));
+        if (!cell.isBlank()) {
+          exportedCodes.add(cell.strip());
+        }
+      }
+    }
+    assertThat(exportedCodes)
+        .contains(employeeCode(world.staff.id()), employeeCode(movedHire.id()))
+        .doesNotContain(employeeCode(decNewcomer.id()));
+
+    HttpResponse<String> v1 = world.hr.get(monthUrl(NOVEMBER) + "/versions/1");
+    assertThat(v1.statusCode()).as(v1.body()).isEqualTo(200);
+    assertThat(employees(read(v1).get("sheet")))
+        .contains(world.staff.id(), movedHire.id())
+        .doesNotContain(decNewcomer.id());
+
+    HttpResponse<String> mine =
+        world.staffClient.get("/api/v1/attendance/my-timesheets/" + NOVEMBER);
+    assertThat(mine.statusCode()).as(mine.body()).isEqualTo(200);
+    assertThat(employees(read(mine))).containsExactly(world.staff.id());
+  }
+
+  private String employeeCode(String employeeId) {
+    return owner.queryForObject(
+        "select code from emp_employee where id = ?::uuid", String.class, employeeId);
   }
 
   // --------------------------------------------------------------------------- helpers
