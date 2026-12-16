@@ -1,5 +1,7 @@
 package vn.hrmpig.workflow.internal.service;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -21,15 +23,17 @@ class RequestRouteFreezer {
 
   private final ApproverResolver resolver;
   private final DelegationResolver delegations;
+  private final Clock clock;
 
   RequestRouteFreezer(ApproverResolver resolver) {
-    this(resolver, null);
+    this(resolver, null, Clock.systemUTC());
   }
 
   @Autowired
-  RequestRouteFreezer(ApproverResolver resolver, DelegationResolver delegations) {
+  RequestRouteFreezer(ApproverResolver resolver, DelegationResolver delegations, Clock clock) {
     this.resolver = resolver;
     this.delegations = delegations;
+    this.clock = clock;
   }
 
   record FrozenRoute(
@@ -53,7 +57,9 @@ class RequestRouteFreezer {
             Map.of("step", step.position()));
       }
       StepState state = stepState(step, firstOpen == null);
-      steps.add(new RequestStep(step.kind(), state, step.note().name(), step.companyHr()));
+      Instant openedAt = state == StepState.PENDING ? clock.instant() : null;
+      steps.add(
+          new RequestStep(step.kind(), state, step.note().name(), step.companyHr(), openedAt));
       if (state == StepState.PENDING) {
         firstOpen = step.position();
       }

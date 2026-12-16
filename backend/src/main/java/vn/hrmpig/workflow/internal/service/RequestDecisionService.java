@@ -92,7 +92,7 @@ public class RequestDecisionService {
     BigDecimal remaining = null;
     if (nextPos > 0) {
       RequestStep nextStep = request.getSteps().get(nextPos - 1);
-      nextStep.open();
+      nextStep.open(now);
       List<RequestApprover> original =
           request.getApprovers().stream().filter(a -> a.getPosition() == nextPos).toList();
       List<RequestApprover> resolved =

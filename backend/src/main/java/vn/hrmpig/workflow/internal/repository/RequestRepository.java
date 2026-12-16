@@ -2,6 +2,7 @@ package vn.hrmpig.workflow.internal.repository;
 
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -64,4 +65,13 @@ public interface RequestRepository extends JpaRepository<Request, UUID> {
           + " and r.status in (vn.hrmpig.workflow.internal.entity.RequestStatus.PENDING,"
           + " vn.hrmpig.workflow.internal.entity.RequestStatus.IN_REVIEW)")
   boolean existsWaitingFor(@Param("companyId") UUID companyId, @Param("accountId") UUID accountId);
+
+  /** Open requests whose current step is waiting and has not been reminded yet. */
+  @Query(
+      "select r.id from Request r join r.steps s"
+          + " where r.status in (vn.hrmpig.workflow.internal.entity.RequestStatus.PENDING,"
+          + " vn.hrmpig.workflow.internal.entity.RequestStatus.IN_REVIEW)"
+          + " and s.state = vn.hrmpig.workflow.internal.entity.StepState.PENDING"
+          + " and s.remindedAt is null and s.openedAt is not null")
+  List<UUID> findOpenStepIdsPendingReminder();
 }
