@@ -3,11 +3,13 @@ package vn.hrmpig.attendance.internal.service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import vn.hrmpig.attendance.AttendanceFacade;
 import vn.hrmpig.attendance.EmployeeTimesheetSummary;
+import vn.hrmpig.attendance.HolidayItem;
 import vn.hrmpig.attendance.ShiftSpec;
 import vn.hrmpig.attendance.internal.service.timesheet.TimesheetSummaryReader;
 
@@ -48,5 +50,10 @@ class AttendanceFacadeImpl implements AttendanceFacade {
   public Optional<EmployeeTimesheetSummary> employeeMonthSummary(
       UUID companyId, UUID employeeId, YearMonth month) {
     return timesheetSummaries.read(companyId, employeeId, month);
+  }
+
+  @Override
+  public List<HolidayItem> holidays(UUID companyId, LocalDate from, LocalDate to) {
+    return schedules.holidaysBetween(companyId, from, to);
   }
 }

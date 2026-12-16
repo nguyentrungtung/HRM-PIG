@@ -15,7 +15,7 @@ Cấu hình bộ công thức tính lương phiên bản hoá trên cây AST JSO
 |---|---|
 | Code | `backend/src/main/java/vn/hrmpig/payroll/` |
 | UI | `frontend/src/features/payroll/` (`/payroll-formula-sets`, `/payroll-formula-sets/dry-run`, `/payroll-tax-tables`) |
-| Migrations | `V202612161500__payroll_formula_and_tax.sql` |
+| Migrations | `V202612161700__payroll_formula_and_tax.sql` |
 | Tests | `FormulaParserTest`, `FormulaValidatorTest`, `FormulaEvaluatorTest`, `FormulaPropertyTest`, `TaxCalculatorTest`, `FormulaSetServiceTest`, `DryRunServiceTest`, `PayrollIntegrationTest`, `PayrollRepositoryIntegrationTest`, `payroll.test.tsx`, `tax-tables.test.tsx`, `e2e/payroll.spec.ts` |
 
 ## Data

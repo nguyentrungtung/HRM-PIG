@@ -115,4 +115,30 @@ public interface EmployeeFacade {
    * @return set containing {@code employeeId} and all related contract/assignment ids
    */
   Set<UUID> employeeRelatedTargets(UUID employeeId);
+
+  /**
+   * Active employees' routing profiles (including {@code managerId}) for {@code companyId}.
+   *
+   * @param companyId company id
+   * @return active profiles of the company
+   */
+  List<EmployeeProfile> activeProfiles(UUID companyId);
+
+  /**
+   * Active employees' birth month and day in {@code companyId}, omitting birth year (BR-36).
+   *
+   * @param companyId company id
+   * @return month/day birthday items
+   */
+  List<BirthdayItem> activeBirthdays(UUID companyId);
+
+  /**
+   * Non-terminated contracts of {@code companyId} ending in {@code [from, to]} (BR-36).
+   *
+   * @param companyId company id
+   * @param from first date
+   * @param to last date
+   * @return expiring contracts, soonest first
+   */
+  List<ExpiringContractItem> contractsEndingBetween(UUID companyId, LocalDate from, LocalDate to);
 }

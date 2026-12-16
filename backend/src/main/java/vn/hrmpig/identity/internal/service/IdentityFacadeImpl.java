@@ -19,8 +19,10 @@ import vn.hrmpig.identity.Feature;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
+import vn.hrmpig.identity.internal.entity.Role;
 import vn.hrmpig.identity.internal.entity.RoleAssignment;
 import vn.hrmpig.identity.internal.entity.RoleScope;
+import vn.hrmpig.identity.internal.entity.RoleTemplate;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.identity.internal.repository.RoleAssignmentRepository;
 import vn.hrmpig.identity.internal.repository.RoleRepository;
@@ -115,6 +117,34 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
   @Transactional(readOnly = true)
   public boolean roleExistsInCompany(UUID companyId, UUID roleId) {
     return roles.findById(roleId).map(r -> companyId.equals(r.getCompanyId())).orElse(false);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<UUID> companyHrRoleId(UUID companyId) {
+    return roles.findByCompanyIdAndTemplateCode(companyId, RoleTemplate.HR).map(Role::getId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<RoleOption> companyRoles(UUID companyId) {
+    return roles.findByCompanyIdOrderByNameAsc(companyId).stream()
+        .map(r ->
+            new RoleOption(
+                r.getId(),
+                r.getName(),
+                r.getTemplateCode() == null ? null : r.getTemplateCode().name()))
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, String> roleNamesByIds(Collection<UUID> roleIds) {
+    if (roleIds == null || roleIds.isEmpty()) {
+      return Map.of();
+    }
+    return roles.findAllById(Set.copyOf(roleIds)).stream()
+        .collect(Collectors.toUnmodifiableMap(Role::getId, Role::getName));
   }
 
   @Override

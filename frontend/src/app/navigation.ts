@@ -82,6 +82,16 @@ const MENU: readonly MenuEntry[] = [
         label: 'document.nav.expiring',
         authority: 'DOCUMENTS:VIEW',
       },
+      {
+        to: paths.checklists,
+        label: 'onboarding.nav.checklists',
+        authority: 'ONBOARDING:VIEW',
+      },
+      {
+        to: paths.onboardingTemplates,
+        label: 'onboarding.nav.templates',
+        authority: 'ONBOARDING:CREATE',
+      },
     ],
   },
   {
@@ -127,6 +137,7 @@ const MENU: readonly MenuEntry[] = [
     items: [
       { to: paths.assets, label: 'asset.nav.list', authority: 'ASSETS:VIEW' },
       { to: paths.advances, label: 'advance.nav.list', authority: 'ADVANCES:VIEW' },
+      { to: paths.calendar, label: 'calendar.nav.title', authority: 'CALENDAR:VIEW' },
     ],
   },
   {

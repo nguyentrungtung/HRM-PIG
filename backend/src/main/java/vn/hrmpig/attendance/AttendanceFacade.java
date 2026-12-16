@@ -3,6 +3,7 @@ package vn.hrmpig.attendance;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,4 +32,7 @@ public interface AttendanceFacade {
    */
   Optional<EmployeeTimesheetSummary> employeeMonthSummary(
       UUID companyId, UUID employeeId, YearMonth month);
+
+  /** Lists company holidays falling inside {@code [from, to]} chronologically (BR-36). */
+  List<HolidayItem> holidays(UUID companyId, LocalDate from, LocalDate to);
 }

@@ -99,7 +99,7 @@ Source: US-30 (`docs/ba/stories/US-30-cau-hinh-khoan-luong-va-cong-thuc.md`), US
 
 ## 3. Solution
 ### Approach
-1. **Lược đồ DB (`V202612161500__payroll_formula_and_tax.sql`):**
+1. **Lược đồ DB (`V202612161700__payroll_formula_and_tax.sql`):**
    - `pay_formula_set`: `id uuid PK`, `group_id uuid`, `company_id uuid`, `version_number int not null`, `active boolean not null`, `schema_version int not null default 1`, `note varchar(500)`, `created_by_name varchar(200)`, `items jsonb not null`, cột audit/version của `BaseEntity`. Ràng buộc: `unique (company_id, version_number)` và partial unique `uq_pay_formula_set_active on (company_id) where active = true`.
    - `pay_tax_table`: `id uuid PK`, `group_id uuid`, `company_id uuid`, `table_type varchar(30) check in ('INSURANCE','PIT_BRACKET','FAMILY_DEDUCTION')`, `effective_from date not null`, `note varchar(500)`, `payload jsonb not null`, cột audit/version. Ràng buộc `unique (company_id, table_type, effective_from)`, index `(company_id, table_type, effective_from desc)`.
    - `pay_overtime_rate`: `id uuid PK`, `group_id uuid`, `company_id uuid`, `weekday_rate int not null default 150 check (100..1000)`, `weekly_off_rate int not null default 200 check (100..1000)`, `holiday_rate int not null default 300 check (100..1000)`, `unique (company_id)`, cột audit/version.
@@ -144,7 +144,7 @@ Source: US-30 (`docs/ba/stories/US-30-cau-hinh-khoan-luong-va-cong-thuc.md`), US
   - `backend/src/main/java/vn/hrmpig/attendance/internal/service/AttendanceFacadeImpl.java`
   - `backend/src/main/java/vn/hrmpig/attendance/internal/service/timesheet/TimesheetService.java` (hoặc helper đọc summary 1 nhân viên theo tháng)
 - **Backend — `payroll` (module mới):**
-  - `backend/src/main/resources/db/migration/V202612161500__payroll_formula_and_tax.sql`
+  - `backend/src/main/resources/db/migration/V202612161700__payroll_formula_and_tax.sql`
   - `backend/src/main/java/vn/hrmpig/payroll/{package-info.java,PayrollFacade.java,*}`
   - `backend/src/main/java/vn/hrmpig/payroll/internal/{entity,repository,dto,mapper,controller,service}/**`
   - `backend/src/main/java/vn/hrmpig/payroll/internal/service/formula/{SystemVariables,FormulaLexer,FormulaParser,FormulaNode,FormulaSetValidator,FormulaEvaluator}.java`
@@ -164,7 +164,7 @@ Source: US-30 (`docs/ba/stories/US-30-cau-hinh-khoan-luong-va-cong-thuc.md`), US
 - **Vượt ngân sách checkpoint 500 LOC/lần:** *Giảm nhẹ:* chia thành 5 lát cắt nhỏ gọn (≤ 450 LOC/slice), kiểm tra `kit-run check` và checkpoint sau từng slice.
 
 ### Slices
-1. **Slice 1 — Schema, khung module `payroll` và bộ máy AST thuần (`formula/`):** Migration `V202612161500__payroll_formula_and_tax.sql`, `package-info.java`, `PayrollErrorCode`, entities + repositories, `SystemVariables`, `FormulaLexer`, `FormulaParser`, `FormulaNode`, `FormulaSetValidator` (DFS + Kahn), `FormulaEvaluator`; viết & chạy fail→pass `FormulaParserTest`, `FormulaValidatorTest`, `FormulaEvaluatorTest`, `FormulaPropertyTest`.
+1. **Slice 1 — Schema, khung module `payroll` và bộ máy AST thuần (`formula/`):** Migration `V202612161700__payroll_formula_and_tax.sql`, `package-info.java`, `PayrollErrorCode`, entities + repositories, `SystemVariables`, `FormulaLexer`, `FormulaParser`, `FormulaNode`, `FormulaSetValidator` (DFS + Kahn), `FormulaEvaluator`; viết & chạy fail→pass `FormulaParserTest`, `FormulaValidatorTest`, `FormulaEvaluatorTest`, `FormulaPropertyTest`.
 2. **Slice 2 — Máy tính BH/thuế/OT, mở rộng `AttendanceFacade`, `PayrollFacade`, services & seed:** `TaxCalculator` + `TaxCalculatorTest`, `AttendanceFacade.employeeMonthSummary` + implementation trong `attendance`, `PayrollGuard`, `FormulaSetService`, `DryRunService`, `TaxTableService`, `OvertimeRateService`, `PayrollFacade` + `PayrollFacadeImpl`, `PayrollDevSeed`, kèm unit tests (`TaxCalculatorTest`, `FormulaSetServiceTest`, `DryRunServiceTest`), `ModularityTest`, `ArchitectureTest`.
 3. **Slice 3 — OpenAPI contract, controllers & integration/RLS tests:** Cập nhật `docs/api/openapi.yaml` (`kit-run api`, `kit-run apigen`), DTOs & controllers (`FormulaSetController`, `TaxTableController`, `OvertimeRateController`), viết & chạy `PayrollRepositoryIT` (Testcontainers PostgreSQL + RLS cross-company), `*ControllerTest`, `PayrollIntegrationTest` (cover trọn AC1–AC7).
 4. **Slice 4 — Frontend: Trình soạn công thức & Chạy thử (`FormulaSetsPage`, `FormulaDryRunPage`):** Thêm `paths.ts`, `navigation.ts`, `router.tsx`, `i18n/{vi,en}.ts`, `features/payroll/api/*`, `FormulaEditor` (gợi ý biến/hàm + highlight lỗi vị trí), `FormulaSetsPage` (lưu phiên bản, lịch sử, khôi phục), `FormulaDryRunPage` (chọn nhân viên/tháng, biến đầu vào & kết quả không lưu); test Vitest + MSW + `paths.test.ts`.
@@ -174,7 +174,7 @@ Source: US-30 (`docs/ba/stories/US-30-cau-hinh-khoan-luong-va-cong-thuc.md`), US
 Xem chi tiết ca kiểm thử cho toàn bộ AC1–AC7, biên, bảo mật/RLS, đồng thời và test thuộc tính AST tại [docs/qa/TASK-074.md](../../docs/qa/TASK-074.md).
 
 ## 5. Implementation steps
-1. Thực hiện **Slice 1**: viết migration `V202612161500__payroll_formula_and_tax.sql`, khung module `payroll`, bộ máy AST (`FormulaLexer`, `FormulaParser`, `FormulaSetValidator`, `FormulaEvaluator`) theo TDD (viết test fail trước rồi implement cho đến khi xanh), chạy `kit-run check` + checkpoint.
+1. Thực hiện **Slice 1**: viết migration `V202612161700__payroll_formula_and_tax.sql`, khung module `payroll`, bộ máy AST (`FormulaLexer`, `FormulaParser`, `FormulaSetValidator`, `FormulaEvaluator`) theo TDD (viết test fail trước rồi implement cho đến khi xanh), chạy `kit-run check` + checkpoint.
 2. Thực hiện **Slice 2**: viết `TaxCalculator` + test, mở rộng `AttendanceFacade.employeeMonthSummary`, hoàn thiện các service, `PayrollGuard`, `PayrollFacade`, `PayrollDevSeed`, kiểm `ModularityTest` + `ArchitectureTest` + `kit-run check` + checkpoint.
 3. Thực hiện **Slice 3**: cập nhật `docs/api/openapi.yaml` (`kit-run api`, `kit-run apigen`), cài controller + DTO, viết và chạy xanh `PayrollRepositoryIT` (RLS), `PayrollIntegrationTest` (AC1–AC7), `kit-run check` + checkpoint.
 4. Thực hiện **Slice 4**: dựng điều hướng/i18n, `FormulaEditor`, `FormulaSetsPage`, `FormulaDryRunPage`, test Vitest/MSW + `paths.test.ts`, chạy `kit-run check` + checkpoint.
@@ -182,7 +182,7 @@ Xem chi tiết ca kiểm thử cho toàn bộ AC1–AC7, biên, bảo mật/RLS,
 
 ## 7. Result
 - **Thay đổi đã hoàn thành:**
-  - Migration `V202612161500__payroll_formula_and_tax.sql`: tạo `pay_formula_set`, `pay_tax_table`, `pay_overtime_rate` kèm `ENABLE`/`FORCE ROW LEVEL SECURITY` (`app_company_visible`).
+  - Migration `V202612161700__payroll_formula_and_tax.sql`: tạo `pay_formula_set`, `pay_tax_table`, `pay_overtime_rate` kèm `ENABLE`/`FORCE ROW LEVEL SECURITY` (`app_company_visible`).
   - Bộ máy công thức AST thuần (`vn.hrmpig.payroll.internal.service.formula`): `SystemVariables`, `FormulaLexer`, `FormulaParser`, `FormulaSetValidator` (DFS 3 màu chống vòng + Kahn topological sort), `FormulaEvaluator` (`BigDecimal` scale 4 trung gian, làm tròn đồng `HALF_UP`, short-circuit `if`, hỗ trợ `pit(...)`).
   - Máy tính BH/thuế/OT & tích hợp: `TaxCalculator` (kiểm chồng/hở khoảng biểu thuế TNCN, bậc đầu từ `0`, luỹ tiến), `AttendanceFacade.employeeMonthSummary` (`EmployeeTimesheetSummary`), `PayrollFacade` + `PayrollFacadeImpl`, `PayrollDevSeed`, controllers & OpenAPI (`docs/api/openapi.yaml` + `frontend/src/shared/api/schema.d.ts`).
   - Frontend (`frontend/src/features/payroll/`): `FormulaEditor` (nút toán tử/biến + highlight offset lỗi), `FormulaSetsPage` + `FormulaHistoryDrawer`, `FormulaDryRunPage` (chạy thử không ghi DB), `TaxTablesPage` (4 tab BH/thuế/giảm trừ/OT + tra cứu bảng hiệu lực theo tháng + phân quyền tách biệt `PAYROLL:CREATE`/`UPDATE`/`DELETE`), tinh chỉnh tương phản dark-mode (`theme.ts`) và flexbox responsive (`AppLayout.tsx`).

@@ -126,6 +126,18 @@ const page = {
   advance: (async () => ({
     Component: (await import('../features/advance')).AdvanceDetailPage,
   })) satisfies Lazy,
+  calendar: (async () => ({
+    Component: (await import('../features/calendar')).CalendarPage,
+  })) satisfies Lazy,
+  onboardingTemplates: (async () => ({
+    Component: (await import('../features/onboarding')).ChecklistTemplatesPage,
+  })) satisfies Lazy,
+  checklists: (async () => ({
+    Component: (await import('../features/onboarding')).ChecklistsPage,
+  })) satisfies Lazy,
+  checklist: (async () => ({
+    Component: (await import('../features/onboarding')).ChecklistDetailPage,
+  })) satisfies Lazy,
   documentLibrary: (async () => ({
     Component: (await import('../features/document')).DocumentLibraryPage,
   })) satisfies Lazy,
@@ -319,6 +331,24 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, lazy: page.advances },
           { path: ':id', lazy: page.advance, handle: { crumb: 'layout.crumbs.advance' } },
+        ],
+      },
+      {
+        path: paths.calendar,
+        lazy: page.calendar,
+        handle: { crumb: 'calendar.nav.title' },
+      },
+      {
+        path: paths.onboardingTemplates,
+        lazy: page.onboardingTemplates,
+        handle: { crumb: 'onboarding.nav.templates' },
+      },
+      {
+        path: paths.checklists,
+        handle: { crumb: 'onboarding.nav.checklists' },
+        children: [
+          { index: true, lazy: page.checklists },
+          { path: ':id', lazy: page.checklist, handle: { crumb: 'layout.crumbs.checklist' } },
         ],
       },
       {

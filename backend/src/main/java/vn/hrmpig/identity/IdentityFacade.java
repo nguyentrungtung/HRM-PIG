@@ -78,6 +78,30 @@ public interface IdentityFacade {
   boolean roleExistsInCompany(UUID companyId, UUID roleId);
 
   /**
+   * Default {@code HR} template role id in {@code companyId}, if present (TASK-072).
+   *
+   * @param companyId company id
+   * @return role id, or empty
+   */
+  Optional<UUID> companyHrRoleId(UUID companyId);
+
+  /**
+   * Roles defined in {@code companyId}, sorted by name (TASK-072).
+   *
+   * @param companyId company id
+   * @return role options
+   */
+  List<RoleOption> companyRoles(UUID companyId);
+
+  /**
+   * Role display names keyed by role id (TASK-072).
+   *
+   * @param roleIds role ids
+   * @return map of role id to role name
+   */
+  Map<UUID, String> roleNamesByIds(Collection<UUID> roleIds);
+
+  /**
    * Sets the last day the account may be used: its employee's last working day (BR-41, TASK-023).
    * From the next day (Vietnam time) it can no longer sign in, its sessions stop working, and the
    * daily job locks it. Joins the caller's transaction.
@@ -86,4 +110,13 @@ public interface IdentityFacade {
    * @param lastDay last working day, or null to cancel a planned lock
    */
   void scheduleDeactivation(UUID accountId, LocalDate lastDay);
+
+  /**
+   * Role summary for cross-module assignee selectors (TASK-072).
+   *
+   * @param id role id
+   * @param name display name
+   * @param templateCode optional template code (ADMIN/HR/MANAGER/EMPLOYEE)
+   */
+  record RoleOption(UUID id, String name, String templateCode) {}
 }

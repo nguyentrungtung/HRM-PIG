@@ -1,13 +1,21 @@
 package vn.hrmpig.document.internal.service;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.document.DocumentFacade;
+import vn.hrmpig.document.EmployeeScopeLookup;
+import vn.hrmpig.document.ExpiringDocumentItem;
 import vn.hrmpig.document.internal.dto.DocumentTypeResponse;
+import vn.hrmpig.document.internal.entity.DocumentFile;
 import vn.hrmpig.document.internal.entity.DocumentType;
 import vn.hrmpig.document.internal.repository.DocumentFileRepository;
 import vn.hrmpig.document.internal.repository.DocumentTypeRepository;
@@ -37,22 +45,61 @@ public class DocumentTypeService implements DocumentFacade {
   private final DocumentFileRepository files;
   private final OrganizationFacade orgs;
   private final CurrentAccess access;
+  private final EmployeeScopeLookup employeeScope;
 
   DocumentTypeService(
       DocumentTypeRepository types,
       DocumentFileRepository files,
       OrganizationFacade orgs,
-      CurrentAccess access) {
+      CurrentAccess access,
+      EmployeeScopeLookup employeeScope) {
     this.types = types;
     this.files = files;
     this.orgs = orgs;
     this.access = access;
+    this.employeeScope = employeeScope;
   }
 
   @Override
   @Transactional(readOnly = true)
   public boolean belongsTo(UUID documentId, UUID employeeId) {
     return files.findById(documentId).map(f -> f.getEmployeeId().equals(employeeId)).orElse(false);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<ExpiringDocumentItem> documentsExpiringBetween(
+      UUID companyId, LocalDate from, LocalDate to) {
+    List<DocumentFile> rows =
+        files.findByCompanyIdAndExpiresAtBetweenOrderByExpiresAtAsc(companyId, from, to);
+    if (rows.isEmpty()) {
+      return List.of();
+    }
+    Map<UUID, DocumentType> typeMap =
+        types.findByCompanyIdOrderByNameAsc(companyId).stream()
+            .collect(Collectors.toMap(DocumentType::getId, Function.identity()));
+    Map<UUID, EmployeeScopeLookup.EmployeeScope> active =
+        employeeScope.findActiveByCompany(companyId);
+    List<ExpiringDocumentItem> out = new ArrayList<>(rows.size());
+    for (DocumentFile row : rows) {
+      EmployeeScopeLookup.EmployeeScope emp = active.get(row.getEmployeeId());
+      if (emp == null) {
+        continue;
+      }
+      DocumentType type = typeMap.get(row.getDocTypeId());
+      out.add(
+          new ExpiringDocumentItem(
+              row.getId(),
+              row.getEmployeeId(),
+              emp.fullName(),
+              emp.unitId(),
+              emp.accountId(),
+              type == null ? "" : type.getName(),
+              row.getOriginalName(),
+              type != null && type.isSensitive(),
+              row.getExpiresAt()));
+    }
+    return List.copyOf(out);
   }
 
   @Override

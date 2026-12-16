@@ -44,6 +44,7 @@ Hợp đồng: tag `notification` trong [openapi.yaml](../api/openapi.yaml).
 
 ## Liên quan module khác
 - workflow: nghe `RequestSubmitted`, `RequestDecided`, `RequestStepOverdue` qua `WorkflowNotificationListener`; đọc thông tin đơn bằng `WorkflowFacade.notificationRequestInfo`.
+- calendar: nghe `EventReminderDue` qua `CalendarNotificationListener`, tạo thông báo `NotificationKind.EVENT_REMINDER` và gửi email qua outbox (`TASK-069`, [calendar](calendar.md)).
 - organization: `companyVisible`, `unitCompanyId`, `unitNames`, `unitSubtree`.
 - employee: `activeEmployees`, `profileByAccount`.
 - identity: `emailsByAccountIds`.
