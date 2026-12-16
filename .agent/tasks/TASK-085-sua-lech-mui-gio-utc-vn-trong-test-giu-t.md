@@ -7,7 +7,7 @@ priority: P1
 tags: []
 size: S
 template: 4
-goal_ref: G?
+goal_ref: G6
 change: 
 depends_on: []
 assignee:
@@ -35,6 +35,12 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Sau khi PR #67 (`TASK-073`) merge vào `develop`, job CI `quality` trên GitHub Actions (chạy theo múi giờ `UTC`) bị fail 2 integration test khi thời điểm chạy rơi vào khung 00:00–07:00 giờ Việt Nam (`Asia/Ho_Chi_Minh`):
+- `DocumentAccessGuard` (dòng 76), `EmployeeDocumentService` (dòng 84, 135, 201) và `PseudonymizationScheduler` (dòng 97) đều tính `today` theo `LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh")))`.
+- Trong khi đó `DocumentRetentionIntegrationTest` (dòng 160) và `PseudonymizationIntegrationTest` (dòng 218) lại khởi tạo `LocalDate today = LocalDate.now()` theo múi giờ mặc định của JVM (`UTC` trên CI).
+- Khi `Asia/Ho_Chi_Minh` đã sang ngày 17/12 nhưng `UTC` vẫn là 16/12, mốc ranh giới `today.minusYears(2)` và `today.minusYears(10)` / `today.minusYears(5)` bị lệch thành quá hạn 1 ngày so với service, gây fail 2 assertion (`expected 200 but was 403` và `expected null but was "PSN-..."`).
+
+Source: GitHub Actions run 49855506604 trên PR #70 (2026-12-17); docs/qa/TASK-073.md.
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -43,14 +49,14 @@ done:
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — n/a: không thay đổi phân quyền; chỉ sửa múi giờ dữ liệu kiểm thử của `DocumentRetentionIntegrationTest` (HR, Data Admin) và `PseudonymizationIntegrationTest`
+- [x] Data & validation — dùng `LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))` để tính `today` trong 2 integration test, khớp `ZoneId` nghiệp vụ
+- [x] Edge cases — kiểm tra đúng trường hợp ranh giới 2 năm (`DocumentRetentionIntegrationTest`) và 5 năm / 10 năm (`PseudonymizationIntegrationTest`) khi JVM chạy ở `TZ=UTC` lúc giao ngày VN
+- [x] Errors — n/a: không thay đổi mã lỗi hay thông điệp trả về
+- [x] Numbers — n/a: giữ nguyên các mốc 2 năm, 5 năm, 10 năm
+- [x] State — n/a: không thay đổi trạng thái nghiệp vụ
+- [x] Integrations — n/a: không thêm tích hợp mới
+- [x] Scope — chỉ sửa 2 file integration test của `TASK-073`; không sửa production code hay các file dùng chung (`LESSONS.md`, `openapi.yaml`, `docs/daily/`) để không tạo conflict với PR #70 và PR #71
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -58,15 +64,21 @@ done:
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [x] AC1 — Given JVM chạy ở múi giờ `UTC` khi giờ `Asia/Ho_Chi_Minh` đã sang ngày mới When chạy `DocumentRetentionIntegrationTest.restrictsNonMandatoryDocumentsAfterTwoYearsToDataAdmin` Then nhân viên ở đúng mốc ranh giới 2 năm (`todayVn.minusYears(2)`) vẫn được HR tải giấy tờ không bắt buộc (HTTP 200)
+- [x] AC2 — Given JVM chạy ở múi giờ `UTC` khi giờ `Asia/Ho_Chi_Minh` đã sang ngày mới When chạy `PseudonymizationIntegrationTest.respectsCompanyRetentionBoundaryAndIsIdempotent` Then nhân viên ở đúng mốc ranh giới 10 năm/5 năm theo ngày Việt Nam không bị bút danh hoá (`pseudonym == null`)
 
 ## Out of scope
+- Không thay đổi production code trong `DocumentAccessGuard`, `EmployeeDocumentService`, `PseudonymizationScheduler`.
+- Không chỉnh sửa `LESSONS.md`, `docs/daily/`, `openapi.yaml` hay `frontend/` trong task này.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+1. Tái hiện lỗi dưới `TZ=UTC` trên 2 integration test `DocumentRetentionIntegrationTest` và `PseudonymizationIntegrationTest`.
+2. Đổi `LocalDate.now()` sang `LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))` tại `DocumentRetentionIntegrationTest.java` và `PseudonymizationIntegrationTest.java` để đồng bộ với múi giờ nghiệp vụ (`ZoneId.of("Asia/Ho_Chi_Minh")`) của `DocumentAccessGuard`, `EmployeeDocumentService` và `PseudonymizationScheduler`.
+3. Xác minh lại dưới `TZ=UTC` và chạy `kit-run check` toàn bộ.
 
 ### Alternatives considered
 <!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
@@ -83,16 +95,21 @@ done:
 ## 4. Test plan
 <!-- Link docs/qa/TASK-085.md (create: .agent/scripts/kit-new testplan TASK-085) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+Xem bộ ca kiểm thử tại `docs/qa/TASK-085.md`.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Chạy tái hiện đỏ dưới `TZ=UTC` cho `DocumentRetentionIntegrationTest` và `PseudonymizationIntegrationTest`.
+2. Sửa `LocalDate.now()` → `LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))` ở 2 file test và chạy lại dưới `TZ=UTC` + `kit-run check`.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- Đổi `LocalDate.now()` sang `LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))` trong `DocumentRetentionIntegrationTest.java` và `PseudonymizationIntegrationTest.java` để ngày kiểm thử khớp múi giờ nghiệp vụ của `DocumentAccessGuard`, `EmployeeDocumentService` và `PseudonymizationScheduler`.
+- Xác minh Red → Green dưới `TZ=UTC` (5/5 test case trong `DocumentRetentionIntegrationTest` và `PseudonymizationIntegrationTest` pass, 0 failure) và `.agent/scripts/kit-run check` pass toàn bộ (format, lint, typecheck, arch, 249 backend unit tests, 59/59 Vitest files với 331/331 tests, specs, trace, secrets).
+- Docs: none — chỉ sửa múi giờ ngày kiểm thử trong 2 integration test để khớp `ZoneId.of("Asia/Ho_Chi_Minh")` của service.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
@@ -110,6 +127,7 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 00:33 — checkpoint cp-1: fix: use Asia/Ho_Chi_Minh timezone in TASK-073 retention & pseudonymization ITs
 - 2026-12-17 00:25 — started in worktree ../HRM-TASK-085 on bugfix/TASK-085-sua-lech-mui-gio-utc-vn-trong-test-giu-t (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-17 — created
