@@ -19,7 +19,7 @@ Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **
 
 ## 3. Public API & Phụ thuộc
 - **Public API**:
-  - `DocumentFacade.ensureDefaultTypes(groupId, companyId)`
+  - `DocumentFacade.ensureDefaultTypes(groupId, companyId)` và `documentsExpiringBetween(companyId, from, to)` (TASK-069 cho module `calendar`)
   - `EmployeeScopeLookup` (SPI do `employee` cài đặt để kiểm tra `DataScope` mà không tạo phụ thuộc vòng)
   - `AttachmentFacade.store/read/delete` (TASK-060, ADR-0022): lưu file của module khác qua cùng kho, kiểm tra magic bytes, loại cho phép, cỡ tối đa và quét virus fail-closed.
   - Sự kiện `DocumentExpiring` (phát khi giấy tờ còn ≤ 30 ngày tới `expiresAt`)

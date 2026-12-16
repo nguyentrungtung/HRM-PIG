@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.attendance.HolidayItem;
 import vn.hrmpig.attendance.internal.dto.HolidayRequest;
 import vn.hrmpig.attendance.internal.dto.HolidayResponse;
 import vn.hrmpig.attendance.internal.dto.WorkScheduleRequest;
@@ -79,6 +80,16 @@ public class WorkScheduleService {
             .orElseThrow(
                 () -> new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found"));
     return computeStandardWorkdays(companyId, month, daysOff);
+  }
+
+  /** Holidays of {@code companyId} in {@code [from, to]} for internal/facade callers. */
+  @Transactional(readOnly = true)
+  public List<HolidayItem> holidaysBetween(UUID companyId, LocalDate from, LocalDate to) {
+    return holidays
+        .findByCompanyIdAndHolidayDateBetweenOrderByHolidayDateAsc(companyId, from, to)
+        .stream()
+        .map(h -> new HolidayItem(h.getId(), h.getHolidayDate(), h.getName(), h.getKind().name()))
+        .toList();
   }
 
   /** Lists holidays of {@code companyId} in {@code year}. */
