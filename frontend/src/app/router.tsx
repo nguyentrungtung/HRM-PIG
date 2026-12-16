@@ -129,6 +129,15 @@ const page = {
   calendar: (async () => ({
     Component: (await import('../features/calendar')).CalendarPage,
   })) satisfies Lazy,
+  correspondenceRegisters: (async () => ({
+    Component: (await import('../features/correspondence')).CorrespondenceRegistersPage,
+  })) satisfies Lazy,
+  incomingLetters: (async () => ({
+    Component: (await import('../features/correspondence')).IncomingLettersPage,
+  })) satisfies Lazy,
+  incomingLetter: (async () => ({
+    Component: (await import('../features/correspondence')).IncomingLetterDetailPage,
+  })) satisfies Lazy,
   onboardingTemplates: (async () => ({
     Component: (await import('../features/onboarding')).ChecklistTemplatesPage,
   })) satisfies Lazy,
@@ -328,6 +337,23 @@ export const routes: RouteObject[] = [
         path: paths.calendar,
         lazy: page.calendar,
         handle: { crumb: 'calendar.nav.title' },
+      },
+      {
+        path: paths.correspondenceRegisters,
+        lazy: page.correspondenceRegisters,
+        handle: { crumb: 'correspondence.nav.registers' },
+      },
+      {
+        path: paths.incomingLetters,
+        handle: { crumb: 'correspondence.nav.incoming' },
+        children: [
+          { index: true, lazy: page.incomingLetters },
+          {
+            path: ':id',
+            lazy: page.incomingLetter,
+            handle: { crumb: 'layout.crumbs.incomingLetter' },
+          },
+        ],
       },
       {
         path: paths.onboardingTemplates,
