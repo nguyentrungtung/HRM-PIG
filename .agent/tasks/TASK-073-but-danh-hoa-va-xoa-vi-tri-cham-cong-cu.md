@@ -186,6 +186,7 @@ Xem kế hoạch kiểm thử chi tiết tại [docs/qa/TASK-073.md](../../docs/
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 21:25 — checkpoint cp-5: Slice 4: document 2y retention and punch location purge
 - 2026-12-16 21:16 — checkpoint cp-4: Slice 3: re-identification API, access separation, and audit log
 - 2026-12-16 21:12 — checkpoint cp-3: Slice 2: pseudonymization scheduler and privacy settings
 - 2026-12-16 21:07 — checkpoint cp-2: Slice 1: migrations, ReidCipher, and privacy role separation
