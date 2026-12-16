@@ -199,3 +199,6 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 | Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
 | ADR | n/a — exclusion constraint đã chốt ở SOLUTION §7b; không có quyết định mới cấp dự án |
 
+
+## Progress log
+- 2026-12-17 00:28 — Review: BLOCKER 0 · MAJOR 2 fixed (system-only type leak, OpenAPI enum drift) · MINOR 7 fixed, 3 accepted (see §7) · NIT 1 fixed; re-checked after develop sync (TASK-073 merge, no conflicts) [code f06d699ad472]
