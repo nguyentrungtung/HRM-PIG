@@ -36,6 +36,8 @@ tags:
     description: Purchasing advances, disbursements, settlements with receipts, and asset creation (US-54, US-55, BR-45)
   - name: reporting
     description: Access audit log lookup/export and consolidated HR headcount reports (US-51, US-23)
+  - name: notification
+    description: Approval notifications, overdue reminders, and internal company/unit announcements (US-15, US-16, US-17, BR-19)
 paths:
   /health:
     get:
@@ -5007,6 +5009,312 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/delegations:
+    get:
+      tags: [workflow]
+      operationId: listDelegations
+      summary: Approval delegations created by or assigned to the caller
+      description: Needs an active employee record in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Given and received delegations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DelegationListResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [workflow]
+      operationId: createDelegation
+      summary: Create an approval delegation for a colleague in the same company
+      description: Needs REQUESTS:APPROVE and an active employee record. Rejects overlapping dates (409) and chained delegations (422).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateDelegationRequest" }
+      responses:
+        "201":
+          description: Delegation created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DelegationResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /delegations/{id}/revoke:
+    post:
+      tags: [workflow]
+      operationId: revokeDelegation
+      summary: Revoke an active approval delegation
+      description: Delegator only. Subsequent newly opened steps return to the original approver.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: Delegation revoked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DelegationResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/workflow-settings:
+    get:
+      tags: [workflow]
+      operationId: getWorkflowSettings
+      summary: Read company approval reminder settings
+      description: Needs REQUEST_TYPES:VIEW in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Current workflow settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkflowSettingsResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [workflow]
+      operationId: updateWorkflowSettings
+      summary: Update company approval reminder hours (1-168)
+      description: Needs REQUEST_TYPES:UPDATE in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateWorkflowSettingsRequest" }
+      responses:
+        "200":
+          description: Updated workflow settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkflowSettingsResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/notifications:
+    get:
+      tags: [notification]
+      operationId: listNotifications
+      summary: Notifications of the current account in the company
+      description: Any signed-in user in the company sees only their own notifications, newest first.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: unreadOnly, in: query, schema: { type: boolean, default: false } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Page of notifications
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPageResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/notifications/unread-count:
+    get:
+      tags: [notification]
+      operationId: getUnreadNotificationCount
+      summary: Count unread notifications for the current account in the company
+      description: Returns the number of unread notifications belonging to the caller in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Unread notification count
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UnreadCountResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /notifications/{id}/read:
+    post:
+      tags: [notification]
+      operationId: markNotificationRead
+      summary: Mark a notification as read
+      description: Recipient only. Idempotent when already marked read.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: Marked as read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/notifications/read-all:
+    post:
+      tags: [notification]
+      operationId: markAllNotificationsRead
+      summary: Mark all notifications of the current account in the company as read
+      description: Marks every unread notification of the caller in the company as read.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: Count of notifications marked as read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadAllResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/announcements/attachments:
+    post:
+      tags: [notification]
+      operationId: uploadAnnouncementAttachment
+      summary: Upload an attachment for an internal announcement
+      description: Needs ANNOUNCEMENTS:CREATE. Up to 20 MB per file, virus-scanned fail-closed.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Attachment stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnnouncementAttachmentResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/announcements:
+    get:
+      tags: [notification]
+      operationId: listAnnouncements
+      summary: List announcements visible to the caller in the company
+      description: Callers with ANNOUNCEMENTS:CREATE see all company announcements with read counts; others see only announcements sent to them.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Page of announcements
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnnouncementPageResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [notification]
+      operationId: publishAnnouncement
+      summary: Publish an internal announcement to the whole company or a unit subtree
+      description: Needs ANNOUNCEMENTS:CREATE. Saves in-app notifications immediately and queues e-mail delivery via outbox.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAnnouncementRequest" }
+      responses:
+        "201":
+          description: Announcement published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnnouncementDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /announcements/{id}:
+    get:
+      tags: [notification]
+      operationId: getAnnouncement
+      summary: View an announcement detail and mark it as read for recipients
+      description: Readable only by recipients or users with ANNOUNCEMENTS:CREATE in the company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Announcement detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnnouncementDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /announcements/{id}/attachments/{attachmentId}:
+    get:
+      tags: [notification]
+      operationId: downloadAnnouncementAttachment
+      summary: Download an attachment of an announcement
+      description: Readable only by recipients or users with ANNOUNCEMENTS:CREATE in the company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Attachment bytes
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /audit-logs:
     get:
       tags: [reporting]
@@ -5591,6 +5899,8 @@ components:
         accountId: { type: string, format: uuid }
         employeeId: { type: [string, "null"], format: uuid }
         name: { type: [string, "null"], description: Full name from the employee record }
+        delegatedFromAccountId: { type: [string, "null"], format: uuid }
+        delegatedFromName: { type: [string, "null"] }
     PreviewStep:
       type: object
       required: [position, approverKind, outcome, note, companyHr, approvers]
@@ -7172,6 +7482,145 @@ components:
         size: { type: integer }
         totalElements: { type: integer, format: int64 }
         totalPages: { type: integer }
+    CreateDelegationRequest:
+      type: object
+      required: [delegateEmployeeId, fromDate, toDate]
+      properties:
+        delegateEmployeeId: { type: string, format: uuid }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+    DelegationStatus:
+      type: string
+      enum: [ACTIVE, REVOKED]
+    DelegationResponse:
+      type: object
+      required: [id, delegatorAccountId, delegatorEmployeeId, delegatorName, delegateAccountId, delegateEmployeeId, delegateName, fromDate, toDate, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        delegatorAccountId: { type: string, format: uuid }
+        delegatorEmployeeId: { type: string, format: uuid }
+        delegatorName: { type: string }
+        delegateAccountId: { type: string, format: uuid }
+        delegateEmployeeId: { type: string, format: uuid }
+        delegateName: { type: string }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/DelegationStatus" }
+        revokedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    DelegationListResponse:
+      type: object
+      required: [given, received]
+      properties:
+        given: { type: array, items: { $ref: "#/components/schemas/DelegationResponse" } }
+        received: { type: array, items: { $ref: "#/components/schemas/DelegationResponse" } }
+    WorkflowSettingsResponse:
+      type: object
+      required: [approvalReminderHours]
+      properties:
+        approvalReminderHours: { type: integer, minimum: 1, maximum: 168 }
+    UpdateWorkflowSettingsRequest:
+      type: object
+      required: [approvalReminderHours]
+      properties:
+        approvalReminderHours: { type: integer, minimum: 1, maximum: 168 }
+    NotificationKind:
+      type: string
+      enum: [REQUEST_ASSIGNED, REQUEST_REMINDER, REQUEST_APPROVED, REQUEST_REJECTED, ANNOUNCEMENT]
+    NotificationResponse:
+      type: object
+      required: [id, kind, title, body, link, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/NotificationKind" }
+        title: { type: string }
+        body: { type: string }
+        link: { type: string }
+        referenceId: { type: ["string", "null"], format: uuid }
+        announcementId: { type: ["string", "null"], format: uuid }
+        readAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+    NotificationPageResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content: { type: array, items: { $ref: "#/components/schemas/NotificationResponse" } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    UnreadCountResponse:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer, format: int64 }
+    ReadAllResponse:
+      type: object
+      required: [updated]
+      properties:
+        updated: { type: integer }
+    AnnouncementTargetType:
+      type: string
+      enum: [COMPANY, UNIT]
+    AnnouncementAttachmentResponse:
+      type: object
+      required: [attachmentId, originalName, contentType, sizeBytes]
+      properties:
+        attachmentId: { type: string, format: uuid }
+        originalName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+    CreateAnnouncementRequest:
+      type: object
+      required: [title, content, targetType]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 1, maxLength: 10000 }
+        targetType: { $ref: "#/components/schemas/AnnouncementTargetType" }
+        targetUnitId: { type: ["string", "null"], format: uuid }
+        attachmentIds:
+          type: array
+          maxItems: 5
+          items: { type: string, format: uuid }
+    AnnouncementResponse:
+      type: object
+      required: [id, title, targetType, authorName, publishedAt, recipientCount, readCount]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        targetType: { $ref: "#/components/schemas/AnnouncementTargetType" }
+        targetUnitId: { type: ["string", "null"], format: uuid }
+        targetUnitName: { type: ["string", "null"] }
+        authorName: { type: string }
+        publishedAt: { type: string, format: date-time }
+        recipientCount: { type: integer }
+        readCount: { type: integer }
+        readAt: { type: ["string", "null"], format: date-time }
+    AnnouncementPageResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content: { type: array, items: { $ref: "#/components/schemas/AnnouncementResponse" } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    AnnouncementDetailResponse:
+      type: object
+      required: [id, title, content, targetType, authorName, publishedAt, recipientCount, readCount, attachments]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        content: { type: string }
+        targetType: { $ref: "#/components/schemas/AnnouncementTargetType" }
+        targetUnitId: { type: ["string", "null"], format: uuid }
+        targetUnitName: { type: ["string", "null"] }
+        authorName: { type: string }
+        publishedAt: { type: string, format: date-time }
+        recipientCount: { type: integer }
+        readCount: { type: integer }
+        readAt: { type: ["string", "null"], format: date-time }
+        attachments: { type: array, items: { $ref: "#/components/schemas/AnnouncementAttachmentResponse" } }
     DirectoryConcurrentPost:
       type: object
       required: [unitId, unitName, jobTitle]

@@ -183,6 +183,12 @@ public class Request extends CompanyScopedEntity {
     this.approvers.addAll(named);
   }
 
+  /** Replaces the assigned approvers of a newly opened step (e.g. when applying delegation). */
+  public void replaceStepApprovers(int position, List<RequestApprover> updated) {
+    this.approvers.removeIf(a -> a.getPosition() == position);
+    this.approvers.addAll(updated);
+  }
+
   /** Marks the step at {@code position} (from 1) as the one that waits, or closes the request. */
   public void waitAt(Integer position) {
     this.currentStep = position;

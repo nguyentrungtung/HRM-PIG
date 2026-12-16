@@ -42,6 +42,12 @@ public interface AttachmentFacade {
   Optional<AttachmentContent> read(UUID attachmentId);
 
   /**
+   * Reads stored attachment metadata without fetching file bytes from object storage; verifies both
+   * {@code companyId} and {@code ownerModule} to prevent cross-module / cross-tenant reuse.
+   */
+  Optional<StoredAttachment> metadata(UUID companyId, String ownerModule, UUID attachmentId);
+
+  /**
    * Deletes a stored file; does nothing when it does not exist.
    *
    * @param attachmentId the file

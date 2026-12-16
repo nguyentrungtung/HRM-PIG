@@ -25,7 +25,7 @@ updated: 2026-12-14
 | iam_account, iam_role, iam_role_permission, iam_role_assignment, iam_known_device | identity | Account, Role | mọi module qua `CurrentUser`/`AccessPolicy` |
 | doc_file, doc_type, doc_folder, doc_document, doc_version, doc_attachment | document | Document, Folder | employee, correspondence qua `DocumentFacade`; asset qua `AttachmentFacade` |
 | emp_employee, emp_custom_field, emp_assignment, emp_contract | employee | Employee | workflow, leave, attendance, payroll, asset, calendar, reporting |
-| wf_request_type, wf_request_field, wf_route_step, wf_request, wf_approval, wf_delegation | workflow | RequestType, Request | leave, attendance, payroll, calendar, correspondence (sự kiện) |
+| wf_request_type, wf_request_field, wf_route_step, wf_request, wf_request_step, wf_request_approver, wf_delegation | workflow | RequestType, Request, Delegation | leave, attendance, notification |
 | lv_policy, lv_balance, lv_adjustment | leave | LeaveBalance | attendance, reporting |
 | att_shift, att_shift_assignment, att_holiday, att_punch, att_timesheet, att_timesheet_day | attendance | Timesheet | payroll |
 | pay_formula_set, pay_tax_table, pay_employee_salary, pay_run, pay_payslip | payroll | PayrollRun | notification (sự kiện) |
@@ -33,7 +33,7 @@ updated: 2026-12-14
 | onb_template, onb_checklist, onb_item | onboarding | Checklist | — |
 | cal_event, cal_attendee, cal_room, cal_booking | calendar | Event, Booking | notification |
 | cor_register, cor_letter, cor_assignment | correspondence | Letter | notification |
-| ntf_notification, ntf_announcement, ntf_read | notification | Notification | — |
+| ntf_notification, ntf_announcement, ntf_announcement_attachment | notification | Notification, Announcement | — |
 | audit_log | audit | — (append-only) | reporting (tra cứu nhật ký) |
 | event_publication | Spring Modulith (outbox) | — | — |
 
@@ -317,3 +317,7 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 
 ### Văn bản định dạng (TASK-062, `V202612141500__formatted_text_columns.sql`)
 - Nới `emp_contract.note`, `ast_asset.note`, `wf_request_type.description`, `wf_request_value.value` lên `varchar(5000)` để chứa HTML đã lọc từ `HtmlSanitizer`. Dữ liệu văn bản thuần cũ giữ nguyên và hiển thị bình thường.
+
+### Uỷ quyền duyệt, nhắc đơn & module thông báo (TASK-030)
+- `V202612161400__workflow_delegation_and_reminder.sql`: thêm `wf_delegation` (`daterange(from_date, to_date, '[]')` + GiST exclusion chống chồng chéo ngày cho cùng `delegator_account_id` khi `status = 'ACTIVE'`, RLS `app_company_visible`), thêm `opened_at`/`reminded_at` trên `wf_request_step`, thêm `delegated_from_account_id`/`delegated_from_name` trên `wf_request_approver`.
+- `V202612161410__notification_module.sql`: tạo `ntf_announcement` (RLS `app_company_visible`), `ntf_announcement_attachment` (`announcement_id, attachment_id`), và `ntf_notification` (kèm `read_at`, `email_sent_at`, index unread & announcement read count, RLS).

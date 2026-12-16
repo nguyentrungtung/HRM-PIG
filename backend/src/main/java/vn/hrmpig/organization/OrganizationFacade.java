@@ -80,4 +80,13 @@ public interface OrganizationFacade {
 
   /** Acquires a row lock on a visible company to serialize schedule mutations (TASK-032). */
   boolean lockCompany(UUID companyId);
+
+  /** Approval reminder delay in hours (1..168) of a visible company (BR-19, TASK-030). */
+  Optional<Integer> approvalReminderHours(UUID companyId);
+
+  /** Approval reminder delay in hours by visible company id (TASK-030). */
+  Map<UUID, Integer> approvalReminderHoursByCompany();
+
+  /** Updates the approval reminder delay (1..168 hours) of a visible company (TASK-030). */
+  int updateApprovalReminderHours(UUID companyId, int hours);
 }

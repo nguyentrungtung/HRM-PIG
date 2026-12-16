@@ -1,7 +1,7 @@
 ---
 id: TASK-025
 title: Xem và tra cứu nhật ký truy cập + Báo cáo nhân sự hợp nhất
-status: review
+status: done
 type: feature
 priority: P2
 tags: [ui]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn 2026-12-16 11:38
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-025 — Xem và tra cứu nhật ký truy cập + Báo cáo nhân sự hợp nhất
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

@@ -353,6 +353,7 @@ describe('visibleMenu', () => {
       '/my-attendance',
       '/my-timesheets',
       '/my-assets',
+      '/announcements',
       '/directory',
       '/org-chart',
     ]);
@@ -368,6 +369,7 @@ describe('visibleMenu', () => {
       '/my-attendance',
       '/my-timesheets',
       '/my-assets',
+      '/announcements',
       '/directory',
       '/org-chart',
       '/roles',
@@ -380,6 +382,7 @@ describe('visibleMenu', () => {
       '/my-attendance',
       '/my-timesheets',
       '/my-assets',
+      '/announcements',
       '/employees',
       '/employees/imports',
       '/employees/custom-fields',
@@ -388,6 +391,7 @@ describe('visibleMenu', () => {
       '/documents/expiring',
       '/requests',
       '/requests/pending-approval',
+      '/delegations',
       '/request-types',
       '/shifts',
       '/attendance-imports',
@@ -415,6 +419,7 @@ describe('visibleMenu', () => {
       '/my-attendance',
       '/my-timesheets',
       '/my-assets',
+      '/announcements',
       '/directory',
       '/org-chart',
     ]);
@@ -427,6 +432,7 @@ describe('visibleMenu', () => {
       '/my-attendance',
       '/my-timesheets',
       '/my-assets',
+      '/announcements',
       '/directory',
       '/org-chart',
     ]);

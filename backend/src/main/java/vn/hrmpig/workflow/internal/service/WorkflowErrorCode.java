@@ -38,7 +38,19 @@ public enum WorkflowErrorCode implements ErrorCode {
   /** Requests already exist for this type, so it can only be deactivated (AC3 of TASK-026). */
   TYPE_IN_USE(HttpStatus.CONFLICT),
   /** A system template owned by another module (e.g. advance) must be submitted from there. */
-  SYSTEM_MANAGED_TYPE(HttpStatus.UNPROCESSABLE_CONTENT);
+  SYSTEM_MANAGED_TYPE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Another active delegation by the same delegator overlaps the date range (US-15). */
+  DELEGATION_OVERLAP(HttpStatus.CONFLICT),
+  /** Chained delegations (A -> B -> C) are forbidden (BR-12, AC15.2). */
+  DELEGATION_CHAIN(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** An approver cannot delegate to themselves (US-15). */
+  DELEGATION_SELF(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Delegate is not a working employee with an active account in the same company. */
+  DELEGATION_INVALID_DELEGATE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Delegation end date is already in the past. */
+  DELEGATION_PAST_DATE(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Delegation was already revoked. */
+  DELEGATION_ALREADY_REVOKED(HttpStatus.CONFLICT);
 
   private final HttpStatus status;
 

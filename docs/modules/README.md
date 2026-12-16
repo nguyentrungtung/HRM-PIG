@@ -23,4 +23,5 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 | document | [document.md](document.md) | có (TASK-038) |
 | asset | [asset.md](asset.md) | có (TASK-060) |
 | advance | [advance.md](advance.md) | có (TASK-061) |
+| notification | [notification.md](notification.md) | có (TASK-030) |
 | reporting | [reporting.md](reporting.md) | có (TASK-025) |

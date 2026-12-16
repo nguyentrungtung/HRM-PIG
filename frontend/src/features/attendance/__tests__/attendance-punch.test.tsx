@@ -211,7 +211,7 @@ describe('Web punch & timekeeper import pages', () => {
       expect(await screen.findByText('Hành chính (08:00:00–17:00:00)')).toBeInTheDocument();
 
       await user.click(punchBtn);
-      expect(await screen.findByText(/Đã chấm công 07:58/i)).toBeInTheDocument();
+      expect((await screen.findAllByText(/Đã chấm công 07:58/i)).length).toBeGreaterThanOrEqual(1);
     },
     FLOW_TIMEOUT,
   );

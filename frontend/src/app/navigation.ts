@@ -47,6 +47,7 @@ const MENU: readonly MenuEntry[] = [
       { to: paths.myAttendance, label: 'attendance.nav.myAttendance' },
       { to: paths.myTimesheets, label: 'attendance.nav.myTimesheets' },
       { to: paths.myAssets, label: 'asset.nav.mine' },
+      { to: paths.announcements, label: 'notification.nav.announcements' },
     ],
   },
   {
@@ -89,6 +90,7 @@ const MENU: readonly MenuEntry[] = [
     items: [
       { to: paths.requests, label: 'workflow.nav.mine', authority: 'REQUESTS:CREATE' },
       { to: paths.approvals, label: 'workflow.nav.approvals', authority: 'REQUESTS:APPROVE' },
+      { to: paths.delegations, label: 'workflow.nav.delegations', authority: 'REQUESTS:APPROVE' },
       { to: paths.requestTypes, label: 'workflow.nav.types', authority: 'REQUEST_TYPES:VIEW' },
     ],
   },

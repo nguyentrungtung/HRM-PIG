@@ -1,7 +1,9 @@
 package vn.hrmpig.workflow.internal.service;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -20,6 +22,7 @@ import vn.hrmpig.workflow.internal.dto.RequestSummaryResponse;
 import vn.hrmpig.workflow.internal.entity.Request;
 import vn.hrmpig.workflow.internal.entity.RequestStatus;
 import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
+import vn.hrmpig.workflow.internal.repository.DelegationRepository;
 import vn.hrmpig.workflow.internal.repository.RequestRepository;
 
 /** Read endpoints for requests (US-13, US-14). */
@@ -27,20 +30,28 @@ import vn.hrmpig.workflow.internal.repository.RequestRepository;
 @Transactional(readOnly = true)
 public class RequestQueries {
 
+  private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
   private final RequestRepository requests;
+  private final DelegationRepository delegations;
   private final LeaveBalancePort leaveBalance;
   private final OrganizationFacade organization;
   private final WorkflowGuard guard;
+  private final Clock clock;
 
   RequestQueries(
       RequestRepository requests,
+      DelegationRepository delegations,
       LeaveBalancePort leaveBalance,
       OrganizationFacade organization,
-      WorkflowGuard guard) {
+      WorkflowGuard guard,
+      Clock clock) {
     this.requests = requests;
+    this.delegations = delegations;
     this.leaveBalance = leaveBalance;
     this.organization = organization;
     this.guard = guard;
+    this.clock = clock;
   }
 
   /** Requests sent by the caller in {@code companyId}. */
@@ -78,7 +89,10 @@ public class RequestQueries {
     if (!organization.companyVisible(companyId)) {
       throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
     }
-    if (!guard.canApprove(companyId)) {
+    if (!guard.canApprove(companyId)
+        && !delegations.existsActiveForDelegate(
+            companyId, caller.accountId(), LocalDate.now(clock.withZone(VN_ZONE)))
+        && !requests.existsWaitingFor(companyId, caller.accountId())) {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to approve requests");
     }
     Pageable pageable = PageRequest.of(Math.max(0, page), clampSize(size));
