@@ -53,7 +53,8 @@ require_clean_code() { # planning docs (BA, specs, changes, tasks, ADRs) may tra
   local dirty
   dirty="$(git status --porcelain | cut -c4- | sed 's/.* -> //' | grep -vE "$PLANNING_RE" || true)"
   [ -z "$dirty" ] || die "uncommitted code changes — checkpoint or stash them first:
-$(printf '%s\n' "$dirty" | head -n 10 | sed 's/^/   /')"
+$(printf '%s\n' "$dirty" | head -n 10 | sed 's/^/   /')
+   files that are not the project's (exports, spreadsheets…): list them in .git/info/exclude, or start with --worktree"
 }
 require_task_branch() {
   local id; id="$(task_from_branch)"
@@ -71,19 +72,23 @@ log_progress() { # log_progress <file> <text>
 base_for_type() { [ "$1" = hotfix ] && main_branch || develop_branch; }
 next_cp() { local n; n="$(git tag -l "kit/$1/cp-*" | sed 's/.*cp-//' | sort -n | tail -n1 || true)"; echo $(( ${n:-0} + 1 )); }
 
-# is_merged <task-file> — true if the task's branch tip is contained in develop or main
+# is_merged <task-file> — true if the task's branch tip is contained in develop or main (local or remote tracking)
 is_merged() {
-  local br tip; br="$(fm_get "$1" branch)"; [ -n "$br" ] || return 1
+  local br tip rem dev mn; br="$(fm_get "$1" branch)"; [ -n "$br" ] || return 1
   tip="$(git rev-parse -q --verify "refs/heads/$br" || git rev-parse -q --verify "refs/remotes/$(remote)/$br" || true)"
   [ -n "$tip" ] || return 1
-  git merge-base --is-ancestor "$tip" "$(develop_branch)" 2>/dev/null || git merge-base --is-ancestor "$tip" "$(main_branch)" 2>/dev/null
+  dev="$(develop_branch)"; mn="$(main_branch)"; rem="$(remote)"
+  git merge-base --is-ancestor "$tip" "$dev" 2>/dev/null \
+    || git merge-base --is-ancestor "$tip" "$mn" 2>/dev/null \
+    || { has_remote && { git merge-base --is-ancestor "$tip" "refs/remotes/$rem/$dev" 2>/dev/null \
+      || git merge-base --is-ancestor "$tip" "refs/remotes/$rem/$mn" 2>/dev/null; }; }
 }
 
 # Mark review tasks that are merged as done, then move done/abandoned tasks to .agent/tasks/archive/YYYY-MM/
-# (so agents don't read finished work as current truth). Writes files → only called right before a commit (kit-task start).
+# (so agents don't read finished work as current truth). Writes files → only called right before a commit (start / worktree start / finish).
 sync_done() {
-  local f st month
-  for f in "$KIT_TASKS"/TASK-*.md; do
+  local tasks_dir="${1:-$KIT_TASKS}" f st month
+  for f in "$tasks_dir"/TASK-*.md; do
     [ -f "$f" ] || continue
     st="$(fm_get "$f" status)"
     if [ "$st" = review ] && is_merged "$f"; then
@@ -91,8 +96,8 @@ sync_done() {
     fi
     case "$st" in done|abandoned) ;; *) continue ;; esac
     month="$(fm_get "$f" "done" | cut -c1-7)"; [ -n "$month" ] || month="$(date +%Y-%m)"
-    mkdir -p "$KIT_TASKS/archive/$month"
-    git mv -k "$f" "$KIT_TASKS/archive/$month/" 2>/dev/null || mv "$f" "$KIT_TASKS/archive/$month/"
+    mkdir -p "$tasks_dir/archive/$month"
+    git mv -k "$f" "$tasks_dir/archive/$month/" 2>/dev/null || mv "$f" "$tasks_dir/archive/$month/"
     info "$(basename "$f" .md) → archive/$month"
   done
 }
@@ -217,7 +222,8 @@ start_worktree() { # start_worktree <id> <task-file> <type> <base>
   if git show-ref --verify -q "refs/heads/$br"; then git worktree add -q "$path" "$br"
   else git worktree add -q -b "$br" "$path" "$from"; git -C "$path" tag -f "kit/$id/base" >/dev/null; fi
   rel="${f#"$KIT_ROOT"/}"
-  [ -f "$path/$rel" ] || { mkdir -p "$(dirname "$path/$rel")"; cp "$f" "$path/$rel"; }
+  local copied=0
+  [ -f "$path/$rel" ] || { mkdir -p "$(dirname "$path/$rel")"; cp "$f" "$path/$rel"; copied=1; }
   # require_project_context ran against THIS checkout; the worktree was created from the base branch, where a charter
   # that was filled in but not committed yet does not exist. Carry it over in that direction only (complete here,
   # still TODO there), so the task does not start in a worktree without the context its gate just approved.
@@ -231,7 +237,13 @@ start_worktree() { # start_worktree <id> <task-file> <type> <base>
   fm_set "$path/$rel" worktree "../$(basename "$path")"; fm_set "$path/$rel" started "$(today)"
   log_progress "$path/$rel" "started in worktree ../$(basename "$path") on $br (base: $from)"
   audit_event task action=start task="$id" branch="$br" worktree="$(basename "$path")"
-  ( cd "$path" && git add -A .agent/tasks .agent/context && git commit -q -m "chore($id): start task (worktree)" ) || true
+  ( cd "$path" && sync_done "$path/.agent/tasks" && git add -A .agent/tasks .agent/context && git commit -q -m "chore($id): start task (worktree)" ) || true
+  # a task made by `kit-task new` here and never committed now lives on the task branch: drop this checkout's untracked
+  # copy, or the merge of that branch later collides with it ("untracked working tree files would be overwritten")
+  # only the copy made just now: a branch that already had the file may lack edits made here since (keep both then)
+  if [ $copied -eq 1 ] && ! git ls-files --error-unmatch -- "$rel" >/dev/null 2>&1 && git -C "$path" cat-file -e "HEAD:$rel" 2>/dev/null; then
+    rm -f "$f"; info "the task file now lives on $br — removed its uncommitted copy from this checkout"
+  fi
   info "worktree ready: $path  (branch $br, restore point kit/$id/base)"
   info "next: cd $path && .agent/scripts/kit-run install   — then open a NEW agent session in that folder"
   echo "$path"
@@ -293,7 +305,7 @@ cmd_checkpoint() {
   audit_event task action=checkpoint task="$id" cp="cp-$n" msg="$msg"
   if local_only; then :   # --local install: a restore point stays on this machine whatever push_checkpoints says
   elif [ "$(cfg push_checkpoints true)" = true ] && has_remote; then
-    if git push -q -u "$(remote)" "$(current_branch)" 2>/dev/null; then info "pushed backup to $(remote)"; else warn "push failed (offline?) — checkpoint is local only"; fi
+    if KIT_SKIP_PREPUSH_CHECKS="$(git rev-parse HEAD)" git push -q -u "$(remote)" "$(current_branch)" 2>/dev/null; then info "pushed backup to $(remote)"; else warn "push failed (offline?) — checkpoint is local only"; fi
   fi
   info "restore point kit/$id/cp-$n"
 }
@@ -609,14 +621,17 @@ order_warnings() { # order_warnings <id> <file> <type> <size> — the workflow's
 # template: 4 (kit ≥ 0.27): §7 has a "### Docs impact" table — one row per living-doc area, each naming the file(s) this branch
 # changed or "n/a — <why>" — and a review that found a BLOCKER/MAJOR needs a line in .agent/memory/LESSONS.md.
 docs_impact_table() { # docs_impact_table <file> → raw lines of the "### Docs impact" table in §7 (comments removed)
-  perl -0pe 's/<!--.*?-->//gs' "$1" | awk '/^## /{s7 = ($0 ~ /^## 7\. Result/); ins = 0; next} s7 && /^### /{ins = ($0 ~ /^### Docs impact/); next} s7 && ins' \
+  # a heading or table inside a ``` / ~~~ fence is an example, not structure
+  perl -0pe 's/<!--.*?-->//gs' "$1" | awk '/^[[:space:]]*(```|~~~)/{fc = !fc; next} fc{next}
+    /^## /{s7 = ($0 ~ /^## 7\. Result/); ins = 0; next} s7 && /^### /{ins = ($0 ~ /^### Docs impact/); next} s7 && ins' \
     | grep -E '^[[:space:]]*\|' || true
 }
 result_text() { # result_text <file> → §7 without its Docs impact sub-section: what the task says it did
-  perl -0pe 's/<!--.*?-->//gs' "$1" | awk '/^## /{s7 = ($0 ~ /^## 7\. Result/); di = 0; next} s7 && /^### /{di = ($0 ~ /^### Docs impact/); next} s7 && !di' \
+  perl -0pe 's/<!--.*?-->//gs' "$1" | awk '/^[[:space:]]*(```|~~~)/{fc = !fc} !fc && /^## /{s7 = ($0 ~ /^## 7\. Result/); di = 0; next}
+    !fc && s7 && /^### /{di = ($0 ~ /^### Docs impact/); next} s7 && !di' \
     | grep -vE '^[[:space:]]*$' || true
 }
-docs_impact_problems() { # docs_impact_problems <table> <changed-list file> → one line per problem: EMPTY|REASON|NOPATH <area>, UNCHANGED <area>\t<path>
+docs_impact_problems() { # docs_impact_problems <table> <changed-list file> → one line per problem: EMPTY|REASON|NOPATH|MISSING <area>, UNCHANGED <area>\t<path>
   # A path in `backticks` always counts; in prose a token counts only when this branch changed it or the repo has it (so
   # "and/or" is no path). A bare file name (THREAT-MODEL.md) matches any changed or tracked file with that name.
   local tracked; tracked="$(mktemp)"; git -c core.quotePath=false ls-files > "$tracked" 2>/dev/null || true
@@ -627,34 +642,42 @@ docs_impact_problems() { # docs_impact_problems <table> <changed-list file> → 
     sub hit { my ($p, $set) = @_;
       return 1 if $set->{$p};
       for my $c (keys %$set) { return 1 if index($c, "$p/") == 0 || ($p !~ m{/} && $c =~ m{(^|/)\Q$p\E$}) } 0 }
-    my $first = 1;
+    my ($first, %seen) = (1);
     for my $l (split /\n/, $tbl) {
       next if $l =~ /^\s*\|[-|:\s]+\|\s*$/;            # separator
       if ($first) { $first = 0; next }                   # header
       $l =~ s/\\\|/\x{A6}/g; my @c = split /\|/, $l, -1;
       my ($a, $v) = map { my $x = $_ // ""; $x =~ s/^\s+|\s+$//g; $x } @c[1, 2];
-      (my $name = $a) =~ s/\s*\(.*$//; $name =~ s/`//g; next unless length $name;
+      (my $name = $a) =~ s/\s*\(.*$//; $name =~ s/`//g; next unless length $name; $seen{lc $name} = 1;
       if ($v eq "") { print "EMPTY\t$name\n"; next }
       if ($v =~ /^\W*(n\/?a|none|không|khong)\b/i) {
         (my $why = $v) =~ s/^\W*(n\/?a|none|không|khong)\b[\s\x{2014}\x{2013}:;,.\-]*//i;
         print "REASON\t$name\n" if length($why) < 3; next }
       my ($ok, @miss) = (0);
-      my $quoted = join " ", $v =~ /`([^`]*)`/g; (my $prose = $v) =~ s/`[^`]*`/ /g;
-      for my $part ([$quoted, 1], [$prose, 0]) {
-        my ($text, $sure) = @$part;
-        while ($text =~ /([A-Za-z0-9_.\-]+(?:\/[A-Za-z0-9_.\-]+)+\/?|[A-Za-z0-9_.\-]+\.(?:md|mdx|ya?ml|json|sql|txt|adoc|rst|feature))/g) {
-          my $t = $1; $t =~ s{^\./}{}; $t =~ s{/$}{};
-          next if $t =~ m{^(https?:|www\.)} || $t =~ m{^\.*$};
-          next if $ENV{SKIP_AGENT} && $t =~ m{^\.agent/};  # local-only install: .agent/ is outside git
-          # `quoted` is a path even when it does not exist (the doc was never written); prose counts only when the repo has it
-          if (hit($t, \%ch)) { $ok++ } elsif ($sure || hit($t, \%tr) || -e $t) { push @miss, $t } } }
+      my $judge = sub { my ($t, $sure) = @_; $t =~ s{^\./}{}; $t =~ s{/$}{};
+        return if $t =~ m{^(https?:|www\.)} || $t =~ m{^\.*$};
+        if ($ENV{SKIP_AGENT} && $t =~ m{^\.agent/}) { $ok++; return }   # local-only install: .agent/ is outside git — handled, not checked
+        # `quoted` is a path even when it does not exist (the doc was never written); prose counts only when the repo has it
+        if (hit($t, \%ch)) { $ok++ } elsif ($sure || hit($t, \%tr) || -e $t) { push @miss, $t } };
+      my $tokens = sub { my ($text, $sure) = @_;
+        while ($text =~ /([A-Za-z0-9_.\-]+(?:\/[A-Za-z0-9_.\-]+)+\/?|[A-Za-z0-9_.\-]+\.(?:md|mdx|ya?ml|json|sql|txt|adoc|rst|feature))/g) { $judge->($1, $sure) } };
+      # a whole `backticked` path is one path (unicode, spaces: docs/modules/tài-khoản.md, docs/My Guide.md); anything else in
+      # backticks (a command, "a.md + b.md") and the prose around them are scanned for path-like tokens
+      for my $q ($v =~ /`([^`]*)`/g) {
+        (my $t = $q) =~ s/^\s+|\s+$//g;
+        if (length $t && $t !~ /[<>|&;\$*]|(^|\s)-/ && ($t =~ m{/} || $t =~ /\.(?:md|mdx|ya?ml|json|sql|txt|adoc|rst|feature)$/i)) { $judge->($t, 1) }
+        else { $tokens->($t, 1) } }
+      (my $prose = $v) =~ s/`[^`]*`/ /g; $tokens->($prose, 0);
       if (!$ok && !@miss) { print "NOPATH\t$name\n"; next }
       print "UNCHANGED\t$name\t$_\n" for @miss;
-    }'
+    }
+    # every area of the template must still be there: a table cut down to one "ADR | n/a" row checks nothing
+    for my $req ("Module doc", "Data model", "API contract", "Security / personal data", "Glossary", "Architecture / module boundaries", "Lessons", "ADR") {
+      print "MISSING\t$req\n" unless grep { index($_, lc $req) == 0 } keys %seen }'
   rm -f "$tracked"
 }
 docs_impact_gates() { # docs_impact_gates <id> <file> <type> — called from cmd_verify (uses its gate/bad)
-  local id="$1" f="$2" type="$3" tbl base changed probs empty reason nopath unchanged size rows
+  local id="$1" f="$2" type="$3" tbl base changed probs empty reason nopath unchanged missing size rows
   tbl="$(docs_impact_table "$f")"; size="$(size_of "$f")"
   base="$(task_base_commit "$id" "$type")"
   changed="$( { [ -n "$base" ] && git -c core.quotePath=false diff --name-only "$base" 2>/dev/null; git -c core.quotePath=false ls-files --others --exclude-standard; } | sort -u)"
@@ -673,11 +696,13 @@ docs_impact_gates() { # docs_impact_gates <id> <file> <type> — called from cmd
     reason="$(printf '%s\n' "$probs" | awk -F'\t' '$1 == "REASON" {printf "%s%s", s, $2; s = ", "}')"
     nopath="$(printf '%s\n' "$probs" | awk -F'\t' '$1 == "NOPATH" {printf "%s%s", s, $2; s = ", "}')"
     unchanged="$(printf '%s\n' "$probs" | awk -F'\t' '$1 == "UNCHANGED" {printf "%s%s: %s", s, $2, $3; s = ", "}')"
+    missing="$(printf '%s\n' "$probs" | awk -F'\t' '$1 == "MISSING" {printf "%s%s", s, $2; s = ", "}')"
     if [ -z "$probs" ]; then gate ok "7 Docs impact: every area updated in this branch or n/a with a reason"
     else
       [ -z "$empty" ] || gate no "7 Docs impact rows left empty: $empty — walk the diff against each area: name the file you updated, or write 'n/a — <why>'"
       [ -z "$reason" ] || gate no "7 Docs impact 'n/a' without a reason: $reason — write 'n/a — <why>'"
       [ -z "$nopath" ] || gate no "7 Docs impact rows name no file: $nopath — name the doc you changed (path), or write 'n/a — <why>'"
+      [ -z "$missing" ] || gate no "7 Docs impact areas missing from the table: $missing — put their rows back from .agent/tasks/_TEMPLATE.md (file changed, or n/a — why)"
       [ -z "$unchanged" ] || gate no "7 Docs impact names files this branch did not change — $unchanged. Update them, or move the row to 'n/a — <why>'"
     fi
   fi
@@ -877,13 +902,19 @@ cmd_finish() {
   f="$(task_file "$id")"; type="$(task_type "$f")"; base="$(base_for_type "${type:-feature}")"
   run_task_plugins archive "$id" "$f" "$(fm_get "$f" change)"
   br="$(current_branch)"; title="$(fm_get "$f" title)"
+  has_remote && git fetch -q "$(remote)" "$base" 2>/dev/null || true
+  sync_done
   fm_set "$f" status review
   log_progress "$f" "finished, PR to $base"
   audit_event task action=finish task="$id" target="$base"
   # today's daily report goes with the PR: finishing a task is the moment the day has something to report
   if [ -x "$KIT_DIR/scripts/kit-daily" ] && [ -f "$KIT_ROOT/docs/daily/_TEMPLATE.md" ]; then
-    { "$KIT_DIR/scripts/kit-daily" && "$KIT_DIR/scripts/kit-daily" --missing; } >/dev/null 2>&1 && git add -A "$KIT_ROOT/docs/daily" 2>/dev/null \
-      || warn "kit-daily failed — write today's report yourself (kit-daily playbook)"
+    local miss
+    if "$KIT_DIR/scripts/kit-daily" >/dev/null 2>&1 && miss="$("$KIT_DIR/scripts/kit-daily" --missing 2>&1)"; then
+      # days written by --missing still need a human Summary: say which; keep the routine "none missing" quiet
+      printf '%s\n' "$miss" | grep -v 'no missing daily reports' >&2 || true
+      git add -A "$KIT_ROOT/docs/daily" 2>/dev/null || true
+    else warn "kit-daily failed — write today's report yourself (kit-daily playbook)"; fi
   fi
   git add -A "$KIT_TASKS" 2>/dev/null || true   # --local installs keep .agent/ in .git/info/exclude: nothing to add
   git diff --cached --quiet || git commit -q -m "chore($id): ready for review" || true
@@ -898,7 +929,7 @@ cmd_finish() {
     return
   fi
   if ! has_remote; then warn "no remote: merge manually → git checkout $base && git merge --no-ff $br"; return; fi
-  git push -q -u "$(remote)" "$br"
+  KIT_SKIP_PREPUSH_CHECKS="$(git rev-parse HEAD)" git push -q -u "$(remote)" "$br"
   local body prov; prov="$(git_provider)"; body="$(mktemp)"
   { echo "Task: \`$id\` — $title"; echo; local issue; issue="$(issue_of "$id" "$(cat "$f")")"; [ -n "$issue" ] && { echo "Closes #$issue"; echo; }
     echo "Task file: \`${f#"$KIT_ROOT"/}\`"; echo
@@ -912,7 +943,9 @@ cmd_finish() {
         || warn "glab mr create failed — open the merge request manually"
     else warn "glab not available/authenticated — open a merge request: $br → $base"; fi
   elif command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    gh pr create --base "$base" --head "$br" --title "${type:-feature}($id): $title" --body-file "$body" || warn "gh pr create failed — open the PR manually"
+    local open_pr; open_pr="$(gh pr view "$br" --json url,state -q 'select(.state == "OPEN") | .url' 2>/dev/null || true)"
+    if [ -n "$open_pr" ]; then info "PR already open — this push updated its commits (description unchanged): $open_pr"
+    else gh pr create --base "$base" --head "$br" --title "${type:-feature}($id): $title" --body-file "$body" || warn "gh pr create failed — open the PR manually"; fi
   else
     warn "gh not available/authenticated — open a PR: $br → $base"
   fi
@@ -937,6 +970,16 @@ cmd_merged() {
   git tag -f "kit/$id/merged" "$c" >/dev/null
   audit_event task action=merged task="$id" commit="$(git rev-parse --short "$c")"
   info "tagged kit/$id/merged → $(git log -1 --format='%h %s' "$c")"
+  local f; f="$(task_file "$id")"
+  local br rtip; br="$(fm_get "$f" branch 2>/dev/null || true)"
+  rtip="$( [ -n "$br" ] && git rev-parse -q --verify "refs/remotes/$(remote)/$br" 2>/dev/null || true)"
+  # the pushed tip decides too: a local checkpoint made after the merge must not read as a squash merge
+  if [ -n "$f" ] && { is_merged "$f" || { [ -n "$rtip" ] && git merge-base --is-ancestor "$rtip" "$c" 2>/dev/null; }; }; then
+    info "nothing else to open: the next 'kit-task start' marks $id done and archives it in its first commit — no separate PR"
+  elif [ -n "$f" ]; then
+    warn "$id's branch tip is not in $(develop_branch)/$(main_branch) (squash merge?): 'kit-task start' cannot see it as merged —"
+    warn "  set 'status: done' in its task file on your next task branch (no separate PR needed); merge with a merge commit next time"
+  fi
 }
 
 cmd_revert() {

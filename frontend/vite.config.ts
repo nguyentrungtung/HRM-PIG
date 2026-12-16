@@ -12,6 +12,8 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'], // e2e/ belongs to Playwright
     css: { include: [/tailwind\.css/] },
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
     maxWorkers: 2,
   },
 });

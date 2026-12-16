@@ -44,6 +44,7 @@ services:
       # Lose them and encrypted fields cannot be read — back them up apart from the database.
       APP_FIELD_ENC_KEY: ${APP_FIELD_ENC_KEY:-}
       APP_FIELD_HMAC_KEY: ${APP_FIELD_HMAC_KEY:-}
+      APP_REID_KEY: ${APP_REID_KEY:-}
       # TASK-063: file storage + virus scan inside the compose network (the application.yml defaults
       # point at localhost, which only works when the backend runs outside Docker). The S3 access key
       # pair is created by deploy/garage/init-garage.sh and set in .env — no default.
@@ -99,6 +100,7 @@ services:
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes: [redisdata:/data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -144,6 +146,7 @@ services:
       retries: 10
 volumes:
   pgdata:
+  redisdata:
   garagemeta:
   garagedata:
   clamdata:
