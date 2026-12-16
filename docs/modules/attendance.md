@@ -42,7 +42,7 @@ Quản lý cấu hình ca làm, ngày nghỉ hằng tuần, ngày lễ, gán ca 
 - Phân quyền (`AttendanceGuard`): xem `ATTENDANCE:VIEW`, tạo/sửa `ATTENDANCE:UPDATE`, xoá `ATTENDANCE:DELETE` trên công ty đang làm việc (`CallerAccess.can`). Chấm công web (`POST /attendance/punches`) và xem lịch "Công của tôi" (`GET /attendance/my-calendar`) dành cho mọi nhân viên đã liên kết hồ sơ (`EmployeeFacade.profileByAccount`).
 
 ## Events and integrations
-- `AttendanceFacade` cung cấp `resolveShift`, `resolvePunchWorkDate`, `standardWorkdays` và `holidaysBetween` (TASK-069 cho module `calendar`) cho các module sau (`TASK-034`, `TASK-036`, `TASK-069`, `payroll`).
+- `AttendanceFacade` cung cấp `resolveShift`, `resolvePunchWorkDate`, `standardWorkdays`, `holidays` (TASK-069 cho module `calendar`) và `employeeMonthSummary` (`EmployeeTimesheetSummary` — số công chuẩn, công thực tế, công phép, công lễ, giờ làm thêm ngày thường/nghỉ tuần/lễ kèm `timesheetStatus`, TASK-074 cho `payroll`) cho các module sau (`TASK-034`, `TASK-036`, `TASK-069`, `TASK-074`).
 - Đọc/cập nhật `weeklyDaysOff`, khoá dòng công ty (`lockCompany`) và truy vấn chuỗi đơn vị cha (`unitAncestry`) qua `OrganizationFacade`; đọc thông tin nhân viên qua `EmployeeFacade`.
 - `AttendanceDevSeed` (`@DevSeedOnly`, `order = 45`) seed 2 ca mẫu ("Hành chính" `08:00–17:00`, "Đêm" `22:00–06:00`), 2 ngày lễ, gán ca Hành chính cho đơn vị mẫu, 1 `AttendanceLocation` mặc định (mạng nội bộ + GPS mẫu) và 1 mẫu cột `Máy chấm công chuẩn (ZKTeco)`.
 

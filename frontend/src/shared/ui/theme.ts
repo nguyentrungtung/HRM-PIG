@@ -29,6 +29,8 @@ export function buildTheme(
       colorBorder: t.color.border,
       colorText: t.color.text,
       colorTextSecondary: t.color.textMuted,
+      colorTextDescription: t.color.textMuted,
+      colorTextPlaceholder: t.color.textMuted,
       fontFamily: t.fontFamily,
       fontSize: t.fontSize,
       borderRadius: t.radius,
@@ -36,6 +38,10 @@ export function buildTheme(
     components: {
       Button: {
         dangerColor: t.color.onDanger,
+      },
+      // Ant's default description label grey is #7f8285 (4.47:1 on #161B22) in dark mode
+      Descriptions: {
+        labelColor: t.color.textMuted,
       },
       // Ant's default breadcrumb grey fails WCAG AA contrast on the page background (TASK-051 AC12)
       Breadcrumb: {

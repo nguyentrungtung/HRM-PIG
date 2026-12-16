@@ -375,6 +375,11 @@ erDiagram
 - Ràng buộc kiểm tra trên `onb_item`: `ck_onb_item_assignee`, `ck_onb_item_skip_reason` (bắt buộc có `skip_reason` khi `SKIPPED`), `ck_onb_item_asset`. Cả 3 bảng bật RLS `app_company_visible`.
 - Quyền: `V202612161500__iam_add_onboarding_permission.sql` thêm `ONBOARDING` cho các vai trò mẫu hiện có.
 
+### payroll — công thức AST, bảng BH/thuế & hệ số OT (TASK-074, `V202612161700__payroll_formula_and_tax.sql`)
+- `pay_formula_set`: `(company_id, version_number)` unique; partial unique index một phiên bản `active = true` mỗi công ty; `items jsonb` chứa từng khoản lương và cây AST JSON. RLS `app_company_visible`.
+- `pay_tax_table`: `(company_id, table_type, effective_from)` unique với `table_type` ∈ {`INSURANCE`, `PIT_BRACKET`, `FAMILY_DEDUCTION`}, `payload jsonb`, `@Version`. RLS `app_company_visible`.
+- `pay_overtime_rate`: `(company_id)` unique lưu `weekday_rate`, `weekly_off_rate`, `holiday_rate` (`100..1000`%), `@Version`. RLS `app_company_visible`.
+
 ### employee, document & attendance — bút danh hoá, thời hạn giấy tờ & xoá vị trí chấm công (`TASK-073`)
 - `V202612162100__employee_pseudonymization.sql`:
   - `emp_privacy_settings` (`company_id` unique, `pseudonymize_after_years int default 10 check (1..100)`, `@Version`, RLS `app_company_visible`).
