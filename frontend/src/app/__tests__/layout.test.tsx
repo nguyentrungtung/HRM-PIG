@@ -385,6 +385,8 @@ describe('visibleMenu', () => {
       '/companies',
       '/roles',
       '/accounts',
+      '/reports/headcount',
+      '/audit-logs',
       '/system-status',
     ]);
   });

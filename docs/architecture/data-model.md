@@ -77,7 +77,7 @@ Tách dữ liệu (ADR-0003): ứng dụng kết nối bằng `hrm_app` (không 
 và `org_unit`; không có ngữ cảnh → không thấy dòng nào. `org_group`, `iam_account` không bật RLS (cấp trên tenant).
 Lớp 1: Hibernate filter `tenantGroup` / `tenantCompany` tự bật cho mọi phiên, áp dụng cả khi tải theo id.
 
-### employee + audit (TASK-017, `V202612101900__audit_log.sql`, `V202612102000__employee.sql`)
+### employee + audit (TASK-017, TASK-025, `V202612101900__audit_log.sql`, `V202612161200__audit_log_ip_and_actions.sql`, `V202612102000__employee.sql`)
 ```mermaid
 erDiagram
     org_company ||--o{ emp_employee : "có"
@@ -175,10 +175,12 @@ erDiagram
     }
     audit_log {
         uuid id PK
-        uuid company_id FK
-        uuid actor_id
+        uuid group_id FK
+        uuid company_id FK "nullable khi cấp tập đoàn"
+        uuid actor_id "nullable khi SYSTEM"
         varchar actor_email
-        varchar action
+        varchar ip_address "TASK-025"
+        varchar action "VIEW_SENSITIVE|CREATE|UPDATE|DELETE|VIEW|EXPORT"
         varchar entity_type
         uuid entity_id
         text_array fields
@@ -187,7 +189,7 @@ erDiagram
 ```
 Trường nhạy cảm (BR-03) mã hoá ở tầng ứng dụng (ADR-0013): `bytea` = `key_version (1 byte) ‖ IV (12) ‖ bản mã + tag`, khoá
 `APP_FIELD_ENC_KEY`; `national_id_hash` = HMAC-SHA256 (khoá `APP_FIELD_HMAC_KEY`) để kiểm trùng CCCD toàn tập đoàn mà không giải mã.
-RLS: `emp_employee`, `emp_code_counter`, `emp_contract`, `emp_import_job`, `emp_custom_field`, `emp_assignment`, `audit_log` theo `app_company_visible`; `emp_dependent`/`emp_education` theo hồ sơ cha.
+RLS: `emp_employee`, `emp_code_counter`, `emp_contract`, `emp_import_job`, `emp_custom_field`, `emp_assignment` theo `app_company_visible`; `audit_log` theo `p_audit_log_tenant` (cho phép `app.all_companies = 'true'` đọc/ghi `company_id IS NULL`); `emp_dependent`/`emp_education` theo hồ sơ cha.
 `emp_contract`: số hợp đồng unique `(company_id, lower(number))`; `end_date` bắt buộc với PROBATION/FIXED_TERM, để trống với INDEFINITE (check); luật không chồng ngày
 kiểm ở ứng dụng (khoá hàng `emp_employee`). `scan_document_id` trỏ giấy tờ module document, không có khoá ngoại (khác module).
 `emp_custom_field` (TASK-018): tên unique `(company_id, lower(name))` giữa các trường `active`; xoá = `active = false`.

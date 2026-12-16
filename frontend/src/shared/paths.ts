@@ -47,5 +47,7 @@ export const paths = {
   myAssets: '/my-assets',
   advances: '/advances',
   advance: (id: string): string => `/advances/${encodeURIComponent(id)}`,
+  auditLogs: '/audit-logs',
+  headcountReport: '/reports/headcount',
   systemStatus: '/system-status',
 } as const;

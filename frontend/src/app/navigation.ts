@@ -1,5 +1,6 @@
 import {
   ApartmentOutlined,
+  BarChartOutlined,
   ClockCircleOutlined,
   DesktopOutlined,
   FileTextOutlined,
@@ -138,10 +139,19 @@ const MENU: readonly MenuEntry[] = [
     ],
   },
   {
+    key: 'reports',
+    label: 'layout.groups.reports',
+    icon: BarChartOutlined,
+    items: [
+      { to: paths.headcountReport, label: 'reporting.nav.headcount', authority: 'REPORTS:VIEW' },
+    ],
+  },
+  {
     key: 'system',
     label: 'layout.groups.system',
     icon: SettingOutlined,
     items: [
+      { to: paths.auditLogs, label: 'reporting.nav.auditLogs', authority: 'AUDIT_LOGS:VIEW' },
       {
         to: paths.systemStatus,
         label: 'layout.items.systemStatus',

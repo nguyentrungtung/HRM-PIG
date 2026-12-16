@@ -15,7 +15,7 @@
 | G6 | FR-11 | US-08 | AC1–AC3 | TASK-015 | docs/qa/TASK-015.md TC-01…TC-05, TC-10…TC-14 | done (lọc danh sách nhân sự theo phạm vi → TASK-017) |
 | G6 | FR-12 | US-08 | AC1–AC3 | TASK-015 | docs/qa/TASK-015.md TC-01…TC-05, TC-10…TC-14 | done |
 | G6 | FR-12 | US-09 | AC1–AC3 | TASK-015 | docs/qa/TASK-015.md TC-06…TC-09, TC-15…TC-18 | done (liên kết tài khoản ↔ nhân viên → TASK-017) |
-| G6 | FR-12 | US-23 | AC1–AC2 | TASK-025 | — | planned |
+| G6 | FR-12 | US-23 | AC1–AC2 | TASK-025 | [docs/qa/TASK-025.md](../qa/TASK-025.md) TC-04, TC-05, TC-08, TC-10 | done |
 | G6 | FR-13 | US-02 | AC1–AC4 | TASK-017 | — | planned |
 | G6 | FR-13 | US-08 | AC1–AC3 | TASK-015 | — | planned |
 | G6 | FR-14 | US-02 | AC1–AC4 | TASK-017 | — | planned |
@@ -40,7 +40,7 @@
 | G3 | FR-29 | US-19 | AC1–AC3 | TASK-032 | [docs/qa/TASK-032.md](../qa/TASK-032.md) | done (bảng công tháng ở TASK-036) |
 | G3 | FR-29 | US-22 | AC1–AC4 | TASK-036 | — | planned |
 | G3 | FR-30 | US-22 | AC1–AC4 | TASK-036 | — | planned |
-| G1 | FR-31 | US-23 | AC1–AC2 | TASK-025 | — | planned |
+| G1 | FR-31 | US-23 | AC1–AC2 | TASK-025 | [docs/qa/TASK-025.md](../qa/TASK-025.md) TC-04, TC-05, TC-08, TC-10 | done |
 | G3 | FR-32 | US-19 | AC1–AC3 | TASK-032 | [docs/qa/TASK-032.md](../qa/TASK-032.md) | done |
 
 | G7 | FR-33 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
@@ -81,7 +81,7 @@
 | G6 | FR-60 | US-49 | AC1–AC5 | TASK-023 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done |
 | G6 | FR-61 | US-49 | AC1–AC5 | TASK-023 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done |
 | G6 | FR-62 | US-50 | AC1–AC3 | TASK-023 | docs/qa/TASK-023.md TC-06…TC-08, TC-14…TC-17, TC-21 | done |
-| G6 | FR-63 | US-51 | AC1–AC3 | TASK-025 | — | planned |
+| G6 | FR-63 | US-51 | AC1–AC3 | TASK-025 | [docs/qa/TASK-025.md](../qa/TASK-025.md) TC-01…TC-03, TC-06, TC-07, TC-09 | done |
 | G6 | FR-64 | US-52 | AC1–AC4 | — | — | planned |
 | G6 | FR-65 | US-52 | AC1–AC4 | — | — | planned |
 | G6 | FR-66 | US-52 | AC1–AC4 | — | — | planned |

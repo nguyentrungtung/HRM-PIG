@@ -12,7 +12,7 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 
 | Module | File | Trạng thái |
 |---|---|---|
-| audit | [audit.md](audit.md) | có (TASK-017) |
+| audit | [audit.md](audit.md) | có (TASK-017, TASK-025) |
 | employee | [employee.md](employee.md) | có (TASK-017) |
 | identity | [identity.md](identity.md) | có (TASK-055) |
 | organization | [organization.md](organization.md) | có (TASK-055) |
@@ -22,4 +22,5 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 | attendance | [attendance.md](attendance.md) | có (TASK-032) |
 | document | [document.md](document.md) | có (TASK-038) |
 | asset | [asset.md](asset.md) | có (TASK-060) |
-| advance | [advance.md](advance.md) |
+| advance | [advance.md](advance.md) | có (TASK-061) |
+| reporting | [reporting.md](reporting.md) | có (TASK-025) |
