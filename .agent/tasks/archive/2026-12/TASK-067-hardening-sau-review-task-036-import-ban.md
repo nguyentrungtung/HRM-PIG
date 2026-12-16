@@ -1,7 +1,7 @@
 ---
 id: TASK-067
 title: Hardening sau review TASK-036: import, bảng công và test lệch múi giờ
-status: review
+status: done
 type: fix
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 10:45
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-067 — Hardening sau review TASK-036: import, bảng công và test lệch múi giờ
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

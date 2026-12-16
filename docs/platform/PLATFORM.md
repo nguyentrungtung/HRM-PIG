@@ -1,8 +1,8 @@
 ---
 title: Platform
-status: draft
-owner: kit-devops (TASK-007)
-updated: 2026-12-09
+status: active
+owner: kit-devops (TASK-007, TASK-044)
+updated: 2026-12-16
 ---
 # Platform & operations
 <!-- Owned by DevOps (kit-devops). Living document: matches what is actually deployed. Decisions → docs/adr/. -->
@@ -52,7 +52,7 @@ C4Deployment
     }
     Deployment_Node(appnet, "Mạng internal", "không publish cổng") {
       Container(web, "web", "nginx + React build")
-      Container(api, "api", "Spring Boot, image ghcr.io/…:vX.Y.Z")
+      Container(api, "api", "Spring Boot, image ghcr.io/<owner>/hrm-pig-backend:vX.Y.Z")
       Container(clam, "clamav", "clamd")
       ContainerDb(db, "postgres", "PostgreSQL 16, volume")
       ContainerDb(redis, "redis", "Redis 7 AOF, volume")
@@ -60,32 +60,31 @@ C4Deployment
     }
   }
   Rel(traefik, web, "HTTP nội bộ")
-  Rel(traefik, api, "/api")
-  Rel(traefik, garage, "/files (link ký hạn)")
+  Rel(traefik, api, "/api (trực tiếp)")
   Rel(api, db, "JDBC")
   Rel(api, redis, "RESP")
   Rel(api, garage, "S3")
   Rel(api, clam, "TCP 3310")
 ```
+Ghi chú: Traefik định tuyến `/api` trực tiếp sang `backend` (giữ nguyên `X-Forwarded-Proto: https` và IP kết nối thật theo `TRUSTED_PROXY_IPS`), chặn công khai `/actuator/**` (404), và tách header riêng cho `/api/v1/documents/*/content` và `/api/v1/library-documents/*/content` (`frame-ancestors 'self'`, gỡ `X-Frame-Options: DENY`). Mặc định `S3_PUBLIC_ENDPOINT` để trống để `backend` stream file qua `/content` (ADR-0023); chỉ mở subdomain `files.<domain>` nếu cần theo runbook.
 
 ## 3. Build, release & CI/CD
-GitHub Actions (ADR-0016); action ghim theo SHA, `permissions:` tối thiểu; image đẩy lên GitHub Container Registry (`ghcr.io`), tag = phiên bản
-semver từ tag git + SHA commit.
+GitHub Actions (ADR-0016); toàn bộ action ghim theo SHA, `permissions:` tối thiểu; image đẩy lên GitHub Container Registry (`ghcr.io/<owner>/hrm-pig-{backend,frontend}`), tag `vX.Y.Z` (hoặc `sha-<short>`) và quét Trivy `HIGH,CRITICAL` trước khi triển khai.
 | Stage | What | Gate |
 |---|---|---|
 | guard | secrets scan, nhánh, commit message (`kit-ci`) | required |
 | quality | format, lint, typecheck, arch, test, coverage ≥ 70%, OpenAPI lint/diff, specs | required |
 | security | semgrep, OWASP dependency-check, npm audit, trivy (image), SBOM | required |
-| build | build image backend + web (multi-stage, non-root), quét trivy, push GHCR | `develop`, tag `v*` |
-| deploy staging | SSH vào VPS staging: `docker compose pull && up -d` theo cuốn chiếu; smoke test `/actuator/health` + k6 smoke | tự động khi merge `develop` |
-| deploy prod | như staging trên VPS prod | tag `v*` + GitHub Environment `production` cần người duyệt (Tùng Nguyễn) |
+| build | build image `hrm-pig-backend` + `hrm-pig-frontend` (multi-stage, non-root), đẩy GHCR, quét Trivy `HIGH,CRITICAL` | `develop`, tag `v*.*.*` |
+| deploy staging | đồng bộ `compose.yaml`, `compose/compose.staging.yaml`, `deploy/` qua SSH và chạy `deploy/deploy.sh staging` + smoke test HTTPS | `develop` khi `vars.STAGING_ENABLED == 'true'` (hoặc `workflow_dispatch`) |
+| deploy prod | đồng bộ `compose.yaml`, `compose/compose.prod.yaml`, `deploy/` qua SSH và chạy `deploy/deploy.sh prod` + smoke test HTTPS | tag `v*.*.*` hoặc `workflow_dispatch` rollback + GitHub Environment `production` duyệt thủ công |
 
 ## 4. Deployment strategy & rollback
-- **Cuốn chiếu trên 1 máy** (câu 6a): chạy thêm container `api` bản mới (scale 2) → chờ healthcheck `/actuator/health/readiness` xanh →
-  Traefik tự đưa vào vòng → dừng container cũ. Gián đoạn ~vài giây. `web` thay tương tự.
+- **Cuốn chiếu trên 1 máy** (`deploy/deploy.sh`, câu 6a): chạy thêm container `backend` bản mới (`--scale backend=2 --no-recreate`) → chờ healthcheck `/actuator/health/readiness` xanh (tối đa 120s) →
+  Traefik tự đưa vào vòng → dừng/xoá container cũ; nếu bản mới lỗi thì xoá đúng container mới lỗi, giữ nguyên bản cũ và thoát mã lỗi khác 0. `frontend` thay tương tự. Kiểm thử tự động toàn bộ stack trên Docker cục bộ bằng `deploy/test-prod-stack.sh` và kiểm cổng bằng `deploy/check-ports.sh`.
 - **Migration DB** (Flyway chạy khi `api` khởi động) kiểu **expand → migrate → contract**: bản N thêm cột/bảng (tương thích bản N-1),
   bản N+1 mới xoá cái cũ. Không đổi tên/xoá cột trong cùng một bản.
-- **Rollback**: `IMAGE_TAG=<bản trước>` → deploy lại (migration expand không cần lùi). Thay đổi lớn: làm ngoài giờ, báo trước người dùng.
+- **Rollback**: chạy `workflow_dispatch` trên `.github/workflows/cd.yml` với `image_tag=<bản trước>` hoặc chạy `IMAGE_TAG=<bản trước> bash deploy/deploy.sh prod` trên VPS. Chi tiết xem `docs/platform/runbooks/deploy-va-rollback-prod.md`.
 
 ## 5. Secrets & configuration
 | Secret / config | Store | Rotation | Consumers |
@@ -120,9 +119,9 @@ See `sizing.md`.
 ## 9. Open items for a human to apply
 <!-- terraform apply, secrets to create, DNS, environment protection, approvals. -->
 - Thuê VPS trong VN (prod; staging tuỳ chọn), **bật snapshot hằng ngày**; trỏ một tên miền về IP để Let's Encrypt cấp HTTPS.
-- Tạo file `.env` trên VPS (mật khẩu dịch vụ, khoá AES/HMAC/REID, Gmail app password) và cất bản sao khoá offline.
-- GitHub: thêm khoá SSH deploy vào secrets của repo.
-- Cài Docker + cấu hình tường lửa, SSH chỉ bằng khoá (runbook sẽ viết ở task dựng hạ tầng).
+- Tạo file `compose/.env.prod` trên VPS (mật khẩu dịch vụ, khoá AES/HMAC/REID, Gmail app password) và cất bản sao khoá offline.
+- GitHub: thêm khoá SSH deploy vào Environment secrets và bật Required Reviewers cho `production`.
+- Cài Docker + cấu hình tường lửa, SSH chỉ bằng khoá và khởi tạo Garage theo checklist tại `docs/platform/runbooks/deploy-va-rollback-prod.md`.
 
 ## 10. Platform risks
 | ID | Risk | Mitigation | Accepted by / date |
