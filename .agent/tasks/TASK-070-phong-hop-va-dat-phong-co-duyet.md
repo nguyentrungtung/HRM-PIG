@@ -180,7 +180,13 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
-*### Docs impact
+**Hành vi mới:** trang `/meeting-rooms` (lưới phòng theo ngày bước 15', đặt phòng + mời người, gợi ý tối đa 3 khung trống khi trùng, lượt của tôi với sửa/huỷ, danh mục phòng cho `CALENDAR:CREATE`, `CALENDAR:DELETE` huỷ lượt bất kỳ trên lưới); lớp "Họp" trên `/calendar`; phòng cần duyệt đi loại đơn hệ thống "Đặt phòng họp" (giữ chỗ khi chờ, từ chối giải phóng chỗ + lý do); ngừng dùng phòng huỷ các lượt sắp tới; DevSeed thêm "Phòng họp 1" và "Phòng VIP" (cần duyệt).
+**Kiểm chứng:** BE `BookingSlotRulesTest` (7), `FreeSlotFinderTest` (5), `MeetingRoomIntegrationTest` (6), `RoomBookingIntegrationTest` (13, gồm đặt đồng thời), `RoomBookingApprovalIntegrationTest` (8); FE Vitest `meetingRooms.test.tsx`, `roomTime.test.ts`, `requests.test.tsx`; Playwright `meeting-rooms.spec.ts` + `calendar.spec.ts` xanh. `kit-run testcov` sau khi sync `develop` (gồm TASK-073): BE 367 test + JaCoCo đạt, FE 339/339 test. `layout.spec.ts` có 3 ca đỏ cả khi bỏ mục menu mới (lỗi sẵn có của môi trường, không do task này).
+**Review (code-reviewer, 2026-12-17):** 2 MAJOR đã sửa: ẩn loại đơn hệ thống `MEETING_ROOM_BOOKING` khỏi "Tạo đơn" (TC-18), thêm giá trị vào enum `RequestTypeTemplate` của OpenAPI rồi chạy `apigen`. Các MINOR đã sửa: ngừng dùng phòng thì huỷ lượt sắp tới kèm đơn và sự kiện lịch (TC-14); khoá company trước khi kiểm tra trùng tên phòng; bổ sung test 403, giờ đã qua, chuyển phòng (TC-15, TC-16); FE khoá ô/ngày đã qua, cảnh báo sức chứa khi mở form sửa, cho `CALENDAR:DELETE` huỷ lượt trên lưới, báo lỗi ở tab "Lượt của tôi", ngày mặc định theo giờ VN (TC-17).
+**Chấp nhận, không sửa:** (a) khi đua ghi rơi vào nhánh dự phòng 23P01, phản hồi 409 không kèm gợi ý; lần thử lại sẽ qua kiểm tra trước và có gợi ý. (b) Listener duyệt có thể gặp optimistic lock nếu người đặt sửa đúng lúc duyệt; sự kiện chưa xong sẽ được phát lại khi khởi động (`republish-outstanding-events-on-restart: true`). (c) Sửa chỉ tiêu đề lượt đang chờ duyệt không cập nhật tiêu đề đơn.
+**Follow-up:** không tạo task mới.
+
+### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
 | Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/calendar.md` |
@@ -193,37 +199,3 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 | Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
 | ADR | n/a — exclusion constraint đã chốt ở SOLUTION §7b; không có quyết định mới cấp dự án |
 
-st` (11, gồm đặt đồng thời), `RoomBookingApprovalIntegrationTest` (6); hồi quy calendar/workflow/advance/kiến trúc 167 test (sửa `RequestTypeIntegrationTest` vì thêm mẫu mới); FE Vitest `src/features/calendar` + `src/app` 58/58 (sửa `layout.test.tsx` vì thêm mục menu); Playwright `meeting-rooms.spec.ts` + `calendar.spec.ts` xanh. `layout.spec.ts` có 3 ca đỏ cả khi bỏ mục menu mới (lỗi sẵn có/không ổn định của môi trường, không do task này). `kit-run testcov`: xem Progress log.
-**Review (code-reviewer, 2026-12-17):** 2 MAJOR đã sửa: ẩn loại đơn hệ thống `MEETING_ROOM_BOOKING` khỏi "Tạo đơn" (TC-18), thêm giá trị vào enum `RequestTypeTemplate` của OpenAPI rồi chạy `apigen`. Các MINOR đã sửa: ngừng dùng phòng thì huỷ lượt sắp tới kèm đơn và sự kiện lịch (TC-14); khoá company trước khi kiểm tra trùng tên phòng; bổ sung test 403, giờ đã qua, chuyển phòng (TC-15, TC-16); FE khoá ô/ngày đã qua, cảnh báo sức chứa khi mở form sửa, cho `CALENDAR:DELETE` huỷ lượt trên lưới, báo lỗi ở tab "Lượt của tôi", ngày mặc định theo giờ VN (TC-17).
-**Chấp nhận, không sửa:** (a) khi đua ghi rơi vào nhánh dự phòng 23P01, phản hồi 409 không kèm gợi ý; lần thử lại sẽ qua kiểm tra trước và có gợi ý. (b) Listener duyệt có thể gặp optimistic lock nếu người đặt sửa đúng lúc duyệt; sự kiện chưa xong sẽ được phát lại khi khởi động (`republish-outstanding-events-on-restart: true`). (c) Sửa chỉ tiêu đề lượt đang chờ duyệt không cập nhật tiêu đề đơn.
-**Follow-up:** không tạo task mới.
-
-
-### Docs impact
-| Area | Updated (file changed in this branch) or n/a — why |
-|---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
-
-## Risks / rollback notes
-
-## Progress log
-- 2026-12-17 00:15 — Review: BLOCKER 0 · MAJOR 2 fixed (system-only type leak, OpenAPI enum drift) · MINOR 7 fixed, 3 accepted (see §7) · NIT 1 fixed [code 2ce17e6c4573]
-- 2026-12-17 00:14 — checkpoint cp-4: sửa theo review: ẩn loại đơn hệ thống, enum OpenAPI, huỷ lượt khi ngừng phòng, khoá ô đã qua, HR huỷ trên lưới, e2e/seed/tài liệu
-- 2026-12-16 23:54 — checkpoint cp-3: frontend phòng họp: lưới phòng, đặt + gợi ý giờ trống, lượt của tôi, danh mục phòng, lớp Họp
-- 2026-12-16 23:40 — checkpoint cp-2: backend phòng họp: danh mục, đặt phòng, chống trùng, gợi ý, duyệt qua workflow, lớp MEETING
-- 2026-12-16 23:33 — checkpoint cp-1: contract OpenAPI, migrations, quy tắc bước 15 phút và gợi ý giờ trống
-- 2026-12-16 23:29 — Plan approved by Tùng Nguyễn
-- 2026-12-16 23:17 — started in worktree ../HRM-TASK-070 on feature/TASK-070-phong-hop-va-dat-phong-co-duyet (base: origin/develop)
-<!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
-- 2026-12-16 — created
-
-## Handoff notes
-<!-- Written by kit-handoff: exact next step, open questions, gotchas. -->
