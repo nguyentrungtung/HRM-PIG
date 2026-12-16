@@ -231,6 +231,8 @@ Hoàn thành trọn gói module `correspondence` (`US-42`, `US-43`, `UC-25`, `UC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 22:40 — checkpoint cp-9: Slice 7: record self-review for TASK-071
+- 2026-12-16 22:39 — Review: BLOCKER 0 · MAJOR 1 fixed · MINOR 0 — self-review [code d1611c32a24b]
 - 2026-12-16 22:39 — checkpoint cp-8: Slice 7: living docs, QA statuses, self-review fix, full testcov green
 - 2026-12-16 21:48 — checkpoint cp-7: Slice 6: outgoing correspondence UI + tests
 - 2026-12-16 21:40 — checkpoint cp-6: Slice 5: correspondence registers and incoming UI + tests
