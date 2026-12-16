@@ -1,7 +1,7 @@
 ---
 id: TASK-085
 title: Sửa lệch múi giờ UTC/VN trong test giữ tài liệu và bút danh hoá
-status: in-progress
+status: review
 type: bugfix
 priority: P1
 tags: []
@@ -127,6 +127,7 @@ Xem bộ ca kiểm thử tại `docs/qa/TASK-085.md`.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 00:39 — finished, PR to develop
 - 2026-12-17 00:33 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — self-review timezone fix in TASK-073 integration tests [code 8fc34a6afcd8]
 - 2026-12-17 00:33 — checkpoint cp-1: fix: use Asia/Ho_Chi_Minh timezone in TASK-073 retention & pseudonymization ITs
 - 2026-12-17 00:25 — started in worktree ../HRM-TASK-085 on bugfix/TASK-085-sua-lech-mui-gio-utc-vn-trong-test-giu-t (base: origin/develop)
