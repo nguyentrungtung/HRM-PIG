@@ -1,7 +1,7 @@
 ---
 id: TASK-083
 title: Nâng size_loc_m 8500 và đánh dấu schema.d.ts
-status: in-progress
+status: review
 type: chore
 priority: P2
 tags: []
@@ -95,6 +95,7 @@ Kiểm bằng `git check-attr linguist-generated frontend/src/shared/api/schema.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:53 — finished, PR to develop
 - 2026-12-16 17:43 — checkpoint cp-1: nang size_loc_m 8500 va danh dau schema.d.ts linguist-generated
 - 2026-12-16 17:42 — started in worktree ../HRM-TASK-083 on chore/TASK-083-nang-size-loc-m-8500-va-danh-dau-schema (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
