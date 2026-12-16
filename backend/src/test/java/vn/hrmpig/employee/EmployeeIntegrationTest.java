@@ -68,7 +68,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
   @BeforeEach
   void companyWithUnits() {
     admin = login(newAccount(true));
-    prefix = "P" + suffix().substring(0, 5);
+    prefix = "P" + suffix();
     company = newCompany(prefix);
     sales = newUnit(company, "Kinh doanh", null);
     salesNorth = newUnit(company, "KD Miền Bắc", sales);
@@ -104,7 +104,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
   @Test
   void invalidProfilesAreRejected() {
     ApiClient hr = userWithRole("HR", null);
-    final String otherUnit = newUnit(newCompany("Q" + suffix().substring(0, 5)), "Khác", null);
+    final String otherUnit = newUnit(newCompany("Q" + suffix()), "Khác", null);
 
     assertFieldError(hr, with("fullName", " "), "fullName");
     assertFieldError(hr, with("nationalId", "00109000000"), "nationalId");
@@ -121,7 +121,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
     String nationalId = nationalId();
     assertThat(admin.post(EMPLOYEES, body(profile(sales, nationalId, email()))).statusCode())
         .isEqualTo(201);
-    String other = newCompany("R" + suffix().substring(0, 5));
+    String other = newCompany("R" + suffix());
     final String otherUnit = newUnit(other, "Phòng", null);
     ApiClient otherHr = userWithRole(other, "HR", null);
 
@@ -209,7 +209,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
     final String inSales = created(admin, profile(sales, nationalId(), email()));
     final String inNorth = created(admin, profile(salesNorth, nationalId(), email()));
     created(admin, profile(accounting, nationalId(), email()));
-    String other = newCompany("S" + suffix().substring(0, 5));
+    String other = newCompany("S" + suffix());
     Map<String, Object> elsewhere = profile(newUnit(other, "Phòng", null), nationalId(), email());
     elsewhere.put("companyId", other);
     created(admin, elsewhere);
@@ -311,7 +311,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void ownProfileNeedsNoRoleInItsCompany() {
-    String other = newCompany("S" + suffix().substring(0, 5));
+    String other = newCompany("S" + suffix());
     String email = newAccount(false);
     assign(email, other, roleId(other, "Nhân viên"), null);
     String id = created(admin, profile(sales, nationalId(), email));
@@ -352,7 +352,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void groupRoleCarriesNoRightsToOtherCompanies() {
-    String other = newCompany("G" + suffix().substring(0, 5));
+    String other = newCompany("G" + suffix());
     Map<String, Object> elsewhere = profile(newUnit(other, "Phòng", null), nationalId(), email());
     elsewhere.put("companyId", other);
     final String foreign = created(admin, elsewhere);
@@ -421,7 +421,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void refusesInvalidUnitHead() {
-    String other = newCompany("Q" + suffix().substring(0, 5));
+    String other = newCompany("Q" + suffix());
     String stranger = created(admin, otherCompanyProfile(other));
     String leaver = created(admin, profile(sales, nationalId(), email()));
     terminate(leaver);
@@ -449,7 +449,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void refusesInvalidManager() {
-    String other = newCompany("Q" + suffix().substring(0, 5));
+    String other = newCompany("Q" + suffix());
     String stranger = created(admin, otherCompanyProfile(other));
     String leaver = created(admin, profile(sales, nationalId(), email()));
     terminate(leaver);
