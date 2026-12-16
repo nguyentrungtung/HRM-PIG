@@ -1,4 +1,4 @@
-# agent-kit manifest: sha256 of files written by kit 0.27.0 — used by 'kit upgrade' to tell your edits from kit files
+# agent-kit manifest: sha256 of files written by kit 0.28.0 — used by 'kit upgrade' to tell your edits from kit files
 c647dc9074e8ad7da4aef4a17d93341c6baa2c8fb3198c70eb358bb1fc5074db  .agent/checklists/code-review.md
 c8cbe7727a900121664806a662f7b82ada178b3d44fb4745b0fb17ac2a080843  .agent/checklists/definition-of-done.md
 e12d2d6238331854dc3dcc0d42ed999b94e49afc7ff6718723febb6712c91cf4  .agent/checklists/release.md
@@ -24,7 +24,7 @@ a076001764fca6179f31077daab37dd2e4b65949af5c89c6f7fa912b53256dea  .agent/docker/
 290c0c7cfc34efe3f03df528280daba809b1c43724352c21b0f6b2a5f7ca1e5e  .agent/docker/catalog/swagger-ui.yml
 66aa576b2d9341c426bcf0883703ebcef06d5088498136e380bc693aae788eee  .agent/githooks/commit-msg
 87db0b4b08cd08ee7503bfddd4c6255cf734348f17e6411ae625a81e7754518f  .agent/githooks/pre-commit
-3143cc6ff67897634ba495c25398b6d9befbf61810452ed219dd3759d8b8fd4e  .agent/githooks/pre-push
+cd2d1d5c6be8a967d3f2bcb4d00bda95bc52f2619ee150b7d63368e484a376ff  .agent/githooks/pre-push
 9b61ef6809bc932e3d0dcacb9beb2a3b32a4454e7c1394fc75a0c211bb3e49ad  .agent/hooks/_hooklib.sh
 2bdb255c7808fbbb3afc99da9abf64361a8416cc41ca31e19bda8b035762f8f4  .agent/hooks/guard-bash.sh
 5d587a3cbc4c459d7a9b40ffc9d26e43e0780a5fbe1612f782099e8cd8b27502  .agent/hooks/guard-files.sh
@@ -86,7 +86,7 @@ c0491d2b13c907d2eed49c92f5634b012c08a0a7a4942ee6a44bfcbf94a75c64  .agent/rules/c
 0af4f9f875caadb07a95dd9b0f0ace7b63e90bb4cd19b5f6fdf737bee596ed8c  .agent/rules/core/database.md
 1f2cde0a319f35dc2fdb1e9957f23bb57fe8961753c00f0e46422dd9640e890e  .agent/rules/core/documentation.md
 09ec73f46a7b8ea4cd568fecb416d887e4a19037e21bc6f5e6e9af1a4647c5ab  .agent/rules/core/error-handling.md
-1fce7a7c3081dd47cae2a3b1c890e5e9fa01f041158ff3a990b4188cb4fd0eae  .agent/rules/core/git-workflow.md
+dc0d13913cf9b4193487a5c70060cb5a7704495324c0a6ed079c5a60a2cb0ffc  .agent/rules/core/git-workflow.md
 5b81e56e25581126688f18c0a0d8e5176325760d5c6e1c723b092b85946e135f  .agent/rules/core/logging.md
 4b71b779f68d31c477a48619e1eed7134d36130a3ef12fb809b6b6665a28f284  .agent/rules/core/questions.md
 d2c9e071b1f5f9debfd19cd29ece2fe395191a118f4538e686a8261037205c54  .agent/rules/core/roles.md
@@ -104,36 +104,36 @@ d230294ae5230566a69d1dddaa9fec1644d4f231b36c3e1f8954d4056e8e44e9  .agent/rules/d
 99d75908f9d5840e4030dc2aaa3122b0f06d12b19b254a2934af200076214f35  .agent/rules/security/supply-chain.md
 cdae71f701d72c26de34287cf6abd5a95a4149aceb22c38ea98c2e291645ade2  .agent/rules/stack/java-maven.md
 cfe7eab3609ebf58fe96c0f63a6eaa4b9716fe860bf637ee3a6a397136cac9ec  .agent/rules/stack/node.md
-3e412cbbacc67969aead45a10ef83ce33597d44f5664dd7af86bab9e04d7ce45  .agent/rules/stack/react.md
+3f86a77d4b8ecee1422150a736795499099d65ab6759db2ff87fb1f5979a2217  .agent/rules/stack/react.md
 b18c405c3788ec416b15c3d5a1cfbadd6fbb7f776b0996c9a8810f5265744a77  .agent/rules/stack/spring.md
 6d826338b60f8e9a2c8d0b9a59368044170af477b972692483b1e837b0e2ed73  .agent/scripts/kit-adopt-scan
 7d824f753e67c091d77efaf6e0aad13979718c9268440019e544266597b9a85c  .agent/scripts/kit-adr
 a39aa2c30ce1cff34ed7026cdd39e1f27a99b9aaa1dcd42320c961ea059fa532  .agent/scripts/kit-audit
 1bfdce239b1011d1fb6af0e1946ea7c9e2964e8f9e8b8ef781f4e017122f7449  .agent/scripts/kit-board
-e19392e2a06d3c90e8de47dab53142b7a30d06f4a06e4750ddebd7492976749c  .agent/scripts/kit-ci
+afe547118db8a5451ac2a4575446652c20d2ef4bc53468ac8e45a1fda02fb61b  .agent/scripts/kit-ci
 b094fbd274a6c602c8640fe141094b96dbfe9bfe3b6533d8c8fe9877e36b4cef  .agent/scripts/kit-compose
 bb1f3e1ea6635decf7b7847fe21f8d69dd08f52ba694d7087bdd149eec022333  .agent/scripts/kit-context
-756194645437e384f450ff92986051ee1d17baf1d3473d82ae78769d7af9c94f  .agent/scripts/kit-daily
+a82f043c7142a406b3739443035e5331a0f18f05eb70fe40397c36552ef40fdc  .agent/scripts/kit-daily
 32eb1825a2451db420f8d4fd2481ace32ffd5e538140496663a5bdd29a62deeb  .agent/scripts/kit-diagrams
 0c2d948c0bb1e994e062800e228c24394e8a08c2308498526d50c0dab76771b4  .agent/scripts/kit-doctor
 f7252a28c7652f15bfac3fd356b44c665a9f4f6cf396a01d35d9233c39e1db25  .agent/scripts/kit-hook
 a292cbd252b23c4012c832f67dcd908a63e74e6a1345dca3d7040f2c1a32d5bb  .agent/scripts/kit-kb
 6c1c66b7dd874077d9daff8b8336654aa3e90d2bbbf4bc1fb5d45b50149b96cf  .agent/scripts/kit-mcp
-7a78e4e034f81324318108a20cc8f29a0bdb5367ebbab459f9b3d376b0d8f085  .agent/scripts/kit-new
+6775d2205995388294c2f01e3627ec700da393a7fb5960a70a2e697e2a2ab77d  .agent/scripts/kit-new
 86fde451b7ef120d2ab157228bbf08630e67ab512f1f7ccd72712c23cd396c0a  .agent/scripts/kit-openspec
 d2a48c899510e53989cfe42ae90f33bfe5168ea0972c785af3f8fbdc2d99286a  .agent/scripts/kit-ops-lint
 afe329310469437701e3ae3215cfb3622da3e5a1cf273c4915a8f47387db71d9  .agent/scripts/kit-questions
 a36fd31566a2bb6cd8f72f7c0936c4e00001b51214d6d593e238f8af610d0954  .agent/scripts/kit-release
 efe7ac90d2558d1a0f6b491764fd486e1e70deb93e175a834af54f3bafb668fb  .agent/scripts/kit-review-bot
-a37a2fbd0552a3eeb4697ef8fdc57e333565dd8e2cd52ec5ff5965567cb77b87  .agent/scripts/kit-run
+c36436a734d8f0a7479592fa520d1e8fcdde23c2184aa7c613e7bade1b41d04b  .agent/scripts/kit-run
 435d5f84e0aeb9c10cc0cd2d22f31878e89352f2dd12c7cc9908d9a70530126c  .agent/scripts/kit-sec-scan
 849586af0d96f9a02ecd65d3f158f2fee8cfa3c56787eebe43a26ea40650c5b5  .agent/scripts/kit-secrets-scan
-2a49a683b037eb357393f4256456f6b694d22e03747aecbbdd8718466b991963  .agent/scripts/kit-task
+d87fcc37b1e3e330a63a3ede8d32907eb885a8078783f8067fbe2de5736451c6  .agent/scripts/kit-task
 97f6259f40e383ee61ac52817e573d3b6c900f305d8bd00061fbc7fdc85dfc7b  .agent/scripts/kit-tools
 0a7082136cabb971d7e63238c9116b1b4e98138442a68bb43cb0ce36e6867efc  .agent/scripts/kit-trace
 0150844ca0fc2b1d27dcf179dce0b18296cbac3d2adefc19be9528b8040282ba  .agent/scripts/lib-audit.sh
 5dbb7cb3d14c4fed73d36e2bc90d345dca91808bf01099ce401f318347c8d3b5  .agent/scripts/lib-issues.sh
-72f61f6c3eb61926142b5fe300c471c08ed839860584ee756e2e2f2ee135236b  .agent/scripts/lib.sh
+e96306d807a176d6d34822b0d9963d861377200d42eae60716f620028e75cdb8  .agent/scripts/lib.sh
 22284823db0c64c900789371fa54ffd1550b42449764e417b02c81ea2076f999  .agent/skills/kit-adr/SKILL.md
 18341500ae5234e6b209c5c9650c73e108be1e0f4be38373093cb5c284d90802  .agent/skills/kit-api/SKILL.md
 2d3f43c93ffaf721011f4339024af24dd7d012b2140070daa9a1ea728e6ae661  .agent/skills/kit-appsec/SKILL.md
@@ -149,7 +149,7 @@ b3173b0de4377eced711e1e6cb8b463ec903e6b26164b2ac822dd27550d9949f  .agent/skills/
 90d201176d6fd6b79f931b81193c17243c9704e9d4e02af8b8f1989c00f94924  .agent/skills/kit-kb/SKILL.md
 73fcc3bddae230257f30aa7b1c50b394115ce85e83b90189465a1f85e6062d0d  .agent/skills/kit-migrate/SKILL.md
 20a701d7b487725fd4de9524cec61c34d7eb3a317b1afb6a58dbb27a416e2c4e  .agent/skills/kit-onboard/SKILL.md
-db261d5c9ea3e566a8173cbed67db6ba8423c47df037160087457919b71e4a2f  .agent/skills/kit-parallel/SKILL.md
+686e49d616814f234294f31ce5b979daeb5a77afdac661825d07640bdcaecc4f  .agent/skills/kit-parallel/SKILL.md
 a3af09ccc49d440949c2bbfc61e86491507288a579cc2280931600f74bb041ee  .agent/skills/kit-plan/SKILL.md
 dbaaa233283d44110ee62a851e773402a90622759cf80e57e97d3288d8a5f06e  .agent/skills/kit-resume/SKILL.md
 14677cdbf142ce4a5daf08c23b6207f0856dc05be3bca5721c43d21fca0026f7  .agent/skills/kit-review/SKILL.md
@@ -157,7 +157,7 @@ a451d8fbae6f26d7834fcc6024fb2495e6be63b78b9b2ed7d0816af3c6d5ccb6  .agent/skills/
 60e0f89770c8682df89cc07854a0c01b2391eb5048f9b92f032e259873aaed44  .agent/skills/kit-sa/PATTERNS.md
 348b00018adfdca5157c0f527670d55ab38cbc7129a402b99db317f987830698  .agent/skills/kit-sa/SKILL.md
 ec483361a9f8f399697f78c071224565a7c3d61c6743dce2991f5a6a10181cfd  .agent/skills/kit-security/SKILL.md
-b0391dbe610bbeba8637fc3ab31ae9a34c800d0f53d2e95382ff71b21a70cd3b  .agent/skills/kit-task/SKILL.md
+733cd090cae6ea9bad1ea833cc11d80bd722a86735b91aa202301d7770b5e23c  .agent/skills/kit-task/SKILL.md
 aec8c53ff192be9cdfd6ec542dd670850185a5d43e01e2f644af642347e545cf  .agent/skills/kit-testcases/SKILL.md
 0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5  .agent/skills/mp-code-review/LICENSE
 850dfaf29426c67062e16beda4baf3c25973b70897511132204f9e2e7800b0ea  .agent/skills/mp-code-review/SKILL.md
@@ -237,7 +237,7 @@ fdf0af6daeb9e964d42ffd36164e30776f6ed93e9d4ce7890ad5bc38eac3cca8  .agent/stack/n
 9a9aba806cccd06b98614b01b858471b6c9a117721a88d6959b68937618f2215  .agent/tasks/_TEMPLATE.md
 81c480ee3a64b2ffbc1d857469df2f53c0f6e577f9d207d8ae79f8700e1db564  .agent/templates/adr.md
 08c1806f737d267695adb7dcb880ca9bcd1dc8964d3bcd8efb0dcfa4f22eb937  .agent/templates/living-doc.md
-a09015a1fdabb20aa1c83beecc3cbb1f5185fa5f9ca8df8d00e30ced858478ac  .agent/templates/module-doc.md
+c3191e821e171555fa6c057239f7260d72118bb0bec59b54cf7701138e2d0157  .agent/templates/module-doc.md
 a59accc373106646ae0f73f7bd5c1266284e76159dcd7ecdae7d9ea706f18c7b  .agent/templates/postmortem.md
 92adddc213cfbe89a40ffa7516842d3fab082fff7b9781500fc3e28a6ceafdef  .agent/templates/runbook.md
 2baa10724226e7927876290c3e4ace5d5d0cb5fbd37f0937b0e636eba4398346  .agent/templates/story.md
@@ -260,7 +260,7 @@ fb8b45099f53848d7e553b29899f2f9488766c1423539031b72e38b2903f31a7  .claude/settin
 3fa2375b66da4085d3fe566118cebb2a09dc6ce76031added6cf8e771d4ad292  .github/ISSUE_TEMPLATE/bug.md
 9d8b4cdf56260669ba0329e340bdf71beb5972cabc7e64287c0f01f89f3a621b  .github/ISSUE_TEMPLATE/task.md
 97e34f19f65aee2327d5cce2a7c07ec35db66a1f94bc7f7122f294792cc658ca  .github/PULL_REQUEST_TEMPLATE.md
-2f9e2090e7ae4e93fd82f4ecb678bacb5243d1139071c79dc11e7a2021433c22  .github/workflows/ci.yml
+8be21a2660e4b225df9df2646e944440ab8772f87a06c7fc22a65e8af0caace3  .github/workflows/ci.yml
 9b10521638f0de1cf29cf5f93752cc3ecf238cdaf24c084cde3e776a1ccb77fa  AGENTS.md
 ffed9ec00794bb0e26bf8d9909cf2cc84110f2f349e36841ba3b2a0430bdeb9d  backend/.editorconfig
 7de96b4fe6996ad41de27671a59368df8ff4a808f483c596cf1101b72a275060  backend/Dockerfile
