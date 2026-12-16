@@ -138,6 +138,12 @@ const page = {
   incomingLetter: (async () => ({
     Component: (await import('../features/correspondence')).IncomingLetterDetailPage,
   })) satisfies Lazy,
+  outgoingLetters: (async () => ({
+    Component: (await import('../features/correspondence')).OutgoingLettersPage,
+  })) satisfies Lazy,
+  outgoingLetter: (async () => ({
+    Component: (await import('../features/correspondence')).OutgoingLetterDetailPage,
+  })) satisfies Lazy,
   onboardingTemplates: (async () => ({
     Component: (await import('../features/onboarding')).ChecklistTemplatesPage,
   })) satisfies Lazy,
@@ -352,6 +358,18 @@ export const routes: RouteObject[] = [
             path: ':id',
             lazy: page.incomingLetter,
             handle: { crumb: 'layout.crumbs.incomingLetter' },
+          },
+        ],
+      },
+      {
+        path: paths.outgoingLetters,
+        handle: { crumb: 'correspondence.nav.outgoing' },
+        children: [
+          { index: true, lazy: page.outgoingLetters },
+          {
+            path: ':id',
+            lazy: page.outgoingLetter,
+            handle: { crumb: 'layout.crumbs.outgoingLetter' },
           },
         ],
       },

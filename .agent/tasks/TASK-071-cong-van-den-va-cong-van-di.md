@@ -218,6 +218,7 @@ Xem bộ ca kiểm thử chi tiết (AC1–AC6, boundary, negative, concurrency 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 21:48 — checkpoint cp-7: Slice 6: outgoing correspondence UI + tests
 - 2026-12-16 21:40 — checkpoint cp-6: Slice 5: correspondence registers and incoming UI + tests
 - 2026-12-16 21:22 — checkpoint cp-5: Slice 4: OpenAPI correspondence contract, apigen schema, incoming & outgoing integration tests
 - 2026-12-16 21:17 — checkpoint cp-4: Slice 3: outgoing flow, workflow listener, overdue scheduler, notifications, controller, dev seed
