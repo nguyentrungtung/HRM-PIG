@@ -178,24 +178,31 @@ function DashboardBody({
   );
 }
 
-/** Scoped HR overview dashboard at `/` and `/reports/dashboard` (US-48, UC-29). */
-export function HrDashboardPage(): ReactElement {
-  const { t } = useTranslation();
+function useDashboardQueryState() {
   const me = useMe();
   const working = useWorkingCompany();
   const filters = useDashboardFilters(me.data, working.companyId);
   const perms = resolvePermissions(me.data, working.companyId, filters.effectiveWholeGroup);
-  const unitsQuery = useUnits(filters.activeCompanyId);
+  const ready = !me.isPending && !working.isPending;
+  const enabled = ready && perms.canViewReports;
+  const unitsQuery = useUnits(enabled ? filters.activeCompanyId : undefined);
   const dashboardQuery = useHrDashboard(
     {
       month: filters.monthValue.format('YYYY-MM'),
       companyId: filters.activeCompanyId,
       unitId: filters.activeUnitId,
     },
-    perms.canViewReports && !me.isPending && !working.isPending,
+    enabled,
   );
+  return { me: me.data, ready, filters, perms, units: unitsQuery.data ?? [], dashboardQuery };
+}
 
-  if (me.isPending || working.isPending) {
+/** Scoped HR overview dashboard at `/` and `/reports/dashboard` (US-48, UC-29). */
+export function HrDashboardPage(): ReactElement {
+  const { t } = useTranslation();
+  const { me, ready, filters, perms, units, dashboardQuery } = useDashboardQueryState();
+
+  if (!ready) {
     return <Skeleton active paragraph={{ rows: 6 }} className="p-4 sm:p-6" />;
   }
   if (!perms.canViewReports) {
@@ -209,8 +216,8 @@ export function HrDashboardPage(): ReactElement {
         monthValue={filters.monthValue}
         companyId={filters.activeCompanyId}
         unitId={filters.activeUnitId}
-        units={unitsQuery.data ?? []}
-        me={me.data}
+        units={units}
+        me={me}
         showGroupToggle={filters.showGroupToggle}
         wholeGroupMode={filters.effectiveWholeGroup}
         isFetching={dashboardQuery.isFetching}

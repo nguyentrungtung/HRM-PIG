@@ -62,8 +62,8 @@ Hiện trạng quan sát được trong codebase (`HRM-TASK-077`):
 | 4 | Độ tươi dữ liệu (caching) và xử lý quyền khi bấm drill-down từ các thẻ/bảng trên Dashboard? | (a) Backend đọc trực tiếp DB (không cache Redis tránh lệch số liệu/phân quyền), FE dùng TanStack Query `staleTime` 60s + nút Làm mới; link drill-down chỉ bật bấm khi có quyền trang đích (thiếu quyền thì hiện văn bản thường, tránh 403). | Tùng Nguyễn, 2026-12-16 |
 
 ## Acceptance criteria
-- [ ] AC1 — Given tôi là HR công ty A When mở Tổng quan Then thấy tổng nhân sự, vào/nghỉ tháng, cơ cấu, HĐ và giấy tờ sắp hết hạn, sinh nhật tháng, đơn chờ duyệt của công ty A
-- [ ] AC2 — Given tôi là Quản lý phòng Kinh doanh When mở Tổng quan Then chỉ số chỉ tính trên phòng Kinh doanh (negative)
+- [x] AC1 — Given tôi là HR công ty A When mở Tổng quan Then thấy tổng nhân sự, vào/nghỉ tháng, cơ cấu, HĐ và giấy tờ sắp hết hạn, sinh nhật tháng, đơn chờ duyệt của công ty A
+- [x] AC2 — Given tôi là Quản lý phòng Kinh doanh When mở Tổng quan Then chỉ số chỉ tính trên phòng Kinh doanh (negative)
 
 ## Out of scope
 - Báo cáo nhân sự hợp nhất toàn tập đoàn và nhật ký truy cập (thuộc `TASK-025`).
@@ -169,27 +169,35 @@ Xem chi tiết tại [docs/qa/TASK-077.md](../../docs/qa/TASK-077.md) (bao gồm
 5. Cài đặt Slice 5: cập nhật `docs/modules/reporting.md`, `docs/ba/RTM.md`, `docs/qa/TASK-077.md`, chạy `kit-review`, `kit-run testcov`, `kit-task verify` → `kit-task finish`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+Hoàn thành tính năng Bảng tổng quan HR (`US-48`, `UC-29`, `FR-58`, `BR-38`) trên nhánh `feature/TASK-077-bang-tong-quan-hr`:
+- **Backend**:
+  - Mở rộng `reporting/package-info.java` bổ sung `"workflow"`, `"document"` vào `allowedDependencies` theo `.agent/rules/project/modules.md`; giữ nguyên thiết kế không thêm bảng/migration DB mới.
+  - Bổ sung các hàm đọc tổng hợp chỉ-đọc (additive): `EmployeeFacade.hrDashboardStats(...)` (`EmployeeDashboardStats`, `DashboardStatsCalculator`, `EmployeeRepository.findDashboardRows`, `ContractRepository.findEndingBetween`, xử lý an toàn `date_of_birth == null` và sửa `EmployeeScopeLookupImpl.findActiveByCompany` truyền đúng `accountId`), `DocumentFacade.expiringSummary(...)` (`ExpiringDocumentsSummary`, che tên tài liệu nhạy cảm theo `BR-23` khi thiếu `SENSITIVE:VIEW`, trả `accessible = false` khi thiếu `DOCUMENTS:VIEW`), và `WorkflowFacade.pendingSummary(...)` (`ApprovedRequestReader.pendingSummary` lọc đơn `PENDING`/`IN_REVIEW` theo `REQUESTS:VIEW` + `DataScope` hoặc `REQUESTS:APPROVE`).
+  - Cài đặt `HrDashboardController` (`GET /api/v1/reports/dashboard`), `HrDashboardService` (transaction `readOnly = true` + `REQUIRES_NEW` trong `CurrentTenant`), `ReportingGuard.requireDashboardScope`, `ReportingPeriodSupport` (dùng chung cho cả báo cáo hợp nhất và dashboard), `ReportingErrorCode.UNIT_REQUIRES_COMPANY` và `HrDashboardResponse`.
+- **Contract & Frontend**:
+  - Cập nhật `docs/api/openapi.yaml` và sinh `frontend/src/shared/api/schema.d.ts` qua `kit-run apigen`.
+  - Cài đặt `HrDashboardPage` và các component con (`DashboardToolbar`, `DashboardKpiCards`, `DashboardStructureSection` dùng Tailwind + SVG theo `tokens.ts`, `DashboardWidgetsSection`), hook `useHrDashboard` (`staleTime: 60_000`), cập nhật `errors.ts` + `errors.test.ts`, `HomePage.tsx` (lazy-load `HrDashboardPage` cho người có `REPORTS:VIEW`, trang chủ cá nhân cho `EMPLOYEE`), `paths.ts`, `router.tsx`, và `i18n/{vi,en}.ts`.
+- **Kiểm chứng**:
+  - `DashboardStatsCalculatorTest`, `HrDashboardServiceTest`, `HrDashboardIntegrationTest` (`SEQ = 994_000_000_000L`), `ModularityTest`, `ArchitectureTest`, `HrDashboardPage.test.tsx`, `errors.test.ts`, `layout.test.tsx`, `router.test.tsx`, `paths.test.ts`.
+  - Kết quả `.agent/scripts/kit-run testcov` và `.agent/scripts/kit-task verify` đều xanh trước khi hoàn tất.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/reporting.md` |
+| Data model (migrations → data-model doc) | n/a — module `reporting` không sở hữu bảng DB riêng và không thêm migration |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | n/a — tái sử dụng cơ chế `DataScope`, `DOCUMENTS:VIEW`, `SENSITIVE:VIEW` (`BR-23`) và không thêm trường PII mới trong `docs/security/PII-REGISTER.md` |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ domain mới |
+| Architecture / module boundaries | n/a — phụ thuộc `workflow` và `document` của `reporting` đã được khai báo sẵn trong `.agent/rules/project/modules.md` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — self-review không phát hiện BLOCKER/MAJOR (chỉ 1 MINOR đã sửa tại chỗ: chặn gọi `useUnits` khi thiếu `REPORTS:VIEW`) |
+| ADR | n/a — không phát sinh quyết định kiến trúc liên dự án mới |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 21:45 — checkpoint cp-7: Slice 5: living docs, QA status and self-review fix
 - 2026-12-16 21:38 — checkpoint cp-6: Slice 4: Frontend HrDashboardPage, HomePage, i18n, permission-aware drill-down and Vitest tests
 - 2026-12-16 21:24 — checkpoint cp-5: Slice 3 green: HrDashboardIntegrationTest passing
 - 2026-12-16 21:21 — checkpoint cp-4: Slice 3: HrDashboardController, HrDashboardService, ReportingGuard and backend unit/integration tests
