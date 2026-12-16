@@ -1,5 +1,6 @@
 package vn.hrmpig.employee.internal.dto;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 import vn.hrmpig.employee.EmployeeStatus;
@@ -18,6 +19,8 @@ import vn.hrmpig.employee.EmployeeStatus;
  * @param hireDate hire date
  * @param status working state
  * @param leavingOn last working day once leaving is recorded, else null (TASK-058)
+ * @param pseudonym PSN code once pseudonymized, else null (US-52)
+ * @param pseudonymizedAt timestamp when pseudonymized, else null (US-52)
  */
 public record EmployeeListItem(
     UUID id,
@@ -30,4 +33,6 @@ public record EmployeeListItem(
     String phone,
     LocalDate hireDate,
     EmployeeStatus status,
-    LocalDate leavingOn) {}
+    LocalDate leavingOn,
+    String pseudonym,
+    Instant pseudonymizedAt) {}
