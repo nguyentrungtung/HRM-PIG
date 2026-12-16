@@ -166,6 +166,7 @@ Viết test fail (red) trước cho từng lát cắt rồi mới triển khai m
 - Nếu phát sinh lỗi ở bất kỳ phần sửa nào trong `TASK-084`, có thể revert nguyên PR này trên `develop` vì không có thay đổi schema/migration DB.
 
 ## Progress log
+- 2026-12-17 00:21 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after develop sync (TASK-077/#68, TASK-073/#67) [code 26403b5a0f9a]
 - 2026-12-16 23:54 — finished, PR to develop
 - 2026-12-16 23:48 — checkpoint cp-8: review: self-review recorded
 - 2026-12-16 23:48 — Review: BLOCKER 0 · MAJOR 0 — self-review of TASK-084 hardening fixes [code 373894360f45]
