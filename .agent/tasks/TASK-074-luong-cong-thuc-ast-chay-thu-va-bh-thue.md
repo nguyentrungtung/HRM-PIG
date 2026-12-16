@@ -202,6 +202,7 @@ Xem chi tiết ca kiểm thử cho toàn bộ AC1–AC7, biên, bảo mật/RLS,
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 19:25 — checkpoint cp-5: Slice 4: Frontend FormulaEditor, FormulaSetsPage va FormulaDryRunPage
 - 2026-12-16 17:40 — checkpoint cp-4: Slice 3: OpenAPI, controllers va integration/RLS tests
 - 2026-12-16 17:33 — checkpoint cp-3: Slice 2: TaxCalculator, AttendanceFacade, PayrollFacade va services
 - 2026-12-16 17:25 — checkpoint cp-2: Slice 1: schema, payroll skeleton va AST engine

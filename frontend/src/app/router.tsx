@@ -141,6 +141,12 @@ const page = {
   headcountReport: (async () => ({
     Component: (await import('../features/reporting')).HeadcountReportPage,
   })) satisfies Lazy,
+  payrollFormulas: (async () => ({
+    Component: (await import('../features/payroll')).FormulaSetsPage,
+  })) satisfies Lazy,
+  payrollDryRun: (async () => ({
+    Component: (await import('../features/payroll')).FormulaDryRunPage,
+  })) satisfies Lazy,
 };
 
 export const routes: RouteObject[] = [
@@ -321,6 +327,18 @@ export const routes: RouteObject[] = [
         path: paths.headcountReport,
         lazy: page.headcountReport,
         handle: { crumb: 'reporting.nav.headcount' },
+      },
+      {
+        path: paths.payrollFormulas,
+        handle: { crumb: 'payroll.nav.formulas' },
+        children: [
+          { index: true, lazy: page.payrollFormulas },
+          {
+            path: 'dry-run',
+            lazy: page.payrollDryRun,
+            handle: { crumb: 'payroll.nav.dryRun' },
+          },
+        ],
       },
       {
         path: paths.systemStatus,

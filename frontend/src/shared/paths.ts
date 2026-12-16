@@ -60,5 +60,8 @@ export const paths = {
   advance: (id: string): string => `/advances/${encodeURIComponent(id)}`,
   auditLogs: '/audit-logs',
   headcountReport: '/reports/headcount',
+  payrollFormulas: '/payroll-formula-sets',
+  payrollDryRun: '/payroll-formula-sets/dry-run',
+  payrollTaxTables: '/payroll-tax-tables',
   systemStatus: '/system-status',
 } as const;
