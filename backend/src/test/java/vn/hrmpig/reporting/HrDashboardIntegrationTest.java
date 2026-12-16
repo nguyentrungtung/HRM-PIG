@@ -85,11 +85,10 @@ class HrDashboardIntegrationTest extends IntegrationTestSupport {
     final LocalDate otherBirthday = LocalDate.of(1992, today.plusMonths(1).getMonthValue(), 15);
 
     // Company A:
-    // 1) Stayer (MALE, INDEFINITE, birthday this month, expiring contract + document in 10d)
+    // 1) Stayer (MALE, FIXED_TERM expiring in 10d, birthday this month, expiring doc in 12d)
     String emp1 =
         createEmployee(
             companyA, salesUnitA, "Nguyễn Văn Một", "MALE", birthdayThisMonth, twoMonthsAgo, null);
-    addContract(emp1, "INDEFINITE", twoMonthsAgo.toString(), null);
     addContract(emp1, "FIXED_TERM", twoMonthsAgo.toString(), today.plusDays(10).toString());
     insertDocFile(companyA, emp1, "CERTIFICATE", "chung-chi-hanh-nghe.pdf", today.plusDays(12));
 
@@ -249,8 +248,8 @@ class HrDashboardIntegrationTest extends IntegrationTestSupport {
       assertThat(anon.get("/api/v1/reports/dashboard").statusCode()).isEqualTo(401);
     }
 
-    // 2. EMPLOYEE (lacks REPORTS:VIEW) -> 403
-    ApiClient employee = fx.userWithRole(companyA, "EMPLOYEE");
+    // 2. EMPLOYEE ("Nhân viên", lacks REPORTS:VIEW) -> 403
+    ApiClient employee = fx.userWithRole(companyA, "Nhân viên");
     assertThat(employee.get("/api/v1/reports/dashboard?companyId=" + companyA).statusCode())
         .isEqualTo(403);
 
@@ -329,7 +328,7 @@ class HrDashboardIntegrationTest extends IntegrationTestSupport {
         fx.admin()
             .post(
                 "/api/v1/companies/" + companyId + "/units",
-                "{\"code\":\"%s\",\"name\":\"%s\",\"type\":\"TEAM\",\"parentId\":\"%s\"}"
+                "{\"code\":\"%s\",\"name\":\"%s\",\"type\":\"DEPARTMENT\",\"parentId\":\"%s\"}"
                     .formatted(code, name, parentId));
     assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
     return fx.read(created).get("id").asString();
