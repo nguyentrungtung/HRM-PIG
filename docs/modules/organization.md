@@ -64,8 +64,9 @@ Ghi (công ty, đơn vị) hiện **chỉ dành cho quản trị hệ thống** 
 ty và đơn vị; RLS giới hạn tới công ty của người gọi.
 
 ## API cho module khác
-- `OrganizationFacade`: `groupId()`, `companyIds()` (công ty người gọi thấy), `companyVisible`, `unitCompanyId`,
-  `employeeCodePrefix`, `unitSubtree` (đơn vị và mọi đơn vị con — phạm vi UNIT của BR-02), `unitAncestry` (đơn vị → gốc,
+- `OrganizationFacade`: `groupId()`, `companyIds()` (công ty người gọi thấy), `companyVisible`, `unitCompanyId`, `unitNames`,
+  `employeeCodePrefix`, `approvalReminderHours`, `approvalReminderHoursByCompany`, `updateApprovalReminderHours` (TASK-030),
+  `unitSubtree` (đơn vị và mọi đơn vị con — phạm vi UNIT của BR-02), `unitAncestry` (đơn vị → gốc,
   mỗi cấp kèm trưởng đơn vị, `UnitLink` — workflow dùng để tìm người duyệt). Mọi câu trả lời theo RLS: công ty
   hay đơn vị không thấy thì trả rỗng.
 - SPI `UnitHeadDirectory`: employee cài; `mayHead(companyId, employeeId)` và `names(ids)` cho trưởng đơn vị.

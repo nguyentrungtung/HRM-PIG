@@ -347,7 +347,14 @@ describe('visibleMenu', () => {
 
   it('filters menu items by authority and drops empty groups', () => {
     const none = account({ companies: rights([]) });
-    expect(labels(none)).toEqual(['/', '/me', '/my-attendance', '/my-timesheets', '/my-assets']);
+    expect(labels(none)).toEqual([
+      '/',
+      '/me',
+      '/my-attendance',
+      '/my-timesheets',
+      '/my-assets',
+      '/announcements',
+    ]);
     expect(visibleMenu(none, COMPANY_ID).map((entry) => entry.key)).toEqual(['home', 'personal']);
 
     expect(labels(account({ companies: rights(['USERS:VIEW']) }))).toEqual([
@@ -356,6 +363,7 @@ describe('visibleMenu', () => {
       '/my-attendance',
       '/my-timesheets',
       '/my-assets',
+      '/announcements',
       '/roles',
       '/accounts',
     ]);
@@ -366,6 +374,7 @@ describe('visibleMenu', () => {
       '/my-attendance',
       '/my-timesheets',
       '/my-assets',
+      '/announcements',
       '/employees',
       '/employees/imports',
       '/employees/custom-fields',
@@ -398,10 +407,18 @@ describe('visibleMenu', () => {
       '/my-attendance',
       '/my-timesheets',
       '/my-assets',
+      '/announcements',
     ]);
   });
 
   it('shows only public entries without a session', () => {
-    expect(labels(null)).toEqual(['/', '/me', '/my-attendance', '/my-timesheets', '/my-assets']);
+    expect(labels(null)).toEqual([
+      '/',
+      '/me',
+      '/my-attendance',
+      '/my-timesheets',
+      '/my-assets',
+      '/announcements',
+    ]);
   });
 });

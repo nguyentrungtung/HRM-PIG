@@ -3,7 +3,7 @@ title: Module workflow — loại đơn và luồng phê duyệt
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 # Module workflow — loại đơn và luồng phê duyệt
 
@@ -11,14 +11,14 @@ updated: 2026-12-11
 > Mô tả hệ thống **như hiện tại**. Sửa trong cùng PR với code đổi hành vi (`.agent/rules/project/documentation.md`).
 
 ## Mục đích và phạm vi hiện có
-Danh mục loại đơn của từng công ty (BR-09), luồng phê duyệt tuần tự có điều kiện (BR-10), gửi đơn và phê duyệt theo luồng đã chụp (BR-11, BR-13). Đã làm: US-11, US-12 (TASK-026) và US-13, US-14 (TASK-028). Chưa làm: uỷ quyền duyệt, nhắc đơn quá hạn, thông báo nội bộ (TASK-030), chính sách phép năm đầy đủ (TASK-032), khoá kỳ công thật (TASK-036).
+Danh mục loại đơn của từng công ty (BR-09), luồng phê duyệt tuần tự có điều kiện (BR-10), gửi đơn và phê duyệt theo luồng đã chụp (BR-11, BR-13), uỷ quyền duyệt chống bắc cầu (US-15, BR-12), và nhắc duyệt quá hạn theo cấu hình giờ của công ty (US-16). Đã làm: US-11..US-17 (TASK-026, TASK-028, TASK-030), chính sách phép năm (TASK-032), khoá kỳ công thật (TASK-036).
 
 | Thành phần | Vị trí |
 |---|---|
-| Backend | `backend/src/main/java/vn/hrmpig/workflow/` (`internal/{controller,service,repository,entity,dto}`) + cổng `LeaveBalancePort`, `PeriodLockPort`, sự kiện `RequestSubmitted`, `RequestDecided` |
-| Frontend | `frontend/src/features/workflow/` — `/request-types`, `/request-types/:id`, `/requests`, `/requests/new`, `/requests/:id`, `/requests/pending-approval` |
-| Migration | `V202612112120__iam_add_request_types_permission.sql`, `V202612112130__workflow_create_request_types.sql`, `V202612112230__workflow_defer_field_id_unique.sql`, `V202612112300__workflow_create_requests.sql` |
-| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `RequestSubmitIntegrationTest`, `RequestDecisionIntegrationTest`, `RequestQueryIntegrationTest`, `RequestSubmitServiceTest`, `LeaveBalanceDefaultTest`, `workflow.test.tsx`, `requests.test.tsx`; ca kiểm thử `docs/qa/TASK-026.md`, `docs/qa/TASK-028.md` |
+| Backend | `backend/src/main/java/vn/hrmpig/workflow/` (`WorkflowFacade`, `internal/{controller,service,repository,entity,dto}`) + cổng `LeaveBalancePort`, `PeriodLockPort`, sự kiện `RequestSubmitted`, `RequestDecided`, `RequestStepOverdue` |
+| Frontend | `frontend/src/features/workflow/` — `/request-types`, `/request-types/:id`, `/requests`, `/requests/new`, `/requests/:id`, `/requests/pending-approval`, `/delegations` |
+| Migration | `V202612112120`..`V202612112300`, `V202612161400__workflow_delegation_and_reminder.sql` |
+| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `RequestSubmitIntegrationTest`, `RequestDecisionIntegrationTest`, `RequestQueryIntegrationTest`, `DelegationResolverTest`, `DelegationIntegrationTest`, `ApprovalReminderIntegrationTest`, `workflow.test.tsx`, `requests.test.tsx`, `delegations.test.tsx`; ca kiểm thử [TASK-030](../qa/TASK-030.md) |
 
 ## Dữ liệu
 Bảng `wf_request_type` (loại đơn), `wf_request_field` (trường, theo `position`), `wf_route_step` (bước, theo `position`) —
@@ -86,9 +86,14 @@ Vai trò mẫu: Quản trị có đủ `REQUEST_TYPES:*`; HR có VIEW/CREATE/UPD
 - Migration `V202612112300__workflow_create_requests.sql`: `wf_request`, `wf_request_value`, `wf_request_step`, `wf_request_approver`, `wf_leave_balance` (đều có RLS theo công ty).
 - Khi gửi đơn (`RequestService`), hệ thống chụp tên loại đơn, nhãn/kiểu giá trị trường và toàn bộ luồng từ `ApproverResolver` (ADR-0021); đổi cấu hình loại đơn sau đó không làm đổi đơn đang chạy.
 - Hai cổng tích hợp: `LeaveBalancePort` (mặc định `DefaultLeaveBalance`: 12 ngày/năm, trừ khi duyệt bước cuối `ANNUAL_LEAVE`) và `PeriodLockPort` (mặc định `OpenPeriodLock`: luôn mở tới TASK-036).
-- Hai sự kiện outbox: `RequestSubmitted` và `RequestDecided` (`APPROVED`, `REJECTED`, `CANCELLED` — chỉ mang id, ADR-0005) cho thông báo (TASK-030) và module `advance` ([advance](advance.md), TASK-061).
+- Hai sự kiện outbox: `RequestSubmitted` và `RequestDecided` (`APPROVED`, `REJECTED`, `CANCELLED` — chỉ mang id, ADR-0005) cho module `notification` ([notification](notification.md), TASK-030) và module `advance` ([advance](advance.md), TASK-061).
 - `RequestTypeTemplate.ADVANCE_PURCHASE` (`systemOnly = true`): bị chặn gửi trực tiếp qua `POST /requests` (`422 SYSTEM_MANAGED_TYPE`); module `advance` gửi và huỷ qua `WorkflowFacade.submitSystemRequest` / `cancelSystemRequest` / `requestInfo`.
 - Duyệt / từ chối / huỷ khoá bản ghi đơn (`PESSIMISTIC_WRITE`) + `version` nên hai người duyệt đồng thời không trừ phép hai lần.
+
+## Uỷ quyền duyệt & nhắc duyệt quá hạn (TASK-030)
+- `V202612161400__workflow_delegation_and_reminder.sql`: thêm `wf_delegation` (ràng buộc GiST `excl_wf_delegation_overlap` chống trùng khoảng ngày còn hiệu lực), thêm `opened_at`/`reminded_at` trên `wf_request_step`, thêm `delegated_from_account_id`/`delegated_from_name` trên `wf_request_approver`.
+- Tạo / thu hồi uỷ quyền: `POST/GET /api/v1/companies/{companyId}/delegations` (`REQUESTS:APPROVE` để tạo; bất kỳ ai nhận đều xem được), `POST /api/v1/delegations/{id}/revoke` (gỡ người nhận uỷ quyền khỏi các bước đang chờ và trả lại cho người uỷ quyền gốc). Chống bắc cầu A→B→C (422 `WORKFLOW_DELEGATION_CHAIN`), tự uỷ quyền (`WORKFLOW_DELEGATION_SELF`), trùng ngày (409 `WORKFLOW_DELEGATION_OVERLAP`).
+- Nhắc duyệt quá hạn (`ApprovalReminderScheduler`, `@Scheduled` mỗi 15 phút): bước `PENDING` mở lâu hơn `approvalReminderHours` giờ (1–168h, cấu hình qua `GET/PUT /api/v1/companies/{companyId}/workflow-settings` quyền `REQUEST_TYPES:VIEW`/`UPDATE`) và chưa nhắc (`reminded_at is null`) được phát sự kiện `RequestStepOverdue` một lần duy nhất.
 
 ## Điểm dễ sai
 - Điều kiện trỏ tới **id** trường: trường mới chưa có id tới khi lưu, nên chỉ đặt điều kiện trên trường đã lưu.

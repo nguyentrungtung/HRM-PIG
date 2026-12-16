@@ -46,6 +46,7 @@ const MENU: readonly MenuEntry[] = [
       { to: paths.myAttendance, label: 'attendance.nav.myAttendance' },
       { to: paths.myTimesheets, label: 'attendance.nav.myTimesheets' },
       { to: paths.myAssets, label: 'asset.nav.mine' },
+      { to: paths.announcements, label: 'notification.nav.announcements' },
     ],
   },
   {

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity';
+import { NotificationBell } from '../features/notification';
 import { CompanySwitcher } from '../features/workspace';
 import { AppLayout } from '../shared/ui/AppLayout';
 import { ColorModeButton } from './ColorModeButton';
@@ -71,6 +72,15 @@ const page = {
   delegations: (async () => ({
     Component: (await import('../features/workflow')).DelegationsPage,
   })) satisfies Lazy,
+  notifications: (async () => ({
+    Component: (await import('../features/notification')).NotificationsPage,
+  })) satisfies Lazy,
+  announcements: (async () => ({
+    Component: (await import('../features/notification')).AnnouncementsPage,
+  })) satisfies Lazy,
+  announcement: (async () => ({
+    Component: (await import('../features/notification')).AnnouncementDetailPage,
+  })) satisfies Lazy,
   shifts: (async () => ({
     Component: (await import('../features/attendance')).ShiftsPage,
   })) satisfies Lazy,
@@ -132,6 +142,7 @@ export const routes: RouteObject[] = [
           account={<AccountMenu />}
           actions={
             <>
+              <NotificationBell />
               <CompanySwitcher />
               <ColorModeButton />
             </>
@@ -206,6 +217,19 @@ export const routes: RouteObject[] = [
         path: paths.delegations,
         lazy: page.delegations,
         handle: { crumb: 'workflow.nav.delegations' },
+      },
+      {
+        path: paths.notifications,
+        lazy: page.notifications,
+        handle: { crumb: 'notification.nav.all' },
+      },
+      {
+        path: paths.announcements,
+        handle: { crumb: 'notification.nav.announcements' },
+        children: [
+          { index: true, lazy: page.announcements },
+          { path: ':id', lazy: page.announcement, handle: { crumb: 'layout.crumbs.announcement' } },
+        ],
       },
       { path: paths.shifts, lazy: page.shifts, handle: { crumb: 'attendance.nav.shifts' } },
       {
