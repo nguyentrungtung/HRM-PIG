@@ -1,7 +1,7 @@
 ---
 id: TASK-044
 title: Hạ tầng prod: compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G1
 change: 
 depends_on: [TASK-011]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-044-ha-tang-prod-compose-overlay-traefik-htt
+worktree: ../HRM-TASK-044
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-044 — Hạ tầng prod: compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook
@@ -101,6 +101,7 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 11:04 — started in worktree ../HRM-TASK-044 on feature/TASK-044-ha-tang-prod-compose-overlay-traefik-htt (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
