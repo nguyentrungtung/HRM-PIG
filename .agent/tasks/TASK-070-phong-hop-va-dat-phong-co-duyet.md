@@ -215,6 +215,7 @@ st` (11, gồm đặt đồng thời), `RoomBookingApprovalIntegrationTest` (6);
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 00:15 — Review: BLOCKER 0 · MAJOR 2 fixed (system-only type leak, OpenAPI enum drift) · MINOR 7 fixed, 3 accepted (see §7) · NIT 1 fixed [code 2ce17e6c4573]
 - 2026-12-17 00:14 — checkpoint cp-4: sửa theo review: ẩn loại đơn hệ thống, enum OpenAPI, huỷ lượt khi ngừng phòng, khoá ô đã qua, HR huỷ trên lưới, e2e/seed/tài liệu
 - 2026-12-16 23:54 — checkpoint cp-3: frontend phòng họp: lưới phòng, đặt + gợi ý giờ trống, lượt của tôi, danh mục phòng, lớp Họp
 - 2026-12-16 23:40 — checkpoint cp-2: backend phòng họp: danh mục, đặt phòng, chống trùng, gợi ý, duyệt qua workflow, lớp MEETING
