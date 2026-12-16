@@ -134,6 +134,7 @@ docs/qa/TASK-044.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 12:16 — checkpoint cp-4: complete CD workflow with SHA-pinned actions, trivy scan, staging/prod deploy
 - 2026-12-16 12:12 — checkpoint cp-3: add rolling deploy script and automated prod stack verification
 - 2026-12-16 12:04 — checkpoint cp-3: add rolling deploy script and automated prod stack verification
 - 2026-12-16 11:47 — checkpoint cp-2: add traefik dynamic config and complete staging/prod overlays
