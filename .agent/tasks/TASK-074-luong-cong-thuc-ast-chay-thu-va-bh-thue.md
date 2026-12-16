@@ -15,7 +15,7 @@ branch: feature/TASK-074-luong-cong-thuc-ast-chay-thu-va-bh-thue
 worktree: ../HRM-TASK-074
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-16 17:20
 started: 2026-12-16
 done:
 ---
@@ -80,6 +80,9 @@ Source: US-30 (`docs/ba/stories/US-30-cau-hinh-khoan-luong-va-cong-thuc.md`), US
 |---|---|---|---|
 | 1 | Kiểu bộ máy công thức lương (tree vs SpEL) | Bộ máy tự viết: parse biểu thức chữ sang cây AST JSON, kiểm tra biến/vòng DFS + Kahn, tính `BigDecimal` scale 4 | Tùng Nguyễn, 2026-12-08 (ADR-0007) |
 | 2 | Cách tính chạy thử khi `pay_employee_salary` chưa có ở `TASK-074` | Nạp biến công từ `AttendanceFacade` (nếu có bảng công) + mặc định `cong_chuan = standardWorkdays`, kết hợp `variableOverrides` nhập tay trên UI cho các biến lương (`luong_co_ban`, `luong_dong_bh`, `phu_cap`, `so_nguoi_phu_thuoc`…) | Theo `TASK-074` & `TASK-075` (`ROADMAP.md`, 2026-12-16) |
+| 3 | Hỗ trợ hàm tích hợp `pit(thu_nhap_tinh_thue)` trong công thức ngoài `+ − × ÷ min max round if` | CONFIRMED: đồng ý hỗ trợ thêm `pit(thu_nhap_tinh_thue)` đọc biểu thuế `PIT_BRACKET` hiệu lực tại tháng (`US-32`) | Tùng Nguyễn, 2026-12-16 |
+| 4 | Tách `pay_overtime_rate` riêng trong `payroll` thay vì sửa chung `att_rule` | CONFIRMED: đồng ý tách `pay_overtime_rate` trong `payroll` dưới quyền `PAYROLL:UPDATE` (mặc định 150/200/300%) | Tùng Nguyễn, 2026-12-16 |
+| 5 | Chặn khoảng hở biểu thuế TNCN và yêu cầu bậc đầu từ `0` | CONFIRMED: đồng ý chặn cả khoảng hở (`next.from > prev.to`) và yêu cầu bậc đầu từ `0`, ngoài chặn chồng bậc (`AC7`) | Tùng Nguyễn, 2026-12-16 |
 
 ## Acceptance criteria
 - [ ] AC1 — Given biến "luong_co_ban", "cong_thuc_te", "cong_chuan" When tôi tạo khoản "Lương theo công" = luong_co_ban / cong_chuan * cong_thuc_te và lưu Then bảng công thức có phiên bản mới chứa khoản đó
@@ -199,6 +202,8 @@ Xem chi tiết ca kiểm thử cho toàn bộ AC1–AC7, biên, bảo mật/RLS,
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:25 — checkpoint cp-2: Slice 1: schema, payroll skeleton va AST engine
+- 2026-12-16 17:20 — Plan approved by Tùng Nguyễn
 - 2026-12-16 16:50 — checkpoint cp-1: plan §1-§4 va docs/qa/TASK-074.md
 - 2026-12-16 15:47 — started in worktree ../HRM-TASK-074 on feature/TASK-074-luong-cong-thuc-ast-chay-thu-va-bh-thue (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
