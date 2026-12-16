@@ -300,6 +300,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/org-chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group-wide organization chart
+         * @description Returns companies and their unit trees across the whole group for any signed-in user (BR-25, TASK-042). Each unit shows its active head name (null when unassigned, terminated, or not yet hired) and active primary headcount (direct and rolled up across sub-units, without double-counting concurrent posts).
+         */
+        get: operations["getOrgChart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/roles": {
         parameters: {
             query?: never;
@@ -559,6 +579,26 @@ export interface paths {
          * @description No permission needed; sensitive fields in full and the view is logged (US-05, BR-20). 404 EMPLOYEE_PROFILE_NOT_LINKED when no record has the caller's e-mail.
          */
         get: operations["getMyEmployee"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group-wide employee directory
+         * @description Group-wide searchable directory for any signed-in user (BR-25, TASK-042). Excludes terminated employees and future hires (hireDate > today in Asia/Ho_Chi_Minh), never exposes sensitive fields (CCCD, address, leavingOn, etc.), supports accent-insensitive Vietnamese search via unaccent, and includes active concurrent posts.
+         */
+        get: operations["searchDirectory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5031,6 +5071,65 @@ export interface components {
             lines: components["schemas"]["SettlementLineResponse"][];
             steps: components["schemas"]["AdvanceStepResponse"][];
         };
+        DirectoryConcurrentPost: {
+            /** Format: uuid */
+            unitId: string;
+            unitName: string;
+            jobTitle: string;
+        };
+        DirectoryEntry: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            jobTitle: string;
+            /** Format: uuid */
+            unitId: string;
+            unitName: string;
+            /** Format: uuid */
+            companyId: string;
+            companyName: string;
+            email: string;
+            phone: string;
+            concurrentPosts: components["schemas"]["DirectoryConcurrentPost"][];
+        };
+        DirectoryPage: {
+            content: components["schemas"]["DirectoryEntry"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        OrgChartCompany: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** Format: int64 */
+            employeeCount: number;
+        };
+        OrgChartUnit: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            code: string;
+            name: string;
+            type: components["schemas"]["UnitType"];
+            /** Format: uuid */
+            headEmployeeId?: string | null;
+            headName?: string | null;
+            /** Format: int64 */
+            directEmployeeCount: number;
+            /** Format: int64 */
+            totalEmployeeCount: number;
+        };
+        OrgChartResponse: {
+            companies: components["schemas"]["OrgChartCompany"][];
+            units: components["schemas"]["OrgChartUnit"][];
+        };
     };
     responses: {
         /** @description Error (RFC 9457 problem details) */
@@ -5528,6 +5627,31 @@ export interface operations {
             422: components["responses"]["Problem"];
         };
     };
+    getOrgChart: {
+        parameters: {
+            query?: {
+                /** @description Filter to one company of the group */
+                companyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Organization chart */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgChartResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+        };
+    };
     listRoles: {
         parameters: {
             query?: never;
@@ -6016,6 +6140,39 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    searchDirectory: {
+        parameters: {
+            query?: {
+                /** @description Search full name, job title, unit, email, or phone (case- and accent-insensitive) */
+                q?: string;
+                companyId?: string;
+                unitId?: string;
+                /** @description Include sub-units when filtering by unitId */
+                includeSubunits?: boolean;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of directory entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DirectoryPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
         };
     };
     getEmployee: {
