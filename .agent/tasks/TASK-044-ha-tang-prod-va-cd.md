@@ -1,7 +1,7 @@
 ---
 id: TASK-044
 title: Hạ tầng prod: compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -153,6 +153,7 @@ docs/qa/TASK-044.md
 - **Rollback:** `deploy/deploy.sh` tự giữ container cũ khi container mới fail healthcheck. Sau khi đã swap, rollback bằng `workflow_dispatch` trên `.github/workflows/cd.yml` (`image_tag=<tag_cu>`) hoặc `IMAGE_TAG=<tag_cu> bash deploy/deploy.sh prod` trên VPS.
 
 ## Progress log
+- 2026-12-16 14:53 — finished, PR to develop
 - 2026-12-16 14:47 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — post-develop sync & ops verified [code 07c336abe672]
 - 2026-12-16 14:11 — Review: BLOCKER 0 · MAJOR 1 fixed (added packages: read permission & ACME smoke retry on cd.yml deploy jobs; synced origin/develop TASK-067) — by code-reviewer [code 71f6dc423a07]
 - 2026-12-16 12:35 — Review: BLOCKER 0 · MAJOR 1 fixed (added packages: read permission & ACME smoke retry on cd.yml deploy jobs) — by code-reviewer [code 5381b15cdb0d]

@@ -1,7 +1,7 @@
 ---
 id: TASK-068
 title: Plan M2: lịch, công văn, checklist, lương
-status: review
+status: done
 type: docs
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved:
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-068 — Plan M2: lịch, công văn, checklist, lương
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
