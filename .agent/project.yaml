@@ -7,7 +7,7 @@ modules: ba sa api devops perf security openspec eng-skills codegraph obsidian
 arch_style: modular         # layered | modular — decided by an ADR (kit-sa); used by kit-new module
 base_package:               # Java/Kotlin base package, e.g. com.example.shop (kit-new module)
 docs_language: vi            # language the agent writes docs/reports in (vi | en)
-kit_version: 0.27.0
+kit_version: 0.28.0
 
 # --- Branching (gitflow) ---
 main_branch: master            # production
@@ -99,3 +99,6 @@ secrets_ignore_paths: (^|/)(docs/|.*test.*fixtures?/|.*\.lock$|package-lock\.jso
 ask_commands_extra:          # e.g. \bmake\s+deploy\b|\bansible-playbook\b
 size_test_pct: 50               # test files count at this percent of their changed lines (100 = like code, 0 = not counted)
 size_test_regex: (^|/)(tests?|__tests__|specs?|e2e|testdata)/|(^|/)test_[^/]*\.py$|[._-](test|spec)\.[A-Za-z0-9]+$|_test\.go$|(Test|Tests|IT|Spec)\.[A-Za-z]+$   # what a test file is (ERE); files marked linguist-generated in .gitattributes are never counted
+parallel_test_jobs: 1        # max concurrent heavy steps (test/coverage/build/audit/dup/e2e) across local git worktrees of this repo (0 = unlimited; ignored in CI)
+ci_docs_only_regex: ^(docs/|openspec/|\.agent/(tasks|memory|context|rules|skills|checklists)/|[^/]+\.md$)   # docs-only PRs and local branches skip code checks
+ci_docs_code_regex: ^docs/api/   # … except these: they feed generated code (OpenAPI → client), so they count as code (empty = ^docs/api/; ^$ = no exception)
