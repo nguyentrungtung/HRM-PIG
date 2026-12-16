@@ -7,7 +7,7 @@ use_case: UC-28
 priority: Must              # MoSCoW
 estimate:
 rules: [BR-37, BR-31]
-updated: 2026-12-08
+updated: 2026-12-16
 ---
 # US-47 Thực hiện checklist nghỉ việc và bàn giao tài sản
 
@@ -36,7 +36,7 @@ BR-37, BR-31
 - [x] **Success State:** toast "Đã lưu"/"Đã gửi" và cập nhật danh sách tại chỗ.
 
 ## Data notes
-Hoàn thành việc thu hồi tài sản = tạo biên bản thu hồi (US-39).
+Hoàn thành việc thu hồi tài sản = thu hồi tài sản về kho / bỏ người giữ qua `AssetFacade` (US-39, luồng đơn giản theo `TASK-059`, không biên bản).
 
 ## INVEST check
 - [x] Independent  - [x] Negotiable  - [x] Valuable  - [x] Estimable  - [x] Small  - [x] Testable
