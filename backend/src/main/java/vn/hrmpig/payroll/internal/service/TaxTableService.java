@@ -179,10 +179,7 @@ public class TaxTableService {
 
   private String validateAndSerialize(TaxTableRequest request) {
     return switch (request.tableType()) {
-      case INSURANCE -> {
-        calculator.validateInsurance(request.insurance());
-        yield json.writeValueAsString(request.insurance());
-      }
+      case INSURANCE -> json.writeValueAsString(calculator.validateInsurance(request.insurance()));
       case PIT_BRACKET -> {
         List<PitBracketPayload> normalized = calculator.validatePit(request.pit());
         yield json.writeValueAsString(new PitPayload(normalized));

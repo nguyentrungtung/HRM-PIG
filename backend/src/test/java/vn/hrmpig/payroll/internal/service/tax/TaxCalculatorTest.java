@@ -114,4 +114,22 @@ class TaxCalculatorTest {
     calculator.validateFamilyDeduction(
         new FamilyDeductionPayload(new BigDecimal("11000000"), new BigDecimal("4400000")));
   }
+
+  @Test
+  void normalizesPaddedInsuranceCodes() {
+    InsurancePayload padded =
+        new InsurancePayload(
+            List.of(
+                new InsuranceItemPayload(" BHXH ", new BigDecimal("8"), new BigDecimal("46800000")),
+                new InsuranceItemPayload(
+                    " BHYT", new BigDecimal("1.5"), new BigDecimal("20000000")),
+                new InsuranceItemPayload(
+                    "BHTN ", new BigDecimal("1"), new BigDecimal("99200000"))));
+
+    InsurancePayload normalized = calculator.validateInsurance(padded);
+
+    assertThat(normalized.items())
+        .extracting(InsuranceItemPayload::code)
+        .containsExactly("BHXH", "BHYT", "BHTN");
+  }
 }

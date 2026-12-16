@@ -411,6 +411,86 @@ class PayrollIntegrationTest extends IntegrationTestSupport {
     assertThat(empOtherUnitId).isNotBlank();
   }
 
+  @Test
+  void rejectsInvalidMonthAndNullFormulaItemsAndNormalizesPaddedInsuranceCodes() throws Exception {
+    HttpResponse<String> badMonth =
+        hr.get("/api/v1/companies/" + companyId + "/payroll-tax-tables/effective?month=2026-13");
+    assertThat(badMonth.statusCode()).isEqualTo(400);
+    assertThat(json.readTree(badMonth.body()).get("code").asString())
+        .isEqualTo("COMMON_VALIDATION_FAILED");
+
+    HttpResponse<String> nullSaveItem =
+        hr.post("/api/v1/companies/" + companyId + "/payroll-formula-sets", "{\"items\":[null]}");
+    assertThat(nullSaveItem.statusCode()).isEqualTo(400);
+    assertThat(json.readTree(nullSaveItem.body()).get("code").asString())
+        .isEqualTo("COMMON_VALIDATION_FAILED");
+
+    String nullDryRunBody =
+        json.writeValueAsString(
+            Map.of(
+                "employeeId",
+                empInUnitId,
+                "month",
+                "2026-06",
+                "items",
+                java.util.Arrays.asList((Object) null)));
+    HttpResponse<String> nullDryRun =
+        hr.post("/api/v1/companies/" + companyId + "/payroll-formula-sets/dry-run", nullDryRunBody);
+    assertThat(nullDryRun.statusCode()).isEqualTo(400);
+    assertThat(json.readTree(nullDryRun.body()).get("code").asString())
+        .isEqualTo("COMMON_VALIDATION_FAILED");
+
+    String paddedInsBody =
+        json.writeValueAsString(
+            Map.of(
+                "tableType",
+                "INSURANCE",
+                "effectiveFrom",
+                "2026-01-01",
+                "insurance",
+                Map.of(
+                    "items",
+                    List.of(
+                        Map.of("code", " BHXH ", "employeeRatePct", 8, "capAmount", 40_000_000),
+                        Map.of("code", " BHYT", "employeeRatePct", 1.5, "capAmount", 20_000_000),
+                        Map.of("code", "BHTN ", "employeeRatePct", 1, "capAmount", 99_200_000)))));
+    HttpResponse<String> savedIns =
+        hr.post("/api/v1/companies/" + companyId + "/payroll-tax-tables", paddedInsBody);
+    assertThat(savedIns.statusCode()).isEqualTo(201);
+    JsonNode insItems = json.readTree(savedIns.body()).get("insurance").get("items");
+    assertThat(insItems.get(0).get("code").asString()).isEqualTo("BHXH");
+    assertThat(insItems.get(1).get("code").asString()).isEqualTo("BHYT");
+    assertThat(insItems.get(2).get("code").asString()).isEqualTo("BHTN");
+
+    String dryRunBhyt =
+        json.writeValueAsString(
+            Map.of(
+                "employeeId",
+                empInUnitId,
+                "month",
+                "2026-06",
+                "items",
+                List.of(
+                    Map.of(
+                        "code",
+                        "bhyt_nld",
+                        "name",
+                        "BHYT NLĐ",
+                        "kind",
+                        "DEDUCTION",
+                        "displayOrder",
+                        1,
+                        "expression",
+                        "min(luong_dong_bh, tran_bhyt) * ty_le_bhyt_nld")),
+                "variableOverrides",
+                Map.of("luong_dong_bh", 30_000_000)));
+    HttpResponse<String> dryResp =
+        hr.post("/api/v1/companies/" + companyId + "/payroll-formula-sets/dry-run", dryRunBhyt);
+    assertThat(dryResp.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(dryResp.body()).get("items").get(0).get("amount").decimalValue())
+        .isEqualByComparingTo("300000");
+  }
+
   private String createCompany(String prefix) throws Exception {
     long n = SEQ.incrementAndGet();
     String code = prefix + (n % 100_000);

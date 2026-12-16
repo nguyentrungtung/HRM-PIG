@@ -28,6 +28,10 @@ import vn.hrmpig.payroll.internal.dto.DryRunRequest;
 import vn.hrmpig.payroll.internal.dto.DryRunResponse;
 import vn.hrmpig.payroll.internal.dto.FormulaItemKind;
 import vn.hrmpig.payroll.internal.dto.FormulaItemRequest;
+import vn.hrmpig.payroll.internal.dto.InsurancePayload;
+import vn.hrmpig.payroll.internal.dto.InsurancePayload.InsuranceItemPayload;
+import vn.hrmpig.payroll.internal.dto.TaxTableType;
+import vn.hrmpig.payroll.internal.entity.TaxTable;
 import vn.hrmpig.payroll.internal.repository.FormulaSetRepository;
 import vn.hrmpig.payroll.internal.service.formula.FormulaEvaluator;
 import vn.hrmpig.payroll.internal.service.formula.FormulaParser;
@@ -221,5 +225,139 @@ class DryRunServiceTest {
         .satisfies(ex ->
             assertThat(((BusinessException) ex).getErrorCode())
                 .isEqualTo(PayrollErrorCode.EMPLOYEE_OUT_OF_SCOPE));
+  }
+
+  @Test
+  void usesConfiguredBhytCapIndependentlyAndKeepsSharedCapBackwardCompatibility() {
+    stubEmployeeInUnit();
+    TaxTable insRow =
+        new TaxTable(
+            UUID.randomUUID(),
+            COMPANY_ID,
+            TaxTableType.INSURANCE,
+            LocalDate.of(2026, 1, 1),
+            null,
+            "{}");
+    when(taxTables.findEffectiveTables(COMPANY_ID, YearMonth.of(2026, 6)))
+        .thenReturn(new TaxTableService.EffectiveTables(insRow, null, null));
+    when(taxTables.readInsurance(insRow))
+        .thenReturn(
+            new InsurancePayload(
+                List.of(
+                    new InsuranceItemPayload(
+                        "BHXH", new BigDecimal("8"), new BigDecimal("40000000")),
+                    new InsuranceItemPayload(
+                        "BHYT", new BigDecimal("1.5"), new BigDecimal("20000000")),
+                    new InsuranceItemPayload(
+                        "BHTN", new BigDecimal("1"), new BigDecimal("99200000")))));
+
+    DryRunRequest request =
+        new DryRunRequest(
+            EMP_ID,
+            "2026-06",
+            null,
+            List.of(
+                new FormulaItemRequest(
+                    "bhyt_rieng",
+                    "BHYT riêng",
+                    FormulaItemKind.DEDUCTION,
+                    1,
+                    "min(luong_dong_bh, tran_bhyt) * ty_le_bhyt_nld"),
+                new FormulaItemRequest(
+                    "bhyt_cu",
+                    "BHYT cũ",
+                    FormulaItemKind.DEDUCTION,
+                    2,
+                    "min(luong_dong_bh, tran_bhxh_bhyt) * ty_le_bhyt_nld")),
+            Map.of("luong_dong_bh", new BigDecimal("30000000")));
+
+    DryRunResponse response = service.dryRun(COMPANY_ID, request);
+
+    // 20,000,000 * 1.5% = 300,000 vs shared cap (BHXH 40M) => 30,000,000 * 1.5% = 450,000
+    assertThat(response.items().get(0).amount()).isEqualByComparingTo("300000");
+    assertThat(response.items().get(1).amount()).isEqualByComparingTo("450000");
+  }
+
+  @Test
+  void rejectsMissingInsuranceOrDeductionTableWhenReferencedWithoutOverride() {
+    stubEmployeeInUnit();
+
+    DryRunRequest insReq =
+        new DryRunRequest(
+            EMP_ID,
+            "2026-06",
+            null,
+            List.of(
+                new FormulaItemRequest(
+                    "bhxh",
+                    "BHXH",
+                    FormulaItemKind.DEDUCTION,
+                    1,
+                    "luong_dong_bh * ty_le_bhxh_nld")),
+            Map.of("luong_dong_bh", new BigDecimal("10000000")));
+
+    assertThatThrownBy(() -> service.dryRun(COMPANY_ID, insReq))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(ex -> {
+          BusinessException be = (BusinessException) ex;
+          assertThat(be.getErrorCode()).isEqualTo(PayrollErrorCode.TAX_TABLE_MISSING);
+          assertThat(be.getProperties()).containsEntry("tableType", "INSURANCE");
+        });
+
+    DryRunRequest dedReq =
+        new DryRunRequest(
+            EMP_ID,
+            "2026-06",
+            null,
+            List.of(
+                new FormulaItemRequest(
+                    "gt", "Giảm trừ", FormulaItemKind.NON_TAXABLE_INCOME, 1, "giam_tru_ban_than")),
+            Map.of());
+
+    assertThatThrownBy(() -> service.dryRun(COMPANY_ID, dedReq))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(ex -> {
+          BusinessException be = (BusinessException) ex;
+          assertThat(be.getErrorCode()).isEqualTo(PayrollErrorCode.TAX_TABLE_MISSING);
+          assertThat(be.getProperties()).containsEntry("tableType", "FAMILY_DEDUCTION");
+        });
+
+    // When manually overridden, dry-run succeeds even without an effective table.
+    DryRunRequest overridden =
+        new DryRunRequest(
+            EMP_ID,
+            "2026-06",
+            null,
+            List.of(
+                new FormulaItemRequest(
+                    "bhxh",
+                    "BHXH",
+                    FormulaItemKind.DEDUCTION,
+                    1,
+                    "luong_dong_bh * ty_le_bhxh_nld")),
+            Map.of(
+                "luong_dong_bh", new BigDecimal("10000000"),
+                "ty_le_bhxh_nld", new BigDecimal("0.08")));
+    assertThat(service.dryRun(COMPANY_ID, overridden).items().getFirst().amount())
+        .isEqualByComparingTo("800000");
+  }
+
+  private void stubEmployeeInUnit() {
+    when(employees.summary(EMP_ID))
+        .thenReturn(
+            Optional.of(
+                new EmployeeSummary(
+                    EMP_ID,
+                    COMPANY_ID,
+                    UNIT_ID,
+                    "PIG00001",
+                    "Nguyễn Văn X",
+                    LocalDate.of(2025, 1, 1),
+                    null,
+                    true,
+                    null)));
+    when(attendance.employeeMonthSummary(COMPANY_ID, EMP_ID, YearMonth.of(2026, 6)))
+        .thenReturn(Optional.empty());
+    when(attendance.standardWorkdays(COMPANY_ID, YearMonth.of(2026, 6))).thenReturn(23);
   }
 }

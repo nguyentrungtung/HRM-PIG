@@ -3,6 +3,7 @@ package vn.hrmpig.payroll.internal.controller;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,8 @@ import vn.hrmpig.payroll.internal.dto.TaxTableRequest;
 import vn.hrmpig.payroll.internal.dto.TaxTableResponse;
 import vn.hrmpig.payroll.internal.dto.TaxTableType;
 import vn.hrmpig.payroll.internal.service.TaxTableService;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
 
 /** REST endpoints for effective-dated insurance, PIT, and family deduction tables (US-32). */
 @RestController
@@ -42,7 +45,16 @@ class TaxTableController {
 
   @GetMapping("/companies/{companyId}/payroll-tax-tables/effective")
   EffectiveTaxTablesResponse effective(@PathVariable UUID companyId, @RequestParam String month) {
-    return service.effectiveForMonth(companyId, YearMonth.parse(month));
+    return service.effectiveForMonth(companyId, parseMonth(month));
+  }
+
+  private static YearMonth parseMonth(String month) {
+    try {
+      return YearMonth.parse(month);
+    } catch (DateTimeParseException ex) {
+      throw new BusinessException(
+          CommonErrorCode.VALIDATION_FAILED, "Invalid month format, expected YYYY-MM");
+    }
   }
 
   @PostMapping("/companies/{companyId}/payroll-tax-tables")

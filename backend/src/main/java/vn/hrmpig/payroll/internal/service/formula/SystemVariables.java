@@ -161,7 +161,9 @@ public final class SystemVariables {
               "Trần BHXH/BHYT",
               Group.CONFIG,
               ValueKind.MONEY,
-              "Mức lương trần đóng BHXH và BHYT"),
+              "Mức lương trần đóng BHXH (tương thích ngược BHXH/BHYT)"),
+          new VariableDef(
+              "tran_bhyt", "Trần BHYT", Group.CONFIG, ValueKind.MONEY, "Mức lương trần đóng BHYT"),
           new VariableDef(
               "tran_bhtn", "Trần BHTN", Group.CONFIG, ValueKind.MONEY, "Mức lương trần đóng BHTN"),
           new VariableDef(
@@ -184,6 +186,18 @@ public final class SystemVariables {
 
   public static final Set<String> RESERVED_KEYWORDS =
       Set.of("min", "max", "round", "if", "pit", "and", "or");
+
+  public static final Set<String> INSURANCE_CONFIG_CODES =
+      Set.of(
+          "ty_le_bhxh_nld",
+          "ty_le_bhyt_nld",
+          "ty_le_bhtn_nld",
+          "tran_bhxh_bhyt",
+          "tran_bhyt",
+          "tran_bhtn");
+
+  public static final Set<String> DEDUCTION_CONFIG_CODES =
+      Set.of("giam_tru_ban_than", "giam_tru_phu_thuoc");
 
   private SystemVariables() {}
 
