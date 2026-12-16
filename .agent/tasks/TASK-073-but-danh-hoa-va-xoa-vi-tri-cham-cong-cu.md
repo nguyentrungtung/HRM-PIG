@@ -1,7 +1,7 @@
 ---
 id: TASK-073
 title: Bút danh hoá và xoá vị trí chấm công cũ
-status: in-progress
+status: review
 type: feature
 priority: P2
 tags: []
@@ -197,6 +197,7 @@ Xem kế hoạch kiểm thử chi tiết tại [docs/qa/TASK-073.md](../../docs/
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 22:15 — finished, PR to develop
 - 2026-12-16 22:01 — checkpoint cp-8: Record self-review in TASK-073
 - 2026-12-16 22:01 — Review: BLOCKER 0 · MAJOR 2 fixed · MINOR 0 — self-review [code ccd154c56abf]
 - 2026-12-16 22:01 — checkpoint cp-7: Fix test company codes and finalize TASK-073 QA & docs
