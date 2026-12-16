@@ -27,3 +27,4 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 | calendar | [calendar.md](calendar.md) | có (TASK-069) |
 | correspondence | [correspondence.md](correspondence.md) | có (TASK-071) |
 | reporting | [reporting.md](reporting.md) | có (TASK-025) |
+| payroll | [payroll.md](payroll.md) |

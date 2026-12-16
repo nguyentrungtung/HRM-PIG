@@ -110,10 +110,10 @@ function AppSider({
 
 function AppContent(): ReactElement {
   return (
-    <Layout.Content className="w-full p-4">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3">
+    <Layout.Content className="w-full min-w-0 p-4">
+      <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-3">
         <AppBreadcrumb />
-        <div>
+        <div className="min-w-0">
           <Outlet />
         </div>
       </div>

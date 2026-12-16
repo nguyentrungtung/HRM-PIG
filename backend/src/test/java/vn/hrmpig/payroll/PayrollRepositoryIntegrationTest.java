@@ -1,0 +1,120 @@
+package vn.hrmpig.payroll;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.support.TransactionTemplate;
+import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.organization.internal.dto.CompanyRequest;
+import vn.hrmpig.organization.internal.service.CompanyService;
+import vn.hrmpig.payroll.internal.dto.TaxTableType;
+import vn.hrmpig.payroll.internal.entity.FormulaSet;
+import vn.hrmpig.payroll.internal.entity.OvertimeRate;
+import vn.hrmpig.payroll.internal.entity.TaxTable;
+import vn.hrmpig.payroll.internal.repository.FormulaSetRepository;
+import vn.hrmpig.payroll.internal.repository.OvertimeRateRepository;
+import vn.hrmpig.payroll.internal.repository.TaxTableRepository;
+import vn.hrmpig.shared.tenant.CurrentTenant;
+import vn.hrmpig.shared.tenant.TenantContext;
+import vn.hrmpig.support.IntegrationTestSupport;
+
+/**
+ * Verifies cross-company RLS isolation on {@code pay_formula_set}, {@code pay_tax_table}, and
+ * {@code pay_overtime_rate} (TC-15).
+ */
+@SpringBootTest(
+    properties = {
+      "app.crypto.argon2.memory-kib=1024",
+      "app.crypto.argon2.iterations=1",
+      "management.health.mail.enabled=false"
+    })
+class PayrollRepositoryIntegrationTest extends IntegrationTestSupport {
+
+  private static final AtomicLong SEQ = new AtomicLong(970_000_000_000L);
+
+  @Autowired private CurrentTenant tenant;
+  @Autowired private TransactionTemplate tx;
+  @Autowired private OrganizationFacade organization;
+  @Autowired private CompanyService companies;
+  @Autowired private FormulaSetRepository formulaSets;
+  @Autowired private TaxTableRepository taxTables;
+  @Autowired private OvertimeRateRepository overtimeRates;
+
+  @Test
+  void isolatesPayrollDataAcrossCompaniesViaRls() {
+    UUID groupId = organization.groupId();
+    TenantContext groupCtx = new TenantContext(groupId, Set.of(), true);
+    UUID companyA =
+        tenant.callAs(
+            groupCtx,
+            () ->
+                tx.execute(s -> {
+                  String c = "RA" + (SEQ.incrementAndGet() % 10000);
+                  return companies
+                      .create(new CompanyRequest(c, "A " + c, c, null, null, null))
+                      .id();
+                }));
+    UUID companyB =
+        tenant.callAs(
+            groupCtx,
+            () ->
+                tx.execute(s -> {
+                  String c = "RB" + (SEQ.incrementAndGet() % 10000);
+                  return companies
+                      .create(new CompanyRequest(c, "B " + c, c, null, null, null))
+                      .id();
+                }));
+
+    TenantContext ctxA = new TenantContext(groupId, Set.of(companyA), false);
+    TenantContext ctxB = new TenantContext(groupId, Set.of(companyB), false);
+
+    UUID formulaIdA =
+        tenant.callAs(
+            ctxA,
+            () ->
+                tx.execute(s ->
+                    formulaSets
+                        .saveAndFlush(new FormulaSet(groupId, companyA, 1, "A", "HR", "[]"))
+                        .getId()));
+    UUID taxIdA =
+        tenant.callAs(
+            ctxA,
+            () ->
+                tx.execute(s ->
+                    taxTables
+                        .saveAndFlush(
+                            new TaxTable(
+                                groupId,
+                                companyA,
+                                TaxTableType.FAMILY_DEDUCTION,
+                                LocalDate.of(2026, 1, 1),
+                                "A",
+                                "{\"selfDeduction\":11000000,\"dependentDeduction\":4400000}"))
+                        .getId()));
+    tenant.runAs(
+        ctxA,
+        () ->
+            tx.executeWithoutResult(
+                s -> overtimeRates.saveAndFlush(new OvertimeRate(groupId, companyA))));
+
+    tenant.runAs(
+        ctxB,
+        () ->
+            tx.executeWithoutResult(s -> {
+              assertThat(formulaSets.findById(formulaIdA)).isEmpty();
+              assertThat(formulaSets.findByCompanyIdAndActiveTrue(companyA)).isEmpty();
+              assertThat(taxTables.findById(taxIdA)).isEmpty();
+              assertThat(taxTables.findByCompanyIdOrderByTableTypeAscEffectiveFromDesc(companyA))
+                  .isEmpty();
+              assertThat(overtimeRates.findByCompanyId(companyA)).isEmpty();
+              assertThat(BigDecimal.ONE).isNotNull();
+            }));
+  }
+}

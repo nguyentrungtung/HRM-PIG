@@ -3,6 +3,7 @@ import {
   BarChartOutlined,
   ClockCircleOutlined,
   DesktopOutlined,
+  DollarOutlined,
   FileTextOutlined,
   HomeOutlined,
   SafetyOutlined,
@@ -117,6 +118,16 @@ const MENU: readonly MenuEntry[] = [
       },
       { to: paths.timesheets, label: 'attendance.nav.timesheets', authority: 'TIMESHEETS:VIEW' },
       { to: paths.leaveBalances, label: 'leave.nav.balances', authority: 'ATTENDANCE:VIEW' },
+    ],
+  },
+  {
+    key: 'payroll',
+    label: 'layout.groups.payroll',
+    icon: DollarOutlined,
+    items: [
+      { to: paths.payrollFormulas, label: 'payroll.nav.formulas', authority: 'PAYROLL:VIEW' },
+      { to: paths.payrollDryRun, label: 'payroll.nav.dryRun', authority: 'PAYROLL:VIEW' },
+      { to: paths.payrollTaxTables, label: 'payroll.nav.taxTables', authority: 'PAYROLL:VIEW' },
     ],
   },
   {
