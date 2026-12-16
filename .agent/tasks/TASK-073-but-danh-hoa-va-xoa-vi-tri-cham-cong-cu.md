@@ -1,7 +1,7 @@
 ---
 id: TASK-073
 title: Bút danh hoá và xoá vị trí chấm công cũ
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G6
 change: 
 depends_on: [TASK-067]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-073-but-danh-hoa-va-xoa-vi-tri-cham-cong-cu
+worktree: ../HRM-TASK-073
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-073 — Bút danh hoá và xoá vị trí chấm công cũ
@@ -118,6 +118,7 @@ Source: US-52 (`docs/ba/stories/US-52-but-danh-hoa-va-tra-lai-danh-tinh.md`), UC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 20:32 — started in worktree ../HRM-TASK-073 on feature/TASK-073-but-danh-hoa-va-xoa-vi-tri-cham-cong-cu (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
