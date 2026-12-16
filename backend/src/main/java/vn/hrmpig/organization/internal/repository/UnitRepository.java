@@ -12,6 +12,9 @@ import vn.hrmpig.organization.internal.entity.Unit;
 /** Units visible to the caller (tenant filters + RLS). */
 public interface UnitRepository extends JpaRepository<Unit, UUID> {
 
+  /** Every unit across visible companies, sorted by name. */
+  List<Unit> findAllByOrderByNameAsc();
+
   /** Every unit of a company, a flat list the client turns into a tree. */
   List<Unit> findByCompanyIdOrderByNameAsc(UUID companyId);
 
