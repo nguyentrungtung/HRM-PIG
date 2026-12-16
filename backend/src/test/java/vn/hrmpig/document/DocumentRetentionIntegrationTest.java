@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -157,7 +158,7 @@ class DocumentRetentionIntegrationTest extends IntegrationTestSupport {
     final String oldEmpContractDocId = uploadDoc(empX, contractTypeId, "hdld-x.pdf", "2030-01-01");
     final String recentEmpCccdDocId = uploadDoc(empY, cccdTypeId, "cccd-y.pdf", "2030-01-01");
 
-    LocalDate today = LocalDate.now();
+    LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
     owner.update(
         "update emp_employee set status = 'TERMINATED', leaving_on = ?, leaving_reason = 'Nghỉ'"
             + " where id = ?::uuid",
