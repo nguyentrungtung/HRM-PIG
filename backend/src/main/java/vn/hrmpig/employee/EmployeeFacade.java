@@ -141,4 +141,13 @@ public interface EmployeeFacade {
    * @return expiring contracts, soonest first
    */
   List<ExpiringContractItem> contractsEndingBetween(UUID companyId, LocalDate from, LocalDate to);
+
+  /**
+   * Read-only aggregated HR dashboard metrics, breakdowns, expiring contracts and monthly birthdays
+   * within the caller's data scope (US-48).
+   *
+   * @param query company ids, optional unit subtree filter, month period, and limits
+   * @return aggregated dashboard statistics and capped operational lists
+   */
+  EmployeeDashboardStats hrDashboardStats(EmployeeDashboardStats.DashboardQuery query);
 }

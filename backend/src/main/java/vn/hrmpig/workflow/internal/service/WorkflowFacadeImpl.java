@@ -25,16 +25,19 @@ class WorkflowFacadeImpl implements WorkflowFacade {
   private final RequestDecisionService decisionService;
   private final RequestRepository requests;
   private final ApprovedRequestReader approved;
+  private final WorkflowGuard guard;
 
   WorkflowFacadeImpl(
       RequestService requestService,
       RequestDecisionService decisionService,
       RequestRepository requests,
-      ApprovedRequestReader approved) {
+      ApprovedRequestReader approved,
+      WorkflowGuard guard) {
     this.requestService = requestService;
     this.decisionService = decisionService;
     this.requests = requests;
     this.approved = approved;
+    this.guard = guard;
   }
 
   @Override
@@ -47,6 +50,12 @@ class WorkflowFacadeImpl implements WorkflowFacade {
   @Transactional(readOnly = true)
   public List<PendingRequest> pendingRequests(UUID companyId, LocalDate from, LocalDate to) {
     return approved.pending(companyId, from, to);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public PendingRequestsSummary pendingSummary(PendingRequestsQuery query) {
+    return approved.pendingSummary(query, guard.caller());
   }
 
   @Override

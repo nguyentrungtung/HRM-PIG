@@ -59,6 +59,7 @@ public enum RoleTemplate {
 
   private static Set<RolePermission> all() {
     return Arrays.stream(Feature.values())
+        .filter(f -> f != Feature.PRIVACY)
         .flatMap(f -> Arrays.stream(Action.values()).map(a -> new RolePermission(f, a)))
         .collect(Collectors.toSet());
   }

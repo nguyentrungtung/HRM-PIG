@@ -3,14 +3,26 @@ package vn.hrmpig.workflow.internal.service;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
+import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.identity.Feature;
 import vn.hrmpig.workflow.WorkdayCalendarPort.Half;
 import vn.hrmpig.workflow.WorkflowFacade.ApprovedRequest;
 import vn.hrmpig.workflow.WorkflowFacade.PendingRequest;
+import vn.hrmpig.workflow.WorkflowFacade.PendingRequestSummaryItem;
+import vn.hrmpig.workflow.WorkflowFacade.PendingRequestsQuery;
+import vn.hrmpig.workflow.WorkflowFacade.PendingRequestsSummary;
 
 /**
  * Reads approved requests that matter to the timesheet with their system values (TASK-036 §3 C):
@@ -38,9 +50,11 @@ class ApprovedRequestReader {
           + " order by r.from_date, r.id";
 
   private final JdbcTemplate jdbc;
+  private final NamedParameterJdbcTemplate namedJdbc;
 
   ApprovedRequestReader(JdbcTemplate jdbc) {
     this.jdbc = jdbc;
+    this.namedJdbc = new NamedParameterJdbcTemplate(jdbc);
   }
 
   /** Approved requests of the company with a day in {@code [from, to]}, oldest first. */
@@ -67,6 +81,111 @@ class ApprovedRequestReader {
         to,
         from);
   }
+
+  /** Open requests across companies visible to {@code caller}, oldest submitted first (US-48). */
+  PendingRequestsSummary pendingSummary(PendingRequestsQuery query, CallerAccess caller) {
+    if (caller == null || query.companyIds() == null || query.companyIds().isEmpty()) {
+      return new PendingRequestsSummary(false, 0, List.of());
+    }
+    boolean anyAccess =
+        query.companyIds().stream()
+            .anyMatch(cid ->
+                caller.can(cid, Feature.REQUESTS, Action.VIEW)
+                    || caller.can(cid, Feature.REQUESTS, Action.APPROVE));
+    if (!anyAccess) {
+      return new PendingRequestsSummary(false, 0, List.of());
+    }
+
+    String sql =
+        "select r.id, r.company_id, r.submitter_employee_id, r.submitter_account_id,"
+            + " r.submitter_unit_id, r.submitter_name, r.type_name, r.status,"
+            + " r.from_date, r.to_date, r.submitted_at,"
+            + " exists (select 1 from wf_request_approver a"
+            + " where a.request_id = r.id and a.position = r.current_step"
+            + " and a.account_id = :accountId) as waiting_for_caller"
+            + " from wf_request r"
+            + " where r.company_id in (:companyIds) and r.status in ('PENDING', 'IN_REVIEW')"
+            + " order by r.submitted_at asc, r.id asc";
+    MapSqlParameterSource params =
+        new MapSqlParameterSource()
+            .addValue("companyIds", query.companyIds())
+            .addValue("accountId", caller.accountId());
+    List<PendingRow> rows = namedJdbc.query(sql, params, ApprovedRequestReader::toPendingRow);
+    return filterPendingRows(rows, query, caller);
+  }
+
+  private static PendingRequestsSummary filterPendingRows(
+      List<PendingRow> rows, PendingRequestsQuery query, CallerAccess caller) {
+    Set<UUID> unitFilter = query.unitFilter();
+    int limit = Math.max(1, query.limit());
+    long totalCount = 0;
+    List<PendingRequestSummaryItem> items = new ArrayList<>();
+    for (PendingRow row : rows) {
+      if (!matchesUnitFilter(row.submitterUnitId(), unitFilter) || !canSeePendingRow(row, caller)) {
+        continue;
+      }
+      totalCount++;
+      if (items.size() < limit) {
+        items.add(
+            new PendingRequestSummaryItem(
+                row.id(),
+                row.submitterEmployeeId(),
+                row.submitterName(),
+                row.typeName(),
+                row.status(),
+                row.fromDate(),
+                row.toDate(),
+                row.submittedAt()));
+      }
+    }
+    return new PendingRequestsSummary(true, totalCount, List.copyOf(items));
+  }
+
+  private static boolean matchesUnitFilter(UUID unitId, Set<UUID> unitFilter) {
+    return unitFilter == null || unitFilter.isEmpty() || unitFilter.contains(unitId);
+  }
+
+  private static boolean canSeePendingRow(PendingRow row, CallerAccess caller) {
+    if (caller.can(row.companyId(), Feature.REQUESTS, Action.VIEW)) {
+      return caller.reaches(row.companyId(), row.submitterUnitId(), row.submitterAccountId());
+    }
+    if (caller.can(row.companyId(), Feature.REQUESTS, Action.APPROVE)) {
+      return row.waitingForCaller();
+    }
+    return false;
+  }
+
+  private static PendingRow toPendingRow(ResultSet rs, int row) throws SQLException {
+    Timestamp ts = rs.getTimestamp(11);
+    Instant submittedAt = ts == null ? null : ts.toInstant();
+    return new PendingRow(
+        rs.getObject(1, UUID.class),
+        rs.getObject(2, UUID.class),
+        rs.getObject(3, UUID.class),
+        rs.getObject(4, UUID.class),
+        rs.getObject(5, UUID.class),
+        rs.getString(6),
+        rs.getString(7),
+        rs.getString(8),
+        rs.getObject(9, LocalDate.class),
+        rs.getObject(10, LocalDate.class),
+        submittedAt,
+        rs.getBoolean(12));
+  }
+
+  private record PendingRow(
+      UUID id,
+      UUID companyId,
+      UUID submitterEmployeeId,
+      UUID submitterAccountId,
+      UUID submitterUnitId,
+      String submitterName,
+      String typeName,
+      String status,
+      LocalDate fromDate,
+      LocalDate toDate,
+      Instant submittedAt,
+      boolean waitingForCaller) {}
 
   private static ApprovedRequest toRequest(ResultSet rs, int row) throws SQLException {
     return new ApprovedRequest(

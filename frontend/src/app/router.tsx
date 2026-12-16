@@ -57,6 +57,9 @@ const page = {
   expiringContracts: (async () => ({
     Component: (await import('../features/employee')).ExpiringContractsPage,
   })) satisfies Lazy,
+  reidentify: (async () => ({
+    Component: (await import('../features/employee')).ReidentifyPage,
+  })) satisfies Lazy,
   requestTypes: (async () => ({
     Component: (await import('../features/workflow')).RequestTypesPage,
   })) satisfies Lazy,
@@ -150,6 +153,9 @@ const page = {
   auditLogs: (async () => ({
     Component: (await import('../features/reporting')).AuditLogsPage,
   })) satisfies Lazy,
+  dashboard: (async () => ({
+    Component: (await import('../features/reporting')).HrDashboardPage,
+  })) satisfies Lazy,
   headcountReport: (async () => ({
     Component: (await import('../features/reporting')).HeadcountReportPage,
   })) satisfies Lazy,
@@ -212,6 +218,11 @@ export const routes: RouteObject[] = [
             path: 'custom-fields',
             lazy: page.employeeCustomFields,
             handle: { crumb: 'employee.custom.title' },
+          },
+          {
+            path: 'reidentify',
+            lazy: page.reidentify,
+            handle: { crumb: 'employee.reidentify.nav' },
           },
           { path: ':id', lazy: page.employee, handle: { crumb: 'layout.crumbs.employee' } },
         ],
@@ -355,6 +366,11 @@ export const routes: RouteObject[] = [
         path: paths.auditLogs,
         lazy: page.auditLogs,
         handle: { crumb: 'reporting.nav.auditLogs' },
+      },
+      {
+        path: paths.dashboard,
+        lazy: page.dashboard,
+        handle: { crumb: 'reporting.nav.dashboard' },
       },
       {
         path: paths.headcountReport,

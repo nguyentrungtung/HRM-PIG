@@ -10,4 +10,5 @@ public record DocumentTypeResponse(
     String name,
     boolean sensitive,
     boolean requiresExpiry,
+    boolean mandatory,
     boolean active) {}

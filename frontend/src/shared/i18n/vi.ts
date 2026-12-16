@@ -57,7 +57,15 @@ export const vi = {
       description: 'Vui lòng tải lại trang hoặc thử lại sau.',
     },
   },
-  home: { title: 'Trang chủ' },
+  home: {
+    title: 'Trang chủ',
+    subtitle: 'Lối tắt công việc hằng ngày của bạn.',
+    shortcuts: {
+      profile: 'Hồ sơ cá nhân',
+      attendance: 'Chấm công của tôi',
+      directory: 'Danh bạ nội bộ',
+    },
+  },
   layout: {
     home: 'Trang chủ',
     menu: 'Menu chính',
@@ -174,6 +182,7 @@ export const vi = {
       ADVANCES: 'Tạm ứng mua sắm',
       CALENDAR: 'Lịch & sự kiện',
       ONBOARDING: 'Tiếp nhận & nghỉ việc',
+      PRIVACY: 'Quyền riêng tư & bút danh hoá',
     },
     actions: {
       title: 'Thao tác',
@@ -324,7 +333,11 @@ export const vi = {
       status: 'Trạng thái',
     },
     genders: { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' },
-    statuses: { ACTIVE: 'Đang làm việc', TERMINATED: 'Đã nghỉ việc' },
+    statuses: {
+      ACTIVE: 'Đang làm việc',
+      TERMINATED: 'Đã nghỉ việc',
+      PSEUDONYMIZED: 'Đã bút danh hoá',
+    },
     form: {
       createTitle: 'Thêm hồ sơ nhân viên',
       save: 'Lưu',
@@ -364,6 +377,8 @@ export const vi = {
     view: {
       edit: 'Sửa',
       masked: 'Dữ liệu nhạy cảm đã được che',
+      pseudonymized:
+        'Hồ sơ đã bút danh hoá từ {{date}} — dữ liệu nhận dạng gốc đã bị xoá và không thể sửa.',
     },
     mine: {
       title: 'Hồ sơ của tôi',
@@ -517,6 +532,37 @@ export const vi = {
       transferDate: 'Ngày hiệu lực phải sau ngày bắt đầu vị trí hiện tại',
       transferPending: 'Nhân viên đang có điều chuyển chờ hiệu lực, hãy huỷ trước',
       transferRequired: 'Đổi đơn vị, chức danh, quản lý qua chức năng điều chuyển',
+      pseudonymized:
+        'Hồ sơ đã được bút danh hoá, không thể chỉnh sửa hoặc thay đổi trạng thái nghỉ việc.',
+    },
+    reidentify: {
+      title: 'Tra lại danh tính nhân viên',
+      nav: 'Tra lại danh tính',
+      notice:
+        'Chỉ Data Admin được phép tra cứu khi có lý do hợp lệ (tối thiểu 10 ký tự). Mọi lần tra cứu được ghi nhật ký kiểm toán, tự xoá sau 5 phút và không hỗ trợ xuất file.',
+      sysAdminBlocked: 'Quản trị hệ thống không được phép tra lại danh tính',
+      pseudonym: 'Mã bút danh (PSN)',
+      pseudonymRequired: 'Vui lòng nhập mã bút danh',
+      reason: 'Lý do tra cứu',
+      reasonTooShort: 'Lý do cần ít nhất 10 ký tự (sau khi bỏ khoảng trắng)',
+      submit: 'Tra lại danh tính',
+      clear: 'Xoá kết quả ngay',
+      countdown: 'Dữ liệu tự xoá khỏi màn hình sau {{time}}',
+      expired: 'Đã hết 5 phút hiển thị — dữ liệu nhạy cảm đã được xoá khỏi màn hình.',
+      resultTitle: 'Danh tính gốc (chỉ xem tạm thời)',
+      dependents: 'Người phụ thuộc',
+      emergencyContact: 'Liên hệ khẩn cấp',
+    },
+    privacy: {
+      openButton: 'Cấu hình lưu trữ',
+      modalTitle: 'Cấu hình thời hạn bút danh hoá',
+      yearsLabel: 'Số năm trước khi bút danh hoá',
+      yearsHint:
+        'Hồ sơ nhân viên đã nghỉ việc quá số năm này sẽ được hệ thống tự động bút danh hoá theo lịch hàng tuần (1–100 năm).',
+      yearsRange: 'Vui lòng nhập số nguyên từ 1 đến 100',
+      saved: 'Đã lưu cấu hình thời hạn bút danh hoá',
+      save: 'Lưu',
+      cancel: 'Huỷ',
     },
   },
   organization: {
@@ -1433,6 +1479,7 @@ export const vi = {
       name: 'Tên loại',
       sensitive: 'Nhạy cảm',
       requiresExpiry: 'Bắt buộc ngày hết hạn',
+      mandatory: 'Bắt buộc lưu (>2 năm)',
       active: 'Đang dùng',
       inactive: 'Đã ẩn',
       save: 'Lưu',
@@ -1468,6 +1515,8 @@ export const vi = {
       versionNotFound: 'Không tìm thấy phiên bản tài liệu',
       notInTrash: 'Tài liệu không nằm trong thùng rác',
       alreadyInTrash: 'Tài liệu đã nằm trong thùng rác',
+      retentionRestricted:
+        'Giấy tờ không bắt buộc đã nghỉ việc quá 2 năm; chỉ Quản trị dữ liệu mới có quyền xem hoặc tải xuống.',
       failed: 'Không thực hiện được. Vui lòng thử lại.',
     },
     library: {
@@ -1901,6 +1950,7 @@ export const vi = {
   reporting: {
     nav: {
       auditLogs: 'Nhật ký truy cập',
+      dashboard: 'Tổng quan nhân sự',
       headcount: 'Báo cáo nhân sự hợp nhất',
     },
     auditLogs: {
@@ -1983,11 +2033,52 @@ export const vi = {
       },
       empty: 'Chưa có dữ liệu nhân sự trong kỳ đã chọn',
     },
+    dashboard: {
+      title: 'Tổng quan nhân sự',
+      month: 'Tháng',
+      unit: 'Đơn vị',
+      allUnits: 'Tất cả đơn vị',
+      wholeGroupToggle: 'Toàn tập đoàn',
+      refresh: 'Làm mới',
+      kpis: {
+        closing: 'Tổng nhân sự',
+        joined: 'Vào tháng',
+        left: 'Nghỉ tháng',
+        turnoverRate: 'Tỉ lệ nghỉ',
+      },
+      structure: {
+        byUnit: 'Cơ cấu theo đơn vị',
+        byGender: 'Cơ cấu theo giới tính',
+        byContract: 'Cơ cấu theo loại hợp đồng',
+        genderMale: 'Nam',
+        genderFemale: 'Nữ',
+        genderOther: 'Khác',
+        empty: 'Chưa có dữ liệu cơ cấu',
+      },
+      widgets: {
+        expiringContracts: 'Hợp đồng sắp hết hạn (30 ngày)',
+        expiringDocuments: 'Giấy tờ sắp hết hạn (30 ngày)',
+        birthdays: 'Sinh nhật trong tháng',
+        pendingRequests: 'Đơn chờ duyệt',
+        viewAllContracts: 'Xem tất cả hợp đồng',
+        viewAllDocuments: 'Xem tất cả giấy tờ',
+        viewAllPendingRequests: 'Xem tất cả đơn chờ duyệt',
+        documentsForbidden: 'Bạn không có quyền xem giấy tờ sắp hết hạn',
+        pendingForbidden: 'Bạn không có quyền xem đơn chờ duyệt',
+        emptyList: 'Không có mục nào',
+        daysRemaining: 'Còn {{count}} ngày',
+        daysToday: 'Hết hạn hôm nay',
+      },
+      empty: 'Chưa có dữ liệu nhân sự trong kỳ đã chọn',
+      emptyActionAddEmployee: 'Thêm nhân viên',
+      emptyActionResetFilter: 'Đặt lại bộ lọc',
+    },
     errors: {
       dateRangeTooWide: 'Khoảng thời gian tra cứu nhật ký không được vượt quá 12 tháng',
       invalidDateRange: 'Ngày bắt đầu không được lớn hơn ngày kết thúc',
       exportTooLarge: 'Kết quả vượt quá 10.000 dòng, vui lòng thu hẹp bộ lọc trước khi xuất Excel',
       invalidMonth: 'Tháng báo cáo không hợp lệ (định dạng MM/YYYY)',
+      unitRequiresCompany: 'Vui lòng chọn một công ty cụ thể trước khi lọc theo đơn vị',
       forbidden: 'Bạn không có quyền truy cập chức năng này',
       failed: 'Không tải được dữ liệu báo cáo, vui lòng thử lại',
     },

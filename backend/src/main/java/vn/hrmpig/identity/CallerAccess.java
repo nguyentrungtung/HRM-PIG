@@ -45,18 +45,40 @@ public record CallerAccess(
 
   /**
    * Whether the caller holds {@code feature:action} in {@code companyId}. Rights never cross
-   * companies, not even through a GROUP-scoped role: that scope widens the data reach only.
+   * companies, not even through a GROUP-scoped role: that scope widens the data reach only. {@link
+   * Feature#PRIVACY} is never bypassed by {@code systemAdmin} (BR-43, SEC-18).
    */
   public boolean can(UUID companyId, Feature feature, Action action) {
+    if (feature == Feature.PRIVACY) {
+      return !systemAdmin
+          && companyAuthorities
+              .getOrDefault(companyId, Set.of())
+              .contains(IdentityPermissions.authority(feature, action));
+    }
     return holds(companyId, IdentityPermissions.authority(feature, action));
   }
 
   /**
    * Whether the caller holds {@code feature:action} across the group (via {@code systemAdmin} or a
-   * {@code GROUP}-scoped role).
+   * {@code GROUP}-scoped role). {@link Feature#PRIVACY} is never bypassed by {@code systemAdmin}.
    */
   public boolean hasGroupAuthority(Feature feature, Action action) {
+    if (feature == Feature.PRIVACY) {
+      return !systemAdmin
+          && groupAuthorities.contains(IdentityPermissions.authority(feature, action));
+    }
     return systemAdmin || groupAuthorities.contains(IdentityPermissions.authority(feature, action));
+  }
+
+  /**
+   * Whether the caller is a Data Admin (non-{@code SYSTEM_ADMIN} with {@code PRIVACY:VIEW}) in
+   * {@code companyId} (BR-43, SEC-18).
+   */
+  public boolean canReidentify(UUID companyId) {
+    return !systemAdmin
+        && companyAuthorities
+            .getOrDefault(companyId, Set.of())
+            .contains(IdentityPermissions.PRIVACY_REIDENTIFY_AUTHORITY);
   }
 
   /** Whether the caller may see sensitive fields of records in {@code companyId} (BR-03). */

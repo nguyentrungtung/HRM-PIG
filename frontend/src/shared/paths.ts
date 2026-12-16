@@ -17,6 +17,8 @@ export const paths = {
   employeeImports: '/employees/imports',
   /** Custom fields of employee records (GET /employees/custom-fields). */
   employeeCustomFields: '/employees/custom-fields',
+  /** Data Admin lookup of a pseudonymized employee (POST /employees/reidentify). */
+  reidentify: '/employees/reidentify',
   employee: (id: string): string => `/employees/${encodeURIComponent(id)}`,
   units: '/units',
   companies: '/companies',
@@ -63,6 +65,7 @@ export const paths = {
   checklists: '/checklists',
   checklist: (id: string): string => `/checklists/${encodeURIComponent(id)}`,
   auditLogs: '/audit-logs',
+  dashboard: '/reports/dashboard',
   headcountReport: '/reports/headcount',
   payrollFormulas: '/payroll-formula-sets',
   payrollDryRun: '/payroll-formula-sets/dry-run',

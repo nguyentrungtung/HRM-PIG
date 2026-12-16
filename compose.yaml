@@ -45,6 +45,8 @@ services:
       APP_FIELD_ENC_KEY: ${APP_FIELD_ENC_KEY:-}
       APP_FIELD_HMAC_KEY: ${APP_FIELD_HMAC_KEY:-}
       APP_REID_KEY: ${APP_REID_KEY:-}
+      APP_REID_KEY_VERSION: ${APP_REID_KEY_VERSION:-1}
+      APP_REID_PREVIOUS_KEYS: ${APP_REID_PREVIOUS_KEYS:-}
       # TASK-063: file storage + virus scan inside the compose network (the application.yml defaults
       # point at localhost, which only works when the backend runs outside Docker). The S3 access key
       # pair is created by deploy/garage/init-garage.sh and set in .env — no default.

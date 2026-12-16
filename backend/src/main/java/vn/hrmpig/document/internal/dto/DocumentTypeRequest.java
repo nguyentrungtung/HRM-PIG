@@ -9,4 +9,5 @@ public record DocumentTypeRequest(
     @NotBlank @Size(max = 200) String name,
     boolean sensitive,
     boolean requiresExpiry,
-    Boolean active) {}
+    Boolean active,
+    Boolean mandatory) {}

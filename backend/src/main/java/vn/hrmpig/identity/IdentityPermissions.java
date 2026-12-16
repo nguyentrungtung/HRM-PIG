@@ -9,6 +9,16 @@ public final class IdentityPermissions {
   /** May see sensitive fields unmasked (BR-03). */
   public static final String SENSITIVE_VIEW = "SENSITIVE:VIEW";
 
+  /** Authority for re-identifying pseudonymized employee records (US-52, BR-43). */
+  public static final String PRIVACY_REIDENTIFY_AUTHORITY = "PRIVACY:VIEW";
+
+  /**
+   * Only non-system-admin accounts holding {@code PRIVACY:VIEW} may re-identify records (BR-43,
+   * SEC-18).
+   */
+  public static final String PRIVACY_REIDENTIFY =
+      "!hasRole('SYSTEM_ADMIN') and hasAuthority('PRIVACY:VIEW')";
+
   /** List roles and accounts. */
   public static final String USERS_VIEW = "hasRole('SYSTEM_ADMIN') or hasAuthority('USERS:VIEW')";
 

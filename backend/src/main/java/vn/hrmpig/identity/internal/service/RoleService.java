@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.Feature;
 import vn.hrmpig.identity.internal.dto.PermissionDto;
 import vn.hrmpig.identity.internal.dto.RoleRequest;
 import vn.hrmpig.identity.internal.dto.RoleResponse;
@@ -100,6 +101,7 @@ public class RoleService {
       throw new BusinessException(
           IdentityErrorCode.PRIVILEGE_ESCALATION, "You cannot change a role you hold");
     }
+    checkPrivacySeparation(id, definition);
     if (definition.scope() != role.getScope() && assignments.existsByRoleId(id)) {
       // holders were assigned for the old scope (a UNIT role carries a unit, others do not)
       throw new BusinessException(
@@ -163,6 +165,16 @@ public class RoleService {
   private void requireCompany(UUID companyId) {
     if (!organization.companyVisible(companyId)) {
       throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
+    }
+  }
+
+  private void checkPrivacySeparation(UUID roleId, RoleDefinition definition) {
+    boolean grantsPrivacy =
+        definition.permissions().stream().anyMatch(p -> p.feature() == Feature.PRIVACY);
+    if (grantsPrivacy && assignments.existsSystemAdminHolder(roleId)) {
+      throw new BusinessException(
+          IdentityErrorCode.PRIVILEGE_ESCALATION,
+          "Cannot grant privacy permission to a role held by system administrator");
     }
   }
 

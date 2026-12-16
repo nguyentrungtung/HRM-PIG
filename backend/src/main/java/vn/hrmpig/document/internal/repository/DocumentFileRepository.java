@@ -1,6 +1,7 @@
 package vn.hrmpig.document.internal.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +21,10 @@ public interface DocumentFileRepository extends JpaRepository<DocumentFile, UUID
   /** Lists documents of a company expiring within a date range. */
   List<DocumentFile> findByCompanyIdAndExpiresAtBetweenOrderByExpiresAtAsc(
       UUID companyId, LocalDate from, LocalDate to);
+
+  /** Lists documents across companies expiring within a date range, soonest first. */
+  List<DocumentFile> findByCompanyIdInAndExpiresAtBetweenOrderByExpiresAtAsc(
+      Collection<UUID> companyIds, LocalDate from, LocalDate to);
 
   /** Lists all documents expiring within a date range across tenants. */
   List<DocumentFile> findByExpiresAtBetweenOrderByExpiresAtAsc(LocalDate from, LocalDate to);
