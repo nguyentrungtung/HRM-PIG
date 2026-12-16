@@ -1,0 +1,10 @@
+-- TASK-069: new function group CALENDAR. Backfill existing template roles:
+-- ADMIN all, HR VIEW/CREATE/UPDATE/DELETE, MANAGER and EMPLOYEE VIEW.
+insert into iam_role_permission (role_id, feature, action)
+select r.id, 'CALENDAR', a.action
+from iam_role r
+cross join (values ('VIEW'), ('CREATE'), ('UPDATE'), ('DELETE'), ('APPROVE')) as a (action)
+where r.template_code = 'ADMIN'
+   or (r.template_code = 'HR' and a.action <> 'APPROVE')
+   or (r.template_code in ('MANAGER', 'EMPLOYEE') and a.action = 'VIEW')
+on conflict do nothing;

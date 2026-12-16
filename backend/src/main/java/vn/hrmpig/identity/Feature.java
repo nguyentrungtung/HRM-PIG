@@ -30,6 +30,8 @@ public enum Feature {
   ASSETS,
   /** Purchasing advances and settlements (US-54, US-55; TASK-061). */
   ADVANCES,
+  /** Company and personal calendars, auto-events and reminders (US-44, US-45; TASK-069). */
+  CALENDAR,
   /** Onboarding and offboarding checklist templates and checklists (US-46, US-47; TASK-072). */
   ONBOARDING
 }

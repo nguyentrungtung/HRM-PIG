@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.employee.BirthdayItem;
 import vn.hrmpig.employee.CompanyHeadcountStats;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeLabel;
@@ -21,6 +22,7 @@ import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.employee.EmploymentSpan;
+import vn.hrmpig.employee.ExpiringContractItem;
 import vn.hrmpig.employee.UnitHeadcountStats;
 import vn.hrmpig.employee.internal.dto.HeadcountRows.AssignmentRow;
 import vn.hrmpig.employee.internal.dto.HeadcountRows.ContractRow;
@@ -90,6 +92,63 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
         .stream()
         .map(EmployeeFacadeImpl::toSummary)
         .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<EmployeeProfile> activeProfiles(UUID companyId) {
+    return employees
+        .findByCompanyIdAndStatusOrderByCodeAsc(companyId, EmployeeStatus.ACTIVE)
+        .stream()
+        .map(EmployeeFacadeImpl::toProfile)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<BirthdayItem> activeBirthdays(UUID companyId) {
+    return employees
+        .findByCompanyIdAndStatusOrderByCodeAsc(companyId, EmployeeStatus.ACTIVE)
+        .stream()
+        .filter(e -> e.getDateOfBirth() != null)
+        .map(e ->
+            new BirthdayItem(
+                e.getId(),
+                e.getFullName(),
+                e.getDateOfBirth().getMonthValue(),
+                e.getDateOfBirth().getDayOfMonth()))
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<ExpiringContractItem> contractsEndingBetween(
+      UUID companyId, LocalDate from, LocalDate to) {
+    List<EmploymentContract> ending = contracts.findEndingBetween(companyId, from, to);
+    if (ending.isEmpty()) {
+      return List.of();
+    }
+    Set<UUID> empIds =
+        ending.stream().map(EmploymentContract::getEmployeeId).collect(Collectors.toSet());
+    Map<UUID, Employee> byId =
+        employees.findAllById(empIds).stream().collect(Collectors.toMap(Employee::getId, e -> e));
+    List<ExpiringContractItem> out = new ArrayList<>(ending.size());
+    for (EmploymentContract c : ending) {
+      Employee e = byId.get(c.getEmployeeId());
+      if (e != null) {
+        out.add(
+            new ExpiringContractItem(
+                c.getId(),
+                e.getId(),
+                e.getCode(),
+                e.getFullName(),
+                e.getUnitId(),
+                e.getAccountId(),
+                c.getNumber(),
+                c.getEndDate()));
+      }
+    }
+    return List.copyOf(out);
   }
 
   @Override

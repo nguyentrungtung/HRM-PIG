@@ -40,6 +40,8 @@ tags:
     description: Access audit log lookup/export and consolidated HR headcount reports (US-51, US-23)
   - name: notification
     description: Approval notifications, overdue reminders, and internal company/unit announcements (US-15, US-16, US-17, BR-19)
+  - name: calendar
+    description: Company/personal calendar events, recurrence, BR-36 auto-events, and reminders (US-44, US-45)
 paths:
   /health:
     get:
@@ -5430,6 +5432,119 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/calendar/events:
+    get:
+      tags: [calendar]
+      operationId: listCalendarEvents
+      summary: Calendar occurrences and BR-36 auto-events in a date range
+      description: Needs CALENDAR:VIEW in the company. Expands recurring events in Asia/Ho_Chi_Minh and merges visible auto-events (approved leaves, holidays, birthdays without birth year, and HR-only contract/document expiries).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - name: layers
+          in: query
+          required: false
+          schema:
+            type: array
+            items: { $ref: "#/components/schemas/EventSourceType" }
+      responses:
+        "200":
+          description: Calendar occurrences ordered by startAt
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CalendarOccurrenceResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [calendar]
+      operationId: createCalendarEvent
+      summary: Create a company or personal calendar event
+      description: Company events require CALENDAR:CREATE. Personal events require CALENDAR:VIEW and are visible only to the creator.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CalendarEventRequest" }
+      responses:
+        "201":
+          description: Created calendar event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarEventDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /calendar/events/{id}:
+    get:
+      tags: [calendar]
+      operationId: getCalendarEvent
+      summary: Detailed metadata and invitees of a calendar event
+      description: Personal events return 404 to everyone except their creator.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Calendar event details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarEventDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [calendar]
+      operationId: updateCalendarEvent
+      summary: Update a company or personal calendar event
+      description: Requires CALENDAR:UPDATE for company events or ownership for personal events; enforces optimistic lock version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CalendarEventRequest" }
+      responses:
+        "200":
+          description: Updated calendar event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CalendarEventDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [calendar]
+      operationId: deleteCalendarEvent
+      summary: Delete a company or personal calendar event
+      description: Requires CALENDAR:DELETE for company events or ownership for personal events.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /companies/{companyId}/onboarding-assignees:
     get:
       tags: [onboarding]
@@ -5896,7 +6011,7 @@ components:
     Feature:
       type: string
       description: Function group (BR-02)
-      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES, ONBOARDING]
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES, CALENDAR, ONBOARDING]
     PermissionAction:
       type: string
       enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
@@ -7846,7 +7961,7 @@ components:
         approvalReminderHours: { type: integer, minimum: 1, maximum: 168 }
     NotificationKind:
       type: string
-      enum: [REQUEST_ASSIGNED, REQUEST_REMINDER, REQUEST_APPROVED, REQUEST_REJECTED, ANNOUNCEMENT]
+      enum: [REQUEST_ASSIGNED, REQUEST_REMINDER, REQUEST_APPROVED, REQUEST_REJECTED, ANNOUNCEMENT, EVENT_REMINDER]
     NotificationResponse:
       type: object
       required: [id, kind, title, body, link, createdAt]
@@ -8062,6 +8177,89 @@ components:
         units:
           type: array
           items: { $ref: "#/components/schemas/OrgChartUnit" }
+    CalendarEventScope:
+      type: string
+      enum: [COMPANY, PERSONAL]
+    CalendarAudienceType:
+      type: string
+      enum: [SELF, COMPANY, TARGETED]
+    RecurrenceRule:
+      type: string
+      enum: [NONE, DAILY, WEEKLY, MONTHLY, YEARLY]
+    EventSourceType:
+      type: string
+      enum: [COMPANY_EVENT, PERSONAL_EVENT, LEAVE, HOLIDAY, BIRTHDAY, CONTRACT_EXPIRY, DOCUMENT_EXPIRY]
+    AttendeeLabel:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    CalendarEventRequest:
+      type: object
+      required: [scope, title, startAt, endAt]
+      properties:
+        scope: { $ref: "#/components/schemas/CalendarEventScope" }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: [string, "null"], maxLength: 2000 }
+        location: { type: [string, "null"], maxLength: 200 }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        allDay: { type: boolean }
+        recurrenceRule: { $ref: "#/components/schemas/RecurrenceRule" }
+        recurrenceUntil: { type: [string, "null"], format: date }
+        remindMinutesBefore: { type: [integer, "null"], minimum: 0, maximum: 10080 }
+        audienceType: { $ref: "#/components/schemas/CalendarAudienceType" }
+        unitIds:
+          type: array
+          items: { type: string, format: uuid }
+        employeeIds:
+          type: array
+          items: { type: string, format: uuid }
+        version: { type: [integer, "null"], format: int64 }
+    CalendarEventDetailResponse:
+      type: object
+      required: [id, companyId, scope, ownerAccountId, title, startAt, endAt, allDay, recurrenceRule, audienceType, units, employees, editable, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        scope: { $ref: "#/components/schemas/CalendarEventScope" }
+        ownerAccountId: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        location: { type: [string, "null"] }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        allDay: { type: boolean }
+        recurrenceRule: { $ref: "#/components/schemas/RecurrenceRule" }
+        recurrenceUntil: { type: [string, "null"], format: date }
+        remindMinutesBefore: { type: [integer, "null"] }
+        audienceType: { $ref: "#/components/schemas/CalendarAudienceType" }
+        units:
+          type: array
+          items: { $ref: "#/components/schemas/AttendeeLabel" }
+        employees:
+          type: array
+          items: { $ref: "#/components/schemas/AttendeeLabel" }
+        editable: { type: boolean }
+        version: { type: integer, format: int64 }
+    CalendarOccurrenceResponse:
+      type: object
+      required: [occurrenceKey, sourceType, title, startAt, endAt, allDay, recurrenceRule, editable]
+      properties:
+        occurrenceKey: { type: string }
+        eventId: { type: [string, "null"], format: uuid }
+        referenceId: { type: [string, "null"], format: uuid }
+        sourceType: { $ref: "#/components/schemas/EventSourceType" }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        location: { type: [string, "null"] }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        allDay: { type: boolean }
+        recurrenceRule: { $ref: "#/components/schemas/RecurrenceRule" }
+        remindMinutesBefore: { type: [integer, "null"] }
+        editable: { type: boolean }
     ChecklistKind:
       type: string
       enum: [ONBOARDING, OFFBOARDING]
