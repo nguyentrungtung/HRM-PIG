@@ -405,6 +405,7 @@ describe('visibleMenu', () => {
       '/assets',
       '/advances',
       '/calendar',
+      '/meeting-rooms',
       '/directory',
       '/org-chart',
       '/units',

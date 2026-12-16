@@ -129,6 +129,9 @@ const page = {
   calendar: (async () => ({
     Component: (await import('../features/calendar')).CalendarPage,
   })) satisfies Lazy,
+  meetingRooms: (async () => ({
+    Component: (await import('../features/calendar')).MeetingRoomsPage,
+  })) satisfies Lazy,
   onboardingTemplates: (async () => ({
     Component: (await import('../features/onboarding')).ChecklistTemplatesPage,
   })) satisfies Lazy,
@@ -340,6 +343,11 @@ export const routes: RouteObject[] = [
         path: paths.calendar,
         lazy: page.calendar,
         handle: { crumb: 'calendar.nav.title' },
+      },
+      {
+        path: paths.meetingRooms,
+        lazy: page.meetingRooms,
+        handle: { crumb: 'meetingRoom.nav.title' },
       },
       {
         path: paths.onboardingTemplates,
