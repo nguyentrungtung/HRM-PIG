@@ -13,7 +13,7 @@ updated: 2026-12-16
 ## Mục đích và phạm vi hiện có
 Tạo, sửa, xem hồ sơ nhân sự cơ bản; nhân viên xem hồ sơ của mình; nhập hồ sơ hàng loạt từ Excel; hợp đồng lao động và
 nhắc hết hạn; trường tuỳ chỉnh; quá trình công tác (điều chuyển trong công ty, kiêm nhiệm). Đã làm: US-02 (AC1–AC9),
-US-05 — TASK-017; US-06, US-07 — TASK-021; US-03, US-04 — TASK-018; nghỉ việc (US-50, BR-41) — TASK-023 (gộp TASK-058).
+US-05 — TASK-017; US-06, US-07 — TASK-021; US-03, US-04 — TASK-018; nghỉ việc (US-50, BR-41) — TASK-023 (gộp TASK-058), TASK-078.
 Chưa làm: nhập hợp đồng đầu kỳ (TASK-036); thông báo trong ứng dụng cho hợp đồng sắp hết hạn (TASK-030 nghe sự kiện
 `ContractExpiring`); điều chuyển sang công ty khác (ngoài phạm vi TASK-018 Q1).
 
@@ -148,8 +148,10 @@ Quản trị hệ thống thấy mọi hồ sơ.
 - Job `LeavingScheduler` 00:05 giờ VN (`app.employee.leaving-cron`): hồ sơ `ACTIVE` có `leaving_on < hôm nay` → `TERMINATED`
   (nhật ký `UPDATE STATUS`, người làm "system"); chạy lại không đổi gì. Hồ sơ đã nghỉ giải phóng CCCD (unique có điều kiện `ACTIVE`).
 - Hồ sơ có tài khoản: cùng transaction gọi `IdentityFacade.scheduleDeactivation` — identity tự chặn đăng nhập từ hôm sau và
-  khoá tài khoản bằng job riêng ([identity](identity.md)). Tài khoản gắn sau khi đã ghi nhận nghỉ việc thì chưa được đặt hạn
-  khoá (ghi nhận lại để đặt).
+  khoá tài khoản bằng job riêng ([identity](identity.md)). Khi tạo tài khoản hoặc liên kết tài khoản sau khi đã ghi nhận nghỉ việc
+  (`EmployeeLeavingLookupImpl`, `AccountLinker`), nếu hồ sơ đã nghỉ (`TERMINATED` hoặc quá `leaving_on`) thì từ chối
+  (422 `IDENTITY_EMPLOYEE_LEFT` / 409 `EMPLOYEE_LEAVING_NOT_CANCELLABLE`, hoặc `deactivateForLeaving` nếu có race bất đồng bộ);
+  nếu có `leaving_on` dự kiến thì tự đồng bộ đặt `deactivate_after` (`TASK-078`).
 - Danh sách và chi tiết hồ sơ trả `leavingOn` (chi tiết thêm `leavingReason`); UI: khối "Nghỉ việc sau ngày …" / "Đã nghỉ việc
   từ sau ngày …" ở đầu chi tiết hồ sơ, cột "Ngày nghỉ việc" ở danh sách.
 
@@ -165,9 +167,9 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
   Mỗi dòng nhập từ Excel ghi `CREATE` như tạo bằng form.
 
 ## Liên kết tài khoản ↔ hồ sơ (`AccountLinker`)
-- Khi lưu hồ sơ **chưa liên kết**: tìm tài khoản cùng email (`IdentityFacade.accountIdByEmail`) và gắn.
+- Khi lưu hồ sơ **chưa liên kết**: tìm tài khoản cùng email (`IdentityFacade.accountIdByEmail`) và gắn; từ chối (409 `EMPLOYEE_LEAVING_NOT_CANCELLABLE`) nếu hồ sơ đã nghỉ, và đồng bộ `scheduleDeactivation` nếu hồ sơ có `leaving_on` (`TASK-078`).
 - Khi tạo tài khoản: sự kiện `AccountCreated` (outbox, sau commit) → gắn hồ sơ cùng email ở mọi công ty của tập đoàn; chạy
-  transaction riêng (`REQUIRES_NEW`) để ngữ cảnh RLS toàn tập đoàn có hiệu lực; xung đột version thử lại 3 lần.
+  transaction riêng (`REQUIRES_NEW`) để ngữ cảnh RLS toàn tập đoàn có hiệu lực; xung đột version thử lại 3 lần. Nếu hồ sơ có `leaving_on` → gọi `scheduleDeactivation`; nếu đã nghỉ (race) → khoá ngay qua `deactivateForLeaving`.
 - **Đã liên kết thì không bao giờ chuyển** khi sửa email — tránh chiếm hồ sơ người khác.
 
 ## Liên quan module khác

@@ -1,10 +1,16 @@
 package vn.hrmpig.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
@@ -13,9 +19,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.employee.internal.service.LeavingScheduler;
 import vn.hrmpig.identity.internal.entity.Account;
@@ -51,6 +59,9 @@ class AccountDeactivationIntegrationTest extends IntegrationTestSupport {
 
   private HrFixture fx;
   private ApiClient hr;
+  private String company;
+  private String unit;
+  private String staffRoleId;
   private String employee;
   private String email;
   private UUID accountId;
@@ -59,17 +70,12 @@ class AccountDeactivationIntegrationTest extends IntegrationTestSupport {
   @BeforeEach
   void employeeWithAccount() {
     fx = new HrFixture(port, accounts, passwordEncoder, json, organization);
-    String company = fx.newCompany("D" + HrFixture.suffix().substring(0, 5));
-    String unit = fx.newUnit(company, "U" + HrFixture.suffix(), "Phòng");
+    company = fx.newCompany("D" + HrFixture.suffix().substring(0, 5));
+    unit = fx.newUnit(company, "U" + HrFixture.suffix(), "Phòng");
+    staffRoleId = roleId("Nhân viên");
     email = HrFixture.email();
     fx.accountWithEmail(email);
-    HttpResponse<String> created =
-        fx.admin()
-            .post(
-                "/api/v1/employees",
-                fx.write(HrFixture.profile(company, unit, HrFixture.nationalId(), email)));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    employee = fx.read(created).get("id").asString();
+    employee = createEmployee(email);
     accountId = accounts.findByEmailIgnoreCase(email).orElseThrow().getId();
     hr = fx.userWithRole(company, "HR");
   }
@@ -157,6 +163,104 @@ class AccountDeactivationIntegrationTest extends IntegrationTestSupport {
     assertThat(account.getDeactivateAfter()).isNull();
     assertThat(account.getDisabledReason()).isNull();
     assertThat(login(PASSWORD).statusCode()).isEqualTo(204);
+  }
+
+  @Test
+  void creatingAccountForLeavingEmployeeSchedulesDeactivation() {
+    String leavingEmail = HrFixture.email();
+    String leavingEmp = createEmployee(leavingEmail);
+    LocalDate lastDay = today.plusDays(1);
+    hr.put(
+        "/api/v1/employees/" + leavingEmp + "/leaving",
+        fx.write(Map.of("lastDay", lastDay.toString(), "reason", "Nghỉ dự kiến")));
+
+    HttpResponse<String> created = createAccount(leavingEmail);
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    UUID createdId = UUID.fromString(fx.read(created).get("id").asString());
+    assertThat(fx.read(created).get("deactivateAfter").asString()).isEqualTo(lastDay.toString());
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .untilAsserted(() ->
+            assertThat(
+                    fx.read(hr.get("/api/v1/employees/" + leavingEmp)).get("accountId").asString())
+                .isEqualTo(createdId.toString()));
+
+    Account saved = accounts.findById(createdId).orElseThrow();
+    saved.activate(passwordEncoder.encode(PASSWORD));
+    accounts.save(saved);
+    deactivation.applyDue(lastDay);
+    assertThat(accounts.findById(createdId).orElseThrow().getStatus())
+        .isEqualTo(AccountStatus.ACTIVE);
+
+    deactivation.applyDue(lastDay.plusDays(1));
+    Account locked = accounts.findById(createdId).orElseThrow();
+    assertThat(locked.getStatus()).isEqualTo(AccountStatus.DISABLED);
+    assertThat(locked.getDisabledReason()).isEqualTo(Account.LEFT);
+  }
+
+  @Test
+  void rejectsAccountForTerminatedOrPastLeavingEmployee() {
+    String terminatedEmail = HrFixture.email();
+    String terminatedEmp = createEmployee(terminatedEmail);
+    hr.put(
+        "/api/v1/employees/" + terminatedEmp + "/leaving",
+        fx.write(Map.of("lastDay", today.minusDays(1).toString(), "reason", "Đã nghỉ")));
+    leaving.applyDue(today);
+
+    HttpResponse<String> forTerminated = createAccount(terminatedEmail);
+    assertThat(forTerminated.statusCode()).isEqualTo(422);
+    assertThat(forTerminated.body()).contains("IDENTITY_EMPLOYEE_LEFT");
+    assertThat(accounts.findByEmailIgnoreCase(terminatedEmail)).isEmpty();
+    verify(mail, never())
+        .send(
+            argThat((SimpleMailMessage m) ->
+                m.getTo() != null && List.of(m.getTo()).contains(terminatedEmail)));
+
+    String pastEmail = HrFixture.email();
+    String pastEmp = createEmployee(pastEmail);
+    hr.put(
+        "/api/v1/employees/" + pastEmp + "/leaving",
+        fx.write(Map.of("lastDay", today.minusDays(1).toString(), "reason", "Quá hạn")));
+    HttpResponse<String> forPast = createAccount(pastEmail);
+    assertThat(forPast.statusCode()).isEqualTo(422);
+    assertThat(forPast.body()).contains("IDENTITY_EMPLOYEE_LEFT");
+
+    String activeEmail = HrFixture.email();
+    fx.accountWithEmail(activeEmail);
+    JsonNode detail = fx.read(hr.get("/api/v1/employees/" + terminatedEmp));
+    Map<String, Object> relink =
+        HrFixture.profile(company, unit, detail.get("nationalId").asString(), activeEmail);
+    relink.put("version", detail.get("version").asLong());
+    HttpResponse<String> updateResp =
+        fx.admin().put("/api/v1/employees/" + terminatedEmp, fx.write(relink));
+    assertThat(updateResp.statusCode()).isEqualTo(409);
+    assertThat(updateResp.body()).contains("EMPLOYEE_LEAVING_NOT_CANCELLABLE");
+  }
+
+  private String createEmployee(String empEmail) {
+    HttpResponse<String> created =
+        fx.admin()
+            .post(
+                "/api/v1/employees",
+                fx.write(HrFixture.profile(company, unit, HrFixture.nationalId(), empEmail)));
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    return fx.read(created).get("id").asString();
+  }
+
+  private HttpResponse<String> createAccount(String accountEmail) {
+    return fx.admin()
+        .post(
+            "/api/v1/companies/" + company + "/accounts",
+            "{\"email\":\"%s\",\"roleId\":\"%s\"}".formatted(accountEmail, staffRoleId));
+  }
+
+  private String roleId(String name) {
+    for (JsonNode role : fx.read(fx.admin().get("/api/v1/companies/" + company + "/roles"))) {
+      if (role.get("name").asString().equals(name)) {
+        return role.get("id").asString();
+      }
+    }
+    throw new AssertionError("no role " + name);
   }
 
   private HttpResponse<String> leave(LocalDate lastDay) {

@@ -77,10 +77,10 @@
 | G9 | FR-56 | US-47 | AC1–AC3 | TASK-072 | — | planned |
 | G9 | FR-57 | US-47 | AC1–AC3 | TASK-072 | — | planned |
 | G9 | FR-58 | US-48 | AC1–AC2 | TASK-077 | — | planned |
-| G6 | FR-59 | US-49 | AC1–AC5 | TASK-023, TASK-078 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done (email đổi MK: TASK-078) |
+| G6 | FR-59 | US-49 | AC1–AC5 | TASK-023, TASK-078 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22; docs/qa/TASK-078.md TC-01…TC-02 | done |
 | G6 | FR-60 | US-49 | AC1–AC5 | TASK-023 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done |
 | G6 | FR-61 | US-49 | AC1–AC5 | TASK-023 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done |
-| G6 | FR-62 | US-50 | AC1–AC3 | TASK-023, TASK-078 | docs/qa/TASK-023.md TC-06…TC-08, TC-14…TC-17, TC-21 | done (gán TK cho HS nghỉ việc: TASK-078) |
+| G6 | FR-62 | US-50 | AC1–AC3 | TASK-023, TASK-078 | docs/qa/TASK-023.md TC-06…TC-08, TC-14…TC-17, TC-21; docs/qa/TASK-078.md TC-03…TC-04 | done |
 | G6 | FR-63 | US-51 | AC1–AC3 | TASK-025 | [docs/qa/TASK-025.md](../qa/TASK-025.md) TC-01…TC-03, TC-06, TC-07, TC-09 | done |
 | G6 | FR-64 | US-52 | AC1–AC4 | TASK-073 | — | planned |
 | G6 | FR-65 | US-52 | AC1–AC4 | TASK-073 | — | planned |
