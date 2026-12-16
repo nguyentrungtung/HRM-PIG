@@ -1,0 +1,30 @@
+---
+task: TASK-044
+title: Hạ tầng prod: compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook
+change: 
+updated: 2026-12-16
+---
+# Test cases — TASK-044 Hạ tầng prod: compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook
+<!-- Written BEFORE writing code (TDD Red-to-Green, kit-testcases). -->
+
+| ID | AC / scenario | Type | Level | Precondition / data | Steps / input | Expected | Automated in | Status |
+|---|---|---|---|---|---|---|---|---|
+| TC-01 | AC1 — Given VPS đã cài Docker When workflow deploy chạy với tag `v*` và người duyệt bấm Then các container mới healthy và trang HTTPS mở được | positive | integration | `cd.yml` hợp lệ `actionlint`; tag `v*` trên GitHub Environment `production`; bản kiểm thử VPS thật chạy sau khi người vận hành cấp VPS | Kiểm cú pháp workflow (`kit-run ops`) + kiểm smoke test HTTPS trên stack cục bộ (`deploy/test-prod-stack.sh`); phần chạy trên VPS thật ghi nhận thủ công | `actionlint` xanh, stack HTTPS `/api/v1/health` trả 200; trên VPS thật container healthy và mở được HTTPS (phần VPS thật: manual — chưa có VPS prod trong CI) | `deploy/test-prod-stack.sh::smoke_https_and_health` | todo |
+| TC-02 | AC2 — Given truy cập `http://` When gọi Then chuyển hướng 301 sang `https://` và có HSTS, CSP (SEC-06) | positive | integration | Stack prod cục bộ chạy Traefik trên `127.0.0.1:18080/18443` | Gửi `curl -i http://.../` và `curl -k -I https://.../` | HTTP trả `301 Moved Permanently` với `Location: https://...`; HTTPS có `Strict-Transport-Security`, `Content-Security-Policy` (`script-src 'self'`, `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy` | `deploy/test-prod-stack.sh::check_http_redirect_and_security_headers` | todo |
+| TC-03 | AC3 — Given bản mới lỗi healthcheck When deploy Then container cũ vẫn phục vụ và có hướng dẫn rollback trong runbook (negative) | negative | integration | Stack đang phục vụ bản cũ `healthy` | Chạy `deploy/deploy.sh` với tag/cấu hình bản mới cố tình fail healthcheck; kiểm tra runbook | `deploy/deploy.sh` thoát mã lỗi khác 0, dọn container mới lỗi, container cũ vẫn trả 200 suốt quá trình; runbook có đủ mục rollback theo `IMAGE_TAG` | `deploy/test-prod-stack.sh::check_rolling_deploy_preserves_old_on_failure` | todo |
+| TC-04 | AC4 — Given cấu hình compose prod và staging When chạy `deploy/check-ports.sh` và `kit-run ops` Then chỉ Traefik mở cổng 80/443 và 8/8 kiểm tra ops đều xanh | security | unit | Cấu hình `compose.yaml`, `compose/compose.*.yaml`, `.env.*.example` | Chạy `.agent/scripts/kit-run ops` và `deploy/check-ports.sh` (kèm ca âm tính: thử mở cổng Postgres/Backend phải fail) | `hadolint`, `actionlint`, `shellcheck`, `compose config`, `env-parity`, `check-ports.sh` đều pass; ca âm tính bị chặn | `deploy/check-ports.sh` | todo |
+| TC-05 | AC5 — Given yêu cầu tới `/api/v1/auth/login` vượt ngưỡng 10 lần/phút/IP qua Traefik When gửi tiếp Then Traefik trả 429; và When gọi `/actuator/health` từ bên ngoài Then bị chặn (404) | security | integration | Stack prod cục bộ đang chạy | Gửi 15 request liên tiếp tới `POST /api/v1/auth/login` và 1 request `GET /actuator/health` qua Traefik | Xuất hiện mã `429 Too Many Requests` khi vượt ngưỡng; `/actuator/health` trả `404` | `deploy/test-prod-stack.sh::check_rate_limit_and_actuator_blocked` | todo |
+| TC-06 | Boundary — Tải lên tệp kích thước lớn / cấu hình timeout Traefik >= 300s theo ADR-0023 và kiểm tra sơ đồ Mermaid trong runbook | boundary | unit | File `deploy/traefik/dynamic.yml` và `docs/platform/runbooks/deploy-va-rollback-prod.md` | Kiểm tra tham số timeout/buffering trong `dynamic.yml` và chạy `.agent/scripts/kit-run docs` | Timeout >= 300s, `kit-run docs` render Mermaid hợp lệ | `deploy/test-prod-stack.sh::check_traefik_timeouts` | todo |
+| TC-07 | AC6 (phần 1) — Given route `/api/v1/documents/{id}/content` When gọi qua Traefik Then trả `Content-Security-Policy` có `frame-ancestors 'self'`, gỡ `X-Frame-Options: DENY` và không có `Access-Control-Allow-Origin: *` (SEC-05, PDF preview) | security | integration | Stack prod cục bộ đang chạy | Gửi request tới `/api/v1/documents/00000000-0000-0000-0000-000000000000/content` (và `/library-documents/...`) với header `Origin: https://evil.example` | Header trả về có `frame-ancestors 'self'`, không có `X-Frame-Options: DENY`, không có `Access-Control-Allow-Origin: *` | `deploy/test-prod-stack.sh::check_content_preview_csp_and_cors` | todo |
+| TC-08 | AC6 (phần 2) — Given request giả mạo `X-Forwarded-For: 1.2.3.4` và spam `POST /api/v1/auth/activate` > 5 lần/phút/IP When gọi qua Traefik Then backend ghi đúng IP kết nối thật và `/activate` bị chặn 429 | security | integration | Stack prod cục bộ đang chạy (`TRUSTED_PROXY_IPS` rỗng) | Gửi request kèm `X-Forwarded-For: 1.2.3.4` và 8 request liên tiếp tới `POST /api/v1/auth/activate` | Request `X-Forwarded-For` giả không thay đổi `remoteAddr` phía backend; `/activate` trả `429` khi vượt ngưỡng 5/phút | `deploy/test-prod-stack.sh::check_forwarded_ip_and_activate_rate_limit` | todo |
+
+## Edge & negative cases checklist
+- [x] **Boundaries (BVA):** Log rotation 50m × 5, timeout upload 200 MB ≥ 300s, giới hạn RAM theo `sizing.md`.
+- [x] **Validation (Negative):** Thiếu `.env.<env>` hoặc `IMAGE_TAG` thì `deploy/deploy.sh` dừng ngay; thiếu biến `.env` fail `env-parity`.
+- [x] **Security & Authorization:** Chặn mọi cổng dữ liệu/backend/frontend ra host (`check-ports.sh`), CSP/HSTS (`frame-ancestors 'none'` toàn cục + `'self'` cho `/content`), chống giả mạo `X-Forwarded-For`, rate-limit 429 (`/login`, `/activate`, `/documents`), chặn `/actuator/**`, SHA-pinned actions & Trivy scan (SEC-19).
+- [x] **State & Business Rules:** Scale-2 rolling update không mất phục vụ khi bản mới lỗi readiness; `mailpit` tắt ở prod.
+- [x] **Concurrency & Idempotency:** Chạy lại `deploy/deploy.sh` với cùng `IMAGE_TAG` hoặc tag cũ để rollback vẫn idempotent.
+- [x] **External Failures:** Container mới lỗi healthcheck / không kéo được image thì giữ nguyên bản cũ và trả mã lỗi khác 0.
+
+## Run
+`.agent/scripts/kit-run ops && bash deploy/check-ports.sh && bash deploy/test-prod-stack.sh && .agent/scripts/kit-run docs`
