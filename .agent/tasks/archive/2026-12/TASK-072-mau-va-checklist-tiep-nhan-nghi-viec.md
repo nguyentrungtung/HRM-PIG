@@ -1,7 +1,7 @@
 ---
 id: TASK-072
 title: Mẫu và checklist tiếp nhận, nghỉ việc
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 17:19
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-072 — Mẫu và checklist tiếp nhận, nghỉ việc
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
@@ -220,6 +220,7 @@ Hoàn thành trọn gói module `onboarding` (`US-46`, `US-47`, `UC-28`, `BR-37`
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 — merged in PR #65 (merge commit 21b73be); closed and archived
 - 2026-12-16 19:41 — finished, PR to develop
 - 2026-12-16 19:36 — checkpoint cp-8: record self-review for TASK-072
 - 2026-12-16 19:36 — Review: BLOCKER 0 · MAJOR 2 fixed · MINOR 1 fixed — self-review [code 519ce9e0a530]
