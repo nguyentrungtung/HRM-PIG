@@ -42,11 +42,9 @@ class LoginAlertMailer {
       return;
     }
     UserAgents.Described browser = UserAgents.describe(event.userAgent());
-    SimpleMailMessage message = new SimpleMailMessage();
-    message.setFrom(properties.mailFrom());
-    message.setTo(account.getEmail());
-    message.setSubject("Đăng nhập HRM từ thiết bị mới");
-    message.setText(
+    send(
+        account,
+        "Đăng nhập HRM từ thiết bị mới",
         """
         Xin chào,
 
@@ -66,11 +64,39 @@ class LoginAlertMailer {
                 event.ip(),
                 browser.browser(),
                 browser.os(),
-                properties.publicUrl()));
+                properties.publicUrl()),
+        "login alert");
+  }
+
+  /** E-mails the owner after a password change commits (SEC-20, TASK-078 AC1, AC2). */
+  @ApplicationModuleListener
+  void on(PasswordChanged event) {
+    Account account = accounts.findById(event.accountId()).orElse(null);
+    if (account == null) {
+      return;
+    }
+    String text =
+        ("Xin chào,\n\nMật khẩu tài khoản HRM %s vừa được thay đổi lúc %s (giờ Việt Nam).\n\n"
+                + "Nếu đó là bạn, không cần làm gì thêm.\n"
+                + "Nếu không phải bạn, hãy kiểm tra phiên đăng nhập và liên hệ quản trị tại:\n"
+                + "%s/me/sessions\n")
+            .formatted(
+                account.getEmail(),
+                TIME.format(event.at().atZone(VN_ZONE)),
+                properties.publicUrl());
+    send(account, "Mật khẩu tài khoản HRM đã được thay đổi", text, "password change alert");
+  }
+
+  private void send(Account account, String subject, String text, String label) {
+    SimpleMailMessage message = new SimpleMailMessage();
+    message.setFrom(properties.mailFrom());
+    message.setTo(account.getEmail());
+    message.setSubject(subject);
+    message.setText(text);
     try {
       mail.send(message);
     } catch (MailException e) {
-      log.warn("login alert not sent accountId={}: {}", account.getId(), e.getMessage());
+      log.warn("{} not sent accountId={}: {}", label, account.getId(), e.getMessage());
     }
   }
 }
