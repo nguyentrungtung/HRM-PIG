@@ -104,8 +104,8 @@ class CalendarReminderIntegrationTest extends IntegrationTestSupport {
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
     fx =
         new WorkflowNotificationFixture(
-            port, json, accounts, passwordEncoder, organization.groupId(), owner, SEQ, "rem");
-    companyId = fx.newCompany("RM");
+            port, json, accounts, passwordEncoder, organization.groupId(), owner, SEQ, "calrem");
+    companyId = fx.newCompany("CLR");
     warehouseUnitId = fx.newUnit(companyId, "Phòng Kho", null);
     final String warehouseSubUnitId = fx.newUnit(companyId, "Tổ Xuất Nhập", warehouseUnitId);
     accountingUnitId = fx.newUnit(companyId, "Phòng Kế toán", null);

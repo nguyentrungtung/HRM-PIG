@@ -182,6 +182,7 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
   `unitNames(ids)` lấy tên đơn vị cho quá trình công tác.
 - document: `DocumentFacade.belongsTo(documentId, employeeId)` kiểm file scan hợp đồng.
 - attendance: `EmployeeFacade.attendanceCodeMap(companyId)` trả về map `lower(code) -> employeeId` (ưu tiên `attendance_code`, fallback `code`) để ghép lượt chấm từ máy chấm công ([attendance](attendance.md)).
+- calendar: `EmployeeFacade.activeProfiles(companyId)`, `activeBirthdays(companyId)` (không lộ năm sinh), và `contractsEndingBetween(companyId, from, to)` ([calendar](calendar.md)).
 
 ## Điểm dễ sai
 - Kiểm quyền theo công ty của **hồ sơ**, không theo công ty "đang chọn" của người dùng (LESSONS 2026-12-10).

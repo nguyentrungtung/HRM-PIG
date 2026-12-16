@@ -85,9 +85,9 @@ class CalendarEventIntegrationTest extends IntegrationTestSupport {
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
     fx =
         new WorkflowNotificationFixture(
-            port, json, accounts, passwordEncoder, organization.groupId(), owner, SEQ, "cal");
-    companyId = fx.newCompany("CA");
-    otherCompanyId = fx.newCompany("CB");
+            port, json, accounts, passwordEncoder, organization.groupId(), owner, SEQ, "calev");
+    companyId = fx.newCompany("CEVA");
+    otherCompanyId = fx.newCompany("CEVB");
     warehouseUnitId = fx.newUnit(companyId, "Phòng Kho", null);
     warehouseSubUnitId = fx.newUnit(companyId, "Tổ Giao nhận", warehouseUnitId);
     accountingUnitId = fx.newUnit(companyId, "Phòng Kế toán", null);

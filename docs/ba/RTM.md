@@ -70,9 +70,9 @@
 | G5 | FR-51 | US-41 | AC1–AC3 | TASK-070 | — | planned |
 | G5 | FR-52 | US-42 | AC1–AC3 | TASK-071 | — | planned |
 | G5 | FR-53 | US-43 | AC1–AC3 | TASK-071 | — | planned |
-| G8 | FR-54 | US-44 | AC1–AC3 | TASK-069 | — | planned |
-| G8 | FR-54 | US-45 | AC1–AC3 | TASK-069 | — | planned |
-| G8 | FR-55 | US-45 | AC1–AC3 | TASK-069 | — | planned |
+| G8 | FR-54 | US-44 | AC1–AC3 | TASK-069 | [docs/qa/TASK-069.md](../qa/TASK-069.md) TC-01…TC-03, TC-08…TC-14 | done |
+| G8 | FR-54 | US-45 | AC1–AC3 | TASK-069 | [docs/qa/TASK-069.md](../qa/TASK-069.md) TC-04…TC-14 | done |
+| G8 | FR-55 | US-45 | AC1–AC3 | TASK-069 | [docs/qa/TASK-069.md](../qa/TASK-069.md) TC-06…TC-08, TC-12…TC-14 | done |
 | G9 | FR-56 | US-46 | AC1–AC2 | TASK-072 | — | planned |
 | G9 | FR-56 | US-47 | AC1–AC3 | TASK-072 | — | planned |
 | G9 | FR-57 | US-47 | AC1–AC3 | TASK-072 | — | planned |

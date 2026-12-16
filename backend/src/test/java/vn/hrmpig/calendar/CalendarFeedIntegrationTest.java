@@ -90,9 +90,9 @@ class CalendarFeedIntegrationTest extends IntegrationTestSupport {
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
     fx =
         new WorkflowNotificationFixture(
-            port, json, accounts, passwordEncoder, organization.groupId(), owner, SEQ, "feed");
-    companyId = fx.newCompany("FC");
-    otherCompanyId = fx.newCompany("FD");
+            port, json, accounts, passwordEncoder, organization.groupId(), owner, SEQ, "calfeed");
+    companyId = fx.newCompany("CFDA");
+    otherCompanyId = fx.newCompany("CFDB");
     salesUnitId = fx.newUnit(companyId, "Phòng Kinh doanh", null);
     techUnitId = fx.newUnit(companyId, "Phòng Kỹ thuật", null);
 

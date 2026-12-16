@@ -60,8 +60,8 @@ class CalendarRepositoryIntegrationTest extends IntegrationTestSupport {
   @Test
   void enforcesRowLevelSecurityAcrossCompanies() {
     UUID groupId = organization.groupId();
-    UUID companyA = insertCompany(groupId, "CA");
-    UUID companyB = insertCompany(groupId, "CB");
+    UUID companyA = insertCompany(groupId, "CREPA");
+    UUID companyB = insertCompany(groupId, "CREPB");
     UUID ownerA = UUID.randomUUID();
     UUID unitA = UUID.randomUUID();
 
