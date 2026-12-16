@@ -1,7 +1,7 @@
 ---
 id: TASK-074
 title: Lương: công thức AST, chạy thử và BH thuế
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 17:20
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-074 — Lương: công thức AST, chạy thử và BH thuế
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
@@ -207,6 +207,7 @@ Xem chi tiết ca kiểm thử cho toàn bộ AC1–AC7, biên, bảo mật/RLS,
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 — merged in PR #66 (merge commit b5e4b73); closed and archived
 - 2026-12-16 21:12 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after develop sync (TASK-069/TASK-072) and migration V202612161700 rename [code 43eb5fc1e004]
 - 2026-12-16 20:12 — finished, PR to develop
 - 2026-12-16 20:08 — checkpoint cp-8: Fix TC-17..TC-19 test refs in docs/qa/TASK-074.md

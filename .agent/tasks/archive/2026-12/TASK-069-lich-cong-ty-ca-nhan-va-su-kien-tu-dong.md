@@ -1,7 +1,7 @@
 ---
 id: TASK-069
 title: Lịch công ty, cá nhân và sự kiện tự động
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 17:19
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-069 — Lịch công ty, cá nhân và sự kiện tự động
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
@@ -197,6 +197,7 @@ Xem đầy đủ bộ test case TDD tại [docs/qa/TASK-069.md](docs/qa/TASK-069
 - Nếu một lần nhắc trùng giờ bảo trì SMTP, thông báo trong ứng dụng vẫn có sẵn ngay và outbox Spring Modulith tự thử gửi lại email khi SMTP hồi phục.
 
 ## Progress log
+- 2026-12-16 — merged in PR #64 (merge commit 44e48d7); closed and archived
 - 2026-12-16 20:27 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after develop merge (TASK-072) and CalendarReminderIntegrationTest isolation fix [code 3ff2a94899e0]
 - 2026-12-16 19:39 — finished, PR to develop
 - 2026-12-16 19:30 — checkpoint cp-10: daily report 2026-12-16
