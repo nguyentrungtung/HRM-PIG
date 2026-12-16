@@ -1,7 +1,7 @@
 ---
 id: TASK-030
 title: Uỷ quyền duyệt và nhắc đơn quá hạn + Đăng và nhận thông báo nội bộ
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G2
 change: 
 depends_on: [TASK-028]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-030-uy-quyen-duyet-va-nhac-don-qua-han-dang
+worktree: ../HRM-TASK-030
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-030 — Uỷ quyền duyệt và nhắc đơn quá hạn + Đăng và nhận thông báo nội bộ
@@ -109,6 +109,7 @@ TASK-031 — Source: US-17 (Đăng và nhận thông báo nội bộ, `docs/ba/s
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 12:05 — started in worktree ../HRM-TASK-030 on feature/TASK-030-uy-quyen-duyet-va-nhac-don-qua-han-dang (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
