@@ -1,7 +1,7 @@
 ---
 id: TASK-072
 title: Mẫu và checklist tiếp nhận, nghỉ việc
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G9
 change: 
 depends_on: []
 assignee:
-branch:
-worktree:
+branch: feature/TASK-072-mau-va-checklist-tiep-nhan-nghi-viec
+worktree: ../HRM-TASK-072
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-072 — Mẫu và checklist tiếp nhận, nghỉ việc
@@ -119,6 +119,7 @@ Source: US-46 (`docs/ba/stories/US-46-mau-checklist-tiep-nhan-va-nghi-viec.md`),
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 15:47 — started in worktree ../HRM-TASK-072 on feature/TASK-072-mau-va-checklist-tiep-nhan-nghi-viec (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
