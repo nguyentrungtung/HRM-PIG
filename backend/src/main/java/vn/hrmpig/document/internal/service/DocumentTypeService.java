@@ -2,9 +2,12 @@ package vn.hrmpig.document.internal.service;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -14,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.document.DocumentFacade;
 import vn.hrmpig.document.EmployeeScopeLookup;
 import vn.hrmpig.document.ExpiringDocumentItem;
+import vn.hrmpig.document.ExpiringDocumentsSummary;
 import vn.hrmpig.document.internal.dto.DocumentTypeResponse;
 import vn.hrmpig.document.internal.entity.DocumentFile;
 import vn.hrmpig.document.internal.entity.DocumentType;
@@ -101,6 +105,90 @@ public class DocumentTypeService implements DocumentFacade {
               row.getExpiresAt()));
     }
     return List.copyOf(out);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public ExpiringDocumentsSummary expiringSummary(ExpiringDocumentsSummary.Query query) {
+    CallerAccess caller = access.get().orElse(null);
+    if (caller == null || query.companyIds() == null || query.companyIds().isEmpty()) {
+      return new ExpiringDocumentsSummary(false, 0, List.of());
+    }
+    Set<UUID> permitted = new LinkedHashSet<>();
+    for (UUID cid : query.companyIds()) {
+      if (caller.can(cid, Feature.DOCUMENTS, Action.VIEW)) {
+        permitted.add(cid);
+      }
+    }
+    if (permitted.isEmpty()) {
+      return new ExpiringDocumentsSummary(false, 0, List.of());
+    }
+    List<DocumentFile> rows =
+        files.findByCompanyIdInAndExpiresAtBetweenOrderByExpiresAtAsc(
+            permitted, query.from(), query.to());
+    if (rows.isEmpty()) {
+      return new ExpiringDocumentsSummary(true, 0, List.of());
+    }
+    return buildExpiringSummary(rows, permitted, query, caller);
+  }
+
+  private ExpiringDocumentsSummary buildExpiringSummary(
+      List<DocumentFile> rows,
+      Set<UUID> permitted,
+      ExpiringDocumentsSummary.Query query,
+      CallerAccess caller) {
+    Map<UUID, DocumentType> typeMap =
+        types.findByCompanyIdIn(permitted).stream()
+            .collect(Collectors.toMap(DocumentType::getId, Function.identity(), (a, b) -> a));
+    Map<UUID, EmployeeScopeLookup.EmployeeScope> empMap = new HashMap<>();
+    for (UUID cid : permitted) {
+      empMap.putAll(employeeScope.findActiveByCompany(cid));
+    }
+    int limit = Math.max(1, query.limit());
+    Set<UUID> unitFilter = query.unitFilter();
+    long totalCount = 0;
+    List<ExpiringDocumentsSummary.Item> items = new ArrayList<>();
+    for (DocumentFile row : rows) {
+      EmployeeScopeLookup.EmployeeScope emp = empMap.get(row.getEmployeeId());
+      if (!isVisibleEmployee(emp, caller, unitFilter)) {
+        continue;
+      }
+      totalCount++;
+      if (items.size() < limit) {
+        items.add(toSummaryItem(row, typeMap.get(row.getDocTypeId()), emp, caller));
+      }
+    }
+    return new ExpiringDocumentsSummary(true, totalCount, List.copyOf(items));
+  }
+
+  private static boolean isVisibleEmployee(
+      EmployeeScopeLookup.EmployeeScope emp, CallerAccess caller, Set<UUID> unitFilter) {
+    if (emp == null || !caller.reaches(emp.companyId(), emp.unitId(), emp.accountId())) {
+      return false;
+    }
+    return unitFilter == null || unitFilter.isEmpty() || unitFilter.contains(emp.unitId());
+  }
+
+  private static ExpiringDocumentsSummary.Item toSummaryItem(
+      DocumentFile row,
+      DocumentType type,
+      EmployeeScopeLookup.EmployeeScope emp,
+      CallerAccess caller) {
+    boolean sensitive = type != null && type.isSensitive();
+    boolean canAccess = !sensitive || caller.canViewSensitive(row.getCompanyId());
+    String docName = canAccess ? row.getOriginalName() : "Đã ẩn (dữ liệu nhạy cảm)";
+    return new ExpiringDocumentsSummary.Item(
+        new ExpiringDocumentItem(
+            row.getId(),
+            row.getEmployeeId(),
+            emp.fullName(),
+            emp.unitId(),
+            emp.accountId(),
+            type == null ? "" : type.getName(),
+            docName,
+            sensitive,
+            row.getExpiresAt()),
+        canAccess);
   }
 
   @Override

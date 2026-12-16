@@ -53,7 +53,7 @@ class EmployeeScopeLookupImpl implements EmployeeScopeLookup {
                 groupId,
                 s.companyId(),
                 s.unitId(),
-                null,
+                s.accountId(),
                 s.code(),
                 s.fullName(),
                 !s.working(),

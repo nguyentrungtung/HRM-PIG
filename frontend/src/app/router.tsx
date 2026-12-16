@@ -153,6 +153,9 @@ const page = {
   auditLogs: (async () => ({
     Component: (await import('../features/reporting')).AuditLogsPage,
   })) satisfies Lazy,
+  dashboard: (async () => ({
+    Component: (await import('../features/reporting')).HrDashboardPage,
+  })) satisfies Lazy,
   headcountReport: (async () => ({
     Component: (await import('../features/reporting')).HeadcountReportPage,
   })) satisfies Lazy,
@@ -363,6 +366,11 @@ export const routes: RouteObject[] = [
         path: paths.auditLogs,
         lazy: page.auditLogs,
         handle: { crumb: 'reporting.nav.auditLogs' },
+      },
+      {
+        path: paths.dashboard,
+        lazy: page.dashboard,
+        handle: { crumb: 'reporting.nav.dashboard' },
       },
       {
         path: paths.headcountReport,
