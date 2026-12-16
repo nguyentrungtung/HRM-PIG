@@ -154,6 +154,7 @@ docs/qa/TASK-067.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 11:15 — checkpoint cp-5: Slice 5: inject Clock bean and align ContractIntegrationTest (AC7-8)
 - 2026-12-16 11:07 — checkpoint cp-4: Slice 4: advisory lock on first timesheet and preserve closed rows (AC4-5)
 - 2026-12-16 11:01 — checkpoint cp-3: Slice 3: unique partial index and duplicate catch for opening balances (AC3)
 - 2026-12-16 10:56 — checkpoint cp-2: Slice 2: read cached values of Excel formula cells (AC6)

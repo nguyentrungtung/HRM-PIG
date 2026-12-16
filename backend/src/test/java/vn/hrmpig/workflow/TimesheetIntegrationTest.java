@@ -1,6 +1,9 @@
 package vn.hrmpig.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -9,10 +12,12 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,6 +74,7 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
   @Autowired private JsonMapper json;
   @Autowired private OrganizationFacade organization;
   @MockitoBean private JavaMailSender mail;
+  @MockitoBean private Clock clock;
 
   private WorkflowFixture fx;
   private RequestWorld world;
@@ -76,6 +82,7 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
 
   @BeforeEach
   void world() {
+    stubDefaultClock();
     owner =
         new JdbcTemplate(
             new DriverManagerDataSource(
@@ -83,6 +90,12 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
     fx = new WorkflowFixture(port, json, accounts, passwordEncoder, organization.groupId(), owner);
     world = new RequestWorld(fx, owner, organization.groupId());
     officeHours();
+  }
+
+  private void stubDefaultClock() {
+    doAnswer(inv -> Instant.now()).when(clock).instant();
+    doReturn(ZoneOffset.UTC).when(clock).getZone();
+    doAnswer(inv -> Clock.system(inv.getArgument(0))).when(clock).withZone(any());
   }
 
   @AfterEach
@@ -633,6 +646,54 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
   private String employeeCode(String employeeId) {
     return owner.queryForObject(
         "select code from emp_employee where id = ?::uuid", String.class, employeeId);
+  }
+
+  @Test
+  void recomputeStampsTheInjectedClock() {
+    Instant fixed1 = Instant.parse("2026-11-20T03:45:00Z");
+    Instant fixed2 = Instant.parse("2026-11-21T04:15:00Z");
+    try {
+      doReturn(fixed1).when(clock).instant();
+      JsonNode sheet = recompute(NOVEMBER);
+      assertThat(Instant.parse(sheet.get("computedAt").asString())).isEqualTo(fixed1);
+
+      String dayUrl = monthUrl(NOVEMBER) + "/days/" + world.staff.id() + "/2026-11-06";
+      HttpResponse<String> edited =
+          world.hr.put(dayUrl, "{\"codes\":[\"ANNUAL\"],\"reason\":\"Nghỉ phép\"}");
+      assertThat(edited.statusCode()).as(edited.body()).isEqualTo(200);
+      JsonNode manual = day(read(edited), 6).get("manual");
+      assertThat(Instant.parse(manual.get("at").asString())).isEqualTo(fixed1);
+
+      String typeId = fx.typeId(world.hr, world.company, "Giải trình chấm công");
+      Map<String, Object> values = new LinkedHashMap<>();
+      values.put(world.fieldId(typeId, "Ngày"), "2026-11-05");
+      values.put(world.fieldId(typeId, "Nội dung giải trình"), "Quên chấm");
+      HttpResponse<String> submitted = world.submit(world.staffClient, world.body(typeId, values));
+      assertThat(submitted.statusCode()).as(submitted.body()).isEqualTo(201);
+      JsonNode submittedBody = read(submitted);
+      assertThat(Instant.parse(submittedBody.get("submittedAt").asString())).isEqualTo(fixed1);
+      String reqId = submittedBody.get("id").asString();
+
+      HttpResponse<String> approved =
+          world.managerClient.post("/api/v1/requests/" + reqId + "/approve", "{}");
+      assertThat(approved.statusCode()).as(approved.body()).isEqualTo(200);
+      JsonNode approvedBody = read(approved);
+      assertThat(Instant.parse(approvedBody.get("decidedAt").asString())).isEqualTo(fixed1);
+      assertThat(Instant.parse(approvedBody.get("steps").get(0).get("decidedAt").asString()))
+          .isEqualTo(fixed1);
+
+      doReturn(fixed2).when(clock).instant();
+      HttpResponse<String> revoked =
+          world.hr.post("/api/v1/requests/" + reqId + "/revoke", "{\"reason\":\"Thu hồi\"}");
+      assertThat(revoked.statusCode()).as(revoked.body()).isEqualTo(200);
+      assertThat(Instant.parse(read(revoked).get("decidedAt").asString())).isEqualTo(fixed2);
+
+      HttpResponse<String> closed = close(NOVEMBER, "{}");
+      assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
+      assertThat(Instant.parse(read(closed).get("closedAt").asString())).isEqualTo(fixed2);
+    } finally {
+      stubDefaultClock();
+    }
   }
 
   // --------------------------------------------------------------------------- helpers
