@@ -8,6 +8,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.ColumnTransformer;
+import vn.hrmpig.payroll.internal.dto.TaxTableType;
 import vn.hrmpig.shared.tenant.CompanyScopedEntity;
 
 /** Effective-dated insurance, PIT bracket, or family deduction configuration (BR-28, US-32). */

@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.hrmpig.payroll.internal.dto.EffectiveTaxTablesResponse;
 import vn.hrmpig.payroll.internal.dto.TaxTableRequest;
 import vn.hrmpig.payroll.internal.dto.TaxTableResponse;
-import vn.hrmpig.payroll.internal.entity.TaxTableType;
+import vn.hrmpig.payroll.internal.dto.TaxTableType;
 import vn.hrmpig.payroll.internal.service.TaxTableService;
 
 /** REST endpoints for effective-dated insurance, PIT, and family deduction tables (US-32). */

@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import vn.hrmpig.payroll.internal.entity.FormulaItemKind;
+import vn.hrmpig.payroll.internal.dto.FormulaItemKind;
 import vn.hrmpig.payroll.internal.service.PayrollErrorCode;
 import vn.hrmpig.shared.BusinessException;
 

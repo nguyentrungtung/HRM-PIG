@@ -35,9 +35,59 @@ function summarizeTable(row: TaxTable, t: TFunction): string {
   return '—';
 }
 
+interface TaxTablePermissions {
+  canCreate: boolean;
+  canUpdate: boolean;
+  canDelete: boolean;
+}
+
+function RowActions({
+  t,
+  row,
+  perms,
+  onEdit,
+  onDelete,
+}: {
+  t: TFunction;
+  row: TaxTable;
+  perms: TaxTablePermissions;
+  onEdit: (row: TaxTable) => void;
+  onDelete: (row: TaxTable) => void;
+}): ReactElement {
+  return (
+    <Space size={4}>
+      {perms.canUpdate && (
+        <Tooltip title={t('payroll.taxTables.editTable')}>
+          <Button
+            type="text"
+            icon={<EditOutlined />}
+            aria-label={t('payroll.taxTables.editTable')}
+            onClick={() => {
+              onEdit(row);
+            }}
+          />
+        </Tooltip>
+      )}
+      {perms.canDelete && (
+        <Tooltip title={t('common.delete')}>
+          <Button
+            type="text"
+            danger
+            icon={<DeleteOutlined />}
+            aria-label={t('payroll.taxTables.deleteTitle', { date: row.effectiveFrom })}
+            onClick={() => {
+              onDelete(row);
+            }}
+          />
+        </Tooltip>
+      )}
+    </Space>
+  );
+}
+
 function buildColumns(
   t: TFunction,
-  canUpdate: boolean,
+  perms: TaxTablePermissions,
   onEdit: (row: TaxTable) => void,
   onDelete: (row: TaxTable) => void,
 ): ColumnsType<TaxTable> {
@@ -60,7 +110,7 @@ function buildColumns(
       render: (v: string | null | undefined) => v ?? '—',
     },
   ];
-  if (!canUpdate) return base;
+  if (!perms.canUpdate && !perms.canDelete) return base;
   return [
     ...base,
     {
@@ -68,29 +118,7 @@ function buildColumns(
       key: 'actions',
       width: 110,
       render: (_, row) => (
-        <Space size={4}>
-          <Tooltip title={t('payroll.taxTables.editTable')}>
-            <Button
-              type="text"
-              icon={<EditOutlined />}
-              aria-label={t('payroll.taxTables.editTable')}
-              onClick={() => {
-                onEdit(row);
-              }}
-            />
-          </Tooltip>
-          <Tooltip title={t('common.delete')}>
-            <Button
-              type="text"
-              danger
-              icon={<DeleteOutlined />}
-              aria-label={t('payroll.taxTables.deleteTitle', { date: row.effectiveFrom })}
-              onClick={() => {
-                onDelete(row);
-              }}
-            />
-          </Tooltip>
-        </Space>
+        <RowActions t={t} row={row} perms={perms} onEdit={onEdit} onDelete={onDelete} />
       ),
     },
   ];
@@ -150,13 +178,13 @@ function useTaxTableCrud(companyId: string) {
 function TaxTablesContent({
   loading,
   rows,
-  canUpdate,
+  perms,
   onEdit,
   onDelete,
 }: {
   loading: boolean;
   rows: TaxTable[];
-  canUpdate: boolean;
+  perms: TaxTablePermissions;
   onEdit: (row: TaxTable) => void;
   onDelete: (row: TaxTable) => void;
 }): ReactElement {
@@ -169,21 +197,24 @@ function TaxTablesContent({
       pagination={false}
       scroll={{ x: 'max-content' }}
       locale={{ emptyText: <Empty description={t('payroll.taxTables.empty')} /> }}
-      columns={buildColumns(t, canUpdate, onEdit, onDelete)}
+      columns={buildColumns(t, perms, onEdit, onDelete)}
     />
   );
+}
+
+interface TaxTablesTabProps extends TaxTablePermissions {
+  companyId: string;
+  tableType: TaxTableType;
 }
 
 /** Lists and manages effective-dated tax/insurance/deduction tables of one type (US-32). */
 export function TaxTablesTab({
   companyId,
   tableType,
+  canCreate,
   canUpdate,
-}: {
-  companyId: string;
-  tableType: TaxTableType;
-  canUpdate: boolean;
-}): ReactElement {
+  canDelete,
+}: TaxTablesTabProps): ReactElement {
   const { t } = useTranslation();
   const listQuery = useTaxTables(companyId, tableType);
   const crud = useTaxTableCrud(companyId);
@@ -195,7 +226,7 @@ export function TaxTablesTab({
   };
   return (
     <div>
-      {canUpdate && (
+      {canCreate && (
         <div className="mb-3 flex justify-end">
           <Button
             type="primary"
@@ -213,7 +244,7 @@ export function TaxTablesTab({
       <TaxTablesContent
         loading={listQuery.isLoading}
         rows={listQuery.data ?? []}
-        canUpdate={canUpdate}
+        perms={{ canCreate, canUpdate, canDelete }}
         onEdit={(row) => {
           setEditing(row);
           setModalOpen(true);

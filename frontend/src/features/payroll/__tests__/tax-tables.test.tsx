@@ -37,7 +37,7 @@ function meResponse(): Response {
         scope: 'COMPANY',
         unitId: null,
         viewSensitive: true,
-        permissions: ['PAYROLL:VIEW', 'PAYROLL:UPDATE'],
+        permissions: ['PAYROLL:VIEW', 'PAYROLL:CREATE', 'PAYROLL:UPDATE', 'PAYROLL:DELETE'],
       },
     ],
     scope: {

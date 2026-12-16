@@ -85,6 +85,35 @@ function EffectivePreviewCard({
   );
 }
 
+function buildTabItems(
+  companyId: string,
+  t: ReturnType<typeof useTranslation>['t'],
+  perms: { canCreate: boolean; canUpdate: boolean; canDelete: boolean },
+) {
+  return [
+    {
+      key: 'INSURANCE',
+      label: t('payroll.taxTables.tabs.INSURANCE'),
+      children: <TaxTablesTab companyId={companyId} tableType="INSURANCE" {...perms} />,
+    },
+    {
+      key: 'PIT_BRACKET',
+      label: t('payroll.taxTables.tabs.PIT_BRACKET'),
+      children: <TaxTablesTab companyId={companyId} tableType="PIT_BRACKET" {...perms} />,
+    },
+    {
+      key: 'FAMILY_DEDUCTION',
+      label: t('payroll.taxTables.tabs.FAMILY_DEDUCTION'),
+      children: <TaxTablesTab companyId={companyId} tableType="FAMILY_DEDUCTION" {...perms} />,
+    },
+    {
+      key: 'OVERTIME',
+      label: t('payroll.taxTables.tabs.OVERTIME'),
+      children: <OvertimeRatesTab companyId={companyId} canUpdate={perms.canUpdate} />,
+    },
+  ];
+}
+
 /** Manages effective-dated insurance, progressive PIT, family deduction, and OT rates (US-32). */
 export function TaxTablesPage(): ReactElement | null {
   const { t } = useTranslation();
@@ -93,7 +122,11 @@ export function TaxTablesPage(): ReactElement | null {
   const [checkMonth, setCheckMonth] = useState<Dayjs>(() => dayjs());
 
   if (!companyId) return null;
-  const canUpdate = can(me.data, companyId, 'PAYROLL:UPDATE');
+  const perms = {
+    canCreate: can(me.data, companyId, 'PAYROLL:CREATE'),
+    canUpdate: can(me.data, companyId, 'PAYROLL:UPDATE'),
+    canDelete: can(me.data, companyId, 'PAYROLL:DELETE'),
+  };
 
   return (
     <div className="min-w-0 max-w-full overflow-x-hidden">
@@ -105,40 +138,7 @@ export function TaxTablesPage(): ReactElement | null {
         month={checkMonth}
         onMonthChange={setCheckMonth}
       />
-      <Tabs
-        items={[
-          {
-            key: 'INSURANCE',
-            label: t('payroll.taxTables.tabs.INSURANCE'),
-            children: (
-              <TaxTablesTab companyId={companyId} tableType="INSURANCE" canUpdate={canUpdate} />
-            ),
-          },
-          {
-            key: 'PIT_BRACKET',
-            label: t('payroll.taxTables.tabs.PIT_BRACKET'),
-            children: (
-              <TaxTablesTab companyId={companyId} tableType="PIT_BRACKET" canUpdate={canUpdate} />
-            ),
-          },
-          {
-            key: 'FAMILY_DEDUCTION',
-            label: t('payroll.taxTables.tabs.FAMILY_DEDUCTION'),
-            children: (
-              <TaxTablesTab
-                companyId={companyId}
-                tableType="FAMILY_DEDUCTION"
-                canUpdate={canUpdate}
-              />
-            ),
-          },
-          {
-            key: 'OVERTIME',
-            label: t('payroll.taxTables.tabs.OVERTIME'),
-            children: <OvertimeRatesTab companyId={companyId} canUpdate={canUpdate} />,
-          },
-        ]}
-      />
+      <Tabs items={buildTabItems(companyId, t, perms)} />
     </div>
   );
 }

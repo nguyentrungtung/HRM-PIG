@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import vn.hrmpig.payroll.internal.entity.FormulaItemKind;
+import vn.hrmpig.payroll.internal.dto.FormulaItemKind;
 import vn.hrmpig.payroll.internal.service.PayrollErrorCode;
 import vn.hrmpig.shared.BusinessException;
 

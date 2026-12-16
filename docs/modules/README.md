@@ -25,3 +25,4 @@ sai. Đọc file này trước khi sửa module; cập nhật trong cùng PR (`.
 | advance | [advance.md](advance.md) | có (TASK-061) |
 | notification | [notification.md](notification.md) | có (TASK-030) |
 | reporting | [reporting.md](reporting.md) | có (TASK-025) |
+| payroll | [payroll.md](payroll.md) |

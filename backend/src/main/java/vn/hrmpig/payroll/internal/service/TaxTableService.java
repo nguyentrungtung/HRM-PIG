@@ -16,8 +16,8 @@ import vn.hrmpig.payroll.internal.dto.PitPayload;
 import vn.hrmpig.payroll.internal.dto.PitPayload.PitBracketPayload;
 import vn.hrmpig.payroll.internal.dto.TaxTableRequest;
 import vn.hrmpig.payroll.internal.dto.TaxTableResponse;
+import vn.hrmpig.payroll.internal.dto.TaxTableType;
 import vn.hrmpig.payroll.internal.entity.TaxTable;
-import vn.hrmpig.payroll.internal.entity.TaxTableType;
 import vn.hrmpig.payroll.internal.repository.TaxTableRepository;
 import vn.hrmpig.payroll.internal.service.tax.TaxCalculator;
 import vn.hrmpig.shared.BusinessException;
@@ -76,6 +76,7 @@ public class TaxTableService {
   @Transactional
   public TaxTableResponse create(UUID companyId, TaxTableRequest request) {
     guard.require(companyId, Action.CREATE);
+    organization.lockCompany(companyId);
     if (repository.existsByCompanyIdAndTableTypeAndEffectiveFrom(
         companyId, request.tableType(), request.effectiveFrom())) {
       throw new BusinessException(
@@ -99,6 +100,7 @@ public class TaxTableService {
   @Transactional
   public TaxTableResponse update(UUID companyId, UUID tableId, TaxTableRequest request) {
     guard.require(companyId, Action.UPDATE);
+    organization.lockCompany(companyId);
     TaxTable table =
         repository
             .findByIdAndCompanyId(tableId, companyId)

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
-import vn.hrmpig.payroll.internal.entity.FormulaItemKind;
+import vn.hrmpig.payroll.internal.dto.FormulaItemKind;
 
 /**
  * Property test per ADR-0007 (TC-09): every randomly generated valid AST tree evaluates with {@link

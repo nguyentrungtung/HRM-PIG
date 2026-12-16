@@ -55,7 +55,7 @@ import vn.hrmpig.support.IntegrationTestSupport;
 class PayrollIntegrationTest extends IntegrationTestSupport {
 
   private static final String PASSWORD = "payroll-test-password-123"; // kit:allow-secret
-  private static final AtomicLong SEQ = new AtomicLong(960_000_000_000L);
+  private static final AtomicLong SEQ = new AtomicLong(975_000_000_000L);
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;
@@ -92,8 +92,8 @@ class PayrollIntegrationTest extends IntegrationTestSupport {
     accounts.save(adminAcc);
     admin = track(new ApiClient(port).login(adminEmail, PASSWORD));
 
-    companyId = createCompany("PA");
-    otherCompanyId = createCompany("PB");
+    companyId = createCompany("YP");
+    otherCompanyId = createCompany("YQ");
     unitId = createUnit(companyId, "U1", "Phòng A");
     otherUnitId = createUnit(companyId, "U2", "Phòng B");
 

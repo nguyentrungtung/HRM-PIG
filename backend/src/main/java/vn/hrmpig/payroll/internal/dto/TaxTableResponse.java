@@ -3,7 +3,6 @@ package vn.hrmpig.payroll.internal.dto;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
-import vn.hrmpig.payroll.internal.entity.TaxTableType;
 
 /** Configured statutory payroll table response (US-32). */
 public record TaxTableResponse(

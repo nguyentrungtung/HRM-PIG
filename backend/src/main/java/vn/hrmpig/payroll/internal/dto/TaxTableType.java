@@ -1,4 +1,4 @@
-package vn.hrmpig.payroll.internal.entity;
+package vn.hrmpig.payroll.internal.dto;
 
 /** Kind of effective-dated statutory payroll table (BR-28, US-32). */
 public enum TaxTableType {

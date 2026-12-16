@@ -1,4 +1,4 @@
-package vn.hrmpig.payroll.internal.entity;
+package vn.hrmpig.payroll.internal.dto;
 
 /** Classification of a payroll formula item (BR-26, US-30). */
 public enum FormulaItemKind {

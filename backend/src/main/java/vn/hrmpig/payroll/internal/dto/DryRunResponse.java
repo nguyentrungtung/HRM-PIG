@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import vn.hrmpig.payroll.internal.entity.FormulaItemKind;
 
 /** Dry-run response showing evaluated item values and resolved input variables (US-31). */
 public record DryRunResponse(

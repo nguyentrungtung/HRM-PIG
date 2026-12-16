@@ -321,3 +321,8 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 ### Uỷ quyền duyệt, nhắc đơn & module thông báo (TASK-030)
 - `V202612161400__workflow_delegation_and_reminder.sql`: thêm `wf_delegation` (`daterange(from_date, to_date, '[]')` + GiST exclusion chống chồng chéo ngày cho cùng `delegator_account_id` khi `status = 'ACTIVE'`, RLS `app_company_visible`), thêm `opened_at`/`reminded_at` trên `wf_request_step`, thêm `delegated_from_account_id`/`delegated_from_name` trên `wf_request_approver`.
 - `V202612161410__notification_module.sql`: tạo `ntf_announcement` (RLS `app_company_visible`), `ntf_announcement_attachment` (`announcement_id, attachment_id`), và `ntf_notification` (kèm `read_at`, `email_sent_at`, index unread & announcement read count, RLS).
+
+### payroll — công thức AST, bảng BH/thuế & hệ số OT (TASK-074, `V202612161500__payroll_formula_and_tax.sql`)
+- `pay_formula_set`: `(company_id, version_number)` unique; partial unique index một phiên bản `active = true` mỗi công ty; `items jsonb` chứa từng khoản lương và cây AST JSON. RLS `app_company_visible`.
+- `pay_tax_table`: `(company_id, table_type, effective_from)` unique với `table_type` ∈ {`INSURANCE`, `PIT_BRACKET`, `FAMILY_DEDUCTION`}, `payload jsonb`, `@Version`. RLS `app_company_visible`.
+- `pay_overtime_rate`: `(company_id)` unique lưu `weekday_rate`, `weekly_off_rate`, `holiday_rate` (`100..1000`%), `@Version`. RLS `app_company_visible`.

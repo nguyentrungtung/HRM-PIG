@@ -54,6 +54,7 @@ public class OvertimeRateService {
   @Transactional
   public OvertimeRatesResponse update(UUID companyId, OvertimeRatesRequest request) {
     guard.require(companyId, Action.UPDATE);
+    organization.lockCompany(companyId);
     Optional<OvertimeRate> existing = repository.findByCompanyId(companyId);
     existing.ifPresent(rate -> StaleEdits.check(request.version(), rate.getVersion()));
     OvertimeRate entity =

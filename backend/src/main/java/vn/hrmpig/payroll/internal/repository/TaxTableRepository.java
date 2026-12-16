@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import vn.hrmpig.payroll.internal.dto.TaxTableType;
 import vn.hrmpig.payroll.internal.entity.TaxTable;
-import vn.hrmpig.payroll.internal.entity.TaxTableType;
 
 /** Effective-dated insurance, PIT, and deduction tables of visible companies (RLS filtered). */
 public interface TaxTableRepository extends JpaRepository<TaxTable, UUID> {

@@ -85,13 +85,13 @@ Source: US-30 (`docs/ba/stories/US-30-cau-hinh-khoan-luong-va-cong-thuc.md`), US
 | 5 | Chặn khoảng hở biểu thuế TNCN và yêu cầu bậc đầu từ `0` | CONFIRMED: đồng ý chặn cả khoảng hở (`next.from > prev.to`) và yêu cầu bậc đầu từ `0`, ngoài chặn chồng bậc (`AC7`) | Tùng Nguyễn, 2026-12-16 |
 
 ## Acceptance criteria
-- [ ] AC1 — Given biến "luong_co_ban", "cong_thuc_te", "cong_chuan" When tôi tạo khoản "Lương theo công" = luong_co_ban / cong_chuan * cong_thuc_te và lưu Then bảng công thức có phiên bản mới chứa khoản đó
-- [ ] AC2 — Given khoản A = B + 1 và khoản B = A * 2 When tôi lưu Then hệ thống báo tham chiếu vòng giữa A và B và không lưu (negative)
-- [ ] AC3 — Given tôi dùng biến "thuong_tet" chưa tồn tại When tôi lưu Then hệ thống báo biến không tồn tại tại vị trí lỗi (negative)
-- [ ] AC4 — Given nhân viên X có lương cơ bản 10.000.000, công chuẩn 23, công thực tế 20 When tôi chạy thử khoản "Lương theo công" Then kết quả hiển thị 8.695.652 kèm các biến đầu vào
-- [ ] AC5 — Given kết quả chạy thử When tôi rời màn hình Then không có kỳ lương hay phiếu lương nào được tạo (negative)
-- [ ] AC6 — Given bảng giảm trừ gia cảnh hiệu lực từ 01/01 và một bảng mới hiệu lực từ 01/07 When lập kỳ lương tháng 6 và tháng 7 Then tháng 6 dùng bảng cũ, tháng 7 dùng bảng mới
-- [ ] AC7 — Given tôi nhập biểu thuế có hai bậc chồng khoảng thu nhập When lưu Then hệ thống báo bậc chồng nhau (negative)
+- [x] AC1 — Given biến "luong_co_ban", "cong_thuc_te", "cong_chuan" When tôi tạo khoản "Lương theo công" = luong_co_ban / cong_chuan * cong_thuc_te và lưu Then bảng công thức có phiên bản mới chứa khoản đó
+- [x] AC2 — Given khoản A = B + 1 và khoản B = A * 2 When tôi lưu Then hệ thống báo tham chiếu vòng giữa A và B và không lưu (negative)
+- [x] AC3 — Given tôi dùng biến "thuong_tet" chưa tồn tại When tôi lưu Then hệ thống báo biến không tồn tại tại vị trí lỗi (negative)
+- [x] AC4 — Given nhân viên X có lương cơ bản 10.000.000, công chuẩn 23, công thực tế 20 When tôi chạy thử khoản "Lương theo công" Then kết quả hiển thị 8.695.652 kèm các biến đầu vào
+- [x] AC5 — Given kết quả chạy thử When tôi rời màn hình Then không có kỳ lương hay phiếu lương nào được tạo (negative)
+- [x] AC6 — Given bảng giảm trừ gia cảnh hiệu lực từ 01/01 và một bảng mới hiệu lực từ 01/07 When lập kỳ lương tháng 6 và tháng 7 Then tháng 6 dùng bảng cũ, tháng 7 dùng bảng mới
+- [x] AC7 — Given tôi nhập biểu thuế có hai bậc chồng khoảng thu nhập When lưu Then hệ thống báo bậc chồng nhau (negative)
 
 ## Out of scope
 - Hồ sơ thông tin lương nhân viên và nhập Excel dữ liệu đầu kỳ (thuộc `TASK-075`).
@@ -181,27 +181,33 @@ Xem chi tiết ca kiểm thử cho toàn bộ AC1–AC7, biên, bảo mật/RLS,
 5. Thực hiện **Slice 5**: dựng `TaxTablesPage` (BH/thuế/giảm trừ/OT), test Vitest + Playwright E2E + quét axe sáng/tối, cập nhật tài liệu sống (`docs/modules/payroll.md`, `docs/architecture/data-model.md`, `docs/architecture/ui-design-system.md`, `docs/ba/RTM.md`), chạy `kit-task verify` + checkpoint.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Thay đổi đã hoàn thành:**
+  - Migration `V202612161500__payroll_formula_and_tax.sql`: tạo `pay_formula_set`, `pay_tax_table`, `pay_overtime_rate` kèm `ENABLE`/`FORCE ROW LEVEL SECURITY` (`app_company_visible`).
+  - Bộ máy công thức AST thuần (`vn.hrmpig.payroll.internal.service.formula`): `SystemVariables`, `FormulaLexer`, `FormulaParser`, `FormulaSetValidator` (DFS 3 màu chống vòng + Kahn topological sort), `FormulaEvaluator` (`BigDecimal` scale 4 trung gian, làm tròn đồng `HALF_UP`, short-circuit `if`, hỗ trợ `pit(...)`).
+  - Máy tính BH/thuế/OT & tích hợp: `TaxCalculator` (kiểm chồng/hở khoảng biểu thuế TNCN, bậc đầu từ `0`, luỹ tiến), `AttendanceFacade.employeeMonthSummary` (`EmployeeTimesheetSummary`), `PayrollFacade` + `PayrollFacadeImpl`, `PayrollDevSeed`, controllers & OpenAPI (`docs/api/openapi.yaml` + `frontend/src/shared/api/schema.d.ts`).
+  - Frontend (`frontend/src/features/payroll/`): `FormulaEditor` (nút toán tử/biến + highlight offset lỗi), `FormulaSetsPage` + `FormulaHistoryDrawer`, `FormulaDryRunPage` (chạy thử không ghi DB), `TaxTablesPage` (4 tab BH/thuế/giảm trừ/OT + tra cứu bảng hiệu lực theo tháng + phân quyền tách biệt `PAYROLL:CREATE`/`UPDATE`/`DELETE`), tinh chỉnh tương phản dark-mode (`theme.ts`) và flexbox responsive (`AppLayout.tsx`).
+- **Kiểm chứng:**
+  - `kit-run format_check`, `kit-run lint` (Checkstyle, PMD, ESLint 0 warnings), `kit-run typecheck`, `kit-run arch` (ArchUnit + dependency-cruiser), `kit-run api` (Spectral 0 warnings), `kit-run docs` (102/102 diagrams), `kit-trace` (0 errors) đều xanh.
+  - `kit-run testcov` xanh: backend 299 integration tests qua Testcontainers pass, JaCoCo tổng 90.33% instruction / 90.77% line (`payroll` 82.38% line); frontend Vitest 51/51 files (258/258 tests) + `c8 >= 70%` pass.
+  - Playwright E2E + Axe (`frontend/e2e/payroll.spec.ts`): 0 vi phạm WCAG 2.1 AA ở cả light & dark mode và không tràn ngang 360px.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/payroll.md`, `docs/modules/attendance.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml`, `frontend/src/shared/api/schema.d.ts` |
+| Security / personal data | n/a — không bổ sung trường PII mới; toàn bộ bảng `pay_*` dùng RLS `app_company_visible` sẵn có |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không phát sinh thuật ngữ miền mới ngoài danh mục đã định nghĩa trong `docs/GLOSSARY.md` |
+| Architecture / module boundaries | `docs/architecture/ui-design-system.md` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md`, `docs/qa/TASK-074.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | n/a — triển khai đúng theo `docs/adr/0007-bo-may-cong-thuc-luong-tren-cay-json.md` |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 20:07 — checkpoint cp-7: Living docs, self-review fixes va TASK-074 Result
 - 2026-12-16 19:44 — checkpoint cp-6: Slice 5: TaxTablesPage, OT config va E2E/axe
 - 2026-12-16 19:25 — checkpoint cp-5: Slice 4: Frontend FormulaEditor, FormulaSetsPage va FormulaDryRunPage
 - 2026-12-16 17:40 — checkpoint cp-4: Slice 3: OpenAPI, controllers va integration/RLS tests

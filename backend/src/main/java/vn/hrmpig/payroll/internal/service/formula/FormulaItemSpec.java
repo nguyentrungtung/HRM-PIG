@@ -1,6 +1,6 @@
 package vn.hrmpig.payroll.internal.service.formula;
 
-import vn.hrmpig.payroll.internal.entity.FormulaItemKind;
+import vn.hrmpig.payroll.internal.dto.FormulaItemKind;
 
 /** Input specification for one payroll formula item (US-30). */
 public record FormulaItemSpec(
