@@ -125,6 +125,8 @@ Source: `STATE.md` ("Lập task sau TASK-023", 2026-12-15); SEC-20 (`docs/securi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:09 — checkpoint cp-2: docs(TASK-078): record self-review
+- 2026-12-16 17:09 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — self-review [code 91673c6277d3]
 - 2026-12-16 17:09 — checkpoint cp-1: feat(TASK-078): password change email and leaving deactivation sync on account create/link
 - 2026-12-16 16:45 — started in worktree ../HRM-TASK-078 on feature/TASK-078-email-doi-mat-khau-va-han-khoa-nghi-viec (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
