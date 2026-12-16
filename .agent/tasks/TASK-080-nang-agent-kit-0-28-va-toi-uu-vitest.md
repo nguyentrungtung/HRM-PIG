@@ -119,6 +119,7 @@ n/a — task `chore` size S; kiểm chứng bằng `npm test` (42/42 file, 225/2
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 14:01 — finished, PR to develop
 - 2026-12-16 13:55 — finished, PR to develop
 - 2026-12-16 13:50 — checkpoint cp-1: nang agent-kit 0.28.0, bat docs-only/parallel_test_jobs va toi uu vitest
 - 2026-12-16 13:47 — started in worktree ../HRM-TASK-080 on chore/TASK-080-nang-agent-kit-0-28-va-toi-uu-vitest (base: origin/develop)
