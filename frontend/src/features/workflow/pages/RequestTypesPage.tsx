@@ -1,4 +1,15 @@
-import { Button, Form, Input, Modal, Space, Table, Tag, type TableColumnsType } from 'antd';
+import {
+  Button,
+  Card,
+  Form,
+  Input,
+  InputNumber,
+  Modal,
+  Space,
+  Table,
+  Tag,
+  type TableColumnsType,
+} from 'antd';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +21,7 @@ import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
+import { useUpdateWorkflowSettings, useWorkflowSettings } from '../api/useDelegations';
 import { useChangeRequestType, useRequestTypes, type RequestType } from '../api/useRequestTypes';
 import { ErrorAlert } from '../components/ErrorAlert';
 
@@ -208,6 +220,62 @@ function CreateDialog({
   );
 }
 
+function ReminderSettingsBar({
+  companyId,
+  canUpdate,
+}: {
+  companyId: string | undefined;
+  canUpdate: boolean;
+}): ReactElement | null {
+  const { t } = useTranslation();
+  const notify = useNotify();
+  const settings = useWorkflowSettings(companyId);
+  const update = useUpdateWorkflowSettings(companyId);
+  const [draftHours, setDraftHours] = useState<number | null>(null);
+  const hours = draftHours ?? settings.data?.approvalReminderHours ?? 24;
+
+  if (!companyId || (!settings.data && !canUpdate)) {
+    return null;
+  }
+  return (
+    <Card size="small" className="mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>{t('workflow.settings.reminderLabel')}</span>
+        <Space>
+          <InputNumber
+            aria-label={t('workflow.settings.reminderLabel')}
+            min={1}
+            max={168}
+            disabled={!canUpdate}
+            value={hours}
+            onChange={(v) => {
+              if (typeof v === 'number') setDraftHours(v);
+            }}
+          />
+          <span>{t('workflow.settings.hoursUnit')}</span>
+          {canUpdate && (
+            <Button
+              loading={update.isPending}
+              onClick={() => {
+                void update.mutateAsync(hours).then(
+                  () => {
+                    setDraftHours(null);
+                    notify.success(t('workflow.settings.saved'));
+                  },
+                  () => undefined,
+                );
+              }}
+            >
+              {t('workflow.save')}
+            </Button>
+          )}
+        </Space>
+      </div>
+      <ErrorAlert error={update.error} />
+    </Card>
+  );
+}
+
 /** Request types of the working company (US-11, TASK-026): templates first, create, activate, delete. */
 export function RequestTypesPage(): ReactElement {
   const { t } = useTranslation();
@@ -236,6 +304,7 @@ export function RequestTypesPage(): ReactElement {
           </Button>
         )}
       </div>
+      <ReminderSettingsBar companyId={companyId} canUpdate={rights.update} />
       <ErrorAlert error={types.error ?? actions.change.error} />
       <Table<RequestType>
         rowKey="id"

@@ -68,6 +68,9 @@ const page = {
   approvals: (async () => ({
     Component: (await import('../features/workflow')).PendingApprovalsPage,
   })) satisfies Lazy,
+  delegations: (async () => ({
+    Component: (await import('../features/workflow')).DelegationsPage,
+  })) satisfies Lazy,
   shifts: (async () => ({
     Component: (await import('../features/attendance')).ShiftsPage,
   })) satisfies Lazy,
@@ -198,6 +201,11 @@ export const routes: RouteObject[] = [
           },
           { path: ':id', lazy: page.request, handle: { crumb: 'layout.crumbs.request' } },
         ],
+      },
+      {
+        path: paths.delegations,
+        lazy: page.delegations,
+        handle: { crumb: 'workflow.nav.delegations' },
       },
       { path: paths.shifts, lazy: page.shifts, handle: { crumb: 'attendance.nav.shifts' } },
       {

@@ -374,6 +374,7 @@ describe('visibleMenu', () => {
       '/documents/expiring',
       '/requests',
       '/requests/pending-approval',
+      '/delegations',
       '/request-types',
       '/shifts',
       '/attendance-imports',

@@ -63,7 +63,16 @@ function StepTimelineItem({ step, t }: { step: RequestStep; t: TFunction }): Rea
       {step.approvers.length > 0 && (
         <div className="text-sm opacity-75">
           {t('workflow.requests.approversLabel')}:{' '}
-          {step.approvers.map((a) => a.name ?? a.accountId).join(', ')}
+          {step.approvers
+            .map((a) =>
+              a.delegatedFromName
+                ? t('workflow.requests.delegatedApprover', {
+                    delegate: a.name ?? a.accountId,
+                    delegator: a.delegatedFromName,
+                  })
+                : (a.name ?? a.accountId),
+            )
+            .join(', ')}
         </div>
       )}
       {step.decidedByName && (
