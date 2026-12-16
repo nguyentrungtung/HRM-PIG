@@ -95,7 +95,7 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
   private void stubDefaultClock() {
     doAnswer(inv -> Instant.now()).when(clock).instant();
     doReturn(ZoneOffset.UTC).when(clock).getZone();
-    doAnswer(inv -> Clock.system(inv.getArgument(0))).when(clock).withZone(any());
+    doAnswer(inv -> Clock.fixed(clock.instant(), inv.getArgument(0))).when(clock).withZone(any());
   }
 
   @AfterEach

@@ -132,6 +132,8 @@ public class LeaveOpeningImportService {
     }
     UUID groupId = policies.groupId();
     int totalRows = rows.size();
+    parsed.sort(
+        Comparator.comparing((Parsed p) -> p.employee().id()).thenComparingInt(Parsed::year));
     parsed.forEach(p -> write(groupId, companyId, p, totalRows));
     return parsed.size();
   }
@@ -175,6 +177,7 @@ public class LeaveOpeningImportService {
 
   private void write(UUID groupId, UUID companyId, Parsed p, int totalRows) {
     UUID employeeId = p.employee().id();
+    balances.acquireLedgerLock("lv_balance:" + employeeId + ":" + p.year());
     LeaveBalanceRecord record =
         balances
             .findForUpdateByEmployeeIdAndYear(employeeId, p.year())

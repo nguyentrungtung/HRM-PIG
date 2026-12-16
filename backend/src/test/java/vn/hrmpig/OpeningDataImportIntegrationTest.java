@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.apache.poi.ss.usermodel.Row;
@@ -332,6 +333,70 @@ class OpeningDataImportIntegrationTest extends IntegrationTestSupport {
                 employeeId,
                 REASON))
         .isInstanceOf(DataIntegrityViolationException.class);
+
+    // Concurrent race when NO lv_balance row exists yet: one succeeds (200), the other hits the
+    // partial unique index under the ledger advisory lock and gets 422 (never 409 on lv_balance).
+    String freshCode = createEmployee(companyId, unitId);
+    UUID freshId =
+        owner.queryForObject(
+            "select id from emp_employee where company_id = ? and code = ?",
+            UUID.class,
+            companyId,
+            freshCode);
+    byte[] freshFile = workbook(header, List.of(List.of(freshCode, "2026", "5")));
+    ApiClient admin2 = login(createAccount());
+    CyclicBarrier barrier = new CyclicBarrier(2);
+    CompletableFuture<HttpResponse<String>> first =
+        CompletableFuture.supplyAsync(() -> {
+          try {
+            barrier.await(5, TimeUnit.SECONDS);
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+          return admin.postMultipart(
+              "/api/v1/companies/" + companyId + "/leave-balances/opening-imports",
+              "file",
+              "data.xlsx",
+              XLSX,
+              freshFile);
+        });
+    CompletableFuture<HttpResponse<String>> second =
+        CompletableFuture.supplyAsync(() -> {
+          try {
+            barrier.await(5, TimeUnit.SECONDS);
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+          return admin2.postMultipart(
+              "/api/v1/companies/" + companyId + "/leave-balances/opening-imports",
+              "file",
+              "data.xlsx",
+              XLSX,
+              freshFile);
+        });
+    HttpResponse<String> r1 = first.get(15, TimeUnit.SECONDS);
+    HttpResponse<String> r2 = second.get(15, TimeUnit.SECONDS);
+    assertThat(List.of(r1.statusCode(), r2.statusCode()))
+        .as("r1=%s r2=%s", r1.body(), r2.body())
+        .containsExactlyInAnyOrder(200, 422);
+    HttpResponse<String> rejected = r1.statusCode() == 422 ? r1 : r2;
+    JsonNode rejectedBody = json.readTree(rejected.body());
+    assertThat(rejectedBody.get("code").asString()).isEqualTo("COMMON_IMPORT_ROWS_INVALID");
+    assertThat(rejectedBody.get("errors").get(0).get("message").asString())
+        .contains("đã có số dư đầu kỳ năm 2026");
+    BigDecimal freshAdjusted =
+        owner.queryForObject(
+            "select adjusted from lv_balance where employee_id = ? and year = 2026",
+            BigDecimal.class,
+            freshId);
+    assertThat(freshAdjusted).isEqualByComparingTo("5.0");
+    assertThat(
+            owner.queryForObject(
+                "select count(*) from lv_adjustment where employee_id = ? and reason = ?",
+                Long.class,
+                freshId,
+                REASON))
+        .isEqualTo(1L);
   }
 
   private HttpResponse<String> upload(UUID companyId, String path, byte[] file) {
