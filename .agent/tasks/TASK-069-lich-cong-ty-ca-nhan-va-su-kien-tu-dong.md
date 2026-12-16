@@ -1,7 +1,7 @@
 ---
 id: TASK-069
 title: Lịch công ty, cá nhân và sự kiện tự động
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G8
 change: 
 depends_on: []
 assignee:
-branch:
-worktree:
+branch: feature/TASK-069-lich-cong-ty-ca-nhan-va-su-kien-tu-dong
+worktree: ../HRM-TASK-069
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-069 — Lịch công ty, cá nhân và sự kiện tự động
@@ -120,6 +120,7 @@ Source: US-44 (`docs/ba/stories/US-44-lich-cong-ty-va-nhac-su-kien.md`), US-45 (
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 15:47 — started in worktree ../HRM-TASK-069 on feature/TASK-069-lich-cong-ty-ca-nhan-va-su-kien-tu-dong (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
