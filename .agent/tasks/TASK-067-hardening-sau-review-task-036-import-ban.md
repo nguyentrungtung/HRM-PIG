@@ -1,7 +1,7 @@
 ---
 id: TASK-067
 title: Hardening sau review TASK-036: import, bảng công và test lệch múi giờ
-status: todo
+status: in-progress
 type: fix
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G?
 change: 
 depends_on: []
 assignee:
-branch:
-worktree:
+branch: fix/TASK-067-hardening-sau-review-task-036-import-ban
+worktree: ../HRM-TASK-067
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-067 — Hardening sau review TASK-036: import, bảng công và test lệch múi giờ
@@ -121,6 +121,7 @@ Các điểm cần làm cứng (đã đọc code khi review TASK-036):
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 10:17 — started in worktree ../HRM-TASK-067 on fix/TASK-067-hardening-sau-review-task-036-import-ban (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
