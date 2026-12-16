@@ -207,6 +207,7 @@ Xem chi tiết ca kiểm thử cho toàn bộ AC1–AC7, biên, bảo mật/RLS,
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 21:12 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after develop sync (TASK-069/TASK-072) and migration V202612161700 rename [code 43eb5fc1e004]
 - 2026-12-16 20:12 — finished, PR to develop
 - 2026-12-16 20:08 — checkpoint cp-8: Fix TC-17..TC-19 test refs in docs/qa/TASK-074.md
 - 2026-12-16 20:07 — Review: BLOCKER 0 · MAJOR 2 fixed (lockCompany on TaxTableService/OvertimeRateService; UI CREATE/UPDATE/DELETE split) — self-review [code ac28eb24335a]
