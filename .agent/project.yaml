@@ -30,7 +30,7 @@ gh_project:                  # optional GitHub Project for kit-task sync, as <ow
 # --- Commands (verified by the kit-onboard playbook; empty = skipped) ---
 # Steps: install format format_check lint typecheck arch test build audit docs up down logs
 # Multi-component repos: each cmd runs per component as (cd <path> && …) joined with &&.
-cmd_install: (if [ -f backend/pom.xml ]; then cd backend && mvn -B -q -DskipTests dependency:resolve; else echo "[skip] backend: chưa có backend/pom.xml"; fi) && (if [ -d frontend/src ]; then cd frontend && npm install; else echo "[skip] frontend: chưa có frontend/src"; fi)
+cmd_install: (if [ -f backend/pom.xml ]; then cd backend && mvn -B -q -DskipTests dependency:resolve; else echo "[skip] backend: chưa có backend/pom.xml"; fi) && (if [ -d frontend/src ]; then cd frontend && npm ci; else echo "[skip] frontend: chưa có frontend/src"; fi)
 cmd_format: (if [ -f backend/pom.xml ]; then cd backend && mvn -B -q spotless:apply; else echo "[skip] backend: chưa có backend/pom.xml"; fi) && (if [ -d frontend/src ]; then cd frontend && npx --no-install prettier --write .; else echo "[skip] frontend: chưa có frontend/src"; fi)
 cmd_format_check: (if [ -f backend/pom.xml ]; then cd backend && mvn -B -q spotless:check; else echo "[skip] backend: chưa có backend/pom.xml"; fi) && (if [ -d frontend/src ]; then cd frontend && npx --no-install prettier --check .; else echo "[skip] frontend: chưa có frontend/src"; fi)
 cmd_lint: (if [ -f backend/pom.xml ]; then cd backend && mvn -B -q checkstyle:check pmd:check; else echo "[skip] backend: chưa có backend/pom.xml"; fi) && (if [ -d frontend/src ]; then cd frontend && npx --no-install eslint . --max-warnings=0; else echo "[skip] frontend: chưa có frontend/src"; fi)
