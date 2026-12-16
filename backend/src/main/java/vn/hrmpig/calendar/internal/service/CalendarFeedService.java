@@ -43,18 +43,22 @@ public class CalendarFeedService {
   private final CalendarEventRepository events;
   private final CalendarAttendeeRepository attendees;
   private final CalendarAudienceResolver audience;
+  private final CalendarAutoEventProvider autoEvents;
   private final CalendarGuard guard;
   private final EmployeeFacade employees;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   CalendarFeedService(
       CalendarEventRepository events,
       CalendarAttendeeRepository attendees,
       CalendarAudienceResolver audience,
+      CalendarAutoEventProvider autoEvents,
       CalendarGuard guard,
       EmployeeFacade employees) {
     this.events = events;
     this.attendees = attendees;
     this.audience = audience;
+    this.autoEvents = autoEvents;
     this.guard = guard;
     this.employees = employees;
   }
@@ -77,6 +81,7 @@ public class CalendarFeedService {
         || activeLayers.contains(EventSourceType.PERSONAL_EVENT)) {
       appendPersistedEvents(results, companyId, caller, activeLayers, windowStart, windowEnd);
     }
+    autoEvents.append(results, companyId, caller, from, to, activeLayers);
     results.sort(
         Comparator.comparing(CalendarOccurrenceResponse::startAt)
             .thenComparing(CalendarOccurrenceResponse::title));
