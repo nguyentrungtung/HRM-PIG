@@ -117,6 +117,7 @@ const MENU: readonly MenuEntry[] = [
     items: [
       { to: paths.payrollFormulas, label: 'payroll.nav.formulas', authority: 'PAYROLL:VIEW' },
       { to: paths.payrollDryRun, label: 'payroll.nav.dryRun', authority: 'PAYROLL:VIEW' },
+      { to: paths.payrollTaxTables, label: 'payroll.nav.taxTables', authority: 'PAYROLL:VIEW' },
     ],
   },
   {

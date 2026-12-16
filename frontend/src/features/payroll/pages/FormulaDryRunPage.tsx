@@ -135,6 +135,7 @@ function DryRunResultCard({ result }: { result: DryRunResponse | null }): ReactE
         rowKey="code"
         dataSource={result.items}
         pagination={false}
+        scroll={{ x: 'max-content' }}
         columns={dryRunColumns(t)}
       />
     </Card>
@@ -151,6 +152,20 @@ function sanitizeOverrides(overrides: Record<string, number | null>): Record<str
   return clean;
 }
 
+interface DryRunControlsProps {
+  companyId: string;
+  employeeId: string | null;
+  month: Dayjs;
+  empError: string | null;
+  running: boolean;
+  variables: readonly PayrollVariable[];
+  overrides: Record<string, number | null>;
+  onEmployeeChange: (next: string | null) => void;
+  onMonthChange: (next: Dayjs) => void;
+  onOverrideChange: (code: string, value: number | null) => void;
+  onRun: () => void;
+}
+
 function DryRunControlsCard({
   companyId,
   employeeId,
@@ -163,51 +178,48 @@ function DryRunControlsCard({
   onMonthChange,
   onOverrideChange,
   onRun,
-}: {
-  companyId: string;
-  employeeId: string | null;
-  month: Dayjs;
-  empError: string | null;
-  running: boolean;
-  variables: readonly PayrollVariable[];
-  overrides: Record<string, number | null>;
-  onEmployeeChange: (next: string | null) => void;
-  onMonthChange: (next: Dayjs) => void;
-  onOverrideChange: (code: string, value: number | null) => void;
-  onRun: () => void;
-}): ReactElement {
+}: DryRunControlsProps): ReactElement {
   const { t } = useTranslation();
   return (
     <Card className="mb-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Form.Item
-          label={t('payroll.dryRun.employee')}
-          required
-          validateStatus={empError ? 'error' : undefined}
-          help={empError}
-          className="mb-0"
-        >
-          <EmployeeSelect companyId={companyId} value={employeeId} onChange={onEmployeeChange} />
-        </Form.Item>
-        <Form.Item label={t('payroll.dryRun.month')} className="mb-0">
-          <DatePicker
-            picker="month"
-            format="MM/YYYY"
-            allowClear={false}
-            className="w-full"
-            value={month}
-            onChange={(next) => {
-              if (next) onMonthChange(next);
-            }}
-          />
-        </Form.Item>
-        <div className="flex items-end">
-          <Button type="primary" icon={<PlayCircleOutlined />} loading={running} onClick={onRun}>
-            {t('payroll.dryRun.run')}
-          </Button>
+      <Form layout="vertical" component="div">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <Form.Item
+            htmlFor="dry-run-employee"
+            label={t('payroll.dryRun.employee')}
+            required
+            validateStatus={empError ? 'error' : undefined}
+            help={empError}
+            className="mb-0"
+          >
+            <EmployeeSelect
+              id="dry-run-employee"
+              companyId={companyId}
+              value={employeeId}
+              onChange={onEmployeeChange}
+            />
+          </Form.Item>
+          <Form.Item htmlFor="dry-run-month" label={t('payroll.dryRun.month')} className="mb-0">
+            <DatePicker
+              id="dry-run-month"
+              picker="month"
+              format="MM/YYYY"
+              allowClear={false}
+              className="w-full"
+              value={month}
+              onChange={(next) => {
+                if (next) onMonthChange(next);
+              }}
+            />
+          </Form.Item>
+          <div className="flex items-end">
+            <Button type="primary" icon={<PlayCircleOutlined />} loading={running} onClick={onRun}>
+              {t('payroll.dryRun.run')}
+            </Button>
+          </div>
         </div>
-      </div>
-      <OverridesPanel variables={variables} overrides={overrides} onChange={onOverrideChange} />
+        <OverridesPanel variables={variables} overrides={overrides} onChange={onOverrideChange} />
+      </Form>
     </Card>
   );
 }
@@ -247,7 +259,7 @@ export function FormulaDryRunPage(): ReactElement | null {
   };
 
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <Typography.Title level={3} className="mb-4">
         {t('payroll.dryRun.title')}
       </Typography.Title>

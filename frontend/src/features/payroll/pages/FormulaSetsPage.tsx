@@ -414,6 +414,7 @@ function FormulaTable({
       rowKey="code"
       dataSource={items}
       pagination={false}
+      scroll={{ x: 'max-content' }}
       locale={{ emptyText: <FormulaEmptyState canUpdate={canUpdate} onAdd={onAdd} /> }}
       columns={columns}
     />
@@ -508,7 +509,7 @@ export function FormulaSetsPage(): ReactElement | null {
   const canUpdate = can(me.data, companyId, 'PAYROLL:UPDATE');
   const loadError = isFormulaSetNotFound(draft.activeQuery.error) ? null : draft.activeQuery.error;
   return (
-    <div>
+    <div className="min-w-0 max-w-full">
       <FormulaHeader
         versionNumber={draft.activeQuery.data?.versionNumber}
         canUpdate={canUpdate}

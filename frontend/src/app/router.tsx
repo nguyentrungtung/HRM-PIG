@@ -147,6 +147,9 @@ const page = {
   payrollDryRun: (async () => ({
     Component: (await import('../features/payroll')).FormulaDryRunPage,
   })) satisfies Lazy,
+  payrollTaxTables: (async () => ({
+    Component: (await import('../features/payroll')).TaxTablesPage,
+  })) satisfies Lazy,
 };
 
 export const routes: RouteObject[] = [
@@ -339,6 +342,11 @@ export const routes: RouteObject[] = [
             handle: { crumb: 'payroll.nav.dryRun' },
           },
         ],
+      },
+      {
+        path: paths.payrollTaxTables,
+        lazy: page.payrollTaxTables,
+        handle: { crumb: 'payroll.nav.taxTables' },
       },
       {
         path: paths.systemStatus,
