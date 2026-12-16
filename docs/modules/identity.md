@@ -3,7 +3,7 @@ title: Module identity — tài khoản, đăng nhập, vai trò và quyền
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 # Module identity — tài khoản, đăng nhập, vai trò và quyền
 
@@ -13,15 +13,15 @@ updated: 2026-12-11
 ## Mục đích và phạm vi hiện có
 Đăng nhập bằng phiên máy chủ; tài khoản mời qua email rồi tự đặt mật khẩu; vai trò theo từng công ty với quyền và phạm vi
 dữ liệu; cung cấp cho module khác "người gọi được làm gì, thấy tới đâu". Đã làm: US-10 (TASK-012), US-08, US-09 (TASK-015),
-khoá lạc quan khi sửa vai trò (TASK-049), tài khoản mẫu cho dev (TASK-050).
-Chưa làm: đổi/quên mật khẩu, quản lý phiên, cảnh báo đăng nhập lạ, tự khoá khi nghỉ việc (TASK-023).
+khoá lạc quan khi sửa vai trò (TASK-049), tài khoản mẫu cho dev (TASK-050), đổi mật khẩu, quản lý phiên, cảnh báo thiết bị lạ và tự khoá khi nghỉ việc (TASK-023, TASK-078).
+Chưa làm: quên mật khẩu / đặt lại mật khẩu qua email, MFA (R-01).
 
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/identity/` (API công khai ở gốc package; `internal/{config,controller,service,repository,entity,dto}`) |
 | Frontend | `frontend/src/features/identity/` (`/login`, `/activate`); `frontend/src/features/access/` (`/roles`, `/accounts`) |
 | Migration | `V202612092200__identity_account.sql`, `V202612101500__iam_roles.sql`, `V202612111500__iam_one_role_per_company.sql` |
-| Test | `AuthIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`; ca kiểm thử `docs/qa/TASK-012.md`, `TASK-015.md`, `TASK-049.md`, `TASK-057.md` |
+| Test | `AuthIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`, `PasswordChangeIntegrationTest`, `SessionManagementIntegrationTest`, `LoginAlertIntegrationTest`, `AccountDeactivationIntegrationTest`; ca kiểm thử `docs/qa/TASK-012.md`, `TASK-015.md`, `TASK-023.md`, `TASK-049.md`, `TASK-057.md`, `TASK-078.md` |
 
 ## Dữ liệu
 Bảng `iam_account`, `iam_role`, `iam_role_permission`, `iam_role_assignment`, `iam_one_time_token`, `iam_known_device` — chi tiết cột, ERD:
@@ -87,7 +87,8 @@ sẵn nằm trong cache `role-permissions`, xoá khi có `AccessChanged` (vai tr
   phiên của một tài khoản. Ra ngoài một phiên chỉ có **handle** = 32 ký tự hex đầu của SHA-256 id phiên, không bao giờ trả id thật.
 - **Đổi mật khẩu** `POST /auth/password`: mật khẩu hiện tại sai → 400 `WRONG_PASSWORD`, tính vào bộ đếm khoá tạm như đăng nhập
   sai. Đúng → băm mới, xoá mọi phiên khác **trước**, rồi `changeSessionId()` cho phiên này (Spring Session chỉ lưu id mới khi
-  request kết thúc — làm ngược lại sẽ xoá nhầm phiên hiện tại).
+  request kết thúc — làm ngược lại sẽ xoá nhầm phiên hiện tại). Đồng thời phát `PasswordChanged` → `LoginAlertMailer` gửi email
+  thông báo sau commit (thời điểm giờ VN, link `/me/sessions`; lỗi SMTP chỉ ghi log WARN, không làm fail đổi mật khẩu — `TASK-078`).
 - **Phiên của tôi**: `GET /auth/sessions` (trình duyệt/HĐH tách bằng `UserAgents`, IP, lúc đăng nhập, hoạt động cuối,
   `current`), `DELETE /auth/sessions/{handle}` (404 nếu không phải phiên của mình). Quản trị: `POST /accounts/{id}/sessions/revoke`
   (cùng quyền với khoá tài khoản).
@@ -98,7 +99,10 @@ sẵn nằm trong cache `role-permissions`, xoá khi có `AccessChanged` (vai tr
 
 ## Khoá khi nghỉ việc (US-50, BR-41, TASK-023)
 - employee ghi nhận ngày làm việc cuối → gọi `IdentityFacade.scheduleDeactivation(accountId, lastDay)` (cùng transaction) →
-  `iam_account.deactivate_after`. Huỷ nghỉ việc gọi lại với `null`.
+  `iam_account.deactivate_after`. Huỷ nghỉ việc gọi lại với `null`. Khi tạo tài khoản (`AccountService`), `identity` tra SPI
+  `EmployeeLeavingLookup` (do `employee` cài đặt): nếu hồ sơ đã nghỉ (`TERMINATED` hoặc `leavingOn < hôm nay`) → từ chối
+  422 `IDENTITY_EMPLOYEE_LEFT`; nếu có `leavingOn` (hôm nay/tương lai) → gán sẵn `deactivate_after = leavingOn` (`TASK-078`).
+  `ActivationService` cũng chặn kích hoạt nếu tài khoản đã quá hạn nghỉ (`403 ACCOUNT_DEACTIVATED`).
 - `Account.isActiveOn(today)` (giờ VN, `Dates.today`): `ACTIVE` và chưa qua `deactivate_after`. Dùng ở đăng nhập và kiểm mỗi
   request (`AccessService.isActive`) → từ 00:00 ngày hôm sau tài khoản đã bị chặn dù job chưa chạy.
 - Job `AccountDeactivationScheduler` 00:05 giờ VN (`app.identity.deactivation-cron`): tài khoản `ACTIVE` quá hạn → `DISABLED`,
@@ -146,7 +150,8 @@ Hợp đồng: tag `identity` (đăng nhập, kích hoạt) và `access` (tài k
   COMPANY hoặc GROUP trong công ty — "HR công ty" của luồng duyệt (TASK-026 Q3, [workflow](workflow.md)).
 - `IdentityFacade.companyAdvanceHrEmails(companyId)` và `emailByAccountId(accountId)`: phục vụ gửi email thông báo tạm ứng cho HR công ty và người đề nghị (TASK-061, [advance](advance.md)).
 - Sự kiện `AccountCreated(accountId, email)`: employee gắn hồ sơ cùng email ([employee](employee.md)).
-- `IdentityFacade.scheduleDeactivation(accountId, lastDay | null)`: employee đặt/huỷ ngày khoá khi ghi nhận/huỷ nghỉ việc (TASK-023).
+- `IdentityFacade.scheduleDeactivation(accountId, lastDay | null)` và `deactivateForLeaving(accountId)`: employee đặt/huỷ ngày khoá khi ghi nhận/huỷ nghỉ việc hoặc khi liên kết tài khoản (`TASK-023`, `TASK-078`).
+- SPI `EmployeeLeavingLookup`: `employee` cài đặt để `AccountService` kiểm tra trạng thái nghỉ việc theo email trước khi tạo tài khoản (`TASK-078`).
 - `SessionTenantResolver` cài `TenantResolver` của shared: ngữ cảnh công ty lấy từ phiên, không truy vấn DB.
 
 ## Liên quan module khác

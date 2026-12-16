@@ -54,6 +54,9 @@ public class ActivationService {
             .findById(token.getAccountId())
             .filter(a -> a.getStatus() == AccountStatus.PENDING)
             .orElseThrow(ActivationService::invalid);
+    if (account.hasLeft(Dates.today(clock))) {
+      throw new BusinessException(IdentityErrorCode.ACCOUNT_DEACTIVATED);
+    }
     policy.check(password); // BR-39: no common password (TASK-023 AC10)
     token.use(now);
     account.activate(passwordEncoder.encode(password));

@@ -1,11 +1,15 @@
 package vn.hrmpig.identity.internal.service;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,6 +17,7 @@ import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.AccountCreated;
 import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.EmployeeLeavingLookup;
 import vn.hrmpig.identity.internal.dto.AccountRequest;
 import vn.hrmpig.identity.internal.dto.AccountResponse;
 import vn.hrmpig.identity.internal.dto.AssignmentDto;
@@ -42,9 +47,12 @@ public class AccountService {
   private final ApplicationEventPublisher events;
   private final AccountSessions sessions;
   private final AuditFacade audit;
+  private final ObjectProvider<EmployeeLeavingLookup> leavingLookup;
+  private final Clock clock;
 
   /**
-   * Wires the repositories, the assignment rules, invitations, events, sessions and the audit log.
+   * Wires the repositories, the assignment rules, invitations, events, sessions, audit log,
+   * employee leaving lookup and clock.
    */
   @SuppressWarnings("PMD.ExcessiveParameterList")
   public AccountService(
@@ -54,7 +62,9 @@ public class AccountService {
       Invitations invitations,
       ApplicationEventPublisher events,
       AccountSessions sessions,
-      AuditFacade audit) {
+      AuditFacade audit,
+      ObjectProvider<EmployeeLeavingLookup> leavingLookup,
+      Clock clock) {
     this.accounts = accounts;
     this.assignments = assignments;
     this.assigner = assigner;
@@ -62,6 +72,8 @@ public class AccountService {
     this.events = events;
     this.sessions = sessions;
     this.audit = audit;
+    this.leavingLookup = leavingLookup;
+    this.clock = clock;
   }
 
   /**
@@ -221,7 +233,19 @@ public class AccountService {
     if (accounts.existsByEmailIgnoreCase(email)) {
       throw new BusinessException(IdentityErrorCode.EMAIL_EXISTS, "E-mail already used");
     }
-    return accounts.saveAndFlush(Account.invited(email));
+    EmployeeLeavingLookup lookup = leavingLookup.getIfAvailable();
+    Optional<EmployeeLeavingLookup.LeavingState> leaving =
+        lookup == null ? Optional.empty() : lookup.findByEmail(email);
+    LocalDate today = Dates.today(clock);
+    if (leaving.isPresent() && leaving.get().hasLeft(today)) {
+      throw new BusinessException(
+          IdentityErrorCode.EMPLOYEE_LEFT, "The employee with this e-mail has already left");
+    }
+    Account account = Account.invited(email);
+    leaving
+        .map(EmployeeLeavingLookup.LeavingState::leavingOn)
+        .ifPresent(account::scheduleDeactivation);
+    return accounts.saveAndFlush(account);
   }
 
   private void finishInvite(Account account) {
