@@ -81,7 +81,7 @@ public class IncomingCorrespondenceService {
   @Transactional
   public IncomingLetterDetailResponse registerIncoming(
       UUID companyId, RegisterIncomingRequest request) {
-    checkCompany(companyId);
+    CorrespondenceSupport.checkCompany(orgs, companyId);
     CallerAccess caller = guard.requireCompanyScope(companyId, Action.CREATE);
     CorrespondenceRegister register =
         registerService.lockForDirection(companyId, request.registerId(), LetterDirection.INCOMING);
@@ -92,15 +92,14 @@ public class IncomingCorrespondenceService {
     String formatted =
         CorrespondenceRules.formatNumber(number, register.getYear(), register.getCode());
     CorrespondenceLetter.IncomingSpec spec =
-        new CorrespondenceLetter.IncomingSpec(
-            request.originalNumber().strip(),
+        buildIncomingSpec(
+            request.originalNumber(),
             request.documentDate(),
             request.receivedDate(),
-            request.sender().strip(),
-            request.subject().strip(),
-            CorrespondenceRules.trimToNull(request.content()),
-            scan == null ? null : scan.id(),
-            scan == null ? null : scan.originalName());
+            request.sender(),
+            request.subject(),
+            request.content(),
+            scan);
     CorrespondenceLetter saved =
         letters.saveAndFlush(
             CorrespondenceLetter.incoming(
@@ -136,15 +135,14 @@ public class IncomingCorrespondenceService {
         attachmentService.requireValid(
             letter.getCompanyId(), request.scanAttachmentId(), AttachmentKind.SCAN);
     letter.updateIncomingMetadata(
-        new CorrespondenceLetter.IncomingSpec(
-            request.originalNumber().strip(),
+        buildIncomingSpec(
+            request.originalNumber(),
             request.documentDate(),
             request.receivedDate(),
-            request.sender().strip(),
-            request.subject().strip(),
-            CorrespondenceRules.trimToNull(request.content()),
-            scan == null ? null : scan.id(),
-            scan == null ? null : scan.originalName()));
+            request.sender(),
+            request.subject(),
+            request.content(),
+            scan));
     CorrespondenceLetter saved = letters.saveAndFlush(letter);
     audit.letter(
         saved.getCompanyId(),
@@ -199,7 +197,7 @@ public class IncomingCorrespondenceService {
                 letter.getCompanyId(),
                 new CorrespondenceAssignment.AssignmentActors(
                     caller.accountId(),
-                    actorName(caller),
+                    CorrespondenceSupport.actorName(employees, caller),
                     assignee.id(),
                     assignee.accountId(),
                     assignee.unitId(),
@@ -258,29 +256,31 @@ public class IncomingCorrespondenceService {
   }
 
   private CorrespondenceLetter lockIncoming(UUID id) {
-    return letters
-        .findForUpdateById(id)
-        .filter(l -> l.getDirection() == LetterDirection.INCOMING)
-        .orElseThrow(() ->
-            new BusinessException(
-                CorrespondenceErrorCode.COR_LETTER_NOT_FOUND, "Letter not found"));
+    return CorrespondenceSupport.lockLetter(letters, id, LetterDirection.INCOMING);
+  }
+
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  private static CorrespondenceLetter.IncomingSpec buildIncomingSpec(
+      String originalNumber,
+      LocalDate documentDate,
+      LocalDate receivedDate,
+      String sender,
+      String subject,
+      String content,
+      AttachmentFacade.StoredAttachment scan) {
+    return new CorrespondenceLetter.IncomingSpec(
+        originalNumber.strip(),
+        documentDate,
+        receivedDate,
+        sender.strip(),
+        subject.strip(),
+        CorrespondenceRules.trimToNull(content),
+        scan == null ? null : scan.id(),
+        scan == null ? null : scan.originalName());
   }
 
   private String registerName(UUID registerId) {
     return registers.findById(registerId).map(CorrespondenceRegister::getName).orElse("");
-  }
-
-  private String actorName(CallerAccess caller) {
-    return employees
-        .profileByAccount(caller.accountId())
-        .map(EmployeeProfile::fullName)
-        .orElse(caller.email());
-  }
-
-  private void checkCompany(UUID companyId) {
-    if (!orgs.companyVisible(companyId)) {
-      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
-    }
   }
 
   private LocalDate today() {

@@ -26,7 +26,6 @@ import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
-import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.StaleEdits;
 import vn.hrmpig.workflow.RequestDecided;
 import vn.hrmpig.workflow.WorkflowFacade;
@@ -76,7 +75,7 @@ public class OutgoingCorrespondenceService {
   @Transactional
   public OutgoingLetterDetailResponse createDraft(
       UUID companyId, CreateOutgoingDraftRequest request) {
-    checkCompany(companyId);
+    CorrespondenceSupport.checkCompany(orgs, companyId);
     CallerAccess caller = guard.require(companyId, Action.CREATE);
     EmployeeProfile author =
         employees
@@ -243,7 +242,11 @@ public class OutgoingCorrespondenceService {
         attachmentService.requireValid(
             letter.getCompanyId(), request.scanAttachmentId(), AttachmentKind.SCAN);
     letter.publish(
-        scan.id(), scan.originalName(), caller.accountId(), actorName(caller), clock.instant());
+        scan.id(),
+        scan.originalName(),
+        caller.accountId(),
+        CorrespondenceSupport.actorName(employees, caller),
+        clock.instant());
     CorrespondenceLetter saved = letters.saveAndFlush(letter);
     audit.letter(
         saved.getCompanyId(),
@@ -324,24 +327,6 @@ public class OutgoingCorrespondenceService {
   }
 
   private CorrespondenceLetter lockOutgoing(UUID id) {
-    return letters
-        .findForUpdateById(id)
-        .filter(l -> l.getDirection() == LetterDirection.OUTGOING)
-        .orElseThrow(() ->
-            new BusinessException(
-                CorrespondenceErrorCode.COR_LETTER_NOT_FOUND, "Letter not found"));
-  }
-
-  private String actorName(CallerAccess caller) {
-    return employees
-        .profileByAccount(caller.accountId())
-        .map(EmployeeProfile::fullName)
-        .orElse(caller.email());
-  }
-
-  private void checkCompany(UUID companyId) {
-    if (!orgs.companyVisible(companyId)) {
-      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
-    }
+    return CorrespondenceSupport.lockLetter(letters, id, LetterDirection.OUTGOING);
   }
 }

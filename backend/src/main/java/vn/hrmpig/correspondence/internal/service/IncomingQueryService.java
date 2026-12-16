@@ -5,10 +5,8 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -36,7 +34,6 @@ import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.identity.Feature;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
-import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.PageResponse;
 
 /** Read queries for incoming correspondence with data-scope filtering. */
@@ -69,9 +66,7 @@ public class IncomingQueryService {
   @Transactional(readOnly = true)
   public PageResponse<IncomingLetterSummaryResponse> list(
       UUID companyId, IncomingLetterQuery query) {
-    if (!orgs.companyVisible(companyId)) {
-      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
-    }
+    CorrespondenceSupport.checkCompany(orgs, companyId);
     CallerAccess caller = guard.require(companyId, Action.VIEW);
     validatePagination(query.page(), query.size());
     Pageable pageable =
@@ -119,15 +114,7 @@ public class IncomingQueryService {
   private PageResponse<IncomingLetterSummaryResponse> mapPage(
       Page<CorrespondenceLetter> page, LocalDate today) {
     List<UUID> letterIds = page.getContent().stream().map(CorrespondenceLetter::getId).toList();
-    List<UUID> registerIds =
-        page.getContent().stream().map(CorrespondenceLetter::getRegisterId).distinct().toList();
-    Map<UUID, String> regNames =
-        registerIds.isEmpty()
-            ? Map.of()
-            : registers.findByIdIn(registerIds).stream()
-                .collect(
-                    Collectors.toMap(
-                        CorrespondenceRegister::getId, CorrespondenceRegister::getName));
+    Map<UUID, String> regNames = CorrespondenceSupport.registerNames(registers, page.getContent());
     Map<UUID, List<CorrespondenceAssignment>> byLetter =
         letterIds.isEmpty()
             ? Map.of()
@@ -166,43 +153,31 @@ public class IncomingQueryService {
   private static Specification<CorrespondenceLetter> buildSpec(
       UUID companyId, IncomingLetterQuery query, ScopeFilter scope, Set<UUID> overdueIds) {
     return (root, cq, cb) -> {
-      List<Predicate> predicates = new ArrayList<>();
-      predicates.add(cb.equal(root.get("companyId"), companyId));
-      predicates.add(cb.equal(root.get("direction"), LetterDirection.INCOMING));
-      if (query.registerId() != null) {
-        predicates.add(cb.equal(root.get("registerId"), query.registerId()));
-      }
-      if (query.year() != null) {
-        predicates.add(cb.equal(root.get("year"), query.year()));
-      }
-      if (query.status() != null) {
-        predicates.add(cb.equal(root.get("status"), query.status()));
-      }
+      List<Predicate> predicates =
+          CorrespondenceSupport.basePredicates(
+              root,
+              cb,
+              new CorrespondenceSupport.BaseFilter(
+                  companyId,
+                  LetterDirection.INCOMING,
+                  query.registerId(),
+                  query.year(),
+                  query.status()));
       if (overdueIds != null) {
         predicates.add(root.get("id").in(overdueIds));
       }
-      addSearchPredicate(predicates, root, cb, query.q());
+      CorrespondenceSupport.addSearchPredicate(
+          predicates,
+          root,
+          cb,
+          query.q(),
+          "formattedNumber",
+          "originalNumber",
+          "sender",
+          "subject");
       addScopePredicate(predicates, root, cb, scope);
       return cb.and(predicates.toArray(Predicate[]::new));
     };
-  }
-
-  private static void addSearchPredicate(
-      List<Predicate> predicates,
-      Root<CorrespondenceLetter> root,
-      CriteriaBuilder cb,
-      String rawQuery) {
-    String q = CorrespondenceRules.trimToNull(rawQuery);
-    if (q == null) {
-      return;
-    }
-    String pattern = "%" + q.toLowerCase(Locale.ROOT) + "%";
-    predicates.add(
-        cb.or(
-            cb.like(cb.lower(root.get("formattedNumber")), pattern),
-            cb.like(cb.lower(root.get("originalNumber")), pattern),
-            cb.like(cb.lower(root.get("sender")), pattern),
-            cb.like(cb.lower(root.get("subject")), pattern)));
   }
 
   private static void addScopePredicate(
