@@ -15,7 +15,7 @@ branch: fix/TASK-067-hardening-sau-review-task-036-import-ban
 worktree: ../HRM-TASK-067
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-16 10:45
 started: 2026-12-16
 done:
 ---
@@ -54,46 +54,79 @@ Các điểm cần làm cứng (đã đọc code khi review TASK-036):
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — n/a: không đổi quyền; giữ nguyên `guard`/`CallerAccess` của TASK-036 (HR quản lý công ty, phạm vi dữ liệu theo vai trò).
+- [x] Data & validation — tiêu đề Wise Eye: dãy số ngày ở hàng "Mã nhân viên" phải trùng từng ngày của kỳ "Từ ngày … đến ngày …"; ô công thức Excel đọc giá trị đã lưu trong tệp (cached), không tính lại.
+- [x] Edge cases — hai lần tải số dư đầu kỳ cùng lúc; hai lần tính bảng công đầu tiên cùng lúc; nhân viên nghỉ việc/sửa ngày vào làm sau khi chốt; ô công thức không có giá trị lưu hoặc lỗi (#REF!).
+- [x] Errors — Wise Eye lệch cột: 422 `IMPORT_FILE_INVALID` "Cột ngày không khớp kỳ …"; số dư đầu kỳ trùng do tải đồng thời: 422 lỗi dòng "Nhân viên đã có số dư đầu kỳ năm …" (như khi tải tuần tự); tính bảng công đồng thời: lần sau chờ lần trước, không còn 500/409.
+- [x] Numbers — n/a: không thêm giới hạn mới; khoá chỉ giữ trong một giao dịch.
+- [x] State — n/a: không đổi trạng thái DRAFT/CLOSED; bảng đã chốt chỉ đổi cách chọn dòng hiển thị.
+- [x] Integrations — n/a: không gọi hệ thống ngoài.
+- [x] Scope — xem "Out of scope".
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| 1 | Tệp Wise Eye có cột ngày không khớp kỳ (thiếu/thừa/sai thứ tự): từ chối cả tệp hay tự ghép theo số ngày ở tiêu đề? | Từ chối cả tệp với thông báo rõ ("Cột ngày không khớp kỳ …") | Tùng Nguyễn / 2026-12-16 |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [ ] AC1 — Cho tệp Wise Eye có kỳ 01/11–30/11 nhưng hàng tiêu đề thiếu hoặc thừa một cột ngày (hoặc số ngày sai thứ tự), Khi HR tải lên, Thì hệ thống từ chối cả tệp (422 `IMPORT_FILE_INVALID`, "Cột ngày không khớp kỳ …") và không ghi giờ chấm nào.
+- [ ] AC2 — Cho tệp Wise Eye có cột ngày khớp đúng kỳ, Khi HR tải lên, Thì giờ chấm được gán đúng ngày ghi ở tiêu đề (như hiện nay).
+- [ ] AC3 — Cho đã có một dòng "Số dư đầu kỳ" của nhân viên A năm 2026 được ghi bởi một lần tải khác chạy song song, Khi lần tải thứ hai ghi cùng nhân viên và năm, Thì CSDL từ chối bản ghi trùng (chỉ mục duy nhất), lần tải đó trả 422 lỗi dòng "Nhân viên đã có số dư đầu kỳ năm 2026" và số dư không bị cộng đôi.
+- [ ] AC4 — Cho tháng chưa có bảng công, Khi hai yêu cầu tính bảng công đầu tiên chạy cùng lúc, Thì cả hai thành công (200), chỉ có một bảng công của tháng đó và không có lỗi 500/409.
+- [ ] AC5 — Cho bảng công tháng 11 đã chốt có dòng của nhân viên B, Khi HR sửa ngày nghỉ việc/ngày vào làm của B ra ngoài tháng 11 sau khi chốt, Thì màn xem và file xuất bảng công tháng 11 vẫn có dòng của B như lúc chốt.
+- [ ] AC6 — Cho tệp Excel nhập dữ liệu có ô ngày là công thức (`=DATE(2026;1;15)`) và ô số là công thức, Khi HR tải lên, Thì hệ thống đọc giá trị đã lưu của ô (2026-01-15, số) thay vì báo sai định dạng; ô công thức lỗi hoặc không có giá trị lưu được coi là trống.
+- [ ] AC7 — Cho các service bảng công và đơn từ, Khi test đặt một `Clock` cố định, Thì thời điểm tính/chốt/duyệt/thu hồi ghi theo `Clock` đó (các service dùng bean `Clock` chung thay vì tự tạo `Clock.systemUTC()`).
+- [ ] AC8 — Cho CI chạy lúc 00:00–07:00 giờ Việt Nam, Khi chạy `ContractIntegrationTest.expiringContractIsLabelledAndHrNotified`, Thì test vẫn xanh vì ngày "hôm nay" lấy theo cùng `Clock` với server.
 
 ## Out of scope
+- Đổi múi giờ dùng chung của server (`ClockConfig` UTC) sang giờ Việt Nam: ngày hết hạn hợp đồng hiện tính theo UTC (lệch 1 ngày từ 00:00–07:00) — cần quyết định riêng (task sau nếu muốn).
+- `AuditFacadeImpl` tự tạo `Clock.systemUTC()`: ngoài phạm vi chấm công/đơn từ.
+- Đổi giao diện; đổi API (không thêm endpoint, không đổi schema response).
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+1. **Wise Eye (AC1–2):** `WiseEyeLayout.layoutOf` đọc giá trị số của từng ô ngày ở hàng tiêu đề và so với `from.plusDays(i).getDayOfMonth()`; số cột khác số ngày của kỳ hoặc một số lệch → `notWiseEye("Cột ngày không khớp kỳ …")`. `WiseEyeMatrixParser.readTimes` giữ cách gán theo vị trí (đã được kiểm khớp).
+2. **Số dư đầu kỳ (AC3):** migration thêm chỉ mục duy nhất một phần `lv_adjustment (employee_id, year) where reason = 'Số dư đầu kỳ'`. `LeaveOpeningImportService.write` bắt `DataIntegrityViolationException` khi `saveAndFlush` dòng điều chỉnh → ném lỗi dòng như kiểm tra tuần tự (giao dịch rollback cả lần tải).
+3. **Bảng công đầu tiên (AC4):** `TimesheetService.openDraft` gọi `pg_advisory_xact_lock` theo (công ty, tháng) trước bước tìm-hoặc-tạo, nên lần thứ hai chờ, rồi thấy bảng vừa tạo. Khoá tự nhả khi giao dịch kết thúc.
+4. **Bảng đã chốt (AC5):** `TimesheetViews.build` khi trạng thái CLOSED lấy nhân viên bằng `employedBetween(company, EVER, NEVER)` (cách `ReducedHoursService` đã dùng) và giữ những người có ngày công đã lưu; `limit` (xem phiên bản) cũng tra như vậy để không mất `accountId`. Bảng nháp giữ lọc theo tháng.
+5. **Ô công thức (AC6):** `ExcelImports.cells` với ô FORMULA dùng `getCachedFormulaResultType()`: NUMERIC định dạng ngày → ngày ISO; NUMERIC → `DataFormatter.formatRawCellContents`; STRING/BOOLEAN → giá trị; ERROR/không có → bỏ qua (trống). Không dùng `FormulaEvaluator`.
+6. **Clock (AC7):** `TimesheetService`, `TimesheetCloser`, `TimesheetDayEditor`, `RequestService`, `RequestDecisionService`, `RequestRevokeService` nhận `Clock` qua constructor (bean `ClockConfig`).
+7. **Test hợp đồng (AC8):** `ContractIntegrationTest` tiêm `Clock` và dùng `LocalDate.now(clock)`.
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- Wise Eye: tự ghép giờ chấm theo số ngày ở tiêu đề thay vì từ chối — thua vì tệp lệch cột thường là tệp đã bị sửa tay/không đúng mẫu; ghép tiếp có thể ghi giờ sai mà HR không biết (xem Câu hỏi 1).
+- Bảng công đồng thời: `insert … on conflict do nothing` bằng SQL gốc — thua vì bỏ qua auditing của entity (`created_by`); bắt lỗi trùng trong cùng giao dịch không được vì Postgres huỷ giao dịch sau lỗi.
+- Ô công thức: `FormulaEvaluator` tính lại — thua vì có thể tham chiếu tệp ngoài/hàm nặng (rủi ro DoS); giá trị cache là cái người dùng thấy trong Excel.
+- Bảng đã chốt: hiển thị từ ảnh chụp phiên bản lúc chốt — thua vì view hiện tại còn ghép quy tắc/ngày đã lưu; chọn dòng theo ngày công đã lưu là thay đổi nhỏ nhất.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- `attendance/internal/service/punch/WiseEyeLayout.java`, `WiseEyeMatrixParser.java` (nhập chấm công Wise Eye).
+- `leave/internal/service/LeaveOpeningImportService.java`; migration mới `V2026121610xx__leave_opening_unique.sql` (bảng `lv_adjustment`).
+- `attendance/internal/service/timesheet/TimesheetService.java`, `TimesheetRepository` (khoá advisory), `TimesheetViews.java` (màn xem, file xuất, phiên bản dùng chung), `TimesheetCloser.java`, `TimesheetDayEditor.java`.
+- `shared/excel/ExcelImports.java` (mọi màn nhập Excel dùng chung: hợp đồng, số dư phép, …).
+- `workflow/internal/service/RequestService.java`, `RequestDecisionService.java`, `RequestRevokeService.java`.
+- Test: `WiseEyeMatrixParserTest`, `ExcelImportsSafetyTest`, `OpeningDataImportIntegrationTest`, `TimesheetIntegrationTest`, `ContractIntegrationTest`.
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- Migration chỉ mục duy nhất sẽ lỗi nếu CSDL đang có hai dòng "Số dư đầu kỳ" cùng nhân viên/năm (đúng lỗi AC3). Kiểm trước khi deploy bằng truy vấn đếm trùng (ghi trong §7); dev hiện chưa có dữ liệu này.
+- Tệp Wise Eye thật (T4/T7/T9/T10/T11.26) có thể có cột ngày khác kỳ → bị từ chối. Sẽ chạy thử parser với các tệp này trên máy (không commit, không in nội dung) trước khi chốt.
+- `ExcelImports` dùng chung: đổi đọc ô công thức ảnh hưởng mọi màn nhập; ô thường không đổi. Có test cho cả ô thường.
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. Wise Eye kiểm cột ngày + test (AC1–2) → checkpoint.
+2. Ô công thức Excel + test (AC6) → checkpoint.
+3. Chỉ mục số dư đầu kỳ + bắt lỗi trùng + test (AC3) → checkpoint.
+4. Khoá advisory bảng công + bảng đã chốt giữ dòng + test (AC4–5) → checkpoint.
+5. Tiêm `Clock` + sửa test hợp đồng (AC7–8) → checkpoint, `kit-run testcov`.
 
 ## 4. Test plan
 <!-- Link docs/qa/TASK-067.md (create: .agent/scripts/kit-new testplan TASK-067) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+docs/qa/TASK-067.md
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -121,6 +154,8 @@ Các điểm cần làm cứng (đã đọc code khi review TASK-036):
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 10:52 — checkpoint cp-1: Slice 1: validate Wise Eye day columns against period (AC1-2)
+- 2026-12-16 10:45 — Plan approved by Tùng Nguyễn
 - 2026-12-16 10:17 — started in worktree ../HRM-TASK-067 on fix/TASK-067-hardening-sau-review-task-036-import-ban (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
