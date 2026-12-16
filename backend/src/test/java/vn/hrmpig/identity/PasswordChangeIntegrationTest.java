@@ -1,19 +1,35 @@
 package vn.hrmpig.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.entity.OneTimeToken;
@@ -23,6 +39,7 @@ import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
 
 /** BR-39 (TASK-023): change password, wrong current password, common password at activation. */
+@ExtendWith(OutputCaptureExtension.class)
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = {
@@ -42,6 +59,7 @@ class PasswordChangeIntegrationTest extends IntegrationTestSupport {
   @Autowired private AccountRepository accounts;
   @Autowired private OneTimeTokenRepository tokens;
   @Autowired private PasswordEncoder passwordEncoder;
+  @MockitoBean private JavaMailSender mail;
 
   @Test
   void changesPasswordAndKeepsThisSession() {
@@ -132,6 +150,58 @@ class PasswordChangeIntegrationTest extends IntegrationTestSupport {
     }
     assertThat(accounts.findById(invited.getId()))
         .hasValueSatisfying(a -> assertThat(a.getStatus()).isEqualTo(AccountStatus.PENDING));
+  }
+
+  @Test
+  void changePasswordSendsAlertEmail() {
+    String email = activeAccount();
+    try (ApiClient me = new ApiClient(port).login(email, PASSWORD)) {
+      assertThat(
+              me.post("/api/v1/auth/password", change("wrong-password-1", NEW_PASSWORD))
+                  .statusCode())
+          .isEqualTo(400);
+      await()
+          .during(Duration.ofMillis(200))
+          .atMost(Duration.ofSeconds(2))
+          .untilAsserted(() -> verify(mail, never()).send(any(SimpleMailMessage.class)));
+      assertThat(me.post("/api/v1/auth/password", change(PASSWORD, NEW_PASSWORD)).statusCode())
+          .isEqualTo(204);
+    }
+    ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+    SimpleMailMessage msg =
+        await()
+            .atMost(Duration.ofSeconds(10))
+            .ignoreExceptions()
+            .until(
+                () -> {
+                  verify(mail, atLeastOnce()).send(sent.capture());
+                  return sent.getAllValues().stream()
+                      .filter(m -> m.getTo() != null && List.of(m.getTo()).contains(email))
+                      .findFirst()
+                      .orElse(null);
+                },
+                m -> m != null);
+    assertThat(msg.getSubject()).contains("Mật khẩu");
+    assertThat(msg.getText())
+        .contains(email, "giờ Việt Nam", "/me/sessions")
+        .containsPattern("\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}");
+  }
+
+  @Test
+  void mailFailureDoesNotBlockPasswordChange(CapturedOutput output) {
+    doThrow(new MailSendException("SMTP down")).when(mail).send(any(SimpleMailMessage.class));
+    String email = activeAccount();
+    try (ApiClient me = new ApiClient(port).login(email, PASSWORD)) {
+      assertThat(me.post("/api/v1/auth/password", change(PASSWORD, NEW_PASSWORD)).statusCode())
+          .isEqualTo(204);
+    }
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .untilAsserted(
+            () -> assertThat(output.getOut()).contains("password change alert not sent"));
+    try (ApiClient again = new ApiClient(port).login(email, NEW_PASSWORD)) {
+      assertThat(again.get("/api/v1/auth/me").statusCode()).isEqualTo(200);
+    }
   }
 
   private String activeAccount() {
