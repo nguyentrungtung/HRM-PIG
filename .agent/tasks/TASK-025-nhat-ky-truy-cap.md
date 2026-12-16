@@ -164,6 +164,7 @@ docs/qa/TASK-025.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 15:45 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — post-develop sync & testcov verified [code 8dbc190215aa]
 - 2026-12-16 13:23 — checkpoint cp-7: Update QA test plan references
 - 2026-12-16 13:20 — checkpoint cp-6: Final docs, review record, and QA verification
 - 2026-12-16 13:11 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — self-review code & security against kit/TASK-025/base [code ef39550e4bfa]
