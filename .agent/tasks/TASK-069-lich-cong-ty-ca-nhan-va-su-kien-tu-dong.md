@@ -1,7 +1,7 @@
 ---
 id: TASK-069
 title: Lịch công ty, cá nhân và sự kiện tự động
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -197,6 +197,7 @@ Xem đầy đủ bộ test case TDD tại [docs/qa/TASK-069.md](docs/qa/TASK-069
 - Nếu một lần nhắc trùng giờ bảo trì SMTP, thông báo trong ứng dụng vẫn có sẵn ngay và outbox Spring Modulith tự thử gửi lại email khi SMTP hồi phục.
 
 ## Progress log
+- 2026-12-16 19:39 — finished, PR to develop
 - 2026-12-16 19:30 — checkpoint cp-10: daily report 2026-12-16
 - 2026-12-16 19:23 — checkpoint cp-9: result: review, QA pass va docs impact
 - 2026-12-16 19:23 — Review: BLOCKER 0 · MAJOR 2 fixed (double-submit form lock + WCAG AA Tag contrast) — self-review [code 336bd68df9d9]
