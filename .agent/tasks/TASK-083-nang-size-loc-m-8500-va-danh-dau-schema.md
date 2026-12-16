@@ -7,7 +7,7 @@ priority: P2
 tags: []
 size: S
 template: 4
-goal_ref: G?
+goal_ref: G4
 change: 
 depends_on: []
 assignee:
@@ -31,10 +31,9 @@ done:
      unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
 
 ## 1. Understand
-<!-- In your own words: the problem, who is affected, expected outcome. Link the source: issue / request / doc / plugin spec
-     (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
-     Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
-     from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+File `frontend/src/shared/api/schema.d.ts` (được sinh tự động bởi `kit-run apigen`) hiện chưa đánh dấu `linguist-generated=true` trong `.gitattributes`, nên bị `loc_since` tính 100% vào ngân sách dòng của mỗi task. Khi các module M2 full-stack (`TASK-074`, `TASK-072`, `TASK-069`) làm trọn gói DB + backend + OpenAPI + React UI + tests trong một vertical slice, `size_loc_m: 6000` không đủ chứa cả backend và frontend (cụ thể `TASK-074` đạt 5.493 / 6.000 sau phần backend + `schema.d.ts`).
+
+Source: quyết định của Tùng Nguyễn ngày 2026-12-16 (chọn nâng `size_loc_m` lên `8500` trong `.agent/project.yaml` và đánh dấu `frontend/src/shared/api/schema.d.ts` là `linguist-generated=true` trong `.gitattributes`).
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -43,73 +42,60 @@ done:
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — người dùng (`Tùng Nguyễn`) phê duyệt nâng `size_loc_m` và cập nhật `.gitattributes` ngoài các guardrail cấm sửa
+- [x] Data & validation — `.agent/project.yaml` đặt `size_loc_m: 8500`; `.gitattributes` thêm `frontend/src/shared/api/schema.d.ts linguist-generated=true` ngoài khối `# >>> agent-kit ... # <<< agent-kit`
+- [x] Edge cases — kiểm tra `git check-attr linguist-generated frontend/src/shared/api/schema.d.ts` trả về `linguist-generated: true`
+- [x] Errors — n/a: thay đổi cấu hình, không có API hay luồng người dùng
+- [x] Numbers — `size_loc_m`: `6000` → `8500`; `size_loc_s` (`300`) và `checkpoint_max_loc` (`500`) giữ nguyên
+- [x] State — n/a: không có trạng thái nghiệp vụ
+- [x] Integrations — tương thích `loc_since` trong `.agent/scripts/kit-task` (đọc `git check-attr --stdin linguist-generated`)
+- [x] Scope — không chỉnh `.agent/hooks/`, `.agent/githooks/`, CI gates hay code sản phẩm
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| 1 | Có nâng `size_loc_m` lên `8500` và đánh dấu `schema.d.ts` là `linguist-generated=true` qua PR riêng vào `develop` không? | Đồng ý (Phương án A1) | Tùng Nguyễn, 2026-12-16 |
 
 ## Acceptance criteria
-<!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
-     Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [x] AC1 — Given `.agent/project.yaml` đã cập nhật When chạy `kit-task size` cho task size M Then ngân sách báo `budget=8500`
+- [x] AC2 — Given `.gitattributes` đã cập nhật When chạy `git check-attr linguist-generated frontend/src/shared/api/schema.d.ts` Then trả về `linguist-generated: true` và `loc_since` không tính file này
 
 ## Out of scope
+- Thay đổi `size_loc_s`, `checkpoint_max_loc`, CI workflow hoặc hook bảo vệ.
+- Sửa code sản phẩm `backend/` hoặc `frontend/`.
 
 ## 3. Solution
-<!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
-     one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
-
-### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
-
-### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
-
-### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
-
-### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. Đổi `size_loc_m: 6000` → `size_loc_m: 8500` trong `.agent/project.yaml`.
+2. Thêm `frontend/src/shared/api/schema.d.ts linguist-generated=true` vào cuối `.gitattributes` (ngoài block managed của `agent-kit`).
+3. Kiểm chứng `git check-attr`, `kit-trace`, `kit-task verify` và mở PR bằng `kit-task finish`.
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-083.md (create: .agent/scripts/kit-new testplan TASK-083) — part of the plan the human approves (size S: before verify).
-     Tests are written and seen failing BEFORE the code. -->
+Kiểm bằng `git check-attr linguist-generated frontend/src/shared/api/schema.d.ts`, `kit-trace` và `kit-task verify`.
 
 ## 5. Implementation steps
-<!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Sửa `.agent/project.yaml` và `.gitattributes`.
+2. Hoàn thiện `TASK-083` và chạy verify + mở PR.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+Đã nâng `size_loc_m` từ `6000` lên `8500` trong `.agent/project.yaml` và đánh dấu `frontend/src/shared/api/schema.d.ts linguist-generated=true` trong `.gitattributes`. Kiểm chứng: `git check-attr` trả về `linguist-generated: true`, `kit-trace` 0 lỗi, `kit-task verify` pass.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | n/a — thay đổi cấu hình ngân sách task |
+| Data model (migrations → data-model doc) | n/a — không có migration |
+| API contract | n/a — không đổi API |
+| Security / personal data | n/a — không chạm dữ liệu cá nhân hay guardrail bảo mật |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ |
+| Architecture / module boundaries | n/a — không đổi ranh giới module |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — task `chore` cấu hình |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — không có review finding |
+| ADR | n/a — cấu hình cục bộ theo `.agent/project.yaml` |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:43 — checkpoint cp-1: nang size_loc_m 8500 va danh dau schema.d.ts linguist-generated
 - 2026-12-16 17:42 — started in worktree ../HRM-TASK-083 on chore/TASK-083-nang-size-loc-m-8500-va-danh-dau-schema (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
