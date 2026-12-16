@@ -92,6 +92,31 @@ class OrganizationFacadeImpl implements OrganizationFacade {
 
   @Override
   @Transactional(readOnly = true)
+  public Map<UUID, String> companyNames(Collection<UUID> companyIds) {
+    if (companyIds.isEmpty()) {
+      return Map.of();
+    }
+    return companies.findAllById(Set.copyOf(companyIds)).stream()
+        .collect(Collectors.toUnmodifiableMap(Company::getId, Company::getName, (a, b) -> a));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Set<UUID> unitIdsMatchingName(String q) {
+    if (q == null || q.isBlank()) {
+      return Set.of();
+    }
+    String escaped =
+        q.strip()
+            .toLowerCase(Locale.ROOT)
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_");
+    return Set.copyOf(units.findIdsByNameUnaccent("%" + escaped + "%"));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public Optional<UUID> unitCompanyId(UUID unitId) {
     return units.findCompanyIdById(unitId);
   }

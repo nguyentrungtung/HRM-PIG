@@ -52,4 +52,14 @@ public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
           + " vn.hrmpig.employee.internal.entity.AssignmentKind.PRIMARY")
   List<HeadcountRows.AssignmentRow> findPrimaryRows(
       @Param("companyIds") Collection<UUID> companyIds);
+
+  /** Active concurrent posts for {@code employeeIds} on {@code today} (TASK-042). */
+  @Query(
+      "select a from Assignment a where a.employeeId in :employeeIds"
+          + " and a.kind = vn.hrmpig.employee.internal.entity.AssignmentKind.CONCURRENT"
+          + " and a.startDate <= :today"
+          + " and (a.endDate is null or a.endDate >= :today)"
+          + " order by a.startDate asc, a.id asc")
+  List<Assignment> findActiveConcurrentByEmployeeIds(
+      @Param("employeeIds") Collection<UUID> employeeIds, @Param("today") LocalDate today);
 }

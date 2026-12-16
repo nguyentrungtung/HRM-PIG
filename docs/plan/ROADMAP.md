@@ -40,31 +40,58 @@ Ngày bắt đầu tính: 09/12/2026 (người dùng không đặt ngày khác).
 | TASK-044 | M1 | — | TASK-011 | M | khi phụ thuộc xong | todo | Hạ tầng prod: compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook |
 | TASK-045 | M1 | — | TASK-025, TASK-030, TASK-036, TASK-040, TASK-044 | M | khi phụ thuộc xong | todo | Kiểm tra bảo mật và hiệu năng trước go-live M1 |
 
-## M2 backlog (task tạo ở lần kit-plan sau)
-| Nhóm | Stories | Phụ thuộc M1 | Đầu vào người dùng cần trước |
-|---|---|---|---|
-| Lương | US-30, US-31, US-32, US-33, US-34, US-35, US-36 | TASK-017, TASK-036, TASK-029 | **Bộ số liệu lương đối chiếu**, **mẫu file chi lương ngân hàng** |
-| ~~Tài sản~~ → đã lập task (TASK-060, TASK-061, xem bên dưới) | US-37, US-39 (US-38 giai đoạn 2); US-54, US-55 | TASK-017 | — |
-| Phòng họp & lịch | US-40, US-41, US-44, US-45 | TASK-029 | — |
-| Công văn | US-42, US-43 | TASK-029, TASK-038 | — |
-| Tiếp nhận/nghỉ việc & tổng quan | US-46, US-47, US-48 | TASK-060 (`AssetFacade`), TASK-037 | — |
-| Quyền riêng tư & dữ liệu đầu kỳ (phần 2) | US-52, US-53 (AC3) | TASK-017, TASK-034, lương, tài sản | — |
-| Kiểm tra trước release M2 | — | tất cả | — |
-
 ## Task breakdown (M2 — tài sản & tạm ứng mua sắm)
 > kit-plan TASK-059 (2026-12-13): người dùng chốt tài sản theo luồng đơn giản (danh mục + tem QR + người giữ/vị trí + lịch sử;
-> kiểm kê US-38 và biên bản để giai đoạn 2) và thêm tạm ứng mua sắm (US-54, US-55, BR-45). Thiết kế module: ADR-0022 (proposed).
+> kiểm kê US-38 và biên bản để giai đoạn 2) và thêm tạm ứng mua sắm (US-54, US-55, BR-45). Thiết kế module: ADR-0022 (accepted).
 | Task | Phase | Story | Depends on | Size | Parallel? | Status | Nội dung |
 |---|---|---|---|---|---|---|---|
-| TASK-060 | M2 | US-37, US-39 | - (TASK-017 đã xong) | M | Yes — chạy song song với TASK-021 | todo | Module `asset`: loại tài sản, danh mục, mã tự sinh, in tem QR A4, giao/thu hồi người giữ hoặc vị trí, lịch sử, "Tài sản của tôi"; dựng `AttachmentFacade` (document) và `AssetFacade` |
-| TASK-061 | M2 | US-54, US-55 | TASK-060 | M | sau TASK-060 | todo | Module `advance`: đề nghị tạm ứng qua loại đơn `ADVANCE_PURCHASE` (`WorkflowFacade`), HR ghi chi, quyết toán kèm chứng từ, hoàn lại/chi bù, tạo tài sản từ dòng quyết toán, danh sách chưa quyết toán |
+| TASK-060 | M2 | US-37, US-39 | - (TASK-017 đã xong) | M | Yes | done | Module `asset`: loại tài sản, danh mục, mã tự sinh, in tem QR A4, giao/thu hồi người giữ hoặc vị trí, lịch sử, "Tài sản của tôi"; dựng `AttachmentFacade` (document) và `AssetFacade` |
+| TASK-061 | M2 | US-54, US-55 | TASK-060 | M | sau TASK-060 | done | Module `advance`: đề nghị tạm ứng qua loại đơn `ADVANCE_PURCHASE` (`WorkflowFacade`), HR ghi chi, quyết toán kèm chứng từ, hoàn lại/chi bù, tạo tài sản từ dòng quyết toán, danh sách chưa quyết toán |
 
+## Task breakdown (M2 — phần còn lại & follow-up TASK-023)
+> kit-plan TASK-068 (2026-12-16): tách toàn bộ phần M2 còn lại thành 10 task dọc + 1 task follow-up TASK-023 (`TASK-078`). Kiểm kê tài sản (`US-38`) vẫn để giai đoạn 2. Chạy song song theo 3 đợt (Wave 1: `TASK-069`, `TASK-071`, `TASK-072`, `TASK-074`, `TASK-078`, và `TASK-073` ngay khi `TASK-067` merge; Wave 2: `TASK-070`, `TASK-075`, `TASK-077` sau `TASK-025`; Wave 3: `TASK-076` sau khi có đầu vào `NFR-08`/file ngân hàng; Wave 4: `TASK-079`).
+
+| Task | Phase | Story | Depends on | Size | Parallel? | Status | Nội dung |
+|---|---|---|---|---|---|---|---|
+| TASK-069 | M2 | US-44, US-45 | - | M | Wave 1 (song song ngay) | todo | Module `calendar`: lịch công ty/cá nhân, lặp sự kiện, sự kiện tự động (phép, ngày lễ từ `attendance`, sinh nhật), job nhắc `EventReminderDue` |
+| TASK-070 | M2 | US-40, US-41 | TASK-069 | M | Wave 2 (sau TASK-069) | todo | Module `calendar`: phòng họp, đặt phòng bước 15 phút chống trùng (`EXCLUDE USING gist`), mời tham dự, duyệt phòng qua `WorkflowFacade` |
+| TASK-071 | M2 | US-42, US-43 | - | M | Wave 1 (song song ngay) | todo | Module `correspondence`: sổ công văn theo năm, công văn đến & chuyển xử lý/nhắc hạn, công văn đi trình ký (`WorkflowFacade`) & cấp số `FOR UPDATE` |
+| TASK-072 | M2 | US-46, US-47 | - | M | Wave 1 (song song ngay) | todo | Module `onboarding`: mẫu & checklist tiếp nhận/nghỉ việc, liệt kê thu hồi tài sản qua `AssetFacade` (không biên bản), chặn đóng hồ sơ nếu chưa xong/chưa có lý do |
+| TASK-073 | M2 | US-52 | TASK-067 | M | Wave 1 (sau TASK-067 merge) | todo | Bút danh hoá hồ sơ nghỉ việc ≥ 10 năm (`emp_reidentification`, `APP_REID_KEY`, màn hình tra danh tính `privacy.reidentify`) & job xoá IP/toạ độ chấm công > 12 tháng |
+| TASK-074 | M2 | US-30, US-31, US-32 | - | M | Wave 1 (song song ngay) | todo | Module `payroll` phần 1: bộ máy công thức AST JSON (`ADR-0007`), phát hiện vòng & Kahn, chạy thử, hệ số làm thêm & bảng BH/thuế TNCN theo ngày hiệu lực |
+| TASK-075 | M2 | US-33, US-53 | TASK-074 | M | Wave 2 (sau TASK-074) | todo | Module `payroll` phần 2: hồ sơ lương nhân viên nhạy cảm (`pay_employee_salary`, `audit_log`) & nhập Excel đầu kỳ thông tin lương + tài sản đang cấp phát |
+| TASK-076 | M2 | US-34, US-35, US-36 | TASK-074, TASK-075, TASK-067 | M | Wave 3 (chờ đầu vào NFR-08 & file NH) | todo | Module `payroll` phần 3: lập kỳ lương (`jobs:payroll`), thưởng/khấu trừ, duyệt/chốt (`WorkflowFacade`), xuất file chi lương ngân hàng & phiếu lương PDF |
+| TASK-077 | M2 | US-48 | TASK-025 | M | Wave 2 (sau TASK-025) | todo | Mở rộng `reporting`: Bảng tổng quan HR theo phạm vi quyền (`BR-38`) và điều hướng chi tiết |
+| TASK-078 | M1/M2 | US-49, US-50 | - | S | Wave 1 (song song ngay) | todo | Follow-up `TASK-023`: email báo khi đổi mật khẩu (`SEC-20`) & đồng bộ hạn khoá khi gán tài khoản cho hồ sơ đã ghi nhận nghỉ việc |
+| TASK-079 | M2 | — | TASK-070, TASK-071, TASK-072, TASK-073, TASK-076, TASK-077, TASK-078, TASK-045 | M | Wave 4 (chốt release M2) | todo | Kiểm tra bảo mật, hiệu năng (kỳ lương 5.000 NV < 5 phút), đối chiếu 100% `NFR-08`, rà soát `SEC-18`/`R-01` & RTM trước release M2 |
+
+## Dependency graph (M2)
 ```mermaid
 flowchart LR
-  TASK017["TASK-017: Hồ sơ nhân sự cơ bản (đã xong)"] --> TASK060["TASK-060: Tài sản — danh mục, tem QR, người giữ"]
-  TASK028["TASK-028: Gửi và duyệt đơn (đã xong)"] --> TASK061
-  TASK060 --> TASK061["TASK-061: Tạm ứng mua sắm và quyết toán"]
-  TASK060 -.-> ONB["onboarding US-47 (chưa lập task)"]
+  TASK017["TASK-017: Hồ sơ nhân sự cơ bản (đã xong)"] --> TASK060["TASK-060: Tài sản (đã xong)"]
+  TASK028["TASK-028: Gửi và duyệt đơn (đã xong)"] --> TASK061["TASK-061: Tạm ứng mua sắm (đã xong)"]
+  TASK060 --> TASK061
+  TASK060 --> TASK072["TASK-072: Mẫu & checklist tiếp nhận/nghỉ việc"]
+  TASK060 --> TASK075["TASK-075: Hồ sơ lương & đầu kỳ"]
+
+  TASK069["TASK-069: Lịch công ty, cá nhân & tự động"] --> TASK070["TASK-070: Phòng họp & đặt phòng"]
+  TASK071["TASK-071: Công văn đến & đi"]
+  TASK067["TASK-067: Hardening công (chờ merge)"] --> TASK073["TASK-073: Bút danh hoá & xoá vị trí cũ"]
+  TASK067 --> TASK076["TASK-076: Kỳ lương, chốt & phiếu lương"]
+  TASK074["TASK-074: Lương AST, chạy thử & BH/thuế"] --> TASK075
+  TASK074 --> TASK076
+  TASK075 --> TASK076
+  TASK025["TASK-025: Báo cáo hợp nhất (đang làm)"] --> TASK077["TASK-077: Bảng tổng quan HR"]
+  TASK078["TASK-078: Email đổi MK & hạn khoá nghỉ việc"]
+  TASK045["TASK-045: Kiểm tra bảo mật/hiệu năng M1"] --> TASK079["TASK-079: Kiểm tra trước release M2"]
+
+  TASK070 --> TASK079
+  TASK071 --> TASK079
+  TASK072 --> TASK079
+  TASK073 --> TASK079
+  TASK076 --> TASK079
+  TASK077 --> TASK079
+  TASK078 --> TASK079
 ```
 
 ## Dependency graph (M1)
@@ -137,7 +164,7 @@ flowchart LR
 |---|---|---|---|
 | Chưa có file mẫu máy chấm công (TASK-035) | Bộ đọc file không khớp máy thật | M | Làm mẫu CSV chung trước; thêm bộ đọc riêng khi có file thật |
 | Chưa có danh sách cột dữ liệu hiện có (TASK-021, TASK-043) | HR phải chuyển đổi dữ liệu nhiều | M | File mẫu hệ thống + hướng dẫn; điều chỉnh khi có dữ liệu thật |
-| Chưa có bộ số liệu lương (M2) | Không chứng minh được NFR-08 | H | Yêu cầu trước khi lập kế hoạch M2 |
+| Chưa có bộ số liệu lương & mẫu file chi lương ngân hàng (TASK-076) | Không chứng minh được `NFR-08` hoặc lệch cột file ngân hàng | H | Tách Lương thành 3 task: chạy song song `TASK-074` (công thức/BH-thuế) và `TASK-075` (hồ sơ lương) trước; nhận đủ bộ đối chiếu + mẫu ngân hàng trước khi code `TASK-076` |
 | Task vượt ngân sách 500 dòng (size M) | Hook dừng task | M | Tách tiếp thành luồng đọc / luồng ghi khi plan task |
 | Một người duyệt PR cho ~37 task | Chậm merge | M | Gom review theo ngày; chạy song song các nhánh độc lập |
 | TASK-061 gần trần 6000 dòng (2 module mới chạm workflow + document + asset) | Hook dừng task | M | Dựng `AttachmentFacade` ở TASK-060; nếu vượt thì hỏi người dùng nâng ngân sách, không tự tách |

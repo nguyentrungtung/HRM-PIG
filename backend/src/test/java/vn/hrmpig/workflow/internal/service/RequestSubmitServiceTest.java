@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -87,7 +88,8 @@ class RequestSubmitServiceTest {
             new RequestRouteFreezer(resolver),
             new RequestPolicies(employees, leaveBalance, periodLock, new CalendarDayCount()),
             guard,
-            events);
+            events,
+            Clock.systemUTC());
 
     when(employees.profileByAccount(ACCOUNT_ID))
         .thenReturn(

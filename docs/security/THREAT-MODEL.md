@@ -2,7 +2,7 @@
 title: Threat model
 status: draft
 owner: kit-appsec (TASK-005)
-updated: 2026-12-08
+updated: 2026-12-16
 asvs_level: L2
 ---
 # Threat model
@@ -65,8 +65,8 @@ flowchart LR
   api --> db
   api --> redis
   api --> garage
-  user -- link ký hạn 5 phút --> traefik
-  traefik -- /files --> garage
+  user -- link ký hạn 5 phút /api/v1/.../content --> traefik
+  traefik -- /api (hoặc /files khi bật S3_PUBLIC_ENDPOINT) --> api
   api -- TLS --> smtp
   db --> bak
   garage --> bak
@@ -90,11 +90,11 @@ flowchart LR
 | T-10 | nhật ký | R: chối bỏ thao tác xem/sửa dữ liệu nhạy cảm | M | M | Medium | SEC-15 (`audit_log` chỉ thêm, ≥ 2 năm) | implemented (TASK-017, TASK-025): ghi xem/tạo/sửa/xoá/tra cứu/xuất kèm `ip_address` (`ClientIpFilter`), tự ghi nhật ký xem/xuất nhật ký (`REQUIRES_NEW`), DB thu hồi UPDATE/DELETE |
 | T-11 | công thức lương | T: sửa công thức để thay đổi lương | L | H | Medium | công thức có phiên bản + phê duyệt + nhật ký (ADR-0007, BR-26…BR-28) | planned |
 | T-12 | API công khai | D: dồn yêu cầu, file lớn, nhập file lớn | M | M | Medium | SEC-02, giới hạn kích thước, job nền (ADR-0005) | planned |
-| T-13 | DB/Redis/Garage | I/T: truy cập trực tiếp từ Internet | L | H | Medium | SEC-16 (không publish cổng, mật khẩu dịch vụ, mạng nội bộ) | planned — kit-devops |
+| T-13 | DB/Redis/Garage | I/T: truy cập trực tiếp từ Internet | L | H | Medium | SEC-16 (không publish cổng, mật khẩu dịch vụ, mạng nội bộ) | implemented (TASK-044): chỉ `traefik` mở 80/443; `postgres`/`redis`/`garage` cô lập trên mạng `internal: true`, Redis bật `--requirepass` + AOF, kiểm cổng tự động bằng `deploy/check-ports.sh` |
 | T-14 | sao lưu | I: lộ bản sao lưu | L | H | Medium | SEC-17 (mã hoá backup, khoá riêng) | planned — kit-devops |
 | T-15 | bảng tái định danh | I: tra danh tính người đã nghỉ | L | H | Medium | SEC-18 (ADR-0015) | planned |
 | T-16 | link email (đặt lại mật khẩu, mời) | S: dùng lại/đoán token | L | H | Medium | token một lần 32 byte, lưu SHA-256, 30 phút (ADR-0013) | planned |
-| T-17 | chuỗi cung ứng | T: thư viện/ảnh Docker độc | M | H | High | SEC-19 | planned |
+| T-17 | chuỗi cung ứng | T: thư viện/ảnh Docker độc | M | H | High | SEC-19 | partial (TASK-044): `.github/workflows/cd.yml` ghim SHA toàn bộ action và quét Trivy image `HIGH,CRITICAL` trước deploy; phần `ci.yml` có Trivy fs + SBOM |
 | T-18 | chấm công web | S: chấm công hộ, giả vị trí GPS/IP | M | M | Medium | kiểm vùng IP/GPS phía máy chủ (US-20), ghi IP + thiết bị; giả GPS không chặn được hoàn toàn → báo cáo bất thường | planned |
 | T-19 | quản trị hệ thống | E: tài khoản quản trị bị lộ | M | H | High | SEC-20 (ít tài khoản quản trị, mật khẩu mạnh, nhật ký); MFA → R-01 | planned |
 
@@ -103,11 +103,11 @@ Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task 
 | ID | Requirement | ASVS | Áp vào |
 |---|---|---|---|
 | SEC-01 | 5 lần sai liên tiếp → khoá đăng nhập 15 phút; thông báo lỗi không tiết lộ tài khoản có tồn tại | V6 | FR-16, US-10 |
-| SEC-02 | Rate limit: đăng nhập 10/phút/IP, quên mật khẩu 3/giờ/tài khoản, tải file 30/phút/người dùng → 429 | V2/V6 | Traefik + backend |
+| SEC-02 | Rate limit: đăng nhập 10/phút/IP, kích hoạt 5/phút/IP, quên mật khẩu 3/giờ/tài khoản, tải/tải lên tài liệu 30/phút/IP → 429 | V2/V6 | Traefik (`deploy/traefik/dynamic.yml`, TASK-044) + backend |
 | SEC-03 | Mật khẩu NIST: 10–128 ký tự, chặn danh sách mật khẩu phổ biến/lộ, không ép đổi định kỳ; Argon2id | V6 | US-09, US-10 |
 | SEC-04 | Cookie phiên `HttpOnly; Secure; SameSite=Lax`, đổi id khi đăng nhập, hết hạn 30 phút không hoạt động, đăng xuất xoá phiên | V7 | ADR-0004 |
 | SEC-05 | CSRF token cookie-to-header cho mọi request thay đổi; CORS chỉ origin của frontend | V3 | ADR-0004 |
-| SEC-06 | CSP chặn inline script, X-Content-Type-Options, Referrer-Policy, frame-ancestors 'none', HSTS | V3 | Traefik |
+| SEC-06 | CSP chặn inline script, X-Content-Type-Options, Referrer-Policy, frame-ancestors 'none' (riêng `/content` dùng `'self'`), HSTS, TLS 1.2+ | V3 | Traefik (`deploy/traefik/dynamic.yml`, TASK-044) |
 | SEC-07 | Mọi truy cập theo id kiểm quyền đối tượng + phạm vi đơn vị (BR-01…BR-03) ở service; test IDOR cho mỗi endpoint có id | V8 | mọi module |
 | SEC-08 | Tách dữ liệu theo công ty: `companyId` từ phiên, RLS lớp hai; test chống lọt dữ liệu mỗi repository | V8 | ADR-0003 |
 | SEC-09 | Thay đổi vai trò/quyền chỉ quản trị; người dùng không gán quyền cao hơn quyền mình có; ghi nhật ký | V8 | US-08 |
@@ -117,7 +117,7 @@ Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task 
 | SEC-13 | File: whitelist loại theo nội dung (magic bytes, cấu trúc ZIP cho OOXML/ODF, TXT/CSV không byte điều khiển), ≤ 200 MB xử lý dạng luồng (ADR-0023), quét ClamAV trước khi lưu chính thức, tên object UUID, tải về `Content-Disposition: attachment` trừ PDF/ảnh xem trước | V5 | BR-22, US-24 |
 | SEC-14 | Nhập Excel: tắt XXE/external entity (POI an toàn), giới hạn dòng/kích thước; khi xuất, ô bắt đầu bằng `= + - @` được thoát | V5 | US-06, US-21 |
 | SEC-15 | `audit_log` chỉ thêm (không UPDATE/DELETE với user ứng dụng), lưu ≥ 2 năm, có ai/lúc nào/đối tượng/trường/hành động/IP | V16 | BR-20, NFR-04 |
-| SEC-16 | PostgreSQL, Redis (có mật khẩu), Garage không publish cổng ra Internet; user DB của ứng dụng không phải superuser (RLS có hiệu lực) | V13 | kit-devops |
+| SEC-16 | PostgreSQL, Redis (có mật khẩu + AOF), Garage không publish cổng ra Internet (`internal: true`); user DB của ứng dụng không phải superuser (RLS có hiệu lực) | V13 | kit-devops (`compose/compose.prod.yaml`, `deploy/check-ports.sh`, TASK-044) |
 | SEC-17 | Bản sao lưu mã hoá, khoá lưu tách khỏi máy chủ; thử khôi phục định kỳ | V14 | kit-devops |
 | SEC-18 | Bút danh hoá sau 10 năm nghỉ việc; tra lại danh tính chỉ quyền `privacy.reidentify`, nhập lý do, ghi nhật ký | V8/V14 | ADR-0015 |
 | SEC-19 | SBOM mỗi bản build, OWASP dependency-check (CVSS ≥ 7 chặn build), `npm audit`, trivy quét ảnh; phiên bản thư viện/action/ảnh ghim cố định; giấy phép không copyleft mạnh | V15 | CI |

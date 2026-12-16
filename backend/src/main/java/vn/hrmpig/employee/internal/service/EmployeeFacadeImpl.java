@@ -291,8 +291,23 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
   @Override
   @Transactional(readOnly = true)
   public Map<UUID, String> names(Collection<UUID> employeeIds) {
+    if (employeeIds.isEmpty()) {
+      return Map.of();
+    }
     return employees.findAllById(employeeIds).stream()
         .collect(Collectors.toMap(Employee::getId, Employee::getFullName));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, String> activeNames(Collection<UUID> employeeIds, LocalDate onDate) {
+    if (employeeIds.isEmpty()) {
+      return Map.of();
+    }
+    return employees.findActiveNamesByIdsOnDate(employeeIds, onDate).stream()
+        .collect(
+            Collectors.toMap(
+                EmployeeRepository.IdName::getId, EmployeeRepository.IdName::getFullName));
   }
 
   private static List<EmployeeRow> filterByCallerScope(

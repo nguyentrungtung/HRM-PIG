@@ -59,6 +59,8 @@ describe('routes', () => {
     ['/employees/new', 'employee.list.add'],
     ['/employees/0190f0d6-0000-7000-8000-0000000000e1', 'layout.crumbs.employee'],
     ['/units', 'organization.nav.tree'],
+    ['/directory', 'organization.nav.directory'],
+    ['/org-chart', 'organization.nav.orgChart'],
     ['/companies', 'organization.nav.companies'],
     ['/roles', 'access.nav.roles'],
     ['/accounts', 'access.nav.accounts'],

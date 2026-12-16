@@ -460,6 +460,27 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /org-chart:
+    get:
+      tags: [organization]
+      operationId: getOrgChart
+      summary: Group-wide organization chart
+      description: >-
+        Returns companies and their unit trees across the whole group for any signed-in user (BR-25, TASK-042). Each unit
+        shows its active head name (null when unassigned, terminated, or not yet hired) and active primary headcount
+        (direct and rolled up across sub-units, without double-counting concurrent posts).
+      parameters:
+        - { name: companyId, in: query, required: false, description: Filter to one company of the group, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Organization chart
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OrgChartResponse" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
   /companies/{companyId}/roles:
     get:
       tags: [access]
@@ -966,6 +987,32 @@ paths:
         "401":
           $ref: "#/components/responses/Problem"
         "404":
+          $ref: "#/components/responses/Problem"
+  /directory:
+    get:
+      tags: [employee]
+      operationId: searchDirectory
+      summary: Group-wide employee directory
+      description: >-
+        Group-wide searchable directory for any signed-in user (BR-25, TASK-042). Excludes terminated employees and
+        future hires (hireDate > today in Asia/Ho_Chi_Minh), never exposes sensitive fields (CCCD, address, leavingOn,
+        etc.), supports accent-insensitive Vietnamese search via unaccent, and includes active concurrent posts.
+      parameters:
+        - { name: q, in: query, required: false, description: "Search full name, job title, unit, email, or phone (case- and accent-insensitive)", schema: { type: string, maxLength: 100 } }
+        - { name: companyId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: unitId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: includeSubunits, in: query, required: false, description: Include sub-units when filtering by unitId, schema: { type: boolean, default: true } }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: One page of directory entries
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DirectoryPage" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
           $ref: "#/components/responses/Problem"
   /employees/{id}:
     parameters:
@@ -7125,6 +7172,40 @@ components:
         size: { type: integer }
         totalElements: { type: integer, format: int64 }
         totalPages: { type: integer }
+    DirectoryConcurrentPost:
+      type: object
+      required: [unitId, unitName, jobTitle]
+      properties:
+        unitId: { type: string, format: uuid }
+        unitName: { type: string }
+        jobTitle: { type: string }
+    DirectoryEntry:
+      type: object
+      required: [id, fullName, jobTitle, unitId, unitName, companyId, companyName, email, phone, concurrentPosts]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        jobTitle: { type: string }
+        unitId: { type: string, format: uuid }
+        unitName: { type: string }
+        companyId: { type: string, format: uuid }
+        companyName: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        concurrentPosts:
+          type: array
+          items: { $ref: "#/components/schemas/DirectoryConcurrentPost" }
+    DirectoryPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: "#/components/schemas/DirectoryEntry" }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
     ContractBreakdown:
       type: object
       required: [probation, fixedTerm, indefinite, noContract]
@@ -7180,5 +7261,37 @@ components:
           oneOf:
             - $ref: "#/components/schemas/CompanyHeadcountItem"
             - type: "null"
+    OrgChartCompany:
+      type: object
+      required: [id, code, name, employeeCount]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        employeeCount: { type: integer, format: int64 }
+    OrgChartUnit:
+      type: object
+      required: [id, companyId, code, name, type, directEmployeeCount, totalEmployeeCount]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        parentId: { type: [string, "null"], format: uuid }
+        code: { type: string }
+        name: { type: string }
+        type: { $ref: "#/components/schemas/UnitType" }
+        headEmployeeId: { type: [string, "null"], format: uuid }
+        headName: { type: [string, "null"] }
+        directEmployeeCount: { type: integer, format: int64 }
+        totalEmployeeCount: { type: integer, format: int64 }
+    OrgChartResponse:
+      type: object
+      required: [companies, units]
+      properties:
+        companies:
+          type: array
+          items: { $ref: "#/components/schemas/OrgChartCompany" }
+        units:
+          type: array
+          items: { $ref: "#/components/schemas/OrgChartUnit" }
 security:
   - sessionCookie: []

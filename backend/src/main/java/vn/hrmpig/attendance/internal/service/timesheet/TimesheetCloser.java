@@ -53,7 +53,7 @@ public class TimesheetCloser {
   private final AuditFacade audit;
   private final WorkflowFacade workflow;
   private final LeaveBalancePort balances;
-  private final Clock clock = Clock.systemUTC();
+  private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   TimesheetCloser(
@@ -66,7 +66,8 @@ public class TimesheetCloser {
       AttendanceGuard guard,
       AuditFacade audit,
       WorkflowFacade workflow,
-      LeaveBalancePort balances) {
+      LeaveBalancePort balances,
+      Clock clock) {
     this.timesheets = timesheets;
     this.service = service;
     this.store = store;
@@ -77,6 +78,7 @@ public class TimesheetCloser {
     this.audit = audit;
     this.workflow = workflow;
     this.balances = balances;
+    this.clock = clock;
   }
 
   /** Closes {@code month}: official and read only from now on. */

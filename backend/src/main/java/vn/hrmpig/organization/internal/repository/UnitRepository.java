@@ -12,6 +12,9 @@ import vn.hrmpig.organization.internal.entity.Unit;
 /** Units visible to the caller (tenant filters + RLS). */
 public interface UnitRepository extends JpaRepository<Unit, UUID> {
 
+  /** Every unit across visible companies, sorted by name. */
+  List<Unit> findAllByOrderByNameAsc();
+
   /** Every unit of a company, a flat list the client turns into a tree. */
   List<Unit> findByCompanyIdOrderByNameAsc(UUID companyId);
 
@@ -29,6 +32,14 @@ public interface UnitRepository extends JpaRepository<Unit, UUID> {
   /** Ids of the units whose path starts with {@code path}: a unit and its whole subtree. */
   @Query("select u.id from Unit u where u.unitPath like concat(:path, '%')")
   List<UUID> findIdsUnderPath(@Param("path") String path);
+
+  /** Ids of visible units whose name matches {@code pattern} (case- and accent-insensitive). */
+  @Query(
+      value =
+          "select u.id from org_unit u where unaccent(lower(u.name)) like unaccent(:pattern)"
+              + " escape '\\'",
+      nativeQuery = true)
+  List<UUID> findIdsByNameUnaccent(@Param("pattern") String pattern);
 
   /** The unit still has sub-units. */
   boolean existsByParentId(UUID parentId);

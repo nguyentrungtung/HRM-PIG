@@ -23,6 +23,12 @@ const page = {
   orgTree: (async () => ({
     Component: (await import('../features/organization')).OrgTreePage,
   })) satisfies Lazy,
+  directory: (async () => ({
+    Component: (await import('../features/organization')).DirectoryPage,
+  })) satisfies Lazy,
+  orgChart: (async () => ({
+    Component: (await import('../features/organization')).OrgChartPage,
+  })) satisfies Lazy,
   companies: (async () => ({
     Component: (await import('../features/organization')).CompaniesPage,
   })) satisfies Lazy,
@@ -176,6 +182,16 @@ export const routes: RouteObject[] = [
         ],
       },
       { path: paths.units, lazy: page.orgTree, handle: { crumb: 'organization.nav.tree' } },
+      {
+        path: paths.directory,
+        lazy: page.directory,
+        handle: { crumb: 'organization.nav.directory' },
+      },
+      {
+        path: paths.orgChart,
+        lazy: page.orgChart,
+        handle: { crumb: 'organization.nav.orgChart' },
+      },
       {
         path: paths.companies,
         lazy: page.companies,

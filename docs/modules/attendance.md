@@ -3,7 +3,7 @@ title: Module attendance
 category: reference         # tutorial | how-to | reference | explanation (Diataxis)
 status: approved
 owner: TASK-034
-updated: 2026-12-12
+updated: 2026-12-16
 ---
 # Module attendance
 
@@ -52,6 +52,8 @@ Quản lý cấu hình ca làm, ngày nghỉ hằng tuần, ngày lễ, gán ca 
 - **Công chuẩn tháng (BR-15):** Tổng ngày trong tháng trừ ngày nghỉ hằng tuần và ngày lễ không trùng ngày nghỉ hằng tuần (không trừ kép).
 - **Vùng chấm công web (`TASK-034 Q2/Q3`, BR-18):** Kế thừa từ đơn vị trực tiếp lên đơn vị cha gần nhất có `att_location`; nếu chưa cấu hình thì mặc định từ chối (`422 ATT_OUTSIDE_ALLOWED_AREA`). Chỉ cần thoả **IP thuộc CIDR HOẶC GPS nằm trong bán kính**.
 - **Ghép mã chấm công (`TASK-034 Q1`, US-21):** Khớp `emp_employee.attendance_code` (không phân biệt hoa/thường); nếu trống thì fallback theo `emp_employee.code`. Nhập hàng loạt theo lô 500 dòng với `ON CONFLICT DO NOTHING`.
+- **Kiểm cột ngày Wise Eye (`TASK-067`):** `WiseEyeLayout` đối chiếu số lượng và dãy số ngày ở hàng tiêu đề `"Mã nhân viên"` với từng ngày của kỳ `"Từ ngày … đến ngày …"`; thiếu/thừa/sai thứ tự bị từ chối cả tệp (`ATT_INVALID_IMPORT_FILE`).
+- **Bảng công tháng (`TASK-067`):** `TimesheetService.openDraft` lấy `pg_advisory_xact_lock` theo `(companyId, month)` trước khi tìm/tạo để tránh xung đột khi tính lần đầu đồng thời; bảng công `CLOSED` giữ toàn bộ dòng nhân viên có ngày công đã lưu (`TimesheetViews`), không lọc mất khi hồ sơ bị sửa ngày vào làm/nghỉ việc về sau; `TimesheetService`, `TimesheetCloser`, `TimesheetDayEditor` dùng chung bean `Clock`.
 
 ## Sources
 - [US-19](../ba/stories/US-19-ca-lam-ngay-nghi-tuan-ngay-le-va-gan-ca.md), [US-20](../ba/stories/US-20-cham-cong-tren-web.md), [US-21](../ba/stories/US-21-nhap-file-may-cham-cong.md), [UC-11](../ba/use-cases/UC-11-cau-hinh-ca-lam-lich-lam-viec-va-chinh-sach-phep.md), [REQUIREMENTS.md](../ba/REQUIREMENTS.md) (`BR-14`, `BR-15`, `BR-16`, `BR-18`, `FR-26`, `FR-27`, `FR-28`, `FR-29`, `FR-32`).

@@ -1,15 +1,15 @@
 ---
-id: TASK-067
-title: Hardening sau review TASK-036: import, bảng công và test lệch múi giờ
+id: TASK-077
+title: Bảng tổng quan HR
 status: todo
-type: fix
+type: feature
 priority: P2
 tags: []
 size: M
 template: 4
-goal_ref: G?
+goal_ref: G9
 change: 
-depends_on: []
+depends_on: [TASK-025]
 assignee:
 branch:
 worktree:
@@ -19,7 +19,7 @@ plan_approved:
 started:
 done:
 ---
-# TASK-067 — Hardening sau review TASK-036: import, bảng công và test lệch múi giờ
+# TASK-077 — Bảng tổng quan HR
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
      → 6 Verify → 7 Document → 8 Finish.
      size: S (≤ size_loc_s changed lines, one obvious approach) · M (one vertical slice, ≤ size_loc_m) · L (too big: kit-plan splits it
@@ -35,17 +35,9 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Mở rộng module `reporting` (được dựng ở `TASK-025`) để cung cấp API và trang Bảng tổng quan HR (M2, E11) hiển thị các chỉ số nhân sự trong đúng phạm vi quyền người xem (`BR-01`, `BR-02`): tổng nhân sự, vào/nghỉ trong tháng, tỉ lệ nghỉ việc, cơ cấu theo đơn vị/giới tính/loại hợp đồng, hợp đồng & giấy tờ sắp hết hạn, sinh nhật tháng, đơn đang chờ duyệt; hỗ trợ bấm chỉ số mở danh sách chi tiết.
 
-Source: review code TASK-036 (code-reviewer, 2026-12-16) — các mục MINOR chưa sửa trong TASK-036; cùng lỗi test chạy CI đêm 2026-12-15.
-
-Các điểm cần làm cứng (đã đọc code khi review TASK-036):
-- `WiseEyeMatrixParser` đặt ngày theo vị trí cột (`layout.from().plusDays(i)`), không đối chiếu số ngày ở tiêu đề → thiếu/thừa một cột làm lệch toàn bộ giờ chấm.
-- `LeaveOpeningImportService`: kiểm "đã có số dư đầu kỳ" bằng đọc không khoá → hai lần tải lên cùng lúc cộng đôi số dư.
-- `TimesheetService.openDraft`: hai lần tính lại đầu tiên cùng lúc cùng chèn bảng công → lỗi `uq_att_timesheet_month` thành 500.
-- `TimesheetViews`: bảng công đã chốt lọc dòng theo dữ liệu nhân viên hiện tại (`employedBetween`) → sửa ngày nghỉ việc/vào làm sau khi chốt làm mất dòng đã chốt khỏi màn hình và file xuất.
-- `ExcelImports`: ô công thức trả về công thức, không phải giá trị (thiếu evaluator/giá trị cache) → `=DATE(…)` bị coi là sai định dạng.
-- Bốn service chấm công/đơn tự tạo `Clock.systemUTC()` thay vì tiêm bean `Clock` → test không điều khiển được thời gian.
-- `ContractIntegrationTest.expiringContractIsLabelledAndHrNotified` dùng `LocalDate.now()` (giờ máy, +7) trong khi server dùng UTC → đỏ khi CI chạy 00:00–07:00 giờ Việt Nam.
+Source: US-48 (`docs/ba/stories/US-48-bang-tong-quan-hr.md`), UC-29 (`docs/ba/use-cases/UC-29-bang-tong-quan-hr.md`), BR-38, FR-58 (`docs/ba/REQUIREMENTS.md`); `docs/plan/ROADMAP.md` (TASK-068, 2026-12-16).
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -69,9 +61,12 @@ Các điểm cần làm cứng (đã đọc code khi review TASK-036):
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [ ] AC1 — Given tôi là HR công ty A When mở Tổng quan Then thấy tổng nhân sự, vào/nghỉ tháng, cơ cấu, HĐ và giấy tờ sắp hết hạn, sinh nhật tháng, đơn chờ duyệt của công ty A
+- [ ] AC2 — Given tôi là Quản lý phòng Kinh doanh When mở Tổng quan Then chỉ số chỉ tính trên phòng Kinh doanh (negative)
 
 ## Out of scope
+- Báo cáo nhân sự hợp nhất toàn tập đoàn và nhật ký truy cập (thuộc `TASK-025`).
+- KPI tuyển dụng/đánh giá (non-goal giai đoạn 2 trong `PROJECT.md`).
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
@@ -92,7 +87,7 @@ Các điểm cần làm cứng (đã đọc code khi review TASK-036):
 <!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-067.md (create: .agent/scripts/kit-new testplan TASK-067) — part of the plan the human approves (size S: before verify).
+<!-- Link docs/qa/TASK-077.md (create: .agent/scripts/kit-new testplan TASK-077) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
 
 ## 5. Implementation steps

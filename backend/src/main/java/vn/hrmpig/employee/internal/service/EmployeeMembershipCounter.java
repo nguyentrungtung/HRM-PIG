@@ -1,7 +1,12 @@
 package vn.hrmpig.employee.internal.service;
 
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.internal.repository.AssignmentRepository;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
@@ -27,5 +32,18 @@ class EmployeeMembershipCounter implements UnitMembershipCounter {
   public long countEmployees(UUID unitId) {
     long working = employees.countByUnitIdAndStatus(unitId, EmployeeStatus.ACTIVE);
     return working > 0 ? working : assignments.countEmployeesWithHistoryAt(unitId);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, Long> countActiveByUnits(Collection<UUID> unitIds, LocalDate onDate) {
+    if (unitIds.isEmpty()) {
+      return Map.of();
+    }
+    return employees.countActivePrimaryByUnits(unitIds, onDate).stream()
+        .collect(
+            Collectors.toMap(
+                EmployeeRepository.UnitCount::getUnitId,
+                EmployeeRepository.UnitCount::getEmployeeCount));
   }
 }

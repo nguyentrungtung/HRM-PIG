@@ -2,7 +2,7 @@
 title: Personal data register
 status: draft
 owner: kit-appsec (TASK-005)
-updated: 2026-12-09
+updated: 2026-12-16
 ---
 # Personal data register
 <!-- Law 91/2025/QH15 + Decree 356/2025/ND-CP (VN), GDPR if EU users. Engineering inventory — legal/DPO validates. -->
@@ -11,8 +11,8 @@ updated: 2026-12-09
 |---|---|---|---|---|---|---|---|---|---|
 | Họ tên, giới tính, ngày sinh | cơ bản | Quản lý lao động, hợp đồng, lương, BHXH | Thực hiện hợp đồng lao động + nghĩa vụ pháp lý (R-02) | `emp_employee` | Đĩa/backup (kit-devops) | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | HR, quản lý trong phạm vi (BR-01, BR-02), chính nhân viên | Không | Bút danh hoá (ADR-0015) |
 | Số CCCD | cơ bản (pháp chế xác nhận); **BR-03 nhạy cảm** | Định danh, hợp đồng, kiểm trùng (BR-04) | như trên | `emp_employee` AES-256-GCM + HMAC | Trường (ADR-0013) | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | Quyền "Xem dữ liệu nhạy cảm", có nhật ký (BR-20) | Không | Bút danh hoá |
-| SĐT, email, địa chỉ | cơ bản | Liên lạc, thông báo, danh bạ (US-28) | như trên | `emp_employee`, `iam_account` | Đĩa/backup | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | HR, quản lý; danh bạ chỉ SĐT/email công việc | SMTP (trong nước, câu 1) | Bút danh hoá |
-| Ảnh chân dung | cơ bản | Hồ sơ, danh bạ, sơ đồ tổ chức | như trên (R-02) | Garage | Đĩa/backup | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | Người dùng trong công ty | Không | Bút danh hoá (xoá ảnh khỏi hồ sơ hiển thị) |
+| SĐT, email, địa chỉ | cơ bản | Liên lạc, thông báo, danh bạ (US-28) | như trên | `emp_employee`, `iam_account` | Đĩa/backup | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | HR, quản lý; danh bạ toàn tập đoàn (BR-25) chỉ hiện SĐT/email công việc, họ tên, chức danh, đơn vị, công ty (không trả địa chỉ, CCCD, ngày nghỉ việc) | SMTP (trong nước, câu 1) | Bút danh hoá |
+| Ảnh chân dung | cơ bản | Hồ sơ, danh bạ, sơ đồ tổ chức | như trên (R-02) | M1 chưa tải/lưu ảnh (hiển thị chữ cái đầu `<Avatar>`); giai đoạn sau: Garage | Đĩa/backup | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | Mọi người dùng đã đăng nhập trong tập đoàn (BR-25) khi có ảnh ở giai đoạn sau | Không | Bút danh hoá (xoá ảnh khỏi hồ sơ hiển thị) |
 | Mã số thuế cá nhân, số BHXH | cơ bản (pháp chế xác nhận); **BR-03 nhạy cảm** | Khấu trừ thuế TNCN, BHXH | Nghĩa vụ pháp lý | `emp_employee` AES-256-GCM | Trường | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | Quyền "Xem dữ liệu nhạy cảm" | Không (nộp cơ quan nhà nước làm ngoài hệ thống) | Bút danh hoá |
 | Số tài khoản ngân hàng | **nhạy cảm** (thông tin tài khoản/tài chính); BR-03 | Chi lương | Thực hiện hợp đồng | `emp_employee` AES-256-GCM (TASK-017; kỳ lương đọc từ đây) | Trường | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015) | Quyền "Xem dữ liệu nhạy cảm", kế toán lương | Ngân hàng (file chi lương tải tay) | Bút danh hoá |
 | Lương, phụ cấp, phiếu lương, số người phụ thuộc | **nhạy cảm** (tình hình tài chính, pháp chế xác nhận); BR-03 | Tính và trả lương, thuế | Thực hiện hợp đồng + nghĩa vụ pháp lý | `pay_*` (lương AES-256-GCM) | Trường | Vĩnh viễn; bút danh hoá sau 10 năm nghỉ việc (ADR-0015); số liệu giữ để báo cáo | Kế toán lương, HR có quyền; nhân viên xem phiếu của mình | Ngân hàng (tổng chi) | Giữ số liệu, bỏ liên kết danh tính |

@@ -41,6 +41,22 @@ public interface OrganizationFacade {
    */
   Map<UUID, String> unitNames(Collection<UUID> unitIds);
 
+  /**
+   * Names of visible companies (TASK-042 directory); unknown or invisible ids are left out.
+   *
+   * @param companyIds the companies
+   * @return company id to name
+   */
+  Map<UUID, String> companyNames(Collection<UUID> companyIds);
+
+  /**
+   * Ids of visible units whose name matches {@code q} (case- and accent-insensitive, TASK-042).
+   *
+   * @param q search query
+   * @return matching unit ids
+   */
+  Set<UUID> unitIdsMatchingName(String q);
+
   /** Company of a visible unit; empty for unknown or invisible units. */
   Optional<UUID> unitCompanyId(UUID unitId);
 

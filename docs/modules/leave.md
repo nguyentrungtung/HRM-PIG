@@ -3,7 +3,7 @@ title: Module leave
 category: reference         # tutorial | how-to | reference | explanation (Diataxis)
 status: approved
 owner: TASK-032
-updated: 2026-12-12
+updated: 2026-12-16
 ---
 # Module leave
 
@@ -15,13 +15,13 @@ Quản lý chính sách phép năm theo công ty, tính quỹ phép theo thâm n
 |---|---|
 | Code | `backend/src/main/java/vn/hrmpig/leave/` |
 | UI | `frontend/src/features/leave/` (`/leave-balances`) |
-| Migrations | `backend/src/main/resources/db/migration/V202612121000__leave_policy_and_balances.sql` |
+| Migrations | `backend/src/main/resources/db/migration/V202612121000__leave_policy_and_balances.sql`, `V202612161010__leave_opening_unique.sql` |
 | Tests | `LeaveCalculatorTest`, `LeaveIntegrationTest`, `frontend/src/features/leave/__tests__/leave.test.tsx` |
 
 ## Data
 - `lv_policy`: chính sách phép năm duy nhất theo công ty (`company_id` unique, `base_days`, `seniority_bonus_days`, `seniority_step_years`, `accrue_monthly`, `carry_over_expiry_month`, `carry_over_expiry_day`), khoá lạc quan `@Version`.
-- `lv_balance`: sổ quỹ phép từng nhân viên theo năm `(employee_id, year)` unique, lưu `carried_over`, `carried_over_used`, `adjusted`, `used`. Khi trừ phép hoặc điều chỉnh thủ công, khoá dòng bằng `PESSIMISTIC_WRITE`.
-- `lv_adjustment`: lịch sử điều chỉnh quỹ phép bất biến (append-only, `delta_days <> 0`, `reason` bắt buộc).
+- `lv_balance`: sổ quỹ phép từng nhân viên theo năm `(employee_id, year)` unique, lưu `carried_over`, `carried_over_used`, `adjusted`, `used`. Khi trừ phép hoặc điều chỉnh thủ công, khoá dòng bằng `PESSIMISTIC_WRITE` (sau `pg_advisory_xact_lock` theo `(employee_id, year)` khi mở sổ lần đầu).
+- `lv_adjustment`: lịch sử điều chỉnh quỹ phép bất biến (append-only, `delta_days <> 0`, `reason` bắt buộc). Chỉ mục duy nhất một phần `uq_lv_adjustment_opening` trên `(employee_id, year) where reason = 'Số dư đầu kỳ'` (`V202612161010__leave_opening_unique.sql`, `TASK-067`); `LeaveOpeningImportService` sắp xếp dòng ghi theo `(employeeId, year)`, giữ khoá sổ và bắt `DataIntegrityViolationException` để trả 422 lỗi dòng như khi kiểm tra tuần tự.
 - Cả 3 bảng bật RLS theo `app_company_visible(group_id, company_id)`; chi tiết cột ở [data-model.md](../architecture/data-model.md).
 
 ## API and permissions

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.net.http.HttpResponse;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -54,6 +55,7 @@ class ContractIntegrationTest extends IntegrationTestSupport {
   @Autowired private OrganizationFacade organization;
   @Autowired private ContractExpiryService expiry;
   @Autowired private ApplicationEvents events;
+  @Autowired private Clock clock;
   @MockitoBean private JavaMailSender mail;
 
   private HrFixture fx;
@@ -239,7 +241,7 @@ class ContractIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void expiringContractIsLabelledAndHrNotified() {
-    LocalDate today = LocalDate.now();
+    LocalDate today = LocalDate.now(clock);
     final String hrEmail = fx.accountWithRole(company, "HR");
     JsonNode created =
         fx.read(

@@ -3,7 +3,7 @@ title: UI design system
 category: reference
 status: draft
 owner:
-updated: 2026-12-10
+updated: 2026-12-16
 ---
 # UI design system — HRM-PIG
 <!-- Owned by kit-sa (§5) when the product has a UI. BA defines WHAT each screen shows (wireframes + 4 states in the stories);
@@ -51,6 +51,7 @@ kebab-case, khai báo một chỗ ở `frontend/src/shared/paths.ts`; nhãn menu
 | Trang chủ · Hồ sơ của tôi | `/` · `/me` |
 | Nhân sự: danh sách · thêm · chi tiết | `/employees` · `/employees/new` · `/employees/:id` |
 | Cơ cấu tổ chức · Công ty | `/units` · `/companies` |
+| Danh bạ nội bộ · Sơ đồ tổ chức (TASK-042) | `/directory` · `/org-chart` |
 | Vai trò · Tài khoản | `/roles` · `/accounts` |
 | Trạng thái hệ thống | `/system-status` |
 
@@ -94,6 +95,7 @@ Ant dùng `theme.darkAlgorithm` + `darkTokens`. Thuật toán tối dịch màu 
 | ColorModeButton (nút mặt trời/mặt trăng, `aria-pressed`) + `useColorMode` | — | built (TASK-053) | app/ (truyền vào AppLayout `actions`) |
 | DataTable (lọc, phân trang máy chủ, xuất Excel) | — | planned | shared/ui |
 | UnitTree (cây đơn vị, kéo-thả theo vị trí con trỏ: giữa hàng = vào trong, mép trên/dưới = cùng cấp; hàng đích tô nền primary chữ trắng, mép = vạch; thả không đổi gì → thông báo; nút "+" mỗi hàng) | — | built (TASK-053, TASK-056) | features/organization/components/UnitTree.tsx |
+| DirectoryCard · OrgChartTree · UnitMembersDrawer (danh bạ nội bộ không lộ PII nhạy cảm, sơ đồ tổ chức toàn tập đoàn có tìm kiếm/mở rộng-thu gọn, cây dọc `< 640 px` cho NFR-05 ≥ 360 px) | desktop / mobile `< 640 px` | built (TASK-042) | features/organization/components/{DirectoryCard,OrgChartTree,UnitMembersDrawer}.tsx |
 | OrgTreeSelect (chọn đơn vị theo phạm vi) | single / multi | planned | features/organization |
 | FileUpload + FilePreview (PDF/ảnh, ≤ 20 MB) | — | planned | features/document |
 | ApprovalTimeline (dòng thời gian duyệt) | — | planned | features/workflow |

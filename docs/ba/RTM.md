@@ -51,41 +51,41 @@
 | G7 | FR-36 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
 | G7 | FR-37 | US-26 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |
 | G7 | FR-38 | US-27 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |
-| G9 | FR-39 | US-28 | AC1–AC3 | TASK-042 | — | planned |
-| G9 | FR-39 | US-29 | AC1–AC2 | TASK-042 | — | planned |
-| G4 | FR-40 | US-30 | AC1–AC3 | — | — | planned |
-| G4 | FR-41 | US-31 | AC1–AC2 | — | — | planned |
-| G4 | FR-42 | US-32 | AC1–AC2 | — | — | planned |
-| G4 | FR-42 | US-34 | AC1–AC3 | — | — | planned |
-| G4 | FR-43 | US-34 | AC1–AC3 | — | — | planned |
-| G4 | FR-44 | US-33 | AC1–AC2 | — | — | planned |
-| G4 | FR-44 | US-34 | AC1–AC3 | — | — | planned |
-| G4 | FR-45 | US-35 | AC1–AC4 | — | — | planned |
-| G4 | FR-46 | US-36 | AC1–AC3 | — | — | planned |
+| G9 | FR-39 | US-28 | AC1–AC3 | TASK-042 | [docs/qa/TASK-042.md](../qa/TASK-042.md) TC-01…TC-04, TC-08, TC-09 | done |
+| G9 | FR-39 | US-29 | AC1–AC2 | TASK-042 | [docs/qa/TASK-042.md](../qa/TASK-042.md) TC-04…TC-08, TC-10 | done |
+| G4 | FR-40 | US-30 | AC1–AC3 | TASK-074 | — | planned |
+| G4 | FR-41 | US-31 | AC1–AC2 | TASK-074 | — | planned |
+| G4 | FR-42 | US-32 | AC1–AC2 | TASK-074 | — | planned |
+| G4 | FR-42 | US-34 | AC1–AC3 | TASK-076 | — | planned |
+| G4 | FR-43 | US-34 | AC1–AC3 | TASK-076 | — | planned |
+| G4 | FR-44 | US-33 | AC1–AC2 | TASK-075 | — | planned |
+| G4 | FR-44 | US-34 | AC1–AC3 | TASK-076 | — | planned |
+| G4 | FR-45 | US-35 | AC1–AC4 | TASK-076 | — | planned |
+| G4 | FR-46 | US-36 | AC1–AC3 | TASK-076 | — | planned |
 | G5 | FR-47 | US-39 | AC1–AC5 | TASK-060 | [docs/qa/TASK-060.md](../qa/TASK-060.md) | done |
 | G5 | FR-48 | US-39 | AC1–AC5 | TASK-060 | [docs/qa/TASK-060.md](../qa/TASK-060.md) | done |
-| G5 | FR-48 | US-47 | AC1–AC3 | — | — | planned |
+| G5 | FR-48 | US-47 | AC1–AC3 | TASK-072 | — | planned |
 | G5 | FR-49 | US-38 | AC1–AC2 | — | — | deferred (giai đoạn 2) |
-| G5 | FR-50 | US-40 | AC1–AC3 | — | — | planned |
-| G5 | FR-51 | US-41 | AC1–AC3 | — | — | planned |
-| G5 | FR-52 | US-42 | AC1–AC3 | — | — | planned |
-| G5 | FR-53 | US-43 | AC1–AC3 | — | — | planned |
-| G8 | FR-54 | US-44 | AC1–AC3 | — | — | planned |
-| G8 | FR-54 | US-45 | AC1–AC3 | — | — | planned |
-| G8 | FR-55 | US-45 | AC1–AC3 | — | — | planned |
-| G9 | FR-56 | US-46 | AC1–AC2 | — | — | planned |
-| G9 | FR-56 | US-47 | AC1–AC3 | — | — | planned |
-| G9 | FR-57 | US-47 | AC1–AC3 | — | — | planned |
-| G9 | FR-58 | US-48 | AC1–AC2 | — | — | planned |
-| G6 | FR-59 | US-49 | AC1–AC5 | TASK-023 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done |
+| G5 | FR-50 | US-40 | AC1–AC3 | TASK-070 | — | planned |
+| G5 | FR-51 | US-41 | AC1–AC3 | TASK-070 | — | planned |
+| G5 | FR-52 | US-42 | AC1–AC3 | TASK-071 | — | planned |
+| G5 | FR-53 | US-43 | AC1–AC3 | TASK-071 | — | planned |
+| G8 | FR-54 | US-44 | AC1–AC3 | TASK-069 | — | planned |
+| G8 | FR-54 | US-45 | AC1–AC3 | TASK-069 | — | planned |
+| G8 | FR-55 | US-45 | AC1–AC3 | TASK-069 | — | planned |
+| G9 | FR-56 | US-46 | AC1–AC2 | TASK-072 | — | planned |
+| G9 | FR-56 | US-47 | AC1–AC3 | TASK-072 | — | planned |
+| G9 | FR-57 | US-47 | AC1–AC3 | TASK-072 | — | planned |
+| G9 | FR-58 | US-48 | AC1–AC2 | TASK-077 | — | planned |
+| G6 | FR-59 | US-49 | AC1–AC5 | TASK-023, TASK-078 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done (email đổi MK: TASK-078) |
 | G6 | FR-60 | US-49 | AC1–AC5 | TASK-023 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done |
 | G6 | FR-61 | US-49 | AC1–AC5 | TASK-023 | docs/qa/TASK-023.md TC-01…TC-05, TC-09…TC-13, TC-18…TC-20, TC-22 | done |
-| G6 | FR-62 | US-50 | AC1–AC3 | TASK-023 | docs/qa/TASK-023.md TC-06…TC-08, TC-14…TC-17, TC-21 | done |
+| G6 | FR-62 | US-50 | AC1–AC3 | TASK-023, TASK-078 | docs/qa/TASK-023.md TC-06…TC-08, TC-14…TC-17, TC-21 | done (gán TK cho HS nghỉ việc: TASK-078) |
 | G6 | FR-63 | US-51 | AC1–AC3 | TASK-025 | [docs/qa/TASK-025.md](../qa/TASK-025.md) TC-01…TC-03, TC-06, TC-07, TC-09 | done |
-| G6 | FR-64 | US-52 | AC1–AC4 | — | — | planned |
-| G6 | FR-65 | US-52 | AC1–AC4 | — | — | planned |
-| G6 | FR-66 | US-52 | AC1–AC4 | — | — | planned |
-| G1 | FR-67 | US-53 | AC1–AC3 | TASK-036 | — | planned |
+| G6 | FR-64 | US-52 | AC1–AC4 | TASK-073 | — | planned |
+| G6 | FR-65 | US-52 | AC1–AC4 | TASK-073 | — | planned |
+| G6 | FR-66 | US-52 | AC1–AC4 | TASK-073 | — | planned |
+| G1 | FR-67 | US-53 | AC1–AC3 | TASK-036, TASK-075 | — | planned |
 | G5 | FR-68 | US-37 | AC1–AC6 | TASK-060 | [docs/qa/TASK-060.md](../qa/TASK-060.md) | done |
 | G5 | FR-69 | US-54 | AC1–AC6 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |
 | G5 | FR-70 | US-54 | AC1–AC6 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |

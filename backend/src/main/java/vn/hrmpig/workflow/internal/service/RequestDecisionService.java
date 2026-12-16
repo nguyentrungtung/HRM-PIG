@@ -42,21 +42,24 @@ public class RequestDecisionService {
   private final WorkflowGuard guard;
   private final PeriodLockPort periodLock;
   private final ApplicationEventPublisher events;
-  private final Clock clock = Clock.systemUTC();
+  private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   RequestDecisionService(
       RequestRepository requests,
       EmployeeFacade employees,
       LeaveBalancePort leaveBalance,
       WorkflowGuard guard,
       PeriodLockPort periodLock,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      Clock clock) {
     this.requests = requests;
     this.employees = employees;
     this.leaveBalance = leaveBalance;
     this.guard = guard;
     this.periodLock = periodLock;
     this.events = events;
+    this.clock = clock;
   }
 
   /** Approves the current waiting step of {@code id}. */
