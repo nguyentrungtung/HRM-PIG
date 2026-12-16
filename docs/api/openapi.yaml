@@ -5857,6 +5857,241 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/meeting-rooms:
+    get:
+      tags: [calendar]
+      operationId: listMeetingRooms
+      summary: Meeting rooms of a company (US-40)
+      description: Any account with CALENDAR:VIEW in the company. Inactive rooms are listed only with includeInactive=true.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: includeInactive, in: query, required: false, schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: Rooms ordered by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/MeetingRoomResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [calendar]
+      operationId: createMeetingRoom
+      summary: Add a meeting room
+      description: Requires CALENDAR:CREATE. Name is unique in the company (case-insensitive) → 409 CAL_ROOM_NAME_TAKEN.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingRoomRequest" }
+      responses:
+        "201":
+          description: Created room
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingRoomResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /meeting-rooms/{id}:
+    put:
+      tags: [calendar]
+      operationId: updateMeetingRoom
+      summary: Update a meeting room
+      description: Requires CALENDAR:UPDATE; optimistic lock version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MeetingRoomRequest" }
+      responses:
+        "200":
+          description: Updated room
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingRoomResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [calendar]
+      operationId: deleteMeetingRoom
+      summary: Delete a meeting room, or deactivate it when it already has bookings
+      description: Requires CALENDAR:DELETE.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204": { description: Deleted or deactivated }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/meeting-rooms/schedule:
+    get:
+      tags: [calendar]
+      operationId: meetingRoomSchedule
+      summary: Active rooms and the bookings holding them on one day (US-40 grid)
+      description: Any account with CALENDAR:VIEW. Lists PENDING (held) and CONFIRMED bookings of the day in Asia/Ho_Chi_Minh.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Rooms and bookings of the day
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoomScheduleResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/room-bookings/mine:
+    get:
+      tags: [calendar]
+      operationId: myRoomBookings
+      summary: Bookings made by the caller from a day on (default today)
+      description: Needs CALENDAR:VIEW. Includes every status so the booker sees pending, rejected (with reason) and cancelled bookings.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Bookings ordered by start
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/RoomBookingResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/room-bookings:
+    post:
+      tags: [calendar]
+      operationId: createRoomBooking
+      summary: Book a meeting room and invite attendees (US-40, US-41, BR-33)
+      description: >-
+        The caller needs CALENDAR:VIEW and an employee record in the company. Times are on 15-minute steps (Asia/Ho_Chi_Minh),
+        on one day, not in the past, at most 90 days ahead (400 CAL_BOOKING_INVALID_SLOT). A room flagged requiresApproval
+        creates a PENDING booking that holds the slot and is routed through the MEETING_ROOM_BOOKING request type; other rooms
+        are CONFIRMED at once and appear on the attendees' calendars. Overlap with a PENDING or CONFIRMED booking of the room
+        → 409 CAL_BOOKING_CONFLICT whose problem body carries `suggestions` (array of BookingSlotSuggestion, at most 3).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomBookingRequest" }
+      responses:
+        "201":
+          description: Created booking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoomBookingResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409":
+          description: CAL_BOOKING_CONFLICT with free-slot suggestions, or another conflict
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/BookingConflictProblem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /room-bookings/{id}:
+    get:
+      tags: [calendar]
+      operationId: getRoomBooking
+      summary: One booking (booker, attendees or CALENDAR:DELETE holders)
+      description: Others get 404.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Booking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoomBookingResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [calendar]
+      operationId: updateRoomBooking
+      summary: Change a booking (booker only)
+      description: >-
+        Same rules as create. Moving the time or room of a booking in a room that needs approval cancels the open request
+        and routes a new one (status back to PENDING). 409 CAL_BOOKING_NOT_EDITABLE once cancelled, rejected or started.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomBookingRequest" }
+      responses:
+        "200":
+          description: Updated booking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoomBookingResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409":
+          description: CAL_BOOKING_CONFLICT with free-slot suggestions, or another conflict
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/BookingConflictProblem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /room-bookings/{id}/cancel:
+    post:
+      tags: [calendar]
+      operationId: cancelRoomBooking
+      summary: Cancel a booking (booker, or CALENDAR:DELETE) and free the slot
+      description: Cancels the open approval request, removes the attendees' calendar event. 409 CAL_BOOKING_NOT_EDITABLE when already cancelled or rejected.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: Cancelled booking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoomBookingResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /companies/{companyId}/onboarding-assignees:
     get:
       tags: [onboarding]
@@ -8855,7 +9090,7 @@ components:
       enum: [NONE, DAILY, WEEKLY, MONTHLY, YEARLY]
     EventSourceType:
       type: string
-      enum: [COMPANY_EVENT, PERSONAL_EVENT, LEAVE, HOLIDAY, BIRTHDAY, CONTRACT_EXPIRY, DOCUMENT_EXPIRY]
+      enum: [COMPANY_EVENT, PERSONAL_EVENT, MEETING, LEAVE, HOLIDAY, BIRTHDAY, CONTRACT_EXPIRY, DOCUMENT_EXPIRY]
     AttendeeLabel:
       type: object
       required: [id, name]
@@ -8927,6 +9162,108 @@ components:
         recurrenceRule: { $ref: "#/components/schemas/RecurrenceRule" }
         remindMinutesBefore: { type: [integer, "null"] }
         editable: { type: boolean }
+    MeetingRoomRequest:
+      type: object
+      required: [name, capacity, requiresApproval, active]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        capacity: { type: integer, minimum: 1, maximum: 1000 }
+        equipment: { type: [string, "null"], maxLength: 500 }
+        location: { type: [string, "null"], maxLength: 200 }
+        requiresApproval: { type: boolean }
+        active: { type: boolean }
+        version: { type: [integer, "null"], format: int64 }
+    MeetingRoomResponse:
+      type: object
+      required: [id, companyId, name, capacity, requiresApproval, active, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        name: { type: string }
+        capacity: { type: integer }
+        equipment: { type: [string, "null"] }
+        location: { type: [string, "null"] }
+        requiresApproval: { type: boolean }
+        active: { type: boolean }
+        version: { type: integer, format: int64 }
+    RoomBookingStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, REJECTED, CANCELLED]
+    RoomBookingRequest:
+      type: object
+      required: [roomId, title, startAt, endAt]
+      properties:
+        roomId: { type: string, format: uuid }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: [string, "null"], maxLength: 2000 }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        attendeeEmployeeIds:
+          type: array
+          maxItems: 100
+          items: { type: string, format: uuid }
+        version: { type: [integer, "null"], format: int64 }
+    RoomBookingResponse:
+      type: object
+      required: [id, companyId, roomId, roomName, title, startAt, endAt, status, bookerAccountId, bookerName, attendees, editable, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        roomName: { type: string }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/RoomBookingStatus" }
+        bookerAccountId: { type: string, format: uuid }
+        bookerName: { type: string }
+        attendees:
+          type: array
+          items: { $ref: "#/components/schemas/AttendeeLabel" }
+        requestId: { type: [string, "null"], format: uuid }
+        rejectionReason: { type: [string, "null"] }
+        editable: { type: boolean }
+        version: { type: integer, format: int64 }
+    RoomScheduleBooking:
+      type: object
+      required: [id, roomId, title, bookerName, startAt, endAt, status, mine]
+      properties:
+        id: { type: string, format: uuid }
+        roomId: { type: string, format: uuid }
+        title: { type: string }
+        bookerName: { type: string }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/RoomBookingStatus" }
+        mine: { type: boolean }
+    RoomScheduleResponse:
+      type: object
+      required: [date, rooms, bookings]
+      properties:
+        date: { type: string, format: date }
+        rooms:
+          type: array
+          items: { $ref: "#/components/schemas/MeetingRoomResponse" }
+        bookings:
+          type: array
+          items: { $ref: "#/components/schemas/RoomScheduleBooking" }
+    BookingConflictProblem:
+      allOf:
+        - { $ref: "#/components/schemas/Problem" }
+        - type: object
+          properties:
+            suggestions:
+              type: array
+              maxItems: 3
+              items: { $ref: "#/components/schemas/BookingSlotSuggestion" }
+    BookingSlotSuggestion:
+      type: object
+      description: A free slot of the same length offered in the `suggestions` of a CAL_BOOKING_CONFLICT problem
+      required: [startAt, endAt]
+      properties:
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
     ChecklistKind:
       type: string
       enum: [ONBOARDING, OFFBOARDING]
