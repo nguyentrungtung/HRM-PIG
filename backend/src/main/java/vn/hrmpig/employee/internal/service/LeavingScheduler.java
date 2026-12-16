@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -14,6 +15,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.audit.AuditEntry;
 import vn.hrmpig.audit.AuditFacade;
+import vn.hrmpig.employee.EmployeeTerminated;
 import vn.hrmpig.employee.internal.entity.Employee;
 import vn.hrmpig.employee.internal.entity.EmployeeField;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
@@ -37,14 +39,17 @@ public class LeavingScheduler {
   private final OrganizationFacade organization;
   private final CurrentTenant tenant;
   private final TransactionTemplate ownTransaction;
+  private final ApplicationEventPublisher events;
   private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   LeavingScheduler(
       EmployeeRepository employees,
       AuditFacade audit,
       OrganizationFacade organization,
       CurrentTenant tenant,
       PlatformTransactionManager transactionManager,
+      ApplicationEventPublisher events,
       Clock clock) {
     this.employees = employees;
     this.audit = audit;
@@ -53,6 +58,7 @@ public class LeavingScheduler {
     // own transaction: the group-wide tenant context applies when the connection is taken
     this.ownTransaction = new TransactionTemplate(transactionManager);
     this.ownTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.events = events;
     this.clock = clock;
   }
 
@@ -92,6 +98,9 @@ public class LeavingScheduler {
               EmployeeAuditor.ENTITY_TYPE,
               employee.getId(),
               List.of(EmployeeField.STATUS.name())));
+      events.publishEvent(
+          new EmployeeTerminated(
+              employee.getGroupId(), employee.getCompanyId(), employee.getId(), today));
     }
     return due.size();
   }

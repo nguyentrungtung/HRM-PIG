@@ -5,10 +5,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.employee.EmployeeHired;
+import vn.hrmpig.employee.EmployeeLeavingCancelled;
+import vn.hrmpig.employee.EmployeeLeavingRecorded;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.internal.dto.EmployeeRequest;
 import vn.hrmpig.employee.internal.dto.EmployeeSaved;
@@ -36,6 +40,7 @@ public class EmployeeService {
   private final CustomValues customValues;
   private final AssignmentService assignments;
   private final IdentityFacade identity;
+  private final ApplicationEventPublisher events;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   EmployeeService(
@@ -46,7 +51,8 @@ public class EmployeeService {
       EmployeeKeys keys,
       CustomValues customValues,
       AssignmentService assignments,
-      IdentityFacade identity) {
+      IdentityFacade identity,
+      ApplicationEventPublisher events) {
     this.employees = employees;
     this.guard = guard;
     this.auditor = auditor;
@@ -55,6 +61,7 @@ public class EmployeeService {
     this.customValues = customValues;
     this.assignments = assignments;
     this.identity = identity;
+    this.events = events;
   }
 
   /**
@@ -77,6 +84,15 @@ public class EmployeeService {
       identity.scheduleDeactivation(saved.getAccountId(), saved.getLeavingOn());
     }
     auditor.record(AuditAction.UPDATE, saved, Set.of(EmployeeField.LEAVING));
+    events.publishEvent(
+        new EmployeeLeavingRecorded(
+            saved.getGroupId(),
+            saved.getCompanyId(),
+            saved.getId(),
+            saved.getUnitId(),
+            saved.getFullName(),
+            saved.getLeavingOn(),
+            saved.getLeavingReason()));
   }
 
   /**
@@ -96,6 +112,8 @@ public class EmployeeService {
       identity.scheduleDeactivation(saved.getAccountId(), null);
     }
     auditor.record(AuditAction.UPDATE, saved, Set.of(EmployeeField.LEAVING));
+    events.publishEvent(
+        new EmployeeLeavingCancelled(saved.getGroupId(), saved.getCompanyId(), saved.getId()));
   }
 
   /** The record, locked, when the caller may change it and the employee has not left (AC16). */
@@ -155,6 +173,14 @@ public class EmployeeService {
     assignments.start(saved);
     linker.recheckAfterCommit(saved);
     auditor.record(AuditAction.CREATE, saved, fields);
+    events.publishEvent(
+        new EmployeeHired(
+            saved.getGroupId(),
+            saved.getCompanyId(),
+            saved.getId(),
+            saved.getUnitId(),
+            saved.getFullName(),
+            saved.getHireDate()));
     return EmployeeMapper.toSaved(saved);
   }
 

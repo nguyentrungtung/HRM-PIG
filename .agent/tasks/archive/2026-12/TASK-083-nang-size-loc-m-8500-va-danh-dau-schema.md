@@ -1,7 +1,7 @@
 ---
 id: TASK-083
 title: Nâng size_loc_m 8500 và đánh dấu schema.d.ts
-status: review
+status: done
 type: chore
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved:
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-083 — Nâng size_loc_m 8500 và đánh dấu schema.d.ts
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

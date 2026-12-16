@@ -29,5 +29,7 @@ public enum Feature {
   /** Company assets, their labels, holders and history (US-37, US-39; TASK-060). */
   ASSETS,
   /** Purchasing advances and settlements (US-54, US-55; TASK-061). */
-  ADVANCES
+  ADVANCES,
+  /** Onboarding and offboarding checklist templates and checklists (US-46, US-47; TASK-072). */
+  ONBOARDING
 }
