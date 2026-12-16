@@ -188,6 +188,8 @@ Chi tiết bộ ca kiểm thử (TC-01 … TC-25) xem tại `docs/qa/TASK-030.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 14:59 — checkpoint cp-9: Record code review in TASK-030
+- 2026-12-16 14:58 — Review: BLOCKER 1 fixed · MAJOR 5 fixed · MINOR 3 fixed (1 intentional: sidebar authority) — by independent research reviewer + HikariPool listener fix verified [code 778088d03994]
 - 2026-12-16 14:56 — checkpoint cp-8: Fix module listener HikariPool deadlock, stabilize frontend tests, update QA and task docs
 - 2026-12-16 13:50 — checkpoint cp-7: Slice 7: frontend notification bell, announcements and living docs
 - 2026-12-16 13:21 — checkpoint cp-6: Slice 6: frontend approval delegations and reminder settings
