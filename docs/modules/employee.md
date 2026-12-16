@@ -3,7 +3,7 @@ title: Module employee — hồ sơ nhân sự
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 # Module employee — hồ sơ nhân sự
 
@@ -20,9 +20,9 @@ Chưa làm: nhập hợp đồng đầu kỳ (TASK-036); thông báo trong ứng
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/employee/` (`internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/imports`, `/employees/custom-fields`, `/employees/:id` (tab Quá trình công tác, Hợp đồng), `/contracts/expiring`, `/me` |
-| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612131000__employee_add_contracts.sql`, `V202612131100__employee_add_import_jobs.sql`, `V202612132300__employee_add_custom_fields.sql`, `V202612140900__employee_add_assignments.sql`, `V202612151010__employee_add_leaving.sql` |
-| Test | `EmployeeIntegrationTest`, `EmployeeImportIntegrationTest`, `ContractIntegrationTest`, `EmployeeSheetParserTest`, `ContractRulesTest`, `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`, `EmployeeLeavingIntegrationTest`, `EmployeeLeaving.test.tsx`, `employee.test.tsx`, `employeeImport.test.tsx`, `contracts.test.tsx`, `customFields.test.tsx`, `assignments.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md`, `docs/qa/TASK-021.md`, `docs/qa/TASK-018.md` |
+| Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/imports`, `/employees/custom-fields`, `/employees/:id` (tab Quá trình công tác, Hợp đồng), `/contracts/expiring`, `/me`; và `frontend/src/features/organization/` — `/directory` (danh bạ nội bộ toàn tập đoàn, US-28) |
+| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612131000__employee_add_contracts.sql`, `V202612131100__employee_add_import_jobs.sql`, `V202612132300__employee_add_custom_fields.sql`, `V202612140900__employee_add_assignments.sql`, `V202612151010__employee_add_leaving.sql`, `V202612161100__enable_unaccent.sql` |
+| Test | `EmployeeIntegrationTest`, `EmployeeImportIntegrationTest`, `ContractIntegrationTest`, `EmployeeSheetParserTest`, `ContractRulesTest`, `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`, `EmployeeLeavingIntegrationTest`, `DirectoryServiceTest`, `DirectoryAndOrgChartIntegrationTest`, `EmployeeLeaving.test.tsx`, `employee.test.tsx`, `employeeImport.test.tsx`, `contracts.test.tsx`, `customFields.test.tsx`, `assignments.test.tsx`, `directory.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md`, `docs/qa/TASK-021.md`, `docs/qa/TASK-018.md`, `docs/qa/TASK-042.md` |
 
 ## Dữ liệu
 Bảng `emp_employee`, `emp_dependent`, `emp_education`, `emp_code_counter`, `emp_contract`, `emp_import_job`,
@@ -70,6 +70,7 @@ Hợp đồng: tag `employee` trong [openapi.yaml](../api/openapi.yaml).
 | `GET /api/v1/employees/me/custom-fields`, `GET /api/v1/employees/me/assignments` | chỉ cần đăng nhập (hồ sơ của mình) |
 | `GET /api/v1/employees/{id}/assignments` | `EMPLOYEES:VIEW` + phạm vi |
 | `POST /api/v1/employees/{id}/transfers`, `POST /api/v1/employees/{id}/concurrent-posts`, `PUT`/`DELETE /api/v1/assignments/{id}` | `EMPLOYEES:UPDATE` trên hồ sơ **và** đơn vị đích |
+| `GET /api/v1/directory` (`q`, `companyId`, `unitId`, `includeSubunits`, `page`, `size`) | mọi người dùng đã đăng nhập (`isAuthenticated()`, BR-25, TASK-042); đọc toàn tập đoàn qua `TenantContext.wholeGroup` trong `REQUIRES_NEW` `readOnly = true`, chỉ trả `DirectoryEntry` công khai (không có `leavingOn` hay trường nhạy cảm), ẩn `TERMINATED` và `hireDate > hôm nay` (giờ VN), tìm tiếng Việt không dấu (`unaccent`), hỗ trợ `CONCURRENT` không trùng dòng |
 
 Quyền và phạm vi lấy từ `CallerAccess` của module identity, **luôn theo từng công ty** (không dùng tập quyền gộp).
 Quản trị hệ thống thấy mọi hồ sơ.

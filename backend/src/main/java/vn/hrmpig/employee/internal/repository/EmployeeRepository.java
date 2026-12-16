@@ -2,6 +2,7 @@ package vn.hrmpig.employee.internal.repository;
 
 import jakarta.persistence.LockModeType;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -63,6 +64,37 @@ public interface EmployeeRepository
 
   /** Employees of a unit in a given state (not its sub-units). */
   long countByUnitIdAndStatus(UUID unitId, EmployeeStatus status);
+
+  /** Active primary employees per unit who have started work by {@code onDate} (TASK-042). */
+  @Query(
+      "select e.unitId as unitId, count(e.id) as employeeCount from Employee e"
+          + " where e.unitId in :unitIds"
+          + " and e.status = vn.hrmpig.employee.EmployeeStatus.ACTIVE"
+          + " and e.hireDate <= :onDate group by e.unitId")
+  List<UnitCount> countActivePrimaryByUnits(
+      @Param("unitIds") Collection<UUID> unitIds, @Param("onDate") LocalDate onDate);
+
+  /** Active employees with {@code hireDate <= onDate} matching {@code ids} (TASK-042). */
+  @Query(
+      "select e.id as id, e.fullName as fullName from Employee e"
+          + " where e.id in :ids and e.status = vn.hrmpig.employee.EmployeeStatus.ACTIVE"
+          + " and e.hireDate <= :onDate")
+  List<IdName> findActiveNamesByIdsOnDate(
+      @Param("ids") Collection<UUID> ids, @Param("onDate") LocalDate onDate);
+
+  /** Projection for unit headcount aggregation. */
+  interface UnitCount {
+    UUID getUnitId();
+
+    long getEmployeeCount();
+  }
+
+  /** Projection for active employee id-to-name lookup. */
+  interface IdName {
+    UUID getId();
+
+    String getFullName();
+  }
 
   /** Employees of a company in a given state, ordered by code. */
   java.util.List<Employee> findByCompanyIdAndStatusOrderByCodeAsc(
