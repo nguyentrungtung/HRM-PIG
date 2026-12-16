@@ -190,6 +190,7 @@ Xem chi tiết tại [docs/qa/TASK-077.md](../../docs/qa/TASK-077.md) (bao gồm
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 21:06 — checkpoint cp-2: Slice 1: OpenAPI contract and reporting module boundaries
 - 2026-12-16 20:59 — checkpoint cp-1: plan approved and test plan ready
 - 2026-12-16 20:59 — Plan approved by Tùng Nguyễn
 - 2026-12-16 20:32 — started in worktree ../HRM-TASK-077 on feature/TASK-077-bang-tong-quan-hr (base: origin/develop)

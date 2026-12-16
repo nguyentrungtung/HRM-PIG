@@ -3371,6 +3371,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scoped HR dashboard overview metrics and operational widgets
+         * @description Needs REPORTS:VIEW. Monthly KPIs, structure breakdowns and birthdays reflect the chosen month; expiring contracts (30d), expiring documents (30d) and pending requests always reflect today in Asia/Ho_Chi_Minh.
+         */
+        get: operations["getHrDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/calendar/events": {
         parameters: {
             query?: never;
@@ -5969,6 +5989,136 @@ export interface components {
             scope: components["schemas"]["HeadcountReportScope"];
             companies: components["schemas"]["CompanyHeadcountItem"][];
             groupTotal?: components["schemas"]["CompanyHeadcountItem"] | null;
+        };
+        DashboardKpis: {
+            /** Format: int64 */
+            opening: number;
+            /** Format: int64 */
+            joined: number;
+            /** Format: int64 */
+            left: number;
+            /** Format: int64 */
+            closing: number;
+            /** Format: double */
+            turnoverRatePct: number;
+        };
+        UnitStructureItem: {
+            /** Format: uuid */
+            unitId: string;
+            unitCode: string;
+            unitName: string;
+            /** Format: int64 */
+            count: number;
+        };
+        GenderBreakdown: {
+            /** Format: int64 */
+            male: number;
+            /** Format: int64 */
+            female: number;
+            /** Format: int64 */
+            other: number;
+        };
+        DashboardExpiringContractItem: {
+            /** Format: uuid */
+            contractId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            contractNumber: string;
+            /** Format: date */
+            endDate: string;
+            /** Format: int64 */
+            daysRemaining: number;
+        };
+        ExpiringContractsWidget: {
+            /** Format: int64 */
+            totalCount: number;
+            items: components["schemas"]["DashboardExpiringContractItem"][];
+        };
+        DashboardExpiringDocumentItem: {
+            /** Format: uuid */
+            documentId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeName: string;
+            docTypeName: string;
+            originalName: string;
+            sensitive: boolean;
+            canAccess: boolean;
+            /** Format: date */
+            expiresAt: string;
+            /** Format: int64 */
+            daysRemaining: number;
+        };
+        ExpiringDocumentsWidget: {
+            accessible: boolean;
+            /** Format: int64 */
+            totalCount: number;
+            items: components["schemas"]["DashboardExpiringDocumentItem"][];
+        };
+        DashboardBirthdayItem: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            fullName: string;
+            /** Format: uuid */
+            unitId?: string | null;
+            unitName?: string | null;
+            /** Format: int32 */
+            birthMonth: number;
+            /** Format: int32 */
+            birthDay: number;
+        };
+        BirthdaysWidget: {
+            /** Format: int64 */
+            totalCount: number;
+            items: components["schemas"]["DashboardBirthdayItem"][];
+        };
+        DashboardPendingRequestItem: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            employeeId: string;
+            submitterName: string;
+            typeName: string;
+            status: string;
+            /** Format: date */
+            fromDate?: string | null;
+            /** Format: date */
+            toDate?: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        PendingRequestsWidget: {
+            accessible: boolean;
+            /** Format: int64 */
+            totalCount: number;
+            items: components["schemas"]["DashboardPendingRequestItem"][];
+        };
+        HrDashboardResponse: {
+            month: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            /** Format: date */
+            asOf: string;
+            /** Format: date */
+            today: string;
+            scope: components["schemas"]["HeadcountReportScope"];
+            /** Format: uuid */
+            companyId?: string | null;
+            /** Format: uuid */
+            unitId?: string | null;
+            kpis: components["schemas"]["DashboardKpis"];
+            unitBreakdown: components["schemas"]["UnitStructureItem"][];
+            genderBreakdown: components["schemas"]["GenderBreakdown"];
+            contractBreakdown: components["schemas"]["ContractBreakdown"];
+            expiringContracts: components["schemas"]["ExpiringContractsWidget"];
+            expiringDocuments: components["schemas"]["ExpiringDocumentsWidget"];
+            birthdays: components["schemas"]["BirthdaysWidget"];
+            pendingRequests: components["schemas"]["PendingRequestsWidget"];
         };
         OrgChartCompany: {
             /** Format: uuid */
@@ -12085,6 +12235,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnitHeadcountItem"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getHrDashboard: {
+        parameters: {
+            query?: {
+                /** @description Month as YYYY-MM (defaults to current month in Asia/Ho_Chi_Minh) */
+                month?: string;
+                companyId?: string;
+                unitId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description HR dashboard metrics and widgets within caller scope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrDashboardResponse"];
                 };
             };
             400: components["responses"]["Problem"];
