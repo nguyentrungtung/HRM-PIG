@@ -1,7 +1,7 @@
 ---
 id: TASK-071
 title: Công văn đến và công văn đi
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G5
 change: 
 depends_on: []
 assignee:
-branch:
-worktree:
+branch: feature/TASK-071-cong-van-den-va-cong-van-di
+worktree: ../HRM-TASK-071
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-071 — Công văn đến và công văn đi
@@ -119,6 +119,7 @@ Source: US-42 (`docs/ba/stories/US-42-cong-van-den-dang-ky-va-chuyen-xu-ly.md`),
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 20:32 — started in worktree ../HRM-TASK-071 on feature/TASK-071-cong-van-den-va-cong-van-di (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
