@@ -69,9 +69,9 @@ class ReidentificationIntegrationTest extends IntegrationTestSupport {
   void setUp() {
     fx = new HrFixture(port, accounts, passwordEncoder, json, organization);
     owner = HrFixture.owner();
-    companyA = fx.newCompany("RA" + SEQ.incrementAndGet() % 10000);
+    companyA = fx.newCompany("RA" + HrFixture.suffix().substring(0, 6));
     unitA = fx.newUnit(companyA, "UA" + HrFixture.suffix(), "Phòng A");
-    companyB = fx.newCompany("RB" + SEQ.incrementAndGet() % 10000);
+    companyB = fx.newCompany("RB" + HrFixture.suffix().substring(0, 6));
     unitB = fx.newUnit(companyB, "UB" + HrFixture.suffix(), "Phòng B");
 
     dataAdminRoleIdA = createDataAdminRole(companyA, "Quản trị dữ liệu");

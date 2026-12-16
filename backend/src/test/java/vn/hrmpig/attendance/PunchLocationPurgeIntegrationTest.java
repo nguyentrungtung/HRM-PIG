@@ -63,7 +63,7 @@ class PunchLocationPurgeIntegrationTest extends IntegrationTestSupport {
   void setUp() {
     fx = new HrFixture(port, accounts, passwordEncoder, json, organization);
     owner = HrFixture.owner();
-    companyId = fx.newCompany("PL" + SEQ.incrementAndGet() % 10000);
+    companyId = fx.newCompany("PL" + HrFixture.suffix().substring(0, 6));
     String unitId = fx.newUnit(companyId, "UP" + HrFixture.suffix(), "Phòng Vận hành");
     Map<String, Object> empBody =
         HrFixture.profile(

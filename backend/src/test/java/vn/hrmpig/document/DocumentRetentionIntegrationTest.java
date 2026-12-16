@@ -93,7 +93,7 @@ class DocumentRetentionIntegrationTest extends IntegrationTestSupport {
 
     fx = new HrFixture(port, accounts, passwordEncoder, json, organization);
     owner = HrFixture.owner();
-    companyId = fx.newCompany("DR" + SEQ.incrementAndGet() % 10000);
+    companyId = fx.newCompany("DR" + HrFixture.suffix().substring(0, 6));
     unitId = fx.newUnit(companyId, "UD" + HrFixture.suffix(), "Phòng Pháp chế");
   }
 

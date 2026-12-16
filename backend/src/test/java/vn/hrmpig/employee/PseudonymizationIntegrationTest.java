@@ -63,7 +63,7 @@ class PseudonymizationIntegrationTest extends IntegrationTestSupport {
   void setUp() {
     fx = new HrFixture(port, accounts, passwordEncoder, json, organization);
     owner = HrFixture.owner();
-    String prefix = "P" + SEQ.incrementAndGet() % 100000;
+    String prefix = "P" + HrFixture.suffix().substring(0, 6);
     companyId = fx.newCompany(prefix);
     unitId = fx.newUnit(companyId, "U" + HrFixture.suffix(), "Phòng Nhân sự");
     hr = fx.userWithRole(companyId, "HR");
@@ -226,7 +226,7 @@ class PseudonymizationIntegrationTest extends IntegrationTestSupport {
         createSimpleEmployee(companyId, unitId, "2005-01-01", "TERMINATED", null);
 
     // Company B configured with 5 years
-    String companyB = fx.newCompany("PB" + SEQ.incrementAndGet() % 10000);
+    String companyB = fx.newCompany("PB" + HrFixture.suffix().substring(0, 6));
     String unitB = fx.newUnit(companyB, "UB" + HrFixture.suffix(), "Phòng B");
     JsonNode settingsB =
         fx.read(fx.admin().get("/api/v1/companies/" + companyB + "/privacy-settings"));
@@ -338,7 +338,7 @@ class PseudonymizationIntegrationTest extends IntegrationTestSupport {
     assertThat(fx.read(ok15).get("pseudonymizeAfterYears").asInt()).isEqualTo(15);
 
     // Other company returns 404 for HR of company A
-    String companyB = fx.newCompany("PC" + SEQ.incrementAndGet() % 10000);
+    String companyB = fx.newCompany("PC" + HrFixture.suffix().substring(0, 6));
     assertThat(hr.get("/api/v1/companies/" + companyB + "/privacy-settings").statusCode())
         .isEqualTo(404);
   }

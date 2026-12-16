@@ -72,10 +72,10 @@ Source: US-52 (`docs/ba/stories/US-52-but-danh-hoa-va-tra-lai-danh-tinh.md`), UC
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given X nghỉ việc 01/03/2016 và công ty cấu hình 10 năm When job chạy sau 01/03/2026 Then họ tên, CCCD, ngày sinh, SĐT, email, địa chỉ, STK, MST, số BHXH của X được thay bằng mã PSN và số liệu công/lương vẫn giữ
-- [ ] AC2 — Given tôi có vai trò Quản trị dữ liệu When nhập mã PSN của X và lý do "Toà án yêu cầu cung cấp" Then thấy danh tính X trong 5 phút và có bản ghi nhật ký kèm lý do
-- [ ] AC3 — Given tôi là Quản trị hệ thống (không có vai trò Quản trị dữ liệu) When mở màn hình tra danh tính Then hệ thống từ chối (negative)
-- [ ] AC4 — Given lượt chấm công của kỳ công đã chốt 13 tháng trước When job xoá dữ liệu vị trí chạy Then IP và toạ độ bị xoá, giờ chấm công giữ nguyên
+- [x] AC1 — Given X nghỉ việc 01/03/2016 và công ty cấu hình 10 năm When job chạy sau 01/03/2026 Then họ tên, CCCD, ngày sinh, SĐT, email, địa chỉ, STK, MST, số BHXH của X được thay bằng mã PSN và số liệu công/lương vẫn giữ
+- [x] AC2 — Given tôi có vai trò Quản trị dữ liệu When nhập mã PSN của X và lý do "Toà án yêu cầu cung cấp" Then thấy danh tính X trong 5 phút và có bản ghi nhật ký kèm lý do
+- [x] AC3 — Given tôi là Quản trị hệ thống (không có vai trò Quản trị dữ liệu) When mở màn hình tra danh tính Then hệ thống từ chối (negative)
+- [x] AC4 — Given lượt chấm công của kỳ công đã chốt 13 tháng trước When job xoá dữ liệu vị trí chạy Then IP và toạ độ bị xoá, giờ chấm công giữ nguyên
 
 ## Out of scope
 - Xoá vĩnh viễn hồ sơ, hợp đồng, bảng công, bảng lương (ADR-0015 quy định lưu vĩnh viễn và bút danh hoá).
@@ -169,23 +169,35 @@ Xem kế hoạch kiểm thử chi tiết tại [docs/qa/TASK-073.md](../../docs/
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Thay đổi hành vi & mã nguồn**:
+  - Flyway `V202612162100__employee_pseudonymization.sql` & `V202612162110__document_mandatory_and_attendance_location_purge.sql`: thêm `emp_privacy_settings`, `emp_reidentification` (RLS `app_company_visible`), cột `pseudonym`/`pseudonymized_at` trên `emp_employee` (`date_of_birth` nullable), cột `doc_type.mandatory` (`CONTRACT_SCAN`, `DECISION` mặc định `true`), partial index `ix_att_punch_location_present`.
+  - Mã hoá độc lập `ReidCryptoProperties` + `ReidCipher` (`APP_REID_KEY`, `APP_REID_KEY_VERSION`, `APP_REID_PREVIOUS_KEYS`, fail-fast khi thiếu/sai 32 byte); khai báo trong `application.yml`, `compose.yaml`, `compose/compose.dev.yaml`, `.env.example`, `IntegrationTestSupport`.
+  - Phân quyền `Feature.PRIVACY` (loại trừ khỏi `RoleTemplate.ADMIN`), chặn `SYSTEM_ADMIN` giữ `PRIVACY:VIEW` hoặc gọi tra danh tính (`CallerAccess`, `RoleAssigner`, `RoleService`, frontend `can()`).
+  - `PseudonymizationScheduler` (Chủ nhật `03:00` giờ VN, `TransactionTemplate` + `pg_advisory_xact_lock` + `@SchedulerLock`), `PrivacySettingsController`/`Service` (`1..100` năm), `ReidentificationController`/`Service` (`POST /api/v1/employees/reidentify`, `Cache-Control: no-store`, `ttlSeconds = 300`, `AuditLog` kèm lý do `10..500` ký tự), chặn sửa hồ sơ đã bút danh hoá (`409 EMPLOYEE_PSEUDONYMIZED`), giữ `Employee.dateOfBirth` non-nullable trên OpenAPI bằng giữ chỗ `"1900-01-01"` khi `pseudonymizedAt != null`.
+  - Giới hạn xem/tải/xoá giấy tờ không bắt buộc của nhân viên nghỉ > 2 năm (`DocumentAccessGuard`, `EmployeeDocumentService`, `EmployeeScopeLookup`, `403 DOC_RETENTION_RESTRICTED`) và job hằng tháng `PunchLocationPurgeScheduler` (xoá `client_ip`/`latitude`/`longitude` của kỳ công `CLOSED` quá 12 tháng, giữ nguyên `punched_at`/`work_date`/`source`).
+  - Frontend: `ReidentifyPage` (`/employees/reidentify`, đếm ngược tự xoá 5 phút, không nút xuất file, chặn `SYSTEM_ADMIN`), `PrivacySettingsModal` (cấu hình 1..100 năm, không nút chạy tay), nhãn `"Đã bút danh hoá"` trên `EmployeesPage`/`EmployeeDetails` (hiển thị `"—"` thay `"1900-01-01"`, khoá sửa trên `EmployeePage`), cột/tuỳ chọn `mandatory` trong `DocumentTypesModal`, và test `reidentify.test.tsx`, `document/__tests__/errors.test.ts`, `access/__tests__/errors.test.ts`.
+- **Kiểm chứng (`kit-run` sau khi gộp `origin/develop`)**:
+  - `.agent/scripts/kit-run format && .agent/scripts/kit-run testcov`: Backend Surefire `246/246` pass, Backend Failsafe `335/335` pass, `jacoco:check` pass (`BUILD SUCCESS`); Frontend Vitest `57/57` files (`317/317` tests) pass + `c8` coverage pass.
+  - `.agent/scripts/kit-run lint`, `typecheck`, `arch` (`ArchitectureTest` + `depcruise`: 0 vi phạm), `docs` (`103/103` diagrams OK), `KIT_CI_EVENT=pr KIT_CI_BASE=develop .agent/scripts/kit-ci api` (0 error, 3 non-blocking enum-added warnings).
+  - Tất cả 12/12 ca kiểm thử trong `docs/qa/TASK-073.md` đạt `pass`.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/employee.md`, `docs/modules/document.md`, `docs/modules/attendance.md`, `docs/modules/identity.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | `docs/security/THREAT-MODEL.md` |
+| Glossary (`docs/GLOSSARY.md`) | `n/a — khái niệm bút danh hoá và tái định danh đã có trong ADR-0015 / docs/GLOSSARY.md` |
+| Architecture / module boundaries | `n/a — giữ nguyên DAG module hiện hành (employee -> document qua EmployeeScopeLookup SPI)` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | `n/a — cài đặt theo ADR-0015 đã phê duyệt (docs/adr/0015-luu-vinh-vien-va-but-danh-hoa.md)` |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 22:01 — checkpoint cp-7: Fix test company codes and finalize TASK-073 QA & docs
 - 2026-12-16 21:39 — checkpoint cp-6: Slice 5: Reidentify UI, privacy settings, and living docs
 - 2026-12-16 21:25 — checkpoint cp-5: Slice 4: document 2y retention and punch location purge
 - 2026-12-16 21:16 — checkpoint cp-4: Slice 3: re-identification API, access separation, and audit log
