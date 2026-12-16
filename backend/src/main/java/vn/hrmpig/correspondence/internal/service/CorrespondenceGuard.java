@@ -72,10 +72,34 @@ class CorrespondenceGuard {
       CallerAccess caller,
       CorrespondenceLetter letter,
       List<CorrespondenceAssignment> assignments) {
-    UUID companyId = letter.getCompanyId();
-    if (!caller.can(companyId, Feature.CORRESPONDENCE, Action.VIEW)) {
-      return false;
+    return caller.can(letter.getCompanyId(), Feature.CORRESPONDENCE, Action.VIEW)
+        && hasIncomingScope(caller, letter, assignments);
+  }
+
+  void checkViewIncoming(
+      CallerAccess caller,
+      CorrespondenceLetter letter,
+      List<CorrespondenceAssignment> assignments) {
+    if (!canViewIncoming(caller, letter, assignments)) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to view this letter");
     }
+  }
+
+  void checkAssignIncoming(
+      CallerAccess caller,
+      CorrespondenceLetter letter,
+      List<CorrespondenceAssignment> assignments) {
+    if (!hasIncomingScope(caller, letter, assignments)) {
+      throw new BusinessException(
+          CommonErrorCode.FORBIDDEN, "No right to assign this incoming letter");
+    }
+  }
+
+  private boolean hasIncomingScope(
+      CallerAccess caller,
+      CorrespondenceLetter letter,
+      List<CorrespondenceAssignment> assignments) {
+    UUID companyId = letter.getCompanyId();
     if (isCompanyWide(caller, companyId)) {
       return true;
     }
@@ -88,20 +112,10 @@ class CorrespondenceGuard {
         && reachableUnitIds(caller, companyId).isEmpty()) {
       return false;
     }
-    if (letter.getStatus() == LetterStatus.NEW) {
-      return true;
-    }
-    return assignments.stream()
-        .anyMatch(a -> caller.reaches(companyId, a.getAssigneeUnitId(), a.getAssigneeAccountId()));
-  }
-
-  void checkViewIncoming(
-      CallerAccess caller,
-      CorrespondenceLetter letter,
-      List<CorrespondenceAssignment> assignments) {
-    if (!canViewIncoming(caller, letter, assignments)) {
-      throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to view this letter");
-    }
+    return letter.getStatus() == LetterStatus.NEW
+        || assignments.stream()
+            .anyMatch(
+                a -> caller.reaches(companyId, a.getAssigneeUnitId(), a.getAssigneeAccountId()));
   }
 
   CallerAccess requireCompleteAssignment(UUID companyId, CorrespondenceAssignment assignment) {

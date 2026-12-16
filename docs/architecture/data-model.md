@@ -374,3 +374,60 @@ erDiagram
 - `uq_onb_checklist_active` `(employee_id, kind) where status <> 'CANCELLED'`; `uq_onb_item_checklist_asset` `(checklist_id, asset_id) where asset_id is not null`.
 - Ràng buộc kiểm tra trên `onb_item`: `ck_onb_item_assignee`, `ck_onb_item_skip_reason` (bắt buộc có `skip_reason` khi `SKIPPED`), `ck_onb_item_asset`. Cả 3 bảng bật RLS `app_company_visible`.
 - Quyền: `V202612161500__iam_add_onboarding_permission.sql` thêm `ONBOARDING` cho các vai trò mẫu hiện có.
+
+### correspondence — sổ công văn, công văn đến và công văn đi (`TASK-071`, `V202612162020__correspondence_module.sql`)
+```mermaid
+erDiagram
+    cor_register ||--o{ cor_letter : "đánh số trong"
+    cor_letter ||--o{ cor_assignment : "chuyển xử lý"
+    cor_register {
+        uuid id PK
+        uuid company_id
+        varchar direction "INCOMING | OUTGOING"
+        varchar name
+        varchar code
+        int year "2000..2100"
+        int current_number ">= 0"
+        boolean active
+        boolean is_default
+        bigint version
+    }
+    cor_letter {
+        uuid id PK
+        uuid company_id
+        uuid register_id FK
+        varchar direction "INCOMING | OUTGOING"
+        int year "2000..2100"
+        int number "nullable khi dự thảo"
+        varchar formatted_number
+        varchar subject
+        varchar sender
+        varchar recipient
+        uuid author_account_id
+        uuid workflow_request_id
+        varchar last_rejection_reason
+        uuid draft_attachment_id
+        uuid scan_attachment_id
+        varchar status "NEW..CANCELLED"
+        bigint version
+    }
+    cor_assignment {
+        uuid id PK
+        uuid company_id
+        uuid letter_id FK
+        int position ">= 1"
+        uuid assignee_employee_id
+        uuid assignee_account_id
+        varchar instruction
+        date due_date
+        varchar status "PENDING | COMPLETED"
+        varchar result_note
+        timestamptz completed_at
+        timestamptz reminded_at
+        bigint version
+    }
+```
+- `uq_cor_register_name` `(company_id, direction, year, lower(name))`; `uq_cor_register_default` `(company_id, direction, year) where is_default and active`.
+- `uq_cor_letter_register_year_number` `(register_id, year, number) where number is not null`; `uq_cor_letter_workflow_request` `(workflow_request_id) where workflow_request_id is not null`; `ck_cor_letter_direction_state` ràng buộc trạng thái–số theo hướng đến/đi.
+- `uq_cor_assignment_letter_pos` `(letter_id, position)`; `ix_cor_assignment_overdue` `(due_date) where status = 'PENDING' and reminded_at is null`. Cả 3 bảng bật RLS `app_company_visible`.
+- Quyền & tích hợp: `V202612162000__iam_add_correspondence_permission.sql` thêm `CORRESPONDENCE`; `V202612162010__workflow_add_outgoing_letter_template.sql` mở `OUTGOING_LETTER` trên `wf_request_type`; `V202612162020__correspondence_module.sql` bổ sung `CORRESPONDENCE_ASSIGNED` và `CORRESPONDENCE_REMINDER` vào `ntf_notification.kind`.

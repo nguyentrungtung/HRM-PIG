@@ -84,12 +84,12 @@ Source: US-42 (`docs/ba/stories/US-42-cong-van-den-dang-ky-va-chuyen-xu-ly.md`),
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given sổ công văn đến 2027 đang ở số 15 When tôi đăng ký công văn mới Then công văn nhận số đến 16
-- [ ] AC2 — Given công văn số 16 When lãnh đạo chuyển cho X kèm ý kiến và hạn 20/03 Then X nhận thông báo và công văn ở Đang xử lý
-- [ ] AC3 — Given quá 20/03 mà X chưa hoàn thành When hệ thống quét Then X nhận nhắc quá hạn (negative)
-- [ ] AC4 — Given sổ công văn đi 2027 đang ở số 41 When dự thảo của tôi được duyệt xong Then công văn nhận số 42
-- [ ] AC5 — Given hai công văn được duyệt gần như cùng lúc When cấp số Then hai công văn nhận 42 và 43, không trùng
-- [ ] AC6 — Given dự thảo bị từ chối When xử lý Then không cấp số và dự thảo về trạng thái sửa (negative)
+- [x] AC1 — Given sổ công văn đến 2027 đang ở số 15 When tôi đăng ký công văn mới Then công văn nhận số đến 16
+- [x] AC2 — Given công văn số 16 When lãnh đạo chuyển cho X kèm ý kiến và hạn 20/03 Then X nhận thông báo và công văn ở Đang xử lý
+- [x] AC3 — Given quá 20/03 mà X chưa hoàn thành When hệ thống quét Then X nhận nhắc quá hạn (negative)
+- [x] AC4 — Given sổ công văn đi 2027 đang ở số 41 When dự thảo của tôi được duyệt xong Then công văn nhận số 42
+- [x] AC5 — Given hai công văn được duyệt gần như cùng lúc When cấp số Then hai công văn nhận 42 và 43, không trùng
+- [x] AC6 — Given dự thảo bị từ chối When xử lý Then không cấp số và dự thảo về trạng thái sửa (negative)
 
 ## Out of scope
 - Ký số / trình ký điện tử trên file PDF (non-goal giai đoạn 2 trong `PROJECT.md`).
@@ -201,23 +201,37 @@ Xem bộ ca kiểm thử chi tiết (AC1–AC6, boundary, negative, concurrency 
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+Hoàn thành trọn gói module `correspondence` (`US-42`, `US-43`, `UC-25`, `UC-26`, `BR-34`, `BR-35`, `BR-10`, `FR-52`, `FR-53`):
+- **Backend**:
+  - Quyền `Feature.CORRESPONDENCE` + `RoleTemplate` + `V202612162000__iam_add_correspondence_permission.sql`; mẫu đơn `RequestTypeTemplate.OUTGOING_LETTER` + `WorkflowFacade.hasConfiguredRoute` + `V202612162010__workflow_add_outgoing_letter_template.sql`; `NotificationKind` (`CORRESPONDENCE_ASSIGNED`, `CORRESPONDENCE_REMINDER`) + `CorrespondenceNotificationListener` trong `notification`.
+  - Migration `V202612162020__correspondence_module.sql` (`cor_register`, `cor_letter`, `cor_assignment` kèm check trạng thái–số, partial unique index chống trùng số, RLS `app_company_visible`).
+  - `CorrespondenceRegisterService`, `IncomingCorrespondenceService`, `IncomingQueryService`, `OutgoingCorrespondenceService`, `OutgoingQueryService`, `CorrespondenceWorkflowListener` (giao dịch listener hiện có + `TenantSessions.apply`, khoá `cor_letter` → `cor_register` `SELECT ... FOR UPDATE`), `CorrespondenceOverdueScheduler` (`@SchedulerLock` + `TransactionTemplate` + `reminded_at` idempotency, 08:00 `Asia/Ho_Chi_Minh`), `CorrespondenceAttachmentService` (`AttachmentFacade` + ClamAV fail-closed), `CorrespondenceGuard`, `CorrespondenceFacadeImpl`, `CorrespondenceController`, `CorrespondenceDevSeed`.
+  - Hợp đồng API `docs/api/openapi.yaml` + sinh `frontend/src/shared/api/schema.d.ts`.
+- **Frontend**:
+  - `frontend/src/features/correspondence/` (`CorrespondenceRegistersPage`, `IncomingLettersPage`, `IncomingLetterDetailPage`, `OutgoingLettersPage`, `OutgoingLetterDetailPage`, các modal và kiểm tra `ErrorAlert` + `useRef` khoá gửi đúp + `useConfirm`), cập nhật `useAccess.ts`, `paths.ts`, `navigation.ts`, `router.tsx`, `i18n` (`vi.ts`, `en.ts`).
+- **Xác minh (`.agent/scripts/kit-run testcov`, `.agent/scripts/kit-run docs && .agent/scripts/kit-run trace`, `kit-run api`, `KIT_CI_EVENT=pr KIT_CI_BASE=develop .agent/scripts/kit-ci api`)**:
+  - Backend Surefire: 226/226 unit + ArchUnit/Modularity tests pass (`CorrespondenceRulesTest`: 3, `ModularityTest`: 1, `ArchitectureTest`: 9).
+  - Backend Failsafe: 329/329 integration tests pass (`CorrespondenceIncomingIntegrationTest`: 5, `CorrespondenceOutgoingIntegrationTest`: 5, bao gồm AC5 đồng thời `ExecutorService(2)` + `CountDownLatch`, AC3 `scheduledRun()`, 401/403/404 RLS).
+  - JaCoCo coverage (`-Dcoverage.min=0.70`): `All coverage checks have been met.`
+  - Frontend Vitest + `c8 --check-coverage --lines 70`: 55/55 test files, 291/291 tests pass (`errors.test.ts`: 19, `incoming.test.tsx`: 3, `outgoing.test.tsx`: 4).
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/correspondence.md`, `docs/modules/README.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | n/a — không thêm trường PII mới; tái sử dụng RLS `app_company_visible`, `CallerAccess.reaches`, và `AttachmentFacade` quét ClamAV (`docs/security/THREAT-MODEL.md`) |
+| Glossary (`docs/GLOSSARY.md`) | n/a — thuật ngữ `Công văn đến/đi` và `Sổ công văn` đã có sẵn trong `docs/GLOSSARY.md` |
+| Architecture / module boundaries | `docs/architecture/SOLUTION.md` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | n/a — dùng lại khoá dòng PostgreSQL (`SOLUTION.md` §7b) và `WorkflowFacade` (`ADR-0022`), không phát sinh quyết định kiến trúc mới |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 22:39 — checkpoint cp-8: Slice 7: living docs, QA statuses, self-review fix, full testcov green
 - 2026-12-16 21:48 — checkpoint cp-7: Slice 6: outgoing correspondence UI + tests
 - 2026-12-16 21:40 — checkpoint cp-6: Slice 5: correspondence registers and incoming UI + tests
 - 2026-12-16 21:22 — checkpoint cp-5: Slice 4: OpenAPI correspondence contract, apigen schema, incoming & outgoing integration tests

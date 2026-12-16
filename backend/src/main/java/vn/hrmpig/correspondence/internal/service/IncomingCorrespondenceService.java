@@ -174,6 +174,9 @@ public class IncomingCorrespondenceService {
           CorrespondenceErrorCode.COR_INVALID_STATE,
           "Completed incoming letters cannot be assigned");
     }
+    List<CorrespondenceAssignment> existingAssignments =
+        assignments.findByLetterIdOrderByPositionAsc(letter.getId());
+    guard.checkAssignIncoming(caller, letter, existingAssignments);
     EmployeeProfile assignee =
         employees
             .profile(request.assigneeEmployeeId())
