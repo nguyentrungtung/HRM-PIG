@@ -49,7 +49,7 @@ import vn.hrmpig.support.WorkflowNotificationFixture.Person;
 class DelegationIntegrationTest extends IntegrationTestSupport {
 
   private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-  private static final AtomicLong SEQ = new AtomicLong(990_000_000_000L);
+  private static final AtomicLong SEQ = new AtomicLong(811_000_000_000L);
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;

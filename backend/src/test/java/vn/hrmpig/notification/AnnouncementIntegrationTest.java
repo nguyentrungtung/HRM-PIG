@@ -62,7 +62,7 @@ import vn.hrmpig.support.WorkflowNotificationFixture.Person;
     })
 class AnnouncementIntegrationTest extends IntegrationTestSupport {
 
-  private static final AtomicLong SEQ = new AtomicLong(994_000_000_000L);
+  private static final AtomicLong SEQ = new AtomicLong(814_000_000_000L);
   private static final byte[] PDF_BYTES = "%PDF-1.4 announcement".getBytes(StandardCharsets.UTF_8);
 
   @LocalServerPort private int port;

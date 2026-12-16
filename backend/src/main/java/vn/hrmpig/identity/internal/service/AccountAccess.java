@@ -16,6 +16,7 @@ import vn.hrmpig.identity.DataScope;
  * @param systemAdmin sees and manages the whole group
  * @param authorities {@code FEATURE:ACTION} union of the roles, plus {@code SENSITIVE:VIEW}
  * @param companyAuthorities the same, per company of the roles: rights never cross companies
+ * @param groupAuthorities authorities held through {@code GROUP}-scoped roles
  * @param scope data scope, union of the assignments
  */
 public record AccountAccess(
@@ -24,6 +25,7 @@ public record AccountAccess(
     boolean systemAdmin,
     Set<String> authorities,
     Map<UUID, Set<String>> companyAuthorities,
+    Set<String> groupAuthorities,
     DataScope scope) {
 
   /** Copies the collections so the access cannot change after it is built. */
@@ -32,11 +34,24 @@ public record AccountAccess(
     Map<UUID, Set<String>> copy = new HashMap<>();
     companyAuthorities.forEach((company, held) -> copy.put(company, new HashSet<>(held)));
     companyAuthorities = copy;
+    groupAuthorities = groupAuthorities == null ? new HashSet<>() : new HashSet<>(groupAuthorities);
+  }
+
+  /** Legacy 6-arg constructor with empty group-scoped authorities. */
+  public AccountAccess(
+      UUID accountId,
+      boolean active,
+      boolean systemAdmin,
+      Set<String> authorities,
+      Map<UUID, Set<String>> companyAuthorities,
+      DataScope scope) {
+    this(accountId, active, systemAdmin, authorities, companyAuthorities, Set.of(), scope);
   }
 
   /** An account that may not use the system any more. */
   public static AccountAccess inactive(UUID accountId) {
-    return new AccountAccess(accountId, false, false, Set.of(), Map.of(), DataScope.none());
+    return new AccountAccess(
+        accountId, false, false, Set.of(), Map.of(), Set.of(), DataScope.none());
   }
 
   /** Authorities the account holds through roles of {@code companyId}. */

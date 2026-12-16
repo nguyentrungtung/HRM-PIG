@@ -64,6 +64,8 @@ describe('routes', () => {
     ['/companies', 'organization.nav.companies'],
     ['/roles', 'access.nav.roles'],
     ['/accounts', 'access.nav.accounts'],
+    ['/audit-logs', 'reporting.nav.auditLogs'],
+    ['/reports/headcount', 'reporting.nav.headcount'],
     ['/system-status', 'layout.items.systemStatus'],
   ])('opens every page at its English URL: %s', (url, crumb) => {
     const matched = matchRoutes(routes, url) ?? [];

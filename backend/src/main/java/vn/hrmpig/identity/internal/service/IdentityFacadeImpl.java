@@ -139,6 +139,7 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
             account.email(),
             account.systemAdmin() || access.systemAdmin(),
             access.companyAuthorities(),
+            access.groupAuthorities(),
             access.scope()));
   }
 

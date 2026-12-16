@@ -1,14 +1,18 @@
 package vn.hrmpig.identity.internal.service;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.internal.dto.PermissionDto;
 import vn.hrmpig.identity.internal.dto.RoleRequest;
@@ -35,17 +39,20 @@ public class RoleService {
   private final RoleAssignmentRepository assignments;
   private final OrganizationFacade organization;
   private final ApplicationEventPublisher events;
+  private final AuditFacade audit;
 
-  /** Wires repositories, the organization module and the event publisher. */
+  /** Wires repositories, the organization module, events and the audit log. */
   public RoleService(
       RoleRepository roles,
       RoleAssignmentRepository assignments,
       OrganizationFacade organization,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      AuditFacade audit) {
     this.roles = roles;
     this.assignments = assignments;
     this.organization = organization;
     this.events = events;
+    this.audit = audit;
   }
 
   /** Roles of a visible company by name; 404 for an unknown or invisible company. */
@@ -66,7 +73,14 @@ public class RoleService {
     RoleDefinition definition = definition(request);
     RoleGuard.checkGrantable(companyId, definition, null);
     checkUnique(companyId, definition.name(), NO_ID);
-    return toResponse(roles.save(new Role(organization.groupId(), companyId, definition)));
+    Role saved = roles.save(new Role(organization.groupId(), companyId, definition));
+    IdentityAudit.recordRole(
+        audit,
+        companyId,
+        AuditAction.CREATE,
+        saved.getId(),
+        List.of("name", "scope", "viewSensitive", "permissions"));
+    return toResponse(saved);
   }
 
   /** Updates a role with the version the editor saw (TASK-049). */
@@ -94,8 +108,12 @@ public class RoleService {
           Map.of("accounts", assignments.findAccountEmailsByRoleId(id)));
     }
     checkUnique(role.getCompanyId(), definition.name(), id);
+    List<String> changed = changedFields(role.definition(), definition);
     role.apply(definition);
     RoleResponse saved = toResponse(roles.saveAndFlush(role));
+    if (!changed.isEmpty()) {
+      IdentityAudit.recordRole(audit, companyId, AuditAction.UPDATE, role.getId(), changed);
+    }
     events.publishEvent(new AccessChanged());
     return saved;
   }
@@ -113,7 +131,27 @@ public class RoleService {
           "The role is assigned to " + holders.size() + " account(s)",
           Map.of("accounts", holders));
     }
+    UUID companyId = role.getCompanyId();
+    UUID roleId = role.getId();
     roles.delete(role);
+    IdentityAudit.recordRole(audit, companyId, AuditAction.DELETE, roleId, List.of("name"));
+  }
+
+  private static List<String> changedFields(RoleDefinition before, RoleDefinition after) {
+    List<String> changed = new ArrayList<>();
+    if (!Objects.equals(before.name(), after.name())) {
+      changed.add("name");
+    }
+    if (before.scope() != after.scope()) {
+      changed.add("scope");
+    }
+    if (before.viewSensitive() != after.viewSensitive()) {
+      changed.add("viewSensitive");
+    }
+    if (!Objects.equals(before.permissions(), after.permissions())) {
+      changed.add("permissions");
+    }
+    return List.copyOf(changed);
   }
 
   private Role load(UUID id) {

@@ -29,6 +29,7 @@ export const FEATURES: readonly Feature[] = [
   'DOCUMENTS',
   'ANNOUNCEMENTS',
   'REPORTS',
+  'AUDIT_LOGS',
   'USERS',
   'ASSETS',
   'ADVANCES',

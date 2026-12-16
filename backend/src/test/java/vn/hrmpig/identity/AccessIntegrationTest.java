@@ -411,6 +411,71 @@ class AccessIntegrationTest extends IntegrationTestSupport {
     }
   }
 
+  @Test
+  void recordsAuditLogsOnRoleAndAccountChanges() {
+    String company = newCompany();
+    String roleId = newRole(company, "Kiểm toán", "COMPANY", List.of("AUDIT_LOGS:VIEW"));
+    assertThat(
+            owner()
+                .queryForObject(
+                    "select action from audit_log where entity_type = 'ROLE' and entity_id ="
+                        + " ?::uuid",
+                    String.class,
+                    roleId))
+        .isEqualTo("CREATE");
+
+    HttpResponse<String> updated =
+        admin.put(
+            "/api/v1/roles/" + roleId,
+            roleBody("Kiểm toán nội bộ", "COMPANY", false, List.of("AUDIT_LOGS:VIEW"), 0L));
+    assertThat(updated.statusCode()).isEqualTo(200);
+    assertThat(
+            owner()
+                .queryForList(
+                    "select action from audit_log where entity_type = 'ROLE' and entity_id ="
+                        + " ?::uuid order by occurred_at",
+                    String.class,
+                    roleId))
+        .containsExactly("CREATE", "UPDATE");
+
+    String targetEmail = newAccount(false);
+    String targetId = accountId(targetEmail);
+    String hrRoleId = roleId(company, "HR");
+    assertThat(
+            admin
+                .put(
+                    "/api/v1/accounts/" + targetId + "/companies/" + company + "/role",
+                    "{\"roleId\":\"" + hrRoleId + "\"}")
+                .statusCode())
+        .isEqualTo(200);
+    assertThat(admin.post("/api/v1/accounts/" + targetId + "/lock", "").statusCode())
+        .isEqualTo(204);
+    assertThat(admin.post("/api/v1/accounts/" + targetId + "/sessions/revoke", "").statusCode())
+        .isEqualTo(204);
+    assertThat(admin.post("/api/v1/accounts/" + targetId + "/unlock", "").statusCode())
+        .isEqualTo(204);
+
+    assertThat(
+            owner()
+                .queryForList(
+                    "select action || ':' || array_to_string(fields, ',')"
+                        + " from audit_log where entity_type = 'ACCOUNT' and entity_id = ?::uuid"
+                        + " order by occurred_at",
+                    String.class,
+                    targetId))
+        .containsExactly("UPDATE:roleId", "UPDATE:status", "DELETE:sessions", "UPDATE:status");
+
+    assertThat(admin.delete("/api/v1/roles/" + roleId).statusCode()).isEqualTo(204);
+    assertThat(
+            owner()
+                .queryForList(
+                    "select action from audit_log where entity_type = 'ROLE' and entity_id ="
+                        + " ?::uuid order by occurred_at",
+                    String.class,
+                    roleId))
+        .containsExactly("CREATE", "UPDATE", "DELETE");
+  }
+
   private static int count(Connection app, String sql) throws SQLException {
     try (PreparedStatement query = app.prepareStatement(sql);
         ResultSet rows = query.executeQuery()) {

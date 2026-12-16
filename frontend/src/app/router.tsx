@@ -135,6 +135,12 @@ const page = {
   myProfile: (async () => ({
     Component: (await import('../features/employee')).MyProfilePage,
   })) satisfies Lazy,
+  auditLogs: (async () => ({
+    Component: (await import('../features/reporting')).AuditLogsPage,
+  })) satisfies Lazy,
+  headcountReport: (async () => ({
+    Component: (await import('../features/reporting')).HeadcountReportPage,
+  })) satisfies Lazy,
 };
 
 export const routes: RouteObject[] = [
@@ -305,6 +311,16 @@ export const routes: RouteObject[] = [
           { index: true, lazy: page.advances },
           { path: ':id', lazy: page.advance, handle: { crumb: 'layout.crumbs.advance' } },
         ],
+      },
+      {
+        path: paths.auditLogs,
+        lazy: page.auditLogs,
+        handle: { crumb: 'reporting.nav.auditLogs' },
+      },
+      {
+        path: paths.headcountReport,
+        lazy: page.headcountReport,
+        handle: { crumb: 'reporting.nav.headcount' },
       },
       {
         path: paths.systemStatus,

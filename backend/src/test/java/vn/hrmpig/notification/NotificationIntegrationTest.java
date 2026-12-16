@@ -49,7 +49,7 @@ import vn.hrmpig.workflow.internal.service.ApprovalReminderScheduler;
     })
 class NotificationIntegrationTest extends IntegrationTestSupport {
 
-  private static final AtomicLong SEQ = new AtomicLong(992_000_000_000L);
+  private static final AtomicLong SEQ = new AtomicLong(813_000_000_000L);
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;

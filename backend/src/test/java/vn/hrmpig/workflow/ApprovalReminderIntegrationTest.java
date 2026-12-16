@@ -42,7 +42,7 @@ import vn.hrmpig.workflow.internal.service.ApprovalReminderScheduler;
 class ApprovalReminderIntegrationTest extends IntegrationTestSupport {
 
   private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-  private static final AtomicLong SEQ = new AtomicLong(991_000_000_000L);
+  private static final AtomicLong SEQ = new AtomicLong(812_000_000_000L);
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;

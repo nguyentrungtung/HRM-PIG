@@ -16,6 +16,12 @@ public interface OrganizationFacade {
   /** Ids of the companies the caller may see. */
   List<UUID> companyIds();
 
+  /** Summaries of the companies the caller may see, ordered by name (TASK-025). */
+  List<CompanySummary> companies();
+
+  /** Units of a visible company ordered by name (TASK-025). */
+  List<UnitSummary> units(UUID companyId);
+
   /** True when the company exists and the caller may see it. */
   boolean companyVisible(UUID companyId);
 

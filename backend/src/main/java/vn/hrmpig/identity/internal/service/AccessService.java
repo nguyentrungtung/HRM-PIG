@@ -111,6 +111,7 @@ public class AccessService {
         roles.findAllById(held.stream().map(RoleAssignment::getRoleId).toList()).stream()
             .collect(Collectors.toMap(Role::getId, Function.identity()));
     Map<UUID, Set<String>> perCompany = new HashMap<>();
+    Set<String> groupAuthorities = new HashSet<>();
     List<DataScopes.Grant> grants = new ArrayList<>();
     for (RoleAssignment assignment : held) {
       Role role = byId.get(assignment.getRoleId());
@@ -121,6 +122,14 @@ public class AccessService {
       role.getPermissions().stream().map(RolePermission::authority).forEach(inCompany::add);
       if (role.isViewSensitive()) {
         inCompany.add(IdentityPermissions.SENSITIVE_VIEW);
+      }
+      if (role.getScope() == RoleScope.GROUP) {
+        role.getPermissions().stream()
+            .map(RolePermission::authority)
+            .forEach(groupAuthorities::add);
+        if (role.isViewSensitive()) {
+          groupAuthorities.add(IdentityPermissions.SENSITIVE_VIEW);
+        }
       }
       Set<UUID> units =
           role.getScope() == RoleScope.UNIT && assignment.getUnitId() != null
@@ -136,6 +145,7 @@ public class AccessService {
         account.isSystemAdmin(),
         authorities,
         perCompany,
+        groupAuthorities,
         DataScopes.union(grants));
   }
 }
