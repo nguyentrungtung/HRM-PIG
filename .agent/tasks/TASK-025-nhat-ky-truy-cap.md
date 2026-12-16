@@ -1,7 +1,7 @@
 ---
 id: TASK-025
 title: Xem và tra cứu nhật ký truy cập + Báo cáo nhân sự hợp nhất
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G6
 change: 
 depends_on: [TASK-017, TASK-021]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-025-xem-va-tra-cuu-nhat-ky-truy-cap-bao-cao
+worktree: ../HRM-TASK-025
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-025 — Xem và tra cứu nhật ký truy cập + Báo cáo nhân sự hợp nhất
@@ -107,6 +107,7 @@ TASK-037 — Source: US-23 (Báo cáo nhân sự hợp nhất, `docs/ba/stories/
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 11:05 — started in worktree ../HRM-TASK-025 on feature/TASK-025-xem-va-tra-cuu-nhat-ky-truy-cap-bao-cao (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
