@@ -129,6 +129,8 @@ docs/qa/TASK-081.md
 - Thêm gói mới bằng npm 11 vẫn có thể sinh lock thiếu mục; test `package-lock.test.ts` sẽ đỏ trong `kit-run check`/CI. Rollback: revert PR.
 
 ## Progress log
+- 2026-12-16 17:21 — checkpoint cp-2: docs: record review
+- 2026-12-16 17:21 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent self-review (lock = 158b502^ verbatim; test red on 158b502 lock, green on fix; npm 10.9.9 ci dry-run OK) [code 611f643b8b7d]
 - 2026-12-16 17:21 — checkpoint cp-1: fix: restore npm 10 lockfile, lock completeness test, install via npm ci
 - 2026-12-16 17:13 — started in worktree ../HRM-TASK-081 on fix/TASK-081-khoi-phuc-package-lock-frontend-de-docke (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
