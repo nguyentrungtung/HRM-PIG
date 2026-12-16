@@ -154,6 +154,7 @@ docs/qa/TASK-067.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 11:01 — checkpoint cp-3: Slice 3: unique partial index and duplicate catch for opening balances (AC3)
 - 2026-12-16 10:56 — checkpoint cp-2: Slice 2: read cached values of Excel formula cells (AC6)
 - 2026-12-16 10:52 — checkpoint cp-1: Slice 1: validate Wise Eye day columns against period (AC1-2)
 - 2026-12-16 10:45 — Plan approved by Tùng Nguyễn
