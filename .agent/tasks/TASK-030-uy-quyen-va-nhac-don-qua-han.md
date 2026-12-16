@@ -1,7 +1,7 @@
 ---
 id: TASK-030
 title: Uỷ quyền duyệt và nhắc đơn quá hạn + Đăng và nhận thông báo nội bộ
-status: in-progress
+status: review
 type: feature
 priority: P2
 tags: [ui]
@@ -188,6 +188,7 @@ Chi tiết bộ ca kiểm thử (TC-01 … TC-25) xem tại `docs/qa/TASK-030.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 15:05 — finished, PR to develop
 - 2026-12-16 14:59 — checkpoint cp-9: Record code review in TASK-030
 - 2026-12-16 14:58 — Review: BLOCKER 1 fixed · MAJOR 5 fixed · MINOR 3 fixed (1 intentional: sidebar authority) — by independent research reviewer + HikariPool listener fix verified [code 778088d03994]
 - 2026-12-16 14:56 — checkpoint cp-8: Fix module listener HikariPool deadlock, stabilize frontend tests, update QA and task docs
