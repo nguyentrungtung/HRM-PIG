@@ -70,16 +70,16 @@ CONFIRMED: Báo cáo nhân sự hợp nhất bổ sung cột `Chưa có HĐ` (`c
 CONFIRMED: Cập nhật `docs/security/PII-REGISTER.md` (dòng `audit_log` bổ sung lưu IP) và `docs/security/THREAT-MODEL.md` (`T-05`, `T-06`, `T-09`, `T-10`, `T-19`). (Tùng Nguyễn, 2026-12-16)
 
 ## Acceptance criteria
-- [ ] AC1 — Given HR A đã xem CCCD của X ngày 05/03 When tôi lọc theo hồ sơ X tháng 3 Then thấy bản ghi "A — xem CCCD — 05/03" kèm IP
-- [ ] AC2 — Given tôi là nhân viên thường When mở "Nhật ký truy cập" Then hệ thống từ chối (negative)
-- [ ] AC3 — Given tôi xuất kết quả lọc ra Excel When tải xong Then việc xuất được ghi vào nhật ký
-- [ ] AC4 — Given tôi có phạm vi toàn tập đoàn When tôi mở báo cáo hợp nhất tháng 3 Then thấy số nhân sự đầu kỳ, vào, nghỉ, cuối kỳ của từng công ty và dòng tổng
-- [ ] AC5 — Given tôi chỉ có phạm vi công ty A When tôi mở báo cáo hợp nhất Then chỉ thấy số liệu công ty A, không có dòng tổng tập đoàn (negative)
-- [ ] AC6 — Given khoảng thời gian lọc nhật ký dài hơn 12 tháng When tôi gửi yêu cầu tra cứu hoặc xuất Excel Then hệ thống từ chối 422 `REPORTING_DATE_RANGE_TOO_WIDE` (UC-31 E1)
-- [ ] AC7 — Given tôi là người có quyền tra cứu nhật ký với phạm vi công ty A When tôi mở danh sách nhật ký Then hệ thống chỉ trả bản ghi của công ty A và ghi nhận lượt tra cứu đó vào `audit_log` (BR-42)
-- [ ] AC8 — Given tôi mở báo cáo hợp nhất tháng 3 When tôi xem chi tiết đơn vị của một công ty hoặc bấm Xuất Excel Then thấy số liệu theo đơn vị + cơ cấu loại hợp đồng + HĐ sắp hết hạn, tệp Excel thoát ký tự công thức (`=`, `+`, `-`, `@`) và lượt xuất được ghi vào `audit_log` (UC-15, SEC-12, SEC-14)
-- [ ] AC9 — Given Quản trị tạo/sửa vai trò hoặc gán quyền trong công ty A, và một lượt truy cập diễn ra lúc 02:00 giờ Việt Nam ngày 05/03 When Kiểm toán lọc nhật ký ngày 05/03 Then thấy cả bản ghi thay đổi vai trò/quyền (SEC-09) lẫn bản ghi lúc 02:00 giờ VN (không bị sót do lệch UTC+7), kèm tên trường tiếng Việt
-- [ ] AC10 — Given một công ty có nhân viên điều chuyển đơn vị ở tháng 4 và 2 nhân viên cuối tháng 3 chưa có hợp đồng When mở báo cáo hợp nhất tháng 3 và xuất Excel Then bảng có cột "Chưa có HĐ" khớp tổng với "Cuối kỳ", có "Tỉ lệ nghỉ việc (%)", drill-down tháng 3 tính nhân viên theo đơn vị tại cuối tháng 3, và file Excel có đủ 2 sheet (Tổng hợp công ty + Chi tiết đơn vị)
+- [x] AC1 — Given HR A đã xem CCCD của X ngày 05/03 When tôi lọc theo hồ sơ X tháng 3 Then thấy bản ghi "A — xem CCCD — 05/03" kèm IP
+- [x] AC2 — Given tôi là nhân viên thường When mở "Nhật ký truy cập" Then hệ thống từ chối (negative)
+- [x] AC3 — Given tôi xuất kết quả lọc ra Excel When tải xong Then việc xuất được ghi vào nhật ký
+- [x] AC4 — Given tôi có phạm vi toàn tập đoàn When tôi mở báo cáo hợp nhất tháng 3 Then thấy số nhân sự đầu kỳ, vào, nghỉ, cuối kỳ của từng công ty và dòng tổng
+- [x] AC5 — Given tôi chỉ có phạm vi công ty A When tôi mở báo cáo hợp nhất Then chỉ thấy số liệu công ty A, không có dòng tổng tập đoàn (negative)
+- [x] AC6 — Given khoảng thời gian lọc nhật ký dài hơn 12 tháng When tôi gửi yêu cầu tra cứu hoặc xuất Excel Then hệ thống từ chối 422 `REPORTING_DATE_RANGE_TOO_WIDE` (UC-31 E1)
+- [x] AC7 — Given tôi là người có quyền tra cứu nhật ký với phạm vi công ty A When tôi mở danh sách nhật ký Then hệ thống chỉ trả bản ghi của công ty A và ghi nhận lượt tra cứu đó vào `audit_log` (BR-42)
+- [x] AC8 — Given tôi mở báo cáo hợp nhất tháng 3 When tôi xem chi tiết đơn vị của một công ty hoặc bấm Xuất Excel Then thấy số liệu theo đơn vị + cơ cấu loại hợp đồng + HĐ sắp hết hạn, tệp Excel thoát ký tự công thức (`=`, `+`, `-`, `@`) và lượt xuất được ghi vào `audit_log` (UC-15, SEC-12, SEC-14)
+- [x] AC9 — Given Quản trị tạo/sửa vai trò hoặc gán quyền trong công ty A, và một lượt truy cập diễn ra lúc 02:00 giờ Việt Nam ngày 05/03 When Kiểm toán lọc nhật ký ngày 05/03 Then thấy cả bản ghi thay đổi vai trò/quyền (SEC-09) lẫn bản ghi lúc 02:00 giờ VN (không bị sót do lệch UTC+7), kèm tên trường tiếng Việt
+- [x] AC10 — Given một công ty có nhân viên điều chuyển đơn vị ở tháng 4 và 2 nhân viên cuối tháng 3 chưa có hợp đồng When mở báo cáo hợp nhất tháng 3 và xuất Excel Then bảng có cột "Chưa có HĐ" khớp tổng với "Cuối kỳ", có "Tỉ lệ nghỉ việc (%)", drill-down tháng 3 tính nhân viên theo đơn vị tại cuối tháng 3, và file Excel có đủ 2 sheet (Tổng hợp công ty + Chi tiết đơn vị)
 
 ## Out of scope
 - Bảng tổng quan HR (`US-48`, thuộc backlog M2).
@@ -143,17 +143,29 @@ CONFIRMED: Cập nhật `docs/security/PII-REGISTER.md` (dòng `audit_log` bổ 
 docs/qa/TASK-025.md
 
 ## 5. Implementation steps
-<!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. **Slice 1 (`kit/TASK-025/cp-1`):** Thêm migrations `V202612161200__audit_log_ip_and_actions.sql` (`ip_address`, `company_id` nullable + RLS `p_audit_log_tenant`, action check mở rộng, 2 index mới) và `V202612161210__iam_add_audit_logs_permission.sql` (backfill `AUDIT_LOGS:VIEW` cho `ADMIN`); dựng `ClientIp`/`ClientIpFilter` và `ExcelExports` (thoát ký tự công thức `SEC-14`) trong `shared`; mở rộng `AuditFacade`/`AuditFacadeImpl` (`Clock`, IP, nullable `companyId`, `search`, `listForExport`). Kiểm thử xanh: `AuditLogIntegrationTest`, `ClientIpFilterTest`, `ExcelExportsTest`.
+2. **Slice 2 (`kit/TASK-025/cp-2`):** Cập nhật `docs/api/openapi.yaml` + chạy `kit-run apigen`; thêm `Feature.AUDIT_LOGS`, `groupAuthorities` (`CallerAccess.hasGroupAuthority`), và ghi nhật ký `SEC-09` (`IdentityAudit`) trong `RoleService`, `RoleAssigner`, `AccountService`; mở rộng `OrganizationFacade` (`companies`, `units`) và `EmployeeFacade` (`headcountStats`, `unitHeadcountStats` theo `PRIMARY` assignment tại cuối kỳ fallback `emp_employee.unit_id`, `employeeLabels`, `employeeRelatedTargets`). Kiểm thử xanh: `HeadcountCalculatorTest`, `CallerAccessTest`, `AccessIntegrationTest`.
+3. **Slice 3 (`kit/TASK-025/cp-3`):** Dựng module `vn.hrmpig.reporting` (`ReportingFacade`, `ReportingGuard`, `AuditLogController`, `AuditLogQueryService`, `AuditLogExcelWriter`, `AuditFieldLabels`) với biên ngày giờ `Asia/Ho_Chi_Minh`, giới hạn ≤ 12 tháng / ≤ 10.000 dòng, ánh xạ nhãn trường tiếng Việt, tác nhân `"SYSTEM"`, và self-audit `VIEW`/`EXPORT` (`REQUIRES_NEW` sau khi đọc). Kiểm thử xanh: `AuditLogQueryServiceTest`, `AuditLogQueryIntegrationTest`.
+4. **Slice 4 (`kit/TASK-025/cp-4`):** Thêm `V202612161220__org_company_allow_inactive_status.sql`, hoàn thiện `HeadcountReportController`, `HeadcountReportService`, `HeadcountExcelWriter` (tính `GROUP` total vs `COMPANY`/`UNIT`, `Chưa có HĐ`, `Tỉ lệ nghỉ việc (%)`, công ty ngừng hoạt động còn lịch sử, Excel 2 sheet + `EXPORT` audit). Kiểm thử xanh: `HeadcountReportIntegrationTest`, `ModularityTest`, `ArchitectureTest`.
+5. **Slice 5 (`kit/TASK-025/cp-5`):** Xây dựng `frontend/src/features/reporting/` (`AuditLogsPage`, `HeadcountReportPage`, filter/table responsive ≥ 360 px), `paths.ts`, `router.tsx`, `navigation.ts`, `useAccess.ts`, `i18n/{vi,en}.ts`, Vitest tests (`AuditLogsPage.test.tsx`, `HeadcountReportPage.test.tsx`, `layout.test.tsx`, `router.test.tsx`), cập nhật tài liệu sống và chạy `kit-run testcov` + review + `kit-task verify`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+- **Thay đổi hành vi & mã nguồn:**
+  - DB & Shared: `audit_log` bổ sung `ip_address varchar(45)`, mở nullable `company_id` + RLS `p_audit_log_tenant` cho `app.all_companies = 'true'`, hành động `VIEW`/`DELETE`/`EXPORT`, backfill `AUDIT_LOGS:VIEW`, chuẩn hoá `org_company.status` `('ACTIVE','INACTIVE')`. `ClientIpFilter` ghi nhận IP; `ExcelExports` thoát ký tự đầu công thức (`= + - @ \t \r`). Không chỉnh sửa `ExcelImports.java`.
+  - Identity / Organization / Employee: `CallerAccess.hasGroupAuthority`, `IdentityAudit` (`SEC-09` trên role, role-assignment, khoá/mở tài khoản, thu hồi phiên), `OrganizationFacade.companies/units`, `EmployeeFacade.headcountStats/unitHeadcountStats` (ưu tiên `emp_assignment` `PRIMARY` tại cuối kỳ fallback `emp_employee.unit_id`), `employeeLabels`, `employeeRelatedTargets`.
+  - Module `reporting` (BE & FE): `AuditLogController` & `AuditLogQueryService` (`/api/v1/audit-logs`, `/export`), `HeadcountReportController` & `HeadcountReportService` (`/api/v1/reports/headcount`, `/export`, `/companies/{companyId}/units`), giao diện `/audit-logs` và `/reports/headcount` responsive ≥ 360 px.
+- **Xác minh:**
+  - `.agent/scripts/kit-run testcov`: Surefire `207/207` pass (gồm `ModularityTest`, `ArchitectureTest`, `AuditLogQueryServiceTest`, `HeadcountCalculatorTest`, `ExcelExportsTest`, `ClientIpFilterTest`, `CallerAccessTest`), Failsafe `262/262` pass (gồm `AuditLogIntegrationTest` 4, `AccessIntegrationTest` 14, `AuditLogQueryIntegrationTest` 6, `HeadcountReportIntegrationTest` 4), JaCoCo `coverage.min = 0.70` đạt; Frontend Vitest `44/44` files (`235/235` tests) pass, `c8 --lines 70` đạt.
+  - `.agent/scripts/kit-task review`: `BLOCKER 0 · MAJOR 0 · MINOR 0`.
+  - `.agent/scripts/kit-task verify`: chạy xác nhận trước khi bàn giao.
+- **Docs impact:** cập nhật `.agent/rules/project/modules.md` (thêm `audit` vào phụ thuộc của `reporting`), `docs/modules/audit.md`, `docs/modules/reporting.md` (mới), `docs/modules/README.md`, `docs/architecture/data-model.md`, `docs/security/THREAT-MODEL.md` (`T-05, T-06, T-09, T-10, T-19`), `docs/security/PII-REGISTER.md`, `docs/ba/RTM.md` (`FR-12, FR-31, FR-63`), `docs/api/openapi.yaml`, `docs/qa/TASK-025.md`.
+- **Follow-ups:** không.
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 13:20 — checkpoint cp-6: Final docs, review record, and QA verification
+- 2026-12-16 13:11 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — self-review code & security against kit/TASK-025/base [code ef39550e4bfa]
 - 2026-12-16 13:08 — checkpoint cp-5: Slice 5: frontend reporting pages, Vitest tests, living docs
 - 2026-12-16 12:47 — checkpoint cp-4: Slice 4: consolidated headcount report, unit drill-down, 2-sheet Excel export
 - 2026-12-16 12:36 — checkpoint cp-3: Slice 3: reporting audit log search, export, VN timezone, self-audit
