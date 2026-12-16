@@ -168,6 +168,7 @@ Chi tiết bộ ca kiểm thử (TC-01 … TC-25) xem tại `docs/qa/TASK-030.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 13:08 — checkpoint cp-5: Slice 5: internal announcements with attachments and read tracking (US-17)
 - 2026-12-16 12:55 — checkpoint cp-4: Slice 4: notification module, workflow listeners and outbox email retry
 - 2026-12-16 12:48 — checkpoint cp-3: Slice 3: overdue approval reminders and workflow settings (US-16)
 - 2026-12-16 12:41 — checkpoint cp-2: Slice 2: workflow approval delegation (US-15)
