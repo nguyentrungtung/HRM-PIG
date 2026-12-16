@@ -15,7 +15,7 @@ branch: fix/TASK-084-hardening-sau-review-task-074-cong-thuc
 worktree: ../HRM-TASK-084
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-16 22:01
 started: 2026-12-16
 done:
 ---
@@ -160,6 +160,8 @@ Viết test fail (red) trước cho từng lát cắt rồi mới triển khai m
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 22:13 — checkpoint cp-2: Slice 1: TimesheetSummaryReader snapshot and MonthTotals guard
+- 2026-12-16 22:01 — Plan approved by Tùng Nguyễn
 - 2026-12-16 21:49 — checkpoint cp-1: plan §1-§4 va docs/qa/TASK-084.md
 - 2026-12-16 21:47 — started in worktree ../HRM-TASK-084 on fix/TASK-084-hardening-sau-review-task-074-cong-thuc (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
