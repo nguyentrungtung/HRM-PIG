@@ -5434,6 +5434,26 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /reports/dashboard:
+    get:
+      tags: [reporting]
+      operationId: getHrDashboard
+      summary: Scoped HR dashboard overview metrics and operational widgets
+      description: Needs REPORTS:VIEW. Monthly KPIs, structure breakdowns and birthdays reflect the chosen month; expiring contracts (30d), expiring documents (30d) and pending requests always reflect today in Asia/Ho_Chi_Minh.
+      parameters:
+        - { name: month, in: query, required: false, description: Month as YYYY-MM (defaults to current month in Asia/Ho_Chi_Minh), schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" } }
+        - { name: companyId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: unitId, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: HR dashboard metrics and widgets within caller scope
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HrDashboardResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /companies/{companyId}/payroll-variables:
     get:
       tags: [payroll]
@@ -8437,6 +8457,133 @@ components:
           oneOf:
             - $ref: "#/components/schemas/CompanyHeadcountItem"
             - type: "null"
+    DashboardKpis:
+      type: object
+      required: [opening, joined, left, closing, turnoverRatePct]
+      properties:
+        opening: { type: integer, format: int64 }
+        joined: { type: integer, format: int64 }
+        left: { type: integer, format: int64 }
+        closing: { type: integer, format: int64 }
+        turnoverRatePct: { type: number, format: double }
+    UnitStructureItem:
+      type: object
+      required: [unitId, unitCode, unitName, count]
+      properties:
+        unitId: { type: string, format: uuid }
+        unitCode: { type: string }
+        unitName: { type: string }
+        count: { type: integer, format: int64 }
+    GenderBreakdown:
+      type: object
+      required: [male, female, other]
+      properties:
+        male: { type: integer, format: int64 }
+        female: { type: integer, format: int64 }
+        other: { type: integer, format: int64 }
+    DashboardExpiringContractItem:
+      type: object
+      required: [contractId, employeeId, employeeCode, employeeName, contractNumber, endDate, daysRemaining]
+      properties:
+        contractId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        contractNumber: { type: string }
+        endDate: { type: string, format: date }
+        daysRemaining: { type: integer, format: int64 }
+    ExpiringContractsWidget:
+      type: object
+      required: [totalCount, items]
+      properties:
+        totalCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardExpiringContractItem" }
+    DashboardExpiringDocumentItem:
+      type: object
+      required: [documentId, employeeId, employeeName, docTypeName, originalName, sensitive, canAccess, expiresAt, daysRemaining]
+      properties:
+        documentId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeName: { type: string }
+        docTypeName: { type: string }
+        originalName: { type: string }
+        sensitive: { type: boolean }
+        canAccess: { type: boolean }
+        expiresAt: { type: string, format: date }
+        daysRemaining: { type: integer, format: int64 }
+    ExpiringDocumentsWidget:
+      type: object
+      required: [accessible, totalCount, items]
+      properties:
+        accessible: { type: boolean }
+        totalCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardExpiringDocumentItem" }
+    DashboardBirthdayItem:
+      type: object
+      required: [employeeId, employeeCode, fullName, birthMonth, birthDay]
+      properties:
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        fullName: { type: string }
+        unitId: { type: [string, "null"], format: uuid }
+        unitName: { type: [string, "null"] }
+        birthMonth: { type: integer, format: int32 }
+        birthDay: { type: integer, format: int32 }
+    BirthdaysWidget:
+      type: object
+      required: [totalCount, items]
+      properties:
+        totalCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardBirthdayItem" }
+    DashboardPendingRequestItem:
+      type: object
+      required: [requestId, employeeId, submitterName, typeName, status, submittedAt]
+      properties:
+        requestId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        submitterName: { type: string }
+        typeName: { type: string }
+        status: { type: string }
+        fromDate: { type: [string, "null"], format: date }
+        toDate: { type: [string, "null"], format: date }
+        submittedAt: { type: string, format: date-time }
+    PendingRequestsWidget:
+      type: object
+      required: [accessible, totalCount, items]
+      properties:
+        accessible: { type: boolean }
+        totalCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardPendingRequestItem" }
+    HrDashboardResponse:
+      type: object
+      required: [month, periodStart, periodEnd, asOf, today, scope, kpis, unitBreakdown, genderBreakdown, contractBreakdown, expiringContracts, expiringDocuments, birthdays, pendingRequests]
+      properties:
+        month: { type: string }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        asOf: { type: string, format: date }
+        today: { type: string, format: date }
+        scope: { $ref: "#/components/schemas/HeadcountReportScope" }
+        companyId: { type: [string, "null"], format: uuid }
+        unitId: { type: [string, "null"], format: uuid }
+        kpis: { $ref: "#/components/schemas/DashboardKpis" }
+        unitBreakdown:
+          type: array
+          items: { $ref: "#/components/schemas/UnitStructureItem" }
+        genderBreakdown: { $ref: "#/components/schemas/GenderBreakdown" }
+        contractBreakdown: { $ref: "#/components/schemas/ContractBreakdown" }
+        expiringContracts: { $ref: "#/components/schemas/ExpiringContractsWidget" }
+        expiringDocuments: { $ref: "#/components/schemas/ExpiringDocumentsWidget" }
+        birthdays: { $ref: "#/components/schemas/BirthdaysWidget" }
+        pendingRequests: { $ref: "#/components/schemas/PendingRequestsWidget" }
     OrgChartCompany:
       type: object
       required: [id, code, name, employeeCount]

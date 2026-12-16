@@ -12,7 +12,9 @@ public enum ReportingErrorCode implements ErrorCode {
   /** Audit log export matches more than 10,000 rows (NFR-01). */
   EXPORT_TOO_LARGE(HttpStatus.UNPROCESSABLE_CONTENT),
   /** Invalid {@code YYYY-MM} reporting month parameter. */
-  INVALID_MONTH(HttpStatus.BAD_REQUEST);
+  INVALID_MONTH(HttpStatus.BAD_REQUEST),
+  /** Filtering by {@code unitId} requires a single resolved {@code companyId}. */
+  UNIT_REQUIRES_COMPANY(HttpStatus.BAD_REQUEST);
 
   private final HttpStatus status;
 

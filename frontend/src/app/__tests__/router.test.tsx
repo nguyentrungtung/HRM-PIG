@@ -65,6 +65,7 @@ describe('routes', () => {
     ['/roles', 'access.nav.roles'],
     ['/accounts', 'access.nav.accounts'],
     ['/audit-logs', 'reporting.nav.auditLogs'],
+    ['/reports/dashboard', 'reporting.nav.dashboard'],
     ['/reports/headcount', 'reporting.nav.headcount'],
     ['/system-status', 'layout.items.systemStatus'],
   ])('opens every page at its English URL: %s', (url, crumb) => {

@@ -1,17 +1,12 @@
 package vn.hrmpig.reporting.internal.service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -32,17 +27,13 @@ import vn.hrmpig.reporting.internal.dto.HeadcountReportResponse;
 import vn.hrmpig.reporting.internal.dto.HeadcountReportResponse.Scope;
 import vn.hrmpig.reporting.internal.dto.UnitHeadcountItemResponse;
 import vn.hrmpig.reporting.internal.service.ReportingGuard.HeadcountScope;
-import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.reporting.internal.service.ReportingPeriodSupport.PeriodBounds;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 
 /** Computes consolidated monthly headcount reports and exports (US-23, UC-15). */
 @Service
 @SuppressWarnings("PMD.ExcessiveImports")
 public class HeadcountReportService {
-
-  private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-  private static final Pattern MONTH_PATTERN = Pattern.compile("^[0-9]{4}-(0[1-9]|1[0-2])$");
-  private static final int RATE_SCALE = 2;
 
   private final OrganizationFacade organization;
   private final EmployeeFacade employees;
@@ -77,7 +68,7 @@ public class HeadcountReportService {
 
   /** Monthly summary report across visible companies (with group total when authorized). */
   public HeadcountReportResponse report(String monthParam, UUID companyId) {
-    PeriodBounds bounds = resolvePeriod(monthParam);
+    PeriodBounds bounds = ReportingPeriodSupport.resolvePeriod(clock, monthParam);
     HeadcountScope scope = guard.requireHeadcountScope(companyId);
     return tenant.callAs(
         scope.tenant(), () -> readTx.execute(status -> buildReport(bounds, scope)));
@@ -85,7 +76,7 @@ public class HeadcountReportService {
 
   /** Unit drill-down of one visible company for the given month. */
   public List<UnitHeadcountItemResponse> companyUnits(UUID companyId, String monthParam) {
-    PeriodBounds bounds = resolvePeriod(monthParam);
+    PeriodBounds bounds = ReportingPeriodSupport.resolvePeriod(clock, monthParam);
     HeadcountScope scope = guard.requireHeadcountScope(companyId);
     return tenant.callAs(
         scope.tenant(), () -> readTx.execute(status -> loadUnits(companyId, bounds)));
@@ -93,7 +84,7 @@ public class HeadcountReportService {
 
   /** Builds both company summary and per-unit details and records an {@code EXPORT} audit entry. */
   public ExportBundle export(String monthParam, UUID companyId) {
-    PeriodBounds bounds = resolvePeriod(monthParam);
+    PeriodBounds bounds = ReportingPeriodSupport.resolvePeriod(clock, monthParam);
     HeadcountScope scope = guard.requireHeadcountScope(companyId);
     ExportBundle bundle =
         tenant.callAs(
@@ -171,7 +162,7 @@ public class HeadcountReportService {
               s.joined(),
               s.left(),
               s.closing(),
-              turnoverRatePct(s.opening(), s.left(), s.closing()),
+              ReportingPeriodSupport.turnoverRatePct(s.opening(), s.left(), s.closing()),
               s.expiringContracts(),
               new ContractBreakdownResponse(
                   s.probationContracts(),
@@ -206,25 +197,6 @@ public class HeadcountReportService {
     }
   }
 
-  private PeriodBounds resolvePeriod(String monthParam) {
-    LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
-    YearMonth currentMonth = YearMonth.from(today);
-    YearMonth ym;
-    if (monthParam == null || monthParam.isBlank()) {
-      ym = currentMonth;
-    } else {
-      String trimmed = monthParam.trim();
-      if (!MONTH_PATTERN.matcher(trimmed).matches()) {
-        throw new BusinessException(ReportingErrorCode.INVALID_MONTH, "month must match YYYY-MM");
-      }
-      ym = YearMonth.parse(trimmed);
-    }
-    LocalDate start = ym.atDay(1);
-    LocalDate end = ym.atEndOfMonth();
-    LocalDate asOf = ym.isAfter(currentMonth) ? end : (today.isBefore(end) ? today : end);
-    return new PeriodBounds(ym, start, end, asOf);
-  }
-
   private static boolean hasPeriodActivity(CompanyHeadcountStats s) {
     return s.opening() > 0
         || s.joined() > 0
@@ -244,7 +216,7 @@ public class HeadcountReportService {
         s.joined(),
         s.left(),
         s.closing(),
-        turnoverRatePct(s.opening(), s.left(), s.closing()),
+        ReportingPeriodSupport.turnoverRatePct(s.opening(), s.left(), s.closing()),
         s.expiringContracts(),
         new ContractBreakdownResponse(
             s.probationContracts(),
@@ -284,22 +256,10 @@ public class HeadcountReportService {
         joined,
         left,
         closing,
-        turnoverRatePct(opening, left, closing),
+        ReportingPeriodSupport.turnoverRatePct(opening, left, closing),
         expiring,
         new ContractBreakdownResponse(probation, fixedTerm, indefinite, noContract));
   }
-
-  private static double turnoverRatePct(long opening, long left, long closing) {
-    long sum = opening + closing;
-    if (sum <= 0 || left <= 0) {
-      return 0.0;
-    }
-    return BigDecimal.valueOf(left * 200L)
-        .divide(BigDecimal.valueOf(sum), RATE_SCALE, RoundingMode.HALF_UP)
-        .doubleValue();
-  }
-
-  private record PeriodBounds(YearMonth month, LocalDate start, LocalDate end, LocalDate asOf) {}
 
   /** Report summary paired with per-company unit breakdowns for 2-sheet Excel export. */
   public record ExportBundle(

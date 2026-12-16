@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.employee.BirthdayItem;
 import vn.hrmpig.employee.CompanyHeadcountStats;
+import vn.hrmpig.employee.EmployeeDashboardStats;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeLabel;
 import vn.hrmpig.employee.EmployeeProfile;
@@ -26,6 +27,7 @@ import vn.hrmpig.employee.ExpiringContractItem;
 import vn.hrmpig.employee.UnitHeadcountStats;
 import vn.hrmpig.employee.internal.dto.HeadcountRows.AssignmentRow;
 import vn.hrmpig.employee.internal.dto.HeadcountRows.ContractRow;
+import vn.hrmpig.employee.internal.dto.HeadcountRows.DashboardEmployeeRow;
 import vn.hrmpig.employee.internal.dto.HeadcountRows.EmployeeRow;
 import vn.hrmpig.employee.internal.entity.Assignment;
 import vn.hrmpig.employee.internal.entity.Employee;
@@ -264,6 +266,26 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
               r.noContractCount()));
     }
     return List.copyOf(out);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public EmployeeDashboardStats hrDashboardStats(EmployeeDashboardStats.DashboardQuery query) {
+    Set<UUID> companyIds = query.companyIds();
+    if (companyIds == null || companyIds.isEmpty()) {
+      return new EmployeeDashboardStats(
+          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, List.of(), 0, List.of(), 0, List.of());
+    }
+    List<DashboardEmployeeRow> empRows = employees.findDashboardRows(companyIds);
+    List<AssignmentRow> assignRows = assignments.findPrimaryRows(companyIds);
+    List<ContractRow> contractRows = contracts.findContractRows(companyIds);
+    LocalDate today = query.today();
+    LocalDate expiryEnd = today.plusDays(Math.max(0, query.expiringWithinDays()));
+    List<EmploymentContract> endingContracts =
+        contracts.findEndingBetween(companyIds, today, expiryEnd);
+    CallerAccess caller = currentAccess.get().orElse(null);
+    return DashboardStatsCalculator.compute(
+        query, empRows, assignRows, contractRows, endingContracts, caller);
   }
 
   @Override
