@@ -231,6 +231,7 @@ Hoàn thành trọn gói module `correspondence` (`US-42`, `US-43`, `UC-25`, `UC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 00:35 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after UTC timezone fix in retention tests [code b4e8265af16d]
 - 2026-12-17 00:01 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after develop sync (TASK-077/#68, TASK-073/#67) [code 5d1761627fe9]
 - 2026-12-16 23:08 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after develop sync (TASK-074/#69) [code 83b36391cdcd]
 - 2026-12-16 22:47 — finished, PR to develop
