@@ -15,8 +15,8 @@ Quản lý cấu hình ca làm, ngày nghỉ hằng tuần, ngày lễ, gán ca 
 |---|---|
 | Code | `backend/src/main/java/vn/hrmpig/attendance/` |
 | UI | `frontend/src/features/attendance/` (`/shifts`, `/my-attendance`, `/attendance-imports`) |
-| Migrations | `V202612121030__attendance_schedules.sql`, `V202612122200__attendance_punches_and_import.sql` |
-| Tests | `ShiftScheduleResolverTest`, `WorkCalendarCalculatorTest`, `LocationMatcherTest`, `AttendanceScheduleIntegrationTest`, `AttendancePunchIntegrationTest`, `AttendanceImportIntegrationTest`, `attendance.test.tsx`, `attendance-punch.test.tsx` |
+| Migrations | `V202612121030__attendance_schedules.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612162110__document_mandatory_and_attendance_location_purge.sql` |
+| Tests | `ShiftScheduleResolverTest`, `WorkCalendarCalculatorTest`, `LocationMatcherTest`, `AttendanceScheduleIntegrationTest`, `AttendancePunchIntegrationTest`, `AttendanceImportIntegrationTest`, `PunchLocationPurgeIntegrationTest`, `attendance.test.tsx`, `attendance-punch.test.tsx` |
 
 ## Data
 - `att_shift`: ca làm theo công ty `(company_id, lower(name))` unique, `start_time <> end_time`, `break_minutes 0..720`, `late_grace_minutes` và `early_leave_grace_minutes 0..120`, khoá lạc quan `@Version`. Không cho xoá ca đang có bản ghi trong `att_shift_assignment` (`409 ATT_SHIFT_IN_USE`).
@@ -54,6 +54,7 @@ Quản lý cấu hình ca làm, ngày nghỉ hằng tuần, ngày lễ, gán ca 
 - **Ghép mã chấm công (`TASK-034 Q1`, US-21):** Khớp `emp_employee.attendance_code` (không phân biệt hoa/thường); nếu trống thì fallback theo `emp_employee.code`. Nhập hàng loạt theo lô 500 dòng với `ON CONFLICT DO NOTHING`.
 - **Kiểm cột ngày Wise Eye (`TASK-067`):** `WiseEyeLayout` đối chiếu số lượng và dãy số ngày ở hàng tiêu đề `"Mã nhân viên"` với từng ngày của kỳ `"Từ ngày … đến ngày …"`; thiếu/thừa/sai thứ tự bị từ chối cả tệp (`ATT_INVALID_IMPORT_FILE`).
 - **Bảng công tháng (`TASK-067`):** `TimesheetService.openDraft` lấy `pg_advisory_xact_lock` theo `(companyId, month)` trước khi tìm/tạo để tránh xung đột khi tính lần đầu đồng thời; bảng công `CLOSED` giữ toàn bộ dòng nhân viên có ngày công đã lưu (`TimesheetViews`), không lọc mất khi hồ sơ bị sửa ngày vào làm/nghỉ việc về sau; `TimesheetService`, `TimesheetCloser`, `TimesheetDayEditor` dùng chung bean `Clock`.
+- **Xoá IP & toạ độ chấm công cũ (`TASK-073`, `FR-65`, `BR-43`):** Job `PunchLocationPurgeScheduler` chạy lúc `03:30` ngày 1 hằng tháng (giờ VN, `app.attendance.punch-location-purge-cron`) qua `TransactionTemplate` + `pg_advisory_xact_lock` trong `TenantContext.wholeGroup`. Với mọi kỳ công `att_timesheet` trạng thái `CLOSED` có `closed_at < now - 12 months`, job xoá `client_ip`, `latitude`, `longitude` về `null` trên `att_punch` trong tháng công tương ứng (giữ nguyên `punched_at`, `work_date`, `source`) và ghi `AuditLog` (`UPDATE`, actor `system`) theo từng công ty có bản ghi bị xoá vị trí. Kỳ `DRAFT` hoặc mới chốt ≤ 12 tháng được giữ nguyên.
 
 ## Sources
 - [US-19](../ba/stories/US-19-ca-lam-ngay-nghi-tuan-ngay-le-va-gan-ca.md), [US-20](../ba/stories/US-20-cham-cong-tren-web.md), [US-21](../ba/stories/US-21-nhap-file-may-cham-cong.md), [UC-11](../ba/use-cases/UC-11-cau-hinh-ca-lam-lich-lam-viec-va-chinh-sach-phep.md), [REQUIREMENTS.md](../ba/REQUIREMENTS.md) (`BR-14`, `BR-15`, `BR-16`, `BR-18`, `FR-26`, `FR-27`, `FR-28`, `FR-29`, `FR-32`).

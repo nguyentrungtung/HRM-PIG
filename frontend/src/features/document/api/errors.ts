@@ -20,6 +20,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   DOC_VERSION_NOT_FOUND: 'document.errors.versionNotFound',
   DOC_NOT_IN_TRASH: 'document.errors.notInTrash',
   DOC_ALREADY_IN_TRASH: 'document.errors.alreadyInTrash',
+  DOC_RETENTION_RESTRICTED: 'document.errors.retentionRestricted',
   COMMON_CONFLICT: 'document.errors.conflict',
   COMMON_FORBIDDEN: 'document.errors.forbidden',
 };

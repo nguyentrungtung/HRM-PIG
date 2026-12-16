@@ -4,3 +4,4 @@ export { EmployeeImportPage } from './pages/EmployeeImportPage';
 export { ExpiringContractsPage } from './pages/ExpiringContractsPage';
 export { MyProfilePage } from './pages/MyProfilePage';
 export { CustomFieldsPage } from './pages/CustomFieldsPage';
+export { ReidentifyPage } from './pages/ReidentifyPage';

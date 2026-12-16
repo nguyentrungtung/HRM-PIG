@@ -177,6 +177,7 @@ export const en: Messages = {
       ADVANCES: 'Purchase advances',
       CALENDAR: 'Calendar & events',
       ONBOARDING: 'Onboarding & offboarding',
+      PRIVACY: 'Privacy & pseudonymization',
     },
     actions: {
       title: 'Actions',
@@ -324,7 +325,11 @@ export const en: Messages = {
       status: 'Status',
     },
     genders: { MALE: 'Male', FEMALE: 'Female', OTHER: 'Other' },
-    statuses: { ACTIVE: 'Working', TERMINATED: 'Left' },
+    statuses: {
+      ACTIVE: 'Working',
+      TERMINATED: 'Left',
+      PSEUDONYMIZED: 'Pseudonymized',
+    },
     form: {
       createTitle: 'Add employee',
       save: 'Save',
@@ -364,6 +369,8 @@ export const en: Messages = {
     view: {
       edit: 'Edit',
       masked: 'Sensitive data is masked',
+      pseudonymized:
+        'Record pseudonymized on {{date}} — original identifying data has been removed and cannot be edited.',
     },
     mine: {
       title: 'My profile',
@@ -513,6 +520,36 @@ export const en: Messages = {
       transferDate: 'The effective date must be after the current post started',
       transferPending: 'The employee has a pending transfer; cancel it first',
       transferRequired: 'Unit, title and manager change through a transfer',
+      pseudonymized: 'This record has been pseudonymized and can no longer be edited.',
+    },
+    reidentify: {
+      title: 'Re-identify employee',
+      nav: 'Re-identify',
+      notice:
+        'Only Data Admin may look up an identity with a valid reason (at least 10 characters). Every lookup is audit-logged, clears automatically after 5 minutes, and cannot be exported.',
+      sysAdminBlocked: 'System Admin is not permitted to re-identify employees',
+      pseudonym: 'Pseudonym (PSN)',
+      pseudonymRequired: 'Please enter a pseudonym',
+      reason: 'Lookup reason',
+      reasonTooShort: 'Reason must be at least 10 characters (trimmed)',
+      submit: 'Re-identify',
+      clear: 'Clear now',
+      countdown: 'Identity clears automatically in {{time}}',
+      expired: 'Display window expired — sensitive identity was cleared from screen.',
+      resultTitle: 'Original identity (temporary view)',
+      dependents: 'Dependents',
+      emergencyContact: 'Emergency contact',
+    },
+    privacy: {
+      openButton: 'Retention settings',
+      modalTitle: 'Pseudonymization retention settings',
+      yearsLabel: 'Years before pseudonymization',
+      yearsHint:
+        'Terminated employee records older than this many years are automatically pseudonymized by the weekly job (1–100 years).',
+      yearsRange: 'Enter a whole number between 1 and 100',
+      saved: 'Retention settings saved',
+      save: 'Save',
+      cancel: 'Cancel',
     },
   },
   organization: {
@@ -1423,6 +1460,7 @@ export const en: Messages = {
       name: 'Name',
       sensitive: 'Sensitive',
       requiresExpiry: 'Requires expiry',
+      mandatory: 'Mandatory (>2 years)',
       active: 'Active',
       inactive: 'Inactive',
       save: 'Save',
@@ -1458,6 +1496,8 @@ export const en: Messages = {
       versionNotFound: 'Document version not found',
       notInTrash: 'Document is not in trash',
       alreadyInTrash: 'Document is already in trash',
+      retentionRestricted:
+        'Non-mandatory document over 2 years post-termination is restricted to Data Admin.',
       failed: 'That did not work. Please try again.',
     },
     library: {

@@ -25,6 +25,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   EMPLOYEE_TRANSFER_REQUIRED: 'employee.errors.transferRequired',
   EMPLOYEE_LEAVING_INVALID: 'employee.leaving.beforeHire',
   EMPLOYEE_LEAVING_NOT_CANCELLABLE: 'employee.errors.alreadyLeft',
+  EMPLOYEE_PSEUDONYMIZED: 'employee.errors.pseudonymized',
   COMMON_CONFLICT: 'employee.errors.conflict',
   COMMON_FORBIDDEN: 'employee.errors.forbidden',
   COMMON_NOT_FOUND: 'employee.errors.notFound',

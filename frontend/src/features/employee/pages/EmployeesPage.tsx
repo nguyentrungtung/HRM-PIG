@@ -16,6 +16,7 @@ import {
   type EmployeeQuery,
 } from '../api/useEmployees';
 import { paths } from '../../../shared/paths';
+import { PrivacySettingsModal } from '../components/PrivacySettingsModal';
 
 function columns(t: TFunction): TableColumnsType<EmployeeListItem> {
   return [
@@ -42,11 +43,14 @@ function columns(t: TFunction): TableColumnsType<EmployeeListItem> {
     {
       title: t('employee.fields.status'),
       dataIndex: 'status',
-      render: (status: EmployeeListItem['status']) => (
-        <Tag color={status === 'ACTIVE' ? 'green' : 'default'}>
-          {t(`employee.statuses.${status}`)}
-        </Tag>
-      ),
+      render: (status: EmployeeListItem['status'], row) =>
+        row.pseudonymizedAt ? (
+          <Tag color="#531dab">{t('employee.statuses.PSEUDONYMIZED')}</Tag>
+        ) : (
+          <Tag color={status === 'ACTIVE' ? 'green' : 'default'}>
+            {t(`employee.statuses.${status}`)}
+          </Tag>
+        ),
     },
   ];
 }
@@ -102,16 +106,42 @@ function Filters({ query, onChange }: FiltersProps): ReactElement {
 
 const FIRST_PAGE: EmployeeQuery = { page: 0, size: PAGE_SIZE };
 
+function EmployeesHeader({
+  companyId,
+  onOpenPrivacy,
+}: {
+  companyId: string | undefined;
+  onOpenPrivacy: () => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const me = useMe();
+  return (
+    <div className="mb-4 flex items-center justify-between gap-2">
+      <h1 className="text-xl font-semibold">{t('employee.list.title')}</h1>
+      <div className="flex items-center gap-2">
+        {companyId && can(me.data, companyId, 'PRIVACY:UPDATE') && (
+          <Button onClick={onOpenPrivacy}>{t('employee.privacy.openButton')}</Button>
+        )}
+        {can(me.data, companyId, 'EMPLOYEES:CREATE') && (
+          <Button type="primary" onClick={() => void navigate(paths.newEmployee)}>
+            {t('employee.list.add')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Employees of the working company in the caller's data scope, paginated on the server (US-02, TASK-017 AC7,
  * TASK-057); another company starts the filters again.
  */
 export function EmployeesPage(): ReactElement {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const me = useMe();
   const { companyId } = useWorkingCompany();
   const [filters, setFilters] = useState({ companyId, query: FIRST_PAGE });
+  const [privacyOpen, setPrivacyOpen] = useState(false);
   if (filters.companyId !== companyId) {
     setFilters({ companyId, query: FIRST_PAGE });
   }
@@ -122,14 +152,21 @@ export function EmployeesPage(): ReactElement {
   const employees = useEmployees(query);
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{t('employee.list.title')}</h1>
-        {can(me.data, companyId, 'EMPLOYEES:CREATE') && (
-          <Button type="primary" onClick={() => void navigate(paths.newEmployee)}>
-            {t('employee.list.add')}
-          </Button>
-        )}
-      </div>
+      <EmployeesHeader
+        companyId={companyId}
+        onOpenPrivacy={() => {
+          setPrivacyOpen(true);
+        }}
+      />
+      {companyId && (
+        <PrivacySettingsModal
+          companyId={companyId}
+          open={privacyOpen}
+          onClose={() => {
+            setPrivacyOpen(false);
+          }}
+        />
+      )}
       <Filters
         query={query}
         onChange={(next) => {

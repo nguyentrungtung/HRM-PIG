@@ -24,7 +24,7 @@ updated: 2026-12-14
 | org_group, org_company, org_unit | organization | Company, Unit | mọi module qua `OrganizationFacade` |
 | iam_account, iam_role, iam_role_permission, iam_role_assignment, iam_known_device | identity | Account, Role | mọi module qua `CurrentUser`/`AccessPolicy` |
 | doc_file, doc_type, doc_folder, doc_document, doc_version, doc_attachment | document | Document, Folder | employee, correspondence qua `DocumentFacade`; asset qua `AttachmentFacade` |
-| emp_employee, emp_custom_field, emp_assignment, emp_contract | employee | Employee | workflow, leave, attendance, payroll, asset, calendar, reporting |
+| emp_employee, emp_custom_field, emp_assignment, emp_contract, emp_privacy_settings, emp_reidentification | employee | Employee | workflow, leave, attendance, payroll, asset, calendar, reporting |
 | wf_request_type, wf_request_field, wf_route_step, wf_request, wf_request_step, wf_request_approver, wf_delegation | workflow | RequestType, Request, Delegation | leave, attendance, notification |
 | lv_policy, lv_balance, lv_adjustment | leave | LeaveBalance | attendance, reporting |
 | att_shift, att_shift_assignment, att_holiday, att_punch, att_timesheet, att_timesheet_day | attendance | Timesheet | payroll |
@@ -374,3 +374,12 @@ erDiagram
 - `uq_onb_checklist_active` `(employee_id, kind) where status <> 'CANCELLED'`; `uq_onb_item_checklist_asset` `(checklist_id, asset_id) where asset_id is not null`.
 - Ràng buộc kiểm tra trên `onb_item`: `ck_onb_item_assignee`, `ck_onb_item_skip_reason` (bắt buộc có `skip_reason` khi `SKIPPED`), `ck_onb_item_asset`. Cả 3 bảng bật RLS `app_company_visible`.
 - Quyền: `V202612161500__iam_add_onboarding_permission.sql` thêm `ONBOARDING` cho các vai trò mẫu hiện có.
+
+### employee, document & attendance — bút danh hoá, thời hạn giấy tờ & xoá vị trí chấm công (`TASK-073`)
+- `V202612162100__employee_pseudonymization.sql`:
+  - `emp_privacy_settings` (`company_id` unique, `pseudonymize_after_years int default 10 check (1..100)`, `@Version`, RLS `app_company_visible`).
+  - `emp_reidentification` (`id`, `group_id`, `company_id`, `pseudonym` unique theo công ty, `employee_id` unique, `payload_enc bytea` mã hoá AES-256-GCM bằng `APP_REID_KEY`, `key_version`, `created_at`, RLS `app_company_visible`).
+  - `emp_employee`: thêm `pseudonym`, `pseudonymized_at`; cho phép `date_of_birth` null (`ck_emp_employee_dob_before_hire` kiểm khi `date_of_birth is not null`); nới `phone`, `emergency_phone` lên `varchar(40)` để chứa mã `PSN`.
+- `V202612162110__document_mandatory_and_attendance_location_purge.sql`:
+  - `doc_type.mandatory` (`boolean not null default false`), mặc định `true` cho `CONTRACT_SCAN` và `DECISION`.
+  - Partial index `ix_att_punch_location_present` trên `att_punch (company_id, work_date) where client_ip is not null or latitude is not null or longitude is not null` phục vụ job xoá vị trí chấm công sau 12 tháng chốt kỳ công.

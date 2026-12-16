@@ -3,7 +3,7 @@ title: Module document
 category: reference
 status: active
 owner: backend
-updated: 2026-12-13
+updated: 2026-12-16
 ---
 # Module `document` (`vn.hrmpig.document`)
 
@@ -11,7 +11,7 @@ updated: 2026-12-13
 Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **Garage** (`ADR-0018`), kiểm tra nội dung file bằng magic bytes (`BR-22`), quét mã độc bắt buộc qua **ClamAV** (`ADR-0014`), phân quyền theo hồ sơ và dữ liệu nhạy cảm (`BR-23`), ghi nhật ký truy cập (`BR-20`), và quét nhắc giấy tờ sắp hết hạn hằng ngày (`US-25`).
 
 ## 2. Dữ liệu sở hữu (`V202612121400__document_module.sql`)
-- `doc_type`: danh mục loại giấy tờ theo công ty (`company_id`, `code`, `name`, `sensitive`, `requires_expiry`, `active`) + RLS `app_company_visible`.
+- `doc_type`: danh mục loại giấy tờ theo công ty (`company_id`, `code`, `name`, `sensitive`, `requires_expiry`, `mandatory`, `active`) + RLS `app_company_visible`. (`V202612162110__document_mandatory_and_attendance_location_purge.sql`, TASK-073: mặc định `CONTRACT_SCAN` và `DECISION` có `mandatory = true`, các loại còn lại `false`).
 - `doc_file`: metadata giấy tờ gắn `employee_id`, `doc_type_id`, `storage_bucket`, `storage_key` (UUID), `original_name`, `content_type`, `size_bytes`, `issued_date`, `expires_at`, `expiry_notified_at` + RLS `app_company_visible`.
 - `doc_folder`, `doc_folder_acl` (`V202612121800__document_library.sql`, TASK-040): cây thư mục tài liệu công ty và phân quyền (`ALL_COMPANY` / `ROLE` / `UNIT` × `VIEW` / `UPLOAD` / `MANAGE`, kế thừa từ cha nếu `inherit_parent = true`).
 - `doc_attachment` (`V202612131500__document_attachments.sql`, TASK-060): file đính kèm của module khác (`owner_module`, `storage_key`, `original_name`, `content_type`, `size_bytes`) + RLS — ví dụ ảnh tài sản.
@@ -40,3 +40,4 @@ Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **
 - Chạy trong Docker: backend cần `CLAMAV_HOST=clamav`, `S3_ENDPOINT=http://garage:3900` và khoá S3 (`compose.yaml`); `clamd` cần `StreamMaxLength` ≥ 210M.
 - `ClamAvScanner` chạy **fail-closed**: nếu `clamd` không kết nối được sẽ từ chối tải lên (`503 DOC_VIRUS_SCAN_UNAVAILABLE`) và không lưu file vào Garage.
 - Quét hết hạn bỏ qua bản ghi có `expires_at IS NULL` và ghi `expiry_notified_at` để không gửi lặp trong cửa sổ 30 ngày.
+- **Giới hạn giấy tờ không bắt buộc sau 2 năm nghỉ việc (`BR-43`, `ADR-0015`, TASK-073):** Với tài liệu có `mandatory = false` của nhân viên `TERMINATED` đã qua `leaving_on + 2 năm` (giờ VN, đọc qua `EmployeeScopeLookup`), `DocumentAccessGuard` và `EmployeeDocumentService` chỉ cho phép Quản trị dữ liệu (`PRIVACY:VIEW`, không phải `SYSTEM_ADMIN`) có `DOCUMENTS:VIEW` xem/tải/xoá; các vai trò khác nhận `canAccess = false` trong danh sách và `403 DOC_RETENTION_RESTRICTED` khi gọi `download-url`, `/content` hoặc `DELETE`. Giấy tờ `mandatory = true` (`CONTRACT_SCAN`, `DECISION`) và hồ sơ nghỉ ≤ 2 năm không bị giới hạn thêm.
