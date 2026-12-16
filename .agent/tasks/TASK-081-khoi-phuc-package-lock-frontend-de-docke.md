@@ -1,7 +1,7 @@
 ---
 id: TASK-081
 title: Khôi phục package-lock frontend để Docker npm ci build được
-status: in-progress
+status: review
 type: fix
 priority: P1
 tags: []
@@ -129,6 +129,7 @@ docs/qa/TASK-081.md
 - Thêm gói mới bằng npm 11 vẫn có thể sinh lock thiếu mục; test `package-lock.test.ts` sẽ đỏ trong `kit-run check`/CI. Rollback: revert PR.
 
 ## Progress log
+- 2026-12-16 17:28 — finished, PR to develop
 - 2026-12-16 17:23 — checkpoint cp-3: docs: mark manual test cases
 - 2026-12-16 17:21 — checkpoint cp-2: docs: record review
 - 2026-12-16 17:21 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent self-review (lock = 158b502^ verbatim; test red on 158b502 lock, green on fix; npm 10.9.9 ci dry-run OK) [code 611f643b8b7d]
