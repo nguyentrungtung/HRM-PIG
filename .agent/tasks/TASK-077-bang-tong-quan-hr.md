@@ -191,12 +191,14 @@ Hoàn thành tính năng Bảng tổng quan HR (`US-48`, `UC-29`, `FR-58`, `BR-3
 | Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ domain mới |
 | Architecture / module boundaries | n/a — phụ thuộc `workflow` và `document` của `reporting` đã được khai báo sẵn trong `.agent/rules/project/modules.md` |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — self-review không phát hiện BLOCKER/MAJOR (chỉ 1 MINOR đã sửa tại chỗ: chặn gọi `useUnits` khi thiếu `REPORTS:VIEW`) |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
 | ADR | n/a — không phát sinh quyết định kiến trúc liên dự án mới |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 22:08 — checkpoint cp-8: Slice 5: isolate doc_file seed in HrDashboardIntegrationTest and log lesson
+- 2026-12-16 21:45 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 fixed — self-review [code bab3ae6374f7]
 - 2026-12-16 21:45 — checkpoint cp-7: Slice 5: living docs, QA status and self-review fix
 - 2026-12-16 21:38 — checkpoint cp-6: Slice 4: Frontend HrDashboardPage, HomePage, i18n, permission-aware drill-down and Vitest tests
 - 2026-12-16 21:24 — checkpoint cp-5: Slice 3 green: HrDashboardIntegrationTest passing

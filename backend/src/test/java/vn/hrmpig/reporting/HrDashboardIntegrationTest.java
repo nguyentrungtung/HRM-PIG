@@ -417,9 +417,9 @@ class HrDashboardIntegrationTest extends IntegrationTestSupport {
         .update(
             "insert into doc_file (id, group_id, company_id, employee_id, doc_type_id,"
                 + " storage_bucket, storage_key, original_name, content_type, size_bytes,"
-                + " expires_at, uploaded_by, uploaded_at, created_at, updated_at, version) values"
-                + " (?, ?, ?::uuid, ?::uuid, ?::uuid, 'test-bucket', ?, ?, 'application/pdf', 1024,"
-                + " ?, ?, now(), now(), now(), 0)",
+                + " expires_at, expiry_notified_at, uploaded_by, uploaded_at, created_at,"
+                + " updated_at, version) values (?, ?, ?::uuid, ?::uuid, ?::uuid, 'test-bucket',"
+                + " ?, ?, 'application/pdf', 1024, ?, now(), ?, now(), now(), now(), 0)",
             UUID.randomUUID(),
             organization.groupId(),
             companyId,
