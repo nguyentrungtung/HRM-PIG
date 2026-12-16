@@ -154,6 +154,7 @@ docs/qa/TASK-067.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 10:56 — checkpoint cp-2: Slice 2: read cached values of Excel formula cells (AC6)
 - 2026-12-16 10:52 — checkpoint cp-1: Slice 1: validate Wise Eye day columns against period (AC1-2)
 - 2026-12-16 10:45 — Plan approved by Tùng Nguyễn
 - 2026-12-16 10:17 — started in worktree ../HRM-TASK-067 on fix/TASK-067-hardening-sau-review-task-036-import-ban (base: origin/develop)
