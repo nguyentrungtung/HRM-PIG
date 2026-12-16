@@ -1,7 +1,7 @@
 ---
 id: TASK-072
 title: Mẫu và checklist tiếp nhận, nghỉ việc
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -220,6 +220,7 @@ Hoàn thành trọn gói module `onboarding` (`US-46`, `US-47`, `UC-28`, `BR-37`
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 19:41 — finished, PR to develop
 - 2026-12-16 19:36 — checkpoint cp-8: record self-review for TASK-072
 - 2026-12-16 19:36 — Review: BLOCKER 0 · MAJOR 2 fixed · MINOR 1 fixed — self-review [code 519ce9e0a530]
 - 2026-12-16 19:36 — checkpoint cp-7: Slice 6: self-review fixes, living docs and QA refs
