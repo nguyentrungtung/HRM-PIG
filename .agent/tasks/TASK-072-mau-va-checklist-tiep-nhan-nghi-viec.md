@@ -80,11 +80,11 @@ Source: US-46 (`docs/ba/stories/US-46-mau-checklist-tiep-nhan-va-nghi-viec.md`),
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given mẫu "Tiếp nhận" có việc "Cấp laptop" (phụ trách: IT, hạn: ngày vào làm) When tôi tạo nhân viên mới ngày vào 01/04 Then checklist của nhân viên có việc "Cấp laptop" hạn 01/04 giao cho IT
-- [ ] AC2 — Given tôi tạo việc không chọn người phụ trách When lưu mẫu Then hệ thống báo thiếu người phụ trách (negative)
-- [ ] AC3 — Given X nghỉ việc 30/04 và đang giữ laptop "LT-001" When tôi khai báo ngày nghỉ Then checklist nghỉ việc của X có việc "Thu hồi LT-001"
-- [ ] AC4 — Given checklist còn việc "Thu hồi LT-001" chưa xong When tôi đóng hồ sơ nghỉ việc Then hệ thống không cho (negative)
-- [ ] AC5 — Given tôi bỏ qua việc kèm lý do "Mất, đã bồi thường" When đóng hồ sơ Then hồ sơ được đóng và lý do được lưu
+- [x] AC1 — Given mẫu "Tiếp nhận" có việc "Cấp laptop" (phụ trách: IT, hạn: ngày vào làm) When tôi tạo nhân viên mới ngày vào 01/04 Then checklist của nhân viên có việc "Cấp laptop" hạn 01/04 giao cho IT
+- [x] AC2 — Given tôi tạo việc không chọn người phụ trách When lưu mẫu Then hệ thống báo thiếu người phụ trách (negative)
+- [x] AC3 — Given X nghỉ việc 30/04 và đang giữ laptop "LT-001" When tôi khai báo ngày nghỉ Then checklist nghỉ việc của X có việc "Thu hồi LT-001"
+- [x] AC4 — Given checklist còn việc "Thu hồi LT-001" chưa xong When tôi đóng hồ sơ nghỉ việc Then hệ thống không cho (negative)
+- [x] AC5 — Given tôi bỏ qua việc kèm lý do "Mất, đã bồi thường" When đóng hồ sơ Then hồ sơ được đóng và lý do được lưu
 
 ## Out of scope
 - Biên bản bàn giao / thu hồi có ký xác nhận (đã bỏ ở luồng tài sản đơn giản theo `TASK-059`).
@@ -190,23 +190,37 @@ Xem chi tiết bộ ca kiểm thử (bao gồm AC1–AC5, boundary, negative, st
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+Hoàn thành trọn gói module `onboarding` (`US-46`, `US-47`, `UC-28`, `BR-37`, `FR-48`, `FR-56`, `FR-57`):
+- **Backend**:
+  - Quyền `Feature.ONBOARDING` + backfill `V202612161500__iam_add_onboarding_permission.sql`, `IdentityFacade` (`companyTemplateRoleId`, `companyRoles`, `roleNamesByIds`).
+  - Sự kiện công khai `EmployeeHired`, `EmployeeLeavingRecorded`, `EmployeeLeavingCancelled`, `EmployeeTerminated` từ `employee`, và `AssetFacade.returnFromChecklist` (`AssetFacadeImpl`, `ChecklistAssetReturner`).
+  - Migration `V202612161510__onboarding_module.sql` (`onb_template`, `onb_checklist`, `onb_item` kèm RLS `app_company_visible`).
+  - `OnboardingTemplateService`, `OnboardingLifecycleService`, `OnboardingChecklistService`, `OnboardingGuard` (kiểm quyền theo công ty + `caller.reaches(...)`), `OnboardingDevSeed`, `OnboardingFacadeImpl`, REST controllers và `docs/api/openapi.yaml`.
+- **Frontend**:
+  - Sinh `frontend/src/shared/api/schema.d.ts`, dựng `frontend/src/features/onboarding/` (`ChecklistTemplatesPage`, `TemplateFormModal`, `ChecklistsPage`, `ChecklistDetailPage`, `ChecklistPanel`, `EmployeeChecklistsTab`), gắn tab `Checklist` vào `EmployeePage`, cập nhật `navigation.ts`, `router.tsx`, `useAccess.ts`, `paths.ts`, `i18n` (`vi.ts`, `en.ts`).
+- **Xác minh (`.agent/scripts/kit-run testcov`)**:
+  - Backend Surefire: 218/218 unit + ArchUnit/Modularity tests pass (`OnboardingRulesTest`: 3).
+  - Backend Failsafe: 307/307 integration tests pass (`OnboardingChecklistIntegrationTest`: 9, `OnboardingTemplateIntegrationTest`: 5).
+  - JaCoCo coverage (`-Dcoverage.min=0.70`): đạt ngưỡng (`All coverage checks have been met`).
+  - Frontend Vitest + `c8 --check-coverage --lines 70`: 51/51 test files, 258/258 tests pass (`templates.test.tsx`: 2, `checklists.test.tsx`: 3).
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/onboarding.md`, `docs/modules/employee.md`, `docs/modules/asset.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | n/a — không thêm trường PII mới; RLS và phạm vi dữ liệu tuân theo thiết kế sẵn có ở `docs/security/THREAT-MODEL.md` |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ domain mới |
+| Architecture / module boundaries | n/a — `onboarding` đã được khai báo sẵn trong `.agent/rules/project/modules.md` và `docs/architecture/SOLUTION.md` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | n/a — không có quyết định kiến trúc liên dự án mới ngoài phạm vi `docs/adr/` hiện có |
 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 19:36 — checkpoint cp-7: Slice 6: self-review fixes, living docs and QA refs
 - 2026-12-16 19:26 — checkpoint cp-6: Slice 5: frontend checklists UI & EmployeePage tab
 - 2026-12-16 17:53 — checkpoint cp-5: Slice 4: frontend onboarding templates UI
 - 2026-12-16 17:44 — checkpoint cp-4: Slice 3: lifecycle listeners, checklist actions, AssetFacade return, OpenAPI + apigen

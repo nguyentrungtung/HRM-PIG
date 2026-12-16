@@ -179,6 +179,7 @@ class OnboardingChecklistIntegrationTest extends IntegrationTestSupport {
 
     JsonNode reloaded = fx.read(hr.get("/api/v1/checklists/" + checklistId));
     assertThat(reloaded.get("status").asString()).isEqualTo("OPEN");
+    assertThat(reloaded.get("canClose").asBoolean()).isTrue();
   }
 
   @Test
@@ -398,6 +399,28 @@ class OnboardingChecklistIntegrationTest extends IntegrationTestSupport {
                 .post("/api/v1/checklists/" + checklistId + "/items/" + itemId + "/complete", "{}")
                 .statusCode())
         .isEqualTo(200);
+
+    // SELF-scoped ONBOARDING:UPDATE cannot manage another employee's checklist (caller.reaches) ->
+    // 403
+    assertThat(
+            fx.admin()
+                .post(
+                    "/api/v1/companies/" + company + "/roles",
+                    fx.write(
+                        Map.of(
+                            "name",
+                            "SelfMgr",
+                            "scope",
+                            "SELF",
+                            "viewSensitive",
+                            false,
+                            "permissions",
+                            List.of(Map.of("feature", "ONBOARDING", "action", "UPDATE")))))
+                .statusCode())
+        .isEqualTo(201);
+    ApiClient selfMgr = fx.userWithRole(company, "SelfMgr");
+    assertThat(selfMgr.post("/api/v1/checklists/" + checklistId + "/close", "{}").statusCode())
+        .isEqualTo(403);
 
     // Cross-company HR -> 404 (RLS)
     String suffixB = String.valueOf(SEQ.incrementAndGet());

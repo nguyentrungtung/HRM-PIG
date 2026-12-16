@@ -172,7 +172,7 @@ public class OnboardingChecklistService {
   @Transactional
   public ChecklistDetailResponse addItem(UUID checklistId, AddChecklistItemRequest request) {
     Checklist checklist = findLocked(checklistId);
-    final CallerAccess caller = guard.require(checklist.getCompanyId(), Action.UPDATE);
+    final CallerAccess caller = guard.requireManageChecklist(checklist);
     ensureOpen(checklist);
     OnboardingRules.validateAssignee(
         request.assigneeKind(), request.assigneeRoleId(), request.assigneeEmployeeId());
@@ -255,7 +255,7 @@ public class OnboardingChecklistService {
   public ChecklistDetailResponse skipItem(
       UUID checklistId, UUID itemId, SkipChecklistItemRequest request) {
     Checklist checklist = findLocked(checklistId);
-    final CallerAccess caller = guard.require(checklist.getCompanyId(), Action.UPDATE);
+    final CallerAccess caller = guard.requireManageChecklist(checklist);
     ensureOpen(checklist);
     ChecklistItem item = findItem(checklistId, itemId);
     ensurePending(item);
@@ -270,7 +270,7 @@ public class OnboardingChecklistService {
   @Transactional
   public ChecklistDetailResponse close(UUID checklistId) {
     Checklist checklist = findLocked(checklistId);
-    final CallerAccess caller = guard.require(checklist.getCompanyId(), Action.UPDATE);
+    final CallerAccess caller = guard.requireManageChecklist(checklist);
     List<ChecklistItem> current = items.findByChecklistIdOrderByPositionAscIdAsc(checklistId);
     OnboardingRules.ensureClosable(checklist.getStatus(), current);
     checklist.close(caller.accountId(), caller.email(), Instant.now(clock));
@@ -281,10 +281,6 @@ public class OnboardingChecklistService {
   private List<Checklist> filterVisible(CallerAccess caller, List<Checklist> rows) {
     if (rows.isEmpty()) {
       return List.of();
-    }
-    UUID companyId = rows.getFirst().getCompanyId();
-    if (guard.canUpdate(caller, companyId)) {
-      return rows;
     }
     List<Checklist> out = new ArrayList<>();
     for (Checklist row : rows) {

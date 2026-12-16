@@ -10,7 +10,9 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeLabel;
+import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.identity.Feature;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.onboarding.ChecklistStatus;
 import vn.hrmpig.onboarding.internal.dto.AssignedItemResponse;
@@ -42,12 +44,13 @@ class ChecklistResponseMapper {
     NameLookup lookup = resolveNames(List.of(checklist), items);
     OnboardingGuard.CallerAssignee assignee =
         guard.callerAssignee(caller, checklist.getCompanyId());
-    boolean canManage = guard.canUpdate(caller, checklist.getCompanyId());
+    boolean canManage = guard.canManageChecklist(caller, checklist);
+    boolean canView = caller.can(checklist.getCompanyId(), Feature.ONBOARDING, Action.VIEW);
     boolean open = checklist.getStatus() == ChecklistStatus.OPEN;
     List<ChecklistItemResponse> itemResponses =
-        items.stream().map(i -> mapItem(i, lookup, open, canManage, assignee)).toList();
+        items.stream().map(i -> mapItem(i, lookup, open, canManage, canView, assignee)).toList();
     int resolved = countResolved(items);
-    boolean canClose = open && canManage && resolved == items.size();
+    boolean canClose = open && canManage;
     EmployeeLabel emp = lookup.employees().get(checklist.getEmployeeId());
     return new ChecklistDetailResponse(
         checklist.getId(),
@@ -148,10 +151,11 @@ class ChecklistResponseMapper {
       NameLookup lookup,
       boolean checklistOpen,
       boolean canManage,
+      boolean canView,
       OnboardingGuard.CallerAssignee assignee) {
     boolean pending = item.getStatus() == ChecklistItemStatus.PENDING;
     boolean canComplete =
-        checklistOpen && pending && (canManage || guard.isAssignedTo(item, assignee));
+        checklistOpen && pending && (canManage || (canView && guard.isAssignedTo(item, assignee)));
     boolean canSkip = checklistOpen && pending && canManage;
     return new ChecklistItemResponse(
         item.getId(),

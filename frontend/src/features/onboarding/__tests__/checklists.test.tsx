@@ -150,7 +150,7 @@ describe('Checklists UI (AC1, AC3, AC4, AC5)', () => {
     const user = userEvent.setup();
     let current = offChecklist('PENDING');
     server.use(
-      http.get(`${api}/companies/${CO}/checklist-items/mine`, () => HttpResponse.json([])),
+      http.get(`${api}/companies/${CO}/onboarding-items/mine`, () => HttpResponse.json([])),
       http.get(`${api}/companies/${CO}/checklists`, () =>
         HttpResponse.json({
           content: [current],
@@ -194,5 +194,62 @@ describe('Checklists UI (AC1, AC3, AC4, AC5)', () => {
       expect(current.items[0]?.skipReason).toBe('Mất, đã bồi thường');
     });
     expect(await screen.findByText('Mất, đã bồi thường')).toBeInTheDocument();
+  });
+
+  it('lists assigned items on ChecklistsPage and opens ReturnAssetModal for asset items', async () => {
+    const user = userEvent.setup();
+    let returnedCondition: string | undefined;
+    const pendingOff = offChecklist('PENDING');
+    server.use(
+      http.get(`${api}/companies/${CO}/onboarding-items/mine`, () =>
+        HttpResponse.json([
+          {
+            id: IT_AST,
+            checklistId: CL_OFF,
+            checklistKind: 'OFFBOARDING',
+            employeeId: EMP,
+            employeeCode: 'PIG001',
+            employeeName: 'Nguyễn Văn A',
+            sourceKind: 'ASSET_RETURN',
+            title: 'Thu hồi LT-001',
+            assetId: '0190f0d6-0000-7000-8000-000000000099',
+            assetCode: 'LT-001',
+            dueDate: '2026-04-30',
+            assigneeName: 'HR',
+          },
+        ]),
+      ),
+      http.get(`${api}/companies/${CO}/checklists`, () =>
+        HttpResponse.json({
+          content: [pendingOff],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+        }),
+      ),
+      http.get(`${api}/checklists/${CL_OFF}`, () => HttpResponse.json(pendingOff)),
+      http.post(`${api}/checklists/${CL_OFF}/items/${IT_AST}/complete`, async ({ request }) => {
+        const body = (await request.json()) as { returnCondition?: string };
+        returnedCondition = body.returnCondition;
+        return HttpResponse.json(offChecklist('DONE'));
+      }),
+    );
+
+    wrap(
+      <Routes>
+        <Route path="/checklists" element={<ChecklistsPage />} />
+        <Route path="/checklists/:id" element={<ChecklistDetailPage />} />
+      </Routes>,
+      '/checklists',
+    );
+
+    await user.click(await screen.findByRole('link', { name: 'Thu hồi LT-001' }));
+    await user.click(await screen.findByRole('button', { name: 'Hoàn thành' }));
+    expect(await screen.findByText(/Thu hồi tài sản LT-001/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await waitFor(() => {
+      expect(returnedCondition).toBe('GOOD');
+    });
   });
 });

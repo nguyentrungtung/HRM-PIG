@@ -14,7 +14,6 @@ import vn.hrmpig.asset.AssetFacade;
 import vn.hrmpig.employee.EmployeeHired;
 import vn.hrmpig.employee.EmployeeLeavingCancelled;
 import vn.hrmpig.employee.EmployeeLeavingRecorded;
-import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.onboarding.ChecklistKind;
@@ -152,7 +151,7 @@ public class OnboardingLifecycleService {
             .orElseThrow(() ->
                 new BusinessException(
                     OnboardingErrorCode.ONBOARDING_CHECKLIST_NOT_FOUND, "Checklist not found"));
-    CallerAccess caller = guard.require(checklist.getCompanyId(), Action.UPDATE);
+    CallerAccess caller = guard.requireManageChecklist(checklist);
     if (checklist.getStatus() != ChecklistStatus.OPEN
         || checklist.getKind() != ChecklistKind.OFFBOARDING) {
       throw new BusinessException(

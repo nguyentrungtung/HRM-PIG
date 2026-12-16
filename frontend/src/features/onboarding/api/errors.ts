@@ -12,6 +12,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   ONBOARDING_SKIP_REASON_REQUIRED: 'onboarding.errors.skipReasonRequired',
   ONBOARDING_RETURN_CONDITION_REQUIRED: 'onboarding.errors.returnConditionRequired',
   ONBOARDING_INCOMPLETE_ITEMS: 'onboarding.errors.incompleteItems',
+  ONBOARDING_INVALID_PAGE: 'onboarding.errors.failed',
   COMMON_CONFLICT: 'onboarding.errors.conflict',
   COMMON_FORBIDDEN: 'onboarding.errors.forbidden',
 };
