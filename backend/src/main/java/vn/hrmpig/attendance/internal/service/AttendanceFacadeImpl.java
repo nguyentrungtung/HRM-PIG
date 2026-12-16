@@ -7,18 +7,25 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import vn.hrmpig.attendance.AttendanceFacade;
+import vn.hrmpig.attendance.EmployeeTimesheetSummary;
 import vn.hrmpig.attendance.ShiftSpec;
+import vn.hrmpig.attendance.internal.service.timesheet.TimesheetSummaryReader;
 
-/** Delegates public schedule questions of the attendance module. */
+/** Delegates public schedule and timesheet summary questions of the attendance module. */
 @Service
 class AttendanceFacadeImpl implements AttendanceFacade {
 
   private final ShiftAssignmentService assignments;
   private final WorkScheduleService schedules;
+  private final TimesheetSummaryReader timesheetSummaries;
 
-  AttendanceFacadeImpl(ShiftAssignmentService assignments, WorkScheduleService schedules) {
+  AttendanceFacadeImpl(
+      ShiftAssignmentService assignments,
+      WorkScheduleService schedules,
+      TimesheetSummaryReader timesheetSummaries) {
     this.assignments = assignments;
     this.schedules = schedules;
+    this.timesheetSummaries = timesheetSummaries;
   }
 
   @Override
@@ -35,5 +42,11 @@ class AttendanceFacadeImpl implements AttendanceFacade {
   @Override
   public int standardWorkdays(UUID companyId, YearMonth month) {
     return schedules.standardWorkdays(companyId, month);
+  }
+
+  @Override
+  public Optional<EmployeeTimesheetSummary> employeeMonthSummary(
+      UUID companyId, UUID employeeId, YearMonth month) {
+    return timesheetSummaries.read(companyId, employeeId, month);
   }
 }

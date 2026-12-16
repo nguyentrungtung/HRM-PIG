@@ -4,23 +4,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import vn.hrmpig.payroll.internal.dto.SystemVariableResponse.Group;
+import vn.hrmpig.payroll.internal.dto.SystemVariableResponse.ValueKind;
 
 /** Allowed system variables for payroll formulas (BR-26, US-30, US-31). */
 public final class SystemVariables {
-
-  /** Category of a system variable. */
-  public enum Group {
-    SALARY,
-    ATTENDANCE,
-    CONFIG
-  }
-
-  /** Value unit hint for UI formatting. */
-  public enum ValueKind {
-    MONEY,
-    NUMBER,
-    RATE
-  }
 
   /** Metadata of one system variable. */
   public record VariableDef(

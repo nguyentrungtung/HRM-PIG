@@ -202,6 +202,7 @@ Xem chi tiết ca kiểm thử cho toàn bộ AC1–AC7, biên, bảo mật/RLS,
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:33 — checkpoint cp-3: Slice 2: TaxCalculator, AttendanceFacade, PayrollFacade va services
 - 2026-12-16 17:25 — checkpoint cp-2: Slice 1: schema, payroll skeleton va AST engine
 - 2026-12-16 17:20 — Plan approved by Tùng Nguyễn
 - 2026-12-16 16:50 — checkpoint cp-1: plan §1-§4 va docs/qa/TASK-074.md

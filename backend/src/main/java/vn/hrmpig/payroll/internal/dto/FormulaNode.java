@@ -1,4 +1,4 @@
-package vn.hrmpig.payroll.internal.service.formula;
+package vn.hrmpig.payroll.internal.dto;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
