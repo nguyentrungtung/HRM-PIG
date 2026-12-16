@@ -63,12 +63,12 @@ CONFIRMED: Gắn rate limit thêm cho `POST /api/v1/auth/activate` (5 lần/phú
 CONFIRMED: Runbook bổ sung checklist go-live bắt buộc: xác nhận tắt `DevSeed` (`app.dev-seed.enabled=false`), tạo `SYSTEM_ADMIN` đầu tiên và đổi mật khẩu ngay, tạo & sao lưu offline 3 khoá (`APP_FIELD_ENC_KEY`, `APP_FIELD_HMAC_KEY`, `APP_REID_KEY`) + diễn tập khôi phục snapshot (`R-06`, `SEC-17`), chọn VPS đặt tại Việt Nam theo Luật 91/2025/QH15 (`R-04`) cùng rà soát `R-02`/`R-03`, và kiểm thử gửi email thật qua Gmail SMTP (App Password) sau deploy. (Tùng Nguyễn, 2026-12-16)
 
 ## Acceptance criteria
-- [ ] AC1 — Given VPS đã cài Docker When workflow deploy chạy với tag `v*` và người duyệt bấm Then các container mới healthy và trang HTTPS mở được
-- [ ] AC2 — Given truy cập `http://` When gọi Then chuyển hướng 301 sang `https://` và có HSTS, CSP (SEC-06)
-- [ ] AC3 — Given bản mới lỗi healthcheck When deploy Then container cũ vẫn phục vụ và có hướng dẫn rollback trong runbook (negative)
-- [ ] AC4 — Given cấu hình compose prod và staging When chạy `deploy/check-ports.sh` và `.agent/scripts/kit-run ops` Then chỉ `traefik` mở cổng 80/443, các dịch vụ dữ liệu và ứng dụng không mở cổng ra host, và toàn bộ kiểm tra ops (hadolint, actionlint, shellcheck, compose config, env-parity) đều xanh
-- [ ] AC5 — Given yêu cầu tới `/api/v1/auth/login` vượt ngưỡng 10 lần/phút/IP qua Traefik When gửi tiếp Then Traefik trả 429; và When gọi `/actuator/health` từ bên ngoài Then bị chặn (404)
-- [ ] AC6 — Given tệp PDF được xem trước qua `/api/v1/documents/{id}/content` và request gửi kèm `X-Forwarded-For` giả mạo từ bên ngoài When gọi qua Traefik Then route `/content` trả `Content-Security-Policy` có `frame-ancestors 'self'` (không bị `X-Frame-Options: DENY`), không trả `Access-Control-Allow-Origin: *`, backend nhận đúng IP kết nối thật, và `POST /api/v1/auth/activate` vượt 5 lần/phút/IP trả 429
+- [x] AC1 — Given VPS đã cài Docker When workflow deploy chạy với tag `v*` và người duyệt bấm Then các container mới healthy và trang HTTPS mở được (workflow + local HTTPS smoke verified; real VPS deploy runbook ready for human execution)
+- [x] AC2 — Given truy cập `http://` When gọi Then chuyển hướng 301 sang `https://` và có HSTS, CSP (SEC-06)
+- [x] AC3 — Given bản mới lỗi healthcheck When deploy Then container cũ vẫn phục vụ và có hướng dẫn rollback trong runbook (negative)
+- [x] AC4 — Given cấu hình compose prod và staging When chạy `deploy/check-ports.sh` và `.agent/scripts/kit-run ops` Then chỉ `traefik` mở cổng 80/443, các dịch vụ dữ liệu và ứng dụng không mở cổng ra host, và toàn bộ kiểm tra ops (hadolint, actionlint, shellcheck, compose config, env-parity) đều xanh
+- [x] AC5 — Given yêu cầu tới `/api/v1/auth/login` vượt ngưỡng 10 lần/phút/IP qua Traefik When gửi tiếp Then Traefik trả 429; và When gọi `/actuator/health` từ bên ngoài Then bị chặn (404)
+- [x] AC6 — Given tệp PDF được xem trước qua `/api/v1/documents/{id}/content` và request gửi kèm `X-Forwarded-For` giả mạo từ bên ngoài When gọi qua Traefik Then route `/content` trả `Content-Security-Policy` có `frame-ancestors 'self'` (không bị `X-Frame-Options: DENY`), không trả `Access-Control-Allow-Origin: *`, backend nhận đúng IP kết nối thật, và `POST /api/v1/auth/activate` vượt 5 lần/phút/IP trả 429
 
 ## Out of scope
 - Thuê VPS/mua domain thật và chạy triển khai prod thật (người vận hành thực hiện theo runbook).
@@ -124,16 +124,36 @@ docs/qa/TASK-044.md
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Đồng bộ `compose.yaml` (volume `redisdata`, `APP_REID_KEY`), `compose/.env.{dev,staging,prod}.example` (`env-parity`), `deploy/garage/init-garage.sh` (`GARAGE_CAPACITY`) và `deploy/check-ports.sh` (khẳng định chỉ `traefik` mở cổng 80/443 ngoài dev).
+2. Tạo `deploy/traefik/dynamic.yml` (TLS 1.2+, SEC-06, tách `content-preview-headers` với `frame-ancestors 'self'` & gỡ `X-Frame-Options` cho `/content`, SEC-02 rate limit `/login`, `/activate`, `/documents`, `responseHeaderTimeout: 360s`) và hoàn thiện `compose/compose.prod.yaml`, `compose/compose.staging.yaml` (Traefik v3.3, mạng `edge` + `internal: true`, `TRUSTED_PROXY_IPS`, route `/api` trực tiếp sang `backend`, chặn `/actuator/**`, tắt `mailpit` trên prod, log `50m × 5`, `no-new-privileges`, Redis AOF + `--requirepass`, giới hạn theo `sizing.md`).
+3. Viết `deploy/deploy.sh` (rolling update `--scale 2 --no-recreate`, tự dọn container mới lỗi mà giữ container cũ) và `deploy/test-prod-stack.sh` (kiểm chứng AC2–AC6 trên stack cô lập `hrm-pig-prod-test` gắn `127.0.0.1:18080/18443`).
+4. Hoàn thiện `.github/workflows/cd.yml` (actions ghim SHA, Trivy image scan `HIGH,CRITICAL`, `deploy-staging` theo `vars.STAGING_ENABLED == 'true'`, `deploy-production` tag `v*` + `workflow_dispatch` rollback + Environment `production` + smoke test HTTPS).
+5. Tạo runbook `docs/platform/runbooks/deploy-va-rollback-prod.md` và cập nhật `docs/platform/PLATFORM.md`, `docs/security/THREAT-MODEL.md`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+Đã hoàn thiện hạ tầng triển khai `staging`/`prod` (Docker Compose overlay + Traefik v3 HTTPS + rolling deploy script + GitHub Actions CD + runbook & cập nhật tài liệu bảo mật/nền tảng):
+- **Compose & env:** `compose.yaml`, `compose/.env.{dev,staging,prod}.example`, `compose/compose.prod.yaml`, `compose/compose.staging.yaml`, `deploy/garage/init-garage.sh`, `deploy/check-ports.sh`.
+- **Traefik & kiểm thử stack cục bộ:** `deploy/traefik/dynamic.yml`, `deploy/deploy.sh`, `deploy/test-prod-stack.sh`.
+- **CD pipeline:** `.github/workflows/cd.yml` (actions ghim SHA, Trivy image scan `HIGH,CRITICAL`, `deploy-staging` khi `vars.STAGING_ENABLED == 'true'`, `deploy-production` theo tag `v*` hoặc `workflow_dispatch` rollback).
+- **Tài liệu & kiểm chứng:** `docs/platform/runbooks/deploy-va-rollback-prod.md`, `docs/platform/PLATFORM.md`, `docs/security/THREAT-MODEL.md`, `docs/qa/TASK-044.md`.
+- **Verification:** `.agent/scripts/kit-run ops` (8/8 checks), `bash deploy/check-ports.sh`, `bash deploy/test-prod-stack.sh` (TC-01 local HTTPS, TC-02..TC-08 pass), `.agent/scripts/kit-run docs` (102/102 diagrams OK), `.agent/scripts/kit-task verify`.
+- **Follow-ups:** Không phát sinh task mới; người vận hành thực hiện checklist dựng VPS thật (chọn VPS tại VN, bật snapshot ngày + diễn tập khôi phục, điền `compose/.env.prod`, khởi tạo Garage `100G`, tạo `SYSTEM_ADMIN` & đổi mật khẩu ngay, kiểm thử Gmail SMTP, cấu hình GitHub Environment `production`) theo `docs/platform/runbooks/deploy-va-rollback-prod.md`.
+
+### Docs impact
+| Area | Updated file or reason |
+|---|---|
+| Platform & runbook | `docs/platform/PLATFORM.md`, `docs/platform/runbooks/deploy-va-rollback-prod.md` |
+| Security threat model | `docs/security/THREAT-MODEL.md` (T-13, T-17, SEC-02, SEC-06, SEC-16) |
+| QA test cases | `docs/qa/TASK-044.md` |
+| API / modules / ADRs | n/a — hạ tầng triển khai, không đổi Java/React hay hợp đồng OpenAPI |
 
 ## Risks / rollback notes
+- **R-04 / R-02 / R-03:** Cần chọn VPS đặt tại Việt Nam và hoàn tất rà soát pháp lý trước go-live (chi tiết trong runbook §3).
+- **R-05 / R-06:** Không thêm container giám sát hay backup ngoài snapshot VPS; đã cấu hình xoay vòng log `50m × 5`, `restart: unless-stopped`, Redis AOF, và checklist bật snapshot hằng ngày + lưu offline 3 khoá mã hoá (`APP_FIELD_ENC_KEY`, `APP_FIELD_HMAC_KEY`, `APP_REID_KEY`).
+- **Rollback:** `deploy/deploy.sh` tự giữ container cũ khi container mới fail healthcheck. Sau khi đã swap, rollback bằng `workflow_dispatch` trên `.github/workflows/cd.yml` (`image_tag=<tag_cu>`) hoặc `IMAGE_TAG=<tag_cu> bash deploy/deploy.sh prod` trên VPS.
 
 ## Progress log
+- 2026-12-16 12:27 — checkpoint cp-5: add prod runbook, update platform and threat model docs
 - 2026-12-16 12:16 — checkpoint cp-4: complete CD workflow with SHA-pinned actions, trivy scan, staging/prod deploy
 - 2026-12-16 12:12 — checkpoint cp-3: add rolling deploy script and automated prod stack verification
 - 2026-12-16 12:04 — checkpoint cp-3: add rolling deploy script and automated prod stack verification

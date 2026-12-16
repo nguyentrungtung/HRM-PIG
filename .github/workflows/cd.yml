@@ -80,6 +80,9 @@ jobs:
   deploy-staging:
     name: deploy staging
     needs: build
+    permissions:
+      contents: read
+      packages: read
     if: >-
       always() &&
       vars.STAGING_ENABLED == 'true' &&
@@ -100,7 +103,7 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
           TARGET_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || format('sha-{0}', github.sha) }}
-          GHCR_ACTOR: ${{ github.actor }}
+          GHCR_ACTOR: ${{ vars.GHCR_USER || github.actor }}
           GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
@@ -132,14 +135,14 @@ jobs:
             "mkdir -p '${path}' && tar -xzf - -C '${path}'"
           printf '%s\n' "$GHCR_TOKEN" | \
             ssh -i "$key_file" -p "$port" -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "docker login ghcr.io -u '${GHCR_ACTOR}' --password-stdin && cd '${path}' && IMAGE_TAG='${tag}' REGISTRY='${registry}' bash deploy/deploy.sh staging"
+            "docker login ghcr.io -u '${GHCR_ACTOR}' --password-stdin && cd '${path}' && IMAGE_TAG='${tag}' REGISTRY='${registry}' bash deploy/deploy.sh staging </dev/null"
       - name: Smoke test staging HTTPS
         env:
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}
         run: |
           set -euo pipefail
           [ -n "$APP_DOMAIN" ] || { echo "vars.APP_DOMAIN is required for smoke test" >&2; exit 1; }
-          curl -fsS --max-time 15 "https://${APP_DOMAIN}/api/v1/health" >/dev/null
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors --max-time 15 "https://${APP_DOMAIN}/api/v1/health" >/dev/null
           status="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "http://${APP_DOMAIN}/")"
           [ "$status" = "301" ]
           hdrs="$(curl -fsS --max-time 15 -D - -o /dev/null "https://${APP_DOMAIN}/")"
@@ -149,6 +152,9 @@ jobs:
   deploy-production:
     name: deploy production
     needs: build
+    permissions:
+      contents: read
+      packages: read
     if: >-
       always() &&
       (
@@ -168,7 +174,7 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
           TARGET_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || github.ref_name }}
-          GHCR_ACTOR: ${{ github.actor }}
+          GHCR_ACTOR: ${{ vars.GHCR_USER || github.actor }}
           GHCR_TOKEN: ${{ secrets.GHCR_READ_TOKEN || secrets.GITHUB_TOKEN }}
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
@@ -195,14 +201,14 @@ jobs:
             "mkdir -p '${path}' && tar -xzf - -C '${path}'"
           printf '%s\n' "$GHCR_TOKEN" | \
             ssh -i "$key_file" -p "$port" -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "docker login ghcr.io -u '${GHCR_ACTOR}' --password-stdin && cd '${path}' && IMAGE_TAG='${TARGET_TAG}' REGISTRY='${registry}' bash deploy/deploy.sh prod"
+            "docker login ghcr.io -u '${GHCR_ACTOR}' --password-stdin && cd '${path}' && IMAGE_TAG='${TARGET_TAG}' REGISTRY='${registry}' bash deploy/deploy.sh prod </dev/null"
       - name: Smoke test production HTTPS
         env:
           APP_DOMAIN: ${{ vars.APP_DOMAIN }}
         run: |
           set -euo pipefail
           [ -n "$APP_DOMAIN" ] || { echo "vars.APP_DOMAIN is required for smoke test" >&2; exit 1; }
-          curl -fsS --max-time 15 "https://${APP_DOMAIN}/api/v1/health" >/dev/null
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors --max-time 15 "https://${APP_DOMAIN}/api/v1/health" >/dev/null
           status="$(curl -sS --max-time 15 -o /dev/null -w '%{http_code}' "http://${APP_DOMAIN}/")"
           [ "$status" = "301" ]
           hdrs="$(curl -fsS --max-time 15 -D - -o /dev/null "https://${APP_DOMAIN}/")"
