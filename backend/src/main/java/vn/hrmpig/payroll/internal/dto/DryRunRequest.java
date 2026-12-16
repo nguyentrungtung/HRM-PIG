@@ -14,5 +14,5 @@ public record DryRunRequest(
     @NotNull UUID employeeId,
     @NotBlank @Pattern(regexp = "^\\d{4}-(0[1-9]|1[0-2])$") String month,
     UUID formulaSetId,
-    @Valid List<FormulaItemRequest> items,
+    List<@Valid FormulaItemRequest> items,
     Map<String, BigDecimal> variableOverrides) {}

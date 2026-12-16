@@ -9,4 +9,4 @@ import java.util.List;
 public record SaveFormulaSetRequest(
     Integer expectedVersionNumber,
     @Size(max = 500) String note,
-    @NotEmpty @Size(max = 100) @Valid List<FormulaItemRequest> items) {}
+    @NotEmpty @Size(max = 100) List<@Valid FormulaItemRequest> items) {}

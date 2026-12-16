@@ -3371,6 +3371,222 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/payroll-variables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List allowed payroll system variables
+         * @description Requires PAYROLL:VIEW.
+         */
+        get: operations["listPayrollVariables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-formula-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List payroll formula set versions
+         * @description Requires PAYROLL:VIEW.
+         */
+        get: operations["listFormulaSets"];
+        put?: never;
+        /**
+         * Validate formulas and save a new active formula set version
+         * @description Requires PAYROLL:UPDATE. Checks syntax, variables, DFS cycles, and Kahn order.
+         */
+        post: operations["saveFormulaSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-formula-sets/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get active payroll formula set
+         * @description Requires PAYROLL:VIEW.
+         */
+        get: operations["getActiveFormulaSet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-formula-sets/{formulaSetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one payroll formula set version
+         * @description Requires PAYROLL:VIEW.
+         */
+        get: operations["getFormulaSetVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-formula-sets/{formulaSetId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore a historical formula set version as a new active version
+         * @description Requires PAYROLL:UPDATE.
+         */
+        post: operations["restoreFormulaSetVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-formula-sets/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate a formula set for one employee and month without saving
+         * @description Requires PAYROLL:VIEW and data reach over the selected employee.
+         */
+        post: operations["dryRunFormulaSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-tax-tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List effective-dated insurance, PIT, and family deduction tables
+         * @description Requires PAYROLL:VIEW.
+         */
+        get: operations["listPayrollTaxTables"];
+        put?: never;
+        /**
+         * Create an effective-dated statutory payroll table
+         * @description Requires PAYROLL:CREATE. Rejects overlapping or gapped PIT brackets.
+         */
+        post: operations["createPayrollTaxTable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-tax-tables/effective": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve insurance, PIT, and deduction tables effective in a month
+         * @description Requires PAYROLL:VIEW.
+         */
+        get: operations["getEffectivePayrollTaxTables"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-tax-tables/{tableId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update an effective-dated statutory payroll table
+         * @description Requires PAYROLL:UPDATE. Uses optimistic locking.
+         */
+        put: operations["updatePayrollTaxTable"];
+        post?: never;
+        /**
+         * Delete a statutory payroll table
+         * @description Requires PAYROLL:DELETE.
+         */
+        delete: operations["deletePayrollTaxTable"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-overtime-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read company overtime multipliers
+         * @description Requires PAYROLL:VIEW.
+         */
+        get: operations["getPayrollOvertimeRates"];
+        /**
+         * Save company overtime multipliers
+         * @description Requires PAYROLL:UPDATE.
+         */
+        put: operations["updatePayrollOvertimeRates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5699,6 +5915,182 @@ export interface components {
         OrgChartResponse: {
             companies: components["schemas"]["OrgChartCompany"][];
             units: components["schemas"]["OrgChartUnit"][];
+        };
+        /** @enum {string} */
+        FormulaItemKind: "TAXABLE_INCOME" | "NON_TAXABLE_INCOME" | "DEDUCTION";
+        /** @enum {string} */
+        TaxTableType: "INSURANCE" | "PIT_BRACKET" | "FAMILY_DEDUCTION";
+        PayrollVariable: {
+            code: string;
+            label: string;
+            /** @enum {string} */
+            group: "SALARY" | "ATTENDANCE" | "CONFIG";
+            /** @enum {string} */
+            valueKind: "MONEY" | "NUMBER" | "RATE";
+            description: string;
+        };
+        FormulaItemRequest: {
+            code: string;
+            name: string;
+            kind: components["schemas"]["FormulaItemKind"];
+            displayOrder: number;
+            expression: string;
+        };
+        FormulaItemResponse: {
+            code: string;
+            name: string;
+            kind: components["schemas"]["FormulaItemKind"];
+            displayOrder: number;
+            expression: string;
+            ast: {
+                [key: string]: unknown;
+            };
+        };
+        SaveFormulaSetRequest: {
+            expectedVersionNumber?: number | null;
+            note?: string | null;
+            items: components["schemas"]["FormulaItemRequest"][];
+        };
+        FormulaSet: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            versionNumber: number;
+            active: boolean;
+            note?: string | null;
+            createdByName?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            items: components["schemas"]["FormulaItemResponse"][];
+        };
+        FormulaSetSummary: {
+            /** Format: uuid */
+            id: string;
+            versionNumber: number;
+            active: boolean;
+            note?: string | null;
+            createdByName?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            itemCount: number;
+        };
+        FormulaSetPage: {
+            content: components["schemas"]["FormulaSetSummary"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        DryRunRequest: {
+            /** Format: uuid */
+            employeeId: string;
+            month: string;
+            /** Format: uuid */
+            formulaSetId?: string | null;
+            items?: components["schemas"]["FormulaItemRequest"][] | null;
+            variableOverrides?: {
+                [key: string]: number;
+            } | null;
+        };
+        DryRunVariable: {
+            code: string;
+            label: string;
+            value: number;
+            source: string;
+        };
+        DryRunItem: {
+            code: string;
+            name: string;
+            kind: components["schemas"]["FormulaItemKind"];
+            displayOrder: number;
+            expression: string;
+            inputsUsed: {
+                [key: string]: number;
+            };
+            amount: number;
+        };
+        DryRunResponse: {
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            month: string;
+            timesheetStatus: string;
+            resolvedVariables: components["schemas"]["DryRunVariable"][];
+            items: components["schemas"]["DryRunItem"][];
+        };
+        InsuranceItemPayload: {
+            code: string;
+            employeeRatePct: number;
+            capAmount: number;
+        };
+        InsurancePayload: {
+            items: components["schemas"]["InsuranceItemPayload"][];
+        };
+        PitBracketPayload: {
+            level: number;
+            fromAmount: number;
+            toAmount?: number | null;
+            ratePct: number;
+        };
+        PitPayload: {
+            brackets: components["schemas"]["PitBracketPayload"][];
+        };
+        FamilyDeductionPayload: {
+            selfDeduction: number;
+            dependentDeduction: number;
+        };
+        TaxTableRequest: {
+            tableType: components["schemas"]["TaxTableType"];
+            /** Format: date */
+            effectiveFrom: string;
+            note?: string | null;
+            insurance?: components["schemas"]["InsurancePayload"] | null;
+            pit?: components["schemas"]["PitPayload"] | null;
+            familyDeduction?: components["schemas"]["FamilyDeductionPayload"] | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        TaxTable: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            tableType: components["schemas"]["TaxTableType"];
+            /** Format: date */
+            effectiveFrom: string;
+            note?: string | null;
+            insurance?: components["schemas"]["InsurancePayload"] | null;
+            pit?: components["schemas"]["PitPayload"] | null;
+            familyDeduction?: components["schemas"]["FamilyDeductionPayload"] | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        EffectiveTaxTablesResponse: {
+            month: string;
+            insurance?: components["schemas"]["TaxTable"] | null;
+            pit?: components["schemas"]["TaxTable"] | null;
+            familyDeduction?: components["schemas"]["TaxTable"] | null;
+        };
+        OvertimeRatesRequest: {
+            weekdayRate: number;
+            weeklyOffRate: number;
+            holidayRate: number;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        OvertimeRates: {
+            /** Format: uuid */
+            companyId: string;
+            weekdayRate: number;
+            weeklyOffRate: number;
+            holidayRate: number;
+            /** Format: int64 */
+            version?: number | null;
         };
     };
     responses: {
@@ -11516,6 +11908,393 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    listPayrollVariables: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description System variables */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollVariable"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    listFormulaSets: {
+        parameters: {
+            query?: {
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formula set versions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaSetPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    saveFormulaSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveFormulaSetRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved formula set version */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaSet"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getActiveFormulaSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Active formula set */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaSet"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getFormulaSetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                formulaSetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formula set version */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaSet"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    restoreFormulaSetVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                formulaSetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Restored formula set version */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FormulaSet"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    dryRunFormulaSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DryRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Dry-run result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DryRunResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listPayrollTaxTables: {
+        parameters: {
+            query?: {
+                tableType?: components["schemas"]["TaxTableType"];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Configured tables */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxTable"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createPayrollTaxTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxTableRequest"];
+            };
+        };
+        responses: {
+            /** @description Created table */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxTable"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getEffectivePayrollTaxTables: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Effective tables */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffectiveTaxTablesResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updatePayrollTaxTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                tableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaxTableRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated table */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxTable"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deletePayrollTaxTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                tableId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getPayrollOvertimeRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overtime multipliers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OvertimeRates"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    updatePayrollOvertimeRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OvertimeRatesRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved overtime multipliers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OvertimeRates"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
 }
