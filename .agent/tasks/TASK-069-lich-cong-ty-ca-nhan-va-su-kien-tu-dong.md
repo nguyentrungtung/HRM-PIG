@@ -15,7 +15,7 @@ branch: feature/TASK-069-lich-cong-ty-ca-nhan-va-su-kien-tu-dong
 worktree: ../HRM-TASK-069
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-16 17:19
 started: 2026-12-16
 done:
 ---
@@ -68,9 +68,9 @@ Source: US-44 (`docs/ba/stories/US-44-lich-cong-ty-va-nhac-su-kien.md`), US-45 (
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
-| 1 | Có bổ sung phụ thuộc `calendar -> document` trong `.agent/rules/project/modules.md` để lấy sự kiện tự động "hạn giấy tờ" (BR-36, FR-55) không? | Chốt phương án đưa `document` (đứng trước `calendar` trong DAG nên không tạo vòng) vào `allowedDependencies` của `calendar` khi duyệt kế hoạch, hoặc chỉ lấy hạn hợp đồng nếu chưa mở `DocumentFacade`. | BA/SA (FR-55, BR-36) — chờ xác nhận khi `plan-ok`, 2026-12-16 |
-| 2 | Job nhắc lịch mỗi phút có thêm `shedlock-spring` + `shedlock-provider-redis-spring` (dùng `RedisKeys.LOCK_PREFIX`) theo `SOLUTION.md` §7c không? | Đề xuất thêm `shedlock-spring` + `shedlock-provider-redis-spring` cho `CalendarReminderScheduler` kết hợp khoá DB `FOR UPDATE SKIP LOCKED` + `last_reminded_occurrence_at` để bảo đảm idempotency cả khi chạy nhiều instance. | SA (`SOLUTION.md` §7c, ADR-0005) — chờ xác nhận khi `plan-ok`, 2026-12-16 |
-| 3 | Phân quyền `Feature.CALENDAR` trên 4 vai trò mẫu (`ADMIN`, `HR`, `MANAGER`, `EMPLOYEE`) chia theo quyền `COMPANY` vs `PERSONAL` thế nào? | `ADMIN` đủ 5 action; `HR` có `VIEW/CREATE/UPDATE/DELETE`; `MANAGER` & `EMPLOYEE` có `VIEW` (đủ xem lịch và tự tạo/sửa/xoá sự kiện `PERSONAL`, bị `403` khi tạo sự kiện `COMPANY` — khớp AC3 và chừa `TASK-070`). | BA (US-44 AC3, BR-36) — chờ xác nhận khi `plan-ok`, 2026-12-16 |
+| 1 | Có bổ sung phụ thuộc `calendar -> document` trong `.agent/rules/project/modules.md` để lấy sự kiện tự động "hạn giấy tờ" (BR-36, FR-55) không? | CONFIRMED: Đồng ý bổ sung `document` vào `May depend on` của `calendar` trong `.agent/rules/project/modules.md` (giữ nguyên DAG) để hiển thị hạn giấy tờ theo `FR-55`/`BR-36`. | Tùng Nguyễn, 2026-12-16 |
+| 2 | Job nhắc lịch mỗi phút có thêm `shedlock-spring` + `shedlock-provider-redis-spring` (dùng `RedisKeys.LOCK_PREFIX`) theo `SOLUTION.md` §7c không? | CONFIRMED: Đồng ý thêm `net.javacrumbs.shedlock:shedlock-spring` và `shedlock-provider-redis-spring` vào `backend/pom.xml` kết hợp khoá DB `FOR UPDATE SKIP LOCKED` + `last_reminded_occurrence_at`. | Tùng Nguyễn, 2026-12-16 |
+| 3 | Phân quyền `Feature.CALENDAR` trên 4 vai trò mẫu (`ADMIN`, `HR`, `MANAGER`, `EMPLOYEE`) chia theo quyền `COMPANY` vs `PERSONAL` thế nào? | CONFIRMED: `ADMIN` đủ 5 action; `HR` có `VIEW/CREATE/UPDATE/DELETE`; `MANAGER` & `EMPLOYEE` có `VIEW` (đủ xem lịch và tự tạo/sửa/xoá sự kiện `PERSONAL`, bị `403` khi tạo sự kiện `COMPANY`). | Tùng Nguyễn, 2026-12-16 |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
@@ -195,6 +195,8 @@ Xem đầy đủ bộ test case TDD tại [docs/qa/TASK-069.md](docs/qa/TASK-069
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:25 — checkpoint cp-2: slice 1: quyen CALENDAR, schema cal_event/cal_attendee va test RLS
+- 2026-12-16 17:19 — Plan approved by Tùng Nguyễn
 - 2026-12-16 16:50 — checkpoint cp-1: plan §1-§4 va docs/qa/TASK-069.md
 - 2026-12-16 15:47 — started in worktree ../HRM-TASK-069 on feature/TASK-069-lich-cong-ty-ca-nhan-va-su-kien-tu-dong (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->

@@ -29,5 +29,7 @@ public enum Feature {
   /** Company assets, their labels, holders and history (US-37, US-39; TASK-060). */
   ASSETS,
   /** Purchasing advances and settlements (US-54, US-55; TASK-061). */
-  ADVANCES
+  ADVANCES,
+  /** Company and personal calendars, auto-events and reminders (US-44, US-45; TASK-069). */
+  CALENDAR
 }
