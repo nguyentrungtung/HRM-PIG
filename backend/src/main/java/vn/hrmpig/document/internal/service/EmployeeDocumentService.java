@@ -4,6 +4,7 @@ import java.io.InputStream;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -31,6 +32,8 @@ import vn.hrmpig.shared.BusinessException;
  */
 @Service
 public class EmployeeDocumentService {
+
+  private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
   private final DocumentFileRepository files;
   private final DocumentTypeRepository types;
@@ -70,7 +73,6 @@ public class EmployeeDocumentService {
     CallerAccess caller = guard.requireCaller();
     EmployeeScopeLookup.EmployeeScope emp =
         guard.requireEmployeeAccess(caller, employeeId, Action.VIEW);
-    boolean canSensitive = caller.canViewSensitive(emp.companyId());
     List<DocumentFile> rows =
         docTypeId == null
             ? files.findByCompanyIdAndEmployeeIdOrderByUploadedAtDesc(emp.companyId(), employeeId)
@@ -79,9 +81,9 @@ public class EmployeeDocumentService {
     Map<UUID, DocumentType> typeMap =
         types.findByCompanyIdOrderByNameAsc(emp.companyId()).stream()
             .collect(Collectors.toMap(DocumentType::getId, Function.identity()));
-    LocalDate today = LocalDate.now(clock);
+    LocalDate today = LocalDate.now(clock.withZone(ZONE));
     return rows.stream()
-        .map(row -> toResponse(row, typeMap.get(row.getDocTypeId()), canSensitive, today))
+        .map(row -> toResponse(row, typeMap.get(row.getDocTypeId()), caller, emp, today))
         .toList();
   }
 
@@ -129,7 +131,8 @@ public class EmployeeDocumentService {
             caller.accountId(),
             Instant.now(clock));
     DocumentFile saved = saveMetadataWithCleanup(candidate, caller, precheck.docType().getCode());
-    return toResponse(saved, precheck.docType(), true, LocalDate.now(clock));
+    return toResponse(
+        saved, precheck.docType(), caller, precheck.emp(), LocalDate.now(clock.withZone(ZONE)));
   }
 
   /** Returns a presigned URL (5 min TTL) or backend proxy URL and audits sensitive access. */
@@ -192,9 +195,12 @@ public class EmployeeDocumentService {
     DocumentFile deleted =
         tx.execute(status -> {
           DocumentFile file = guard.findFile(documentId);
-          guard.requireEmployeeAccess(caller, file.getEmployeeId(), Action.DELETE);
+          EmployeeScopeLookup.EmployeeScope emp =
+              guard.requireEmployeeAccess(caller, file.getEmployeeId(), Action.DELETE);
           DocumentType type = guard.loadType(file.getDocTypeId());
-          guard.requireSensitiveIfNeeded(caller, file.getCompanyId(), type);
+          LocalDate today = LocalDate.now(clock.withZone(ZONE));
+          guard.requireRetentionAccess(caller, emp, type, today);
+          guard.requireSensitiveIfNeeded(caller, emp, type, today);
           files.delete(file);
           guard.recordAudit(
               caller,
@@ -256,9 +262,21 @@ public class EmployeeDocumentService {
   }
 
   private EmployeeDocumentResponse toResponse(
-      DocumentFile row, DocumentType type, boolean canSensitive, LocalDate today) {
+      DocumentFile row,
+      DocumentType type,
+      CallerAccess caller,
+      EmployeeScopeLookup.EmployeeScope emp,
+      LocalDate today) {
     boolean sensitive = type != null && type.isSensitive();
-    boolean canAccess = !sensitive || canSensitive;
+    boolean retentionRestricted = guard.isRetentionRestricted(emp, type, today);
+    boolean canRetention = !retentionRestricted || caller.canReidentify(emp.companyId());
+    boolean canSensitive =
+        !sensitive
+            || caller.canViewSensitive(emp.companyId())
+            || (retentionRestricted && caller.canReidentify(emp.companyId()));
+    boolean canAccess = canRetention && canSensitive;
+    String hiddenName =
+        retentionRestricted ? "Đã ẩn (giới hạn lưu trữ sau 2 năm)" : "Đã ẩn (dữ liệu nhạy cảm)";
     int noticeDays = properties.expiryNoticeDays();
     return new EmployeeDocumentResponse(
         row.getId(),
@@ -270,7 +288,7 @@ public class EmployeeDocumentService {
         sensitive,
         canAccess,
         canAccess && FileValidator.isPreviewable(row.getContentType()),
-        canAccess ? row.getOriginalName() : "Đã ẩn (dữ liệu nhạy cảm)",
+        canAccess ? row.getOriginalName() : hiddenName,
         canAccess ? row.getContentType() : "application/octet-stream",
         row.getSizeBytes(),
         row.getIssuedDate(),

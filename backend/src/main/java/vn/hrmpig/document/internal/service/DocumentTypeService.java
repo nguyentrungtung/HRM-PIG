@@ -36,14 +36,15 @@ public class DocumentTypeService implements DocumentFacade {
 
   private static final List<DefaultType> DEFAULTS =
       List.of(
-          new DefaultType("CCCD_SCAN", "CCCD/CMND scan", true, true),
-          new DefaultType("DEGREE", "Bằng cấp", false, false),
-          new DefaultType("CERTIFICATE", "Chứng chỉ", false, true),
-          new DefaultType("CONTRACT_SCAN", "Hợp đồng lao động scan", true, true),
-          new DefaultType("DECISION", "Quyết định nhân sự", false, false),
-          new DefaultType("HEALTH_CERT", "Giấy khám sức khoẻ", false, true));
+          new DefaultType("CCCD_SCAN", "CCCD/CMND scan", true, true, false),
+          new DefaultType("DEGREE", "Bằng cấp", false, false, false),
+          new DefaultType("CERTIFICATE", "Chứng chỉ", false, true, false),
+          new DefaultType("CONTRACT_SCAN", "Hợp đồng lao động scan", true, true, true),
+          new DefaultType("DECISION", "Quyết định nhân sự", false, false, true),
+          new DefaultType("HEALTH_CERT", "Giấy khám sức khoẻ", false, true, false));
 
-  private record DefaultType(String code, String name, boolean sensitive, boolean requiresExpiry) {}
+  private record DefaultType(
+      String code, String name, boolean sensitive, boolean requiresExpiry, boolean mandatory) {}
 
   private final DocumentTypeRepository types;
   private final DocumentFileRepository files;
@@ -199,7 +200,13 @@ public class DocumentTypeService implements DocumentFacade {
     for (DefaultType d : DEFAULTS) {
       types.save(
           new DocumentType(
-              groupId, companyId, d.code(), d.name(), d.sensitive(), d.requiresExpiry()));
+              groupId,
+              companyId,
+              d.code(),
+              d.name(),
+              d.sensitive(),
+              d.requiresExpiry(),
+              d.mandatory()));
     }
   }
 
@@ -219,7 +226,12 @@ public class DocumentTypeService implements DocumentFacade {
   /** Creates a custom document type for a company. */
   @Transactional
   public DocumentTypeResponse create(
-      UUID companyId, String code, String name, boolean sensitive, boolean requiresExpiry) {
+      UUID companyId,
+      String code,
+      String name,
+      boolean sensitive,
+      boolean requiresExpiry,
+      boolean mandatory) {
     requirePermission(companyId, Action.UPDATE);
     UUID groupId = orgs.groupId();
     ensureDefaultTypes(groupId, companyId);
@@ -231,14 +243,25 @@ public class DocumentTypeService implements DocumentFacade {
     DocumentType saved =
         types.save(
             new DocumentType(
-                groupId, companyId, normalizedCode, name.trim(), sensitive, requiresExpiry));
+                groupId,
+                companyId,
+                normalizedCode,
+                name.trim(),
+                sensitive,
+                requiresExpiry,
+                mandatory));
     return toResponse(saved);
   }
 
-  /** Updates a document type's metadata and active flag. */
+  /** Updates a document type's metadata, mandatory flag, and active flag. */
   @Transactional
   public DocumentTypeResponse update(
-      UUID id, String name, boolean sensitive, boolean requiresExpiry, boolean active) {
+      UUID id,
+      String name,
+      boolean sensitive,
+      boolean requiresExpiry,
+      boolean active,
+      Boolean mandatory) {
     DocumentType type =
         types
             .findById(id)
@@ -250,6 +273,9 @@ public class DocumentTypeService implements DocumentFacade {
     type.setSensitive(sensitive);
     type.setRequiresExpiry(requiresExpiry);
     type.setActive(active);
+    if (mandatory != null) {
+      type.setMandatory(mandatory);
+    }
     return toResponse(types.save(type));
   }
 
@@ -287,6 +313,7 @@ public class DocumentTypeService implements DocumentFacade {
         type.getName(),
         type.isSensitive(),
         type.isRequiresExpiry(),
+        type.isMandatory(),
         type.isActive());
   }
 }

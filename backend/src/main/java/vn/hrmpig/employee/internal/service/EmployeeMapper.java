@@ -1,5 +1,6 @@
 package vn.hrmpig.employee.internal.service;
 
+import java.time.LocalDate;
 import vn.hrmpig.employee.internal.dto.DependentDto;
 import vn.hrmpig.employee.internal.dto.EducationDto;
 import vn.hrmpig.employee.internal.dto.EmergencyContactDto;
@@ -13,6 +14,7 @@ import vn.hrmpig.employee.internal.entity.Employee;
 final class EmployeeMapper {
 
   private static final int VISIBLE_DIGITS = 4;
+  private static final LocalDate PSEUDONYMIZED_DOB_SENTINEL = LocalDate.of(1900, 1, 1);
 
   private EmployeeMapper() {}
 
@@ -35,7 +37,9 @@ final class EmployeeMapper {
         e.getCompanyId(),
         e.getUnitId(),
         e.getFullName(),
-        e.getDateOfBirth(),
+        e.getDateOfBirth() != null
+            ? e.getDateOfBirth()
+            : (e.isPseudonymized() ? PSEUDONYMIZED_DOB_SENTINEL : null),
         e.getGender(),
         shown(e.getNationalId(), masked),
         e.getPhone(),
@@ -69,7 +73,9 @@ final class EmployeeMapper {
         e.getVersion(),
         e.getCustomValues(),
         e.getLeavingOn(),
-        e.getLeavingReason());
+        e.getLeavingReason(),
+        e.getPseudonym(),
+        e.getPseudonymizedAt());
   }
 
   static EmployeeListItem toListItem(Employee e) {
@@ -84,7 +90,9 @@ final class EmployeeMapper {
         e.getPhone(),
         e.getHireDate(),
         e.getStatus(),
-        e.getLeavingOn());
+        e.getLeavingOn(),
+        e.getPseudonym(),
+        e.getPseudonymizedAt());
   }
 
   static EmployeeSaved toSaved(Employee e) {

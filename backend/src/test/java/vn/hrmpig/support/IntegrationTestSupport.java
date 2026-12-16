@@ -30,7 +30,7 @@ public abstract class IntegrationTestSupport {
    * Field keys of this test run: random, but one pair for the whole JVM so every cached Spring
    * context reads what another one encrypted in the shared database.
    */
-  private static final String[] FIELD_KEYS = {randomKey(), randomKey()};
+  private static final String[] FIELD_KEYS = {randomKey(), randomKey(), randomKey()};
 
   static {
     POSTGRES.start();
@@ -48,6 +48,8 @@ public abstract class IntegrationTestSupport {
     registry.add("spring.flyway.placeholders.app_db_password", () -> APP_DB_PASSWORD);
     registry.add("app.crypto.field.enc-key", () -> FIELD_KEYS[0]);
     registry.add("app.crypto.field.hmac-key", () -> FIELD_KEYS[1]);
+    registry.add("app.crypto.reid.key", () -> FIELD_KEYS[2]);
+    registry.add("app.crypto.reid.key-version", () -> "1");
     registry.add(
         "spring.data.redis.url",
         () -> "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379) + "/0");

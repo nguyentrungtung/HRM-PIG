@@ -20,13 +20,13 @@ Chưa làm: nhập hợp đồng đầu kỳ (TASK-036); thông báo trong ứng
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/employee/` (`internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/imports`, `/employees/custom-fields`, `/employees/:id` (tab Quá trình công tác, Hợp đồng), `/contracts/expiring`, `/me`; và `frontend/src/features/organization/` — `/directory` (danh bạ nội bộ toàn tập đoàn, US-28) |
-| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612131000__employee_add_contracts.sql`, `V202612131100__employee_add_import_jobs.sql`, `V202612132300__employee_add_custom_fields.sql`, `V202612140900__employee_add_assignments.sql`, `V202612151010__employee_add_leaving.sql`, `V202612161100__enable_unaccent.sql` |
-| Test | `EmployeeIntegrationTest`, `EmployeeImportIntegrationTest`, `ContractIntegrationTest`, `EmployeeSheetParserTest`, `ContractRulesTest`, `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`, `EmployeeLeavingIntegrationTest`, `DirectoryServiceTest`, `DirectoryAndOrgChartIntegrationTest`, `EmployeeLeaving.test.tsx`, `employee.test.tsx`, `employeeImport.test.tsx`, `contracts.test.tsx`, `customFields.test.tsx`, `assignments.test.tsx`, `directory.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md`, `docs/qa/TASK-021.md`, `docs/qa/TASK-018.md`, `docs/qa/TASK-042.md` |
+| Frontend | `frontend/src/features/employee/` — `/employees`, `/employees/new`, `/employees/imports`, `/employees/custom-fields`, `/employees/reidentify`, `/employees/:id` (tab Quá trình công tác, Hợp đồng), `/contracts/expiring`, `/me`; và `frontend/src/features/organization/` — `/directory` (danh bạ nội bộ toàn tập đoàn, US-28) |
+| Migration | `V202612102000__employee.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612131000__employee_add_contracts.sql`, `V202612131100__employee_add_import_jobs.sql`, `V202612132300__employee_add_custom_fields.sql`, `V202612140900__employee_add_assignments.sql`, `V202612151010__employee_add_leaving.sql`, `V202612161100__enable_unaccent.sql`, `V202612162100__employee_pseudonymization.sql` |
+| Test | `EmployeeIntegrationTest`, `EmployeeImportIntegrationTest`, `ContractIntegrationTest`, `EmployeeSheetParserTest`, `ContractRulesTest`, `CustomFieldIntegrationTest`, `AssignmentIntegrationTest`, `EmployeeLeavingIntegrationTest`, `ReidCipherTest`, `PseudonymizationIntegrationTest`, `ReidentificationIntegrationTest`, `DirectoryServiceTest`, `DirectoryAndOrgChartIntegrationTest`, `EmployeeLeaving.test.tsx`, `employee.test.tsx`, `employeeImport.test.tsx`, `contracts.test.tsx`, `customFields.test.tsx`, `assignments.test.tsx`, `reidentify.test.tsx`, `directory.test.tsx`; ca kiểm thử `docs/qa/TASK-017.md`, `docs/qa/TASK-021.md`, `docs/qa/TASK-018.md`, `docs/qa/TASK-042.md`, `docs/qa/TASK-073.md` |
 
 ## Dữ liệu
 Bảng `emp_employee`, `emp_dependent`, `emp_education`, `emp_code_counter`, `emp_contract`, `emp_import_job`,
-`emp_custom_field`, `emp_assignment` — chi tiết cột, ERD: [data-model](../architecture/data-model.md).
+`emp_custom_field`, `emp_assignment`, `emp_privacy_settings`, `emp_reidentification` — chi tiết cột, ERD: [data-model](../architecture/data-model.md).
 Mọi bảng có RLS theo `group_id`/`company_id` (ADR-0003).
 
 | Ràng buộc | Cách làm | Lỗi trả về |
@@ -45,6 +45,8 @@ Mọi bảng có RLS theo `group_id`/`company_id` (ADR-0003).
 | Sửa trên bản cũ | `version` khoá lạc quan (`StaleEdits.check`) | 409 |
 | Ngày làm việc cuối không trước ngày vào làm; lý do bắt buộc ≤ 500 ký tự | `EmployeeService.recordLeaving`, `LeavingRequest` | 422 `EMPLOYEE_LEAVING_INVALID` / 400 |
 | Ghi nhận, đổi hoặc huỷ nghỉ việc chỉ khi hồ sơ còn `ACTIVE` | `EmployeeService.forLeaving` | 409 `EMPLOYEE_LEAVING_NOT_CANCELLABLE` |
+| Hồ sơ đã bút danh hoá không cho sửa hoặc ghi nhận nghỉ việc lại | `EmployeeService.update`, `forLeaving` | 409 `EMPLOYEE_PSEUDONYMIZED` |
+| Cấu hình số năm bút danh hoá (`1..100`) và tra lại danh tính (`reason` ≥ 10 ký tự) | `PrivacySettingsController`, `ReidentificationService` | 400 / 403 / 404 |
 
 Trường bắt buộc/tuỳ chọn và giới hạn độ dài: BR-07, chi tiết trong `EmployeeRequest` và TASK-017 §2 (Q4).
 
@@ -71,6 +73,8 @@ Hợp đồng: tag `employee` trong [openapi.yaml](../api/openapi.yaml).
 | `GET /api/v1/employees/{id}/assignments` | `EMPLOYEES:VIEW` + phạm vi |
 | `POST /api/v1/employees/{id}/transfers`, `POST /api/v1/employees/{id}/concurrent-posts`, `PUT`/`DELETE /api/v1/assignments/{id}` | `EMPLOYEES:UPDATE` trên hồ sơ **và** đơn vị đích |
 | `GET /api/v1/directory` (`q`, `companyId`, `unitId`, `includeSubunits`, `page`, `size`) | mọi người dùng đã đăng nhập (`isAuthenticated()`, BR-25, TASK-042); đọc toàn tập đoàn qua `TenantContext.wholeGroup` trong `REQUIRES_NEW` `readOnly = true`, chỉ trả `DirectoryEntry` công khai (không có `leavingOn` hay trường nhạy cảm), ẩn `TERMINATED` và `hireDate > hôm nay` (giờ VN), tìm tiếng Việt không dấu (`unaccent`), hỗ trợ `CONCURRENT` không trùng dòng |
+| `GET/PUT /api/v1/companies/{companyId}/privacy-settings` | `PRIVACY:VIEW` (đọc) / `PRIVACY:UPDATE` (sửa `1..100` năm, chặn `SYSTEM_ADMIN`) |
+| `POST /api/v1/employees/reidentify` (`{ pseudonym, reason }`) | chỉ `PRIVACY:VIEW` và **không** phải `SYSTEM_ADMIN` (`403` cho HR, `ADMIN` công ty, `SYSTEM_ADMIN`); trả `Cache-Control: no-store`, `ttlSeconds = 300`, ghi `audit_log` |
 
 Quyền và phạm vi lấy từ `CallerAccess` của module identity, **luôn theo từng công ty** (không dùng tập quyền gộp).
 Quản trị hệ thống thấy mọi hồ sơ.
@@ -156,6 +160,12 @@ Quản trị hệ thống thấy mọi hồ sơ.
 - Danh sách và chi tiết hồ sơ trả `leavingOn` (chi tiết thêm `leavingReason`); UI: khối "Nghỉ việc sau ngày …" / "Đã nghỉ việc
   từ sau ngày …" ở đầu chi tiết hồ sơ, cột "Ngày nghỉ việc" ở danh sách.
 
+## Bút danh hoá & tra lại danh tính (US-52, UC-32, BR-43, ADR-0015, TASK-073)
+- **Mã hoá tách khoá (`ReidCipher`):** Dùng AES-256-GCM với khoá `APP_REID_KEY` + `APP_REID_KEY_VERSION` (mặc định `1`) và `APP_REID_PREVIOUS_KEYS` (`version:base64,...`) chỉ dùng giải mã dữ liệu cũ khi xoay khoá; fail-fast khi khởi động nếu thiếu/sai 32 byte.
+- **Job bút danh hoá hằng tuần (`PseudonymizationScheduler`):** Chạy Chủ nhật `03:00` giờ VN (`app.employee.pseudonymize-cron`) qua `TransactionTemplate` + `pg_advisory_xact_lock` trong `TenantContext.wholeGroup`. Với từng công ty, đọc `emp_privacy_settings.pseudonymize_after_years` (mặc định `10`), chọn `TERMINATED` có `leaving_on < today.minusYears(years)` và `pseudonymized_at IS NULL`. Sinh mã `PSN-<12 hex>`, đóng gói JSON toàn bộ PII (kể cả `date_of_birth`, `dependents`, `emergencyContact`, `accountId`) vào `emp_reidentification.payload_enc`, thay thế các trường định danh trên `emp_employee` bằng mã `PSN` (đặt `date_of_birth = null` ở DB, `account_id = null`, xoá `emp_dependent`), giữ nguyên `code`, `hire_date`, `leaving_on`, hợp đồng, quá trình công tác, bảng công, phiếu lương; ghi `audit_log` (`UPDATE`, actor `system`).
+- **Tương thích OpenAPI & UI:** Khi `pseudonymizedAt != null` và `date_of_birth IS NULL`, DTO trả giữ chỗ `"1900-01-01"` kèm `pseudonym`, `pseudonymizedAt` để không phá `oasdiff` trên `Employee.dateOfBirth`; UI hiển thị `"—"`, nhãn `"Đã bút danh hoá"` trong bộ lọc "Đã nghỉ việc", và khoá nút Sửa. Không có nút chạy tay job.
+- **Tra lại danh tính (`ReidentificationController`):** `POST /api/v1/employees/reidentify` đòi hỏi lý do `10..500` ký tự sau `trim()`, ghi `AuditAction.VIEW_SENSITIVE` (`REIDENTIFY`, `pseudonym=...`, `reason=...`), trả `Cache-Control: no-store` và `ttlSeconds = 300`; màn hình `/employees/reidentify` tự xoá dữ liệu sau 5 phút và không có nút xuất file.
+
 ## Nhật ký (BR-20)
 Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao tác:
 - mở hồ sơ hiện đầy đủ trường nhạy cảm (kể cả `/me`) → `VIEW_SENSITIVE`;
@@ -209,5 +219,5 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
 - Màn hình tra cứu nhật ký → TASK-025. Xoay khoá mã hoá (`FieldCipher` mới đọc `key_version` hiện tại) → task sau.
 
 ## Nguồn
-US-02, US-03, US-04, US-05, US-06, US-07, FR-04, FR-05, BR-03, BR-04, BR-06, BR-07, BR-08, BR-19, BR-20, BR-21, NFR-06 (`docs/ba/`) · ADR-0003, ADR-0013 ·
-TASK-017, TASK-018, TASK-021, TASK-023.
+US-02, US-03, US-04, US-05, US-06, US-07, US-52, UC-32, FR-04, FR-05, FR-64, FR-65, FR-66, BR-03, BR-04, BR-06, BR-07, BR-08, BR-19, BR-20, BR-21, BR-43, NFR-06 (`docs/ba/`) · ADR-0003, ADR-0013, ADR-0015 ·
+TASK-017, TASK-018, TASK-021, TASK-023, TASK-073.

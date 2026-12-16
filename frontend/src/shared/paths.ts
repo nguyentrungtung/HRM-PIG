@@ -17,6 +17,8 @@ export const paths = {
   employeeImports: '/employees/imports',
   /** Custom fields of employee records (GET /employees/custom-fields). */
   employeeCustomFields: '/employees/custom-fields',
+  /** Data Admin lookup of a pseudonymized employee (POST /employees/reidentify). */
+  reidentify: '/employees/reidentify',
   employee: (id: string): string => `/employees/${encodeURIComponent(id)}`,
   units: '/units',
   companies: '/companies',
