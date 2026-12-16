@@ -42,7 +42,7 @@ public class TimesheetService {
   private final AttendanceGuard guard;
   private final EmployeeFacade employees;
   private final OrganizationFacade organization;
-  private final Clock clock = Clock.systemUTC();
+  private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   TimesheetService(
@@ -53,7 +53,8 @@ public class TimesheetService {
       TimesheetViews views,
       AttendanceGuard guard,
       EmployeeFacade employees,
-      OrganizationFacade organization) {
+      OrganizationFacade organization,
+      Clock clock) {
     this.timesheets = timesheets;
     this.store = store;
     this.inputs = inputs;
@@ -62,6 +63,7 @@ public class TimesheetService {
     this.guard = guard;
     this.employees = employees;
     this.organization = organization;
+    this.clock = clock;
   }
 
   /** The timesheet of {@code month}, limited to the caller's data scope (AC30). */
@@ -186,6 +188,7 @@ public class TimesheetService {
 
   /** Locks the draft of {@code month}, creating it when missing; refuses a closed month. */
   Timesheet openDraft(UUID companyId, YearMonth month) {
+    timesheets.acquireMonthLock("att_timesheet:" + companyId + ":" + month);
     Timesheet timesheet =
         timesheets
             .lockByCompanyIdAndMonth(companyId, month.atDay(1))

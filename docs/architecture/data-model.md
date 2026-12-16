@@ -248,7 +248,7 @@ theo `app_company_visible`; `wf_request_field`, `wf_route_step` theo loại đơ
 ### leave — chính sách phép & quỹ phép (TASK-032, `V202612121000__leave_policy_and_balances.sql`)
 - `lv_policy`: chính sách phép năm theo công ty `(company_id)` unique, gồm `base_days`, `seniority_bonus_days`, `seniority_step_years`, `accrue_monthly`, `carry_over_expiry_month`, `carry_over_expiry_day`, `@Version`.
 - `lv_balance`: sổ quỹ phép từng nhân viên theo năm `(employee_id, year)` unique (`carried_over`, `carried_over_used`, `adjusted`, `used`); chép lại dữ liệu đã có từ `wf_leave_balance`.
-- `lv_adjustment`: lịch sử điều chỉnh quỹ phép append-only (`employee_id`, `year`, `delta_days <> 0`, `reason`). RLS theo `app_company_visible` trên cả 3 bảng.
+- `lv_adjustment`: lịch sử điều chỉnh quỹ phép append-only (`employee_id`, `year`, `delta_days <> 0`, `reason`), kèm chỉ mục duy nhất một phần `uq_lv_adjustment_opening` trên `(employee_id, year) where reason = 'Số dư đầu kỳ'` (`V202612161010__leave_opening_unique.sql`, `TASK-067`). RLS theo `app_company_visible` trên cả 3 bảng.
 
 ### attendance — ca làm, ngày lễ & gán ca (TASK-032, `V202612121030__attendance_schedules.sql`)
 - `att_shift`: ca làm theo công ty `(company_id, lower(name))` unique, `start_time <> end_time`, `break_minutes`, `late_grace_minutes`, `early_leave_grace_minutes` (0–120).

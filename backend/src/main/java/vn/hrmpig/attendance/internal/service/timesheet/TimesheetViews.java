@@ -20,6 +20,7 @@ import vn.hrmpig.attendance.internal.dto.TimesheetDayManualDto;
 import vn.hrmpig.attendance.internal.dto.TimesheetResponse;
 import vn.hrmpig.attendance.internal.dto.TimesheetRowResponse;
 import vn.hrmpig.attendance.internal.dto.TimesheetTotalsDto;
+import vn.hrmpig.attendance.internal.entity.Timesheet;
 import vn.hrmpig.attendance.internal.service.timesheet.TimesheetDayStore.Manual;
 import vn.hrmpig.attendance.internal.service.timesheet.TimesheetDayStore.StoredDay;
 import vn.hrmpig.employee.EmployeeFacade;
@@ -30,6 +31,9 @@ import vn.hrmpig.organization.OrganizationFacade;
 /** Turns stored or computed days into the timesheet the caller may see (AC30). */
 @Component
 class TimesheetViews {
+
+  private static final LocalDate EVER = LocalDate.of(1900, 1, 1);
+  private static final LocalDate NEVER = LocalDate.of(9999, 12, 31);
 
   /**
    * The header of a timesheet view.
@@ -80,9 +84,8 @@ class TimesheetViews {
 
   /** {@code sheet} limited to the employees {@code caller} reaches (a stored version). */
   TimesheetResponse limit(TimesheetResponse sheet, CallerAccess caller) {
-    YearMonth month = YearMonth.parse(sheet.month());
     Map<UUID, EmploymentSpan> staff =
-        employees.employedBetween(sheet.companyId(), month.atDay(1), month.atEndOfMonth()).stream()
+        employees.employedBetween(sheet.companyId(), EVER, NEVER).stream()
             .collect(Collectors.toMap(EmploymentSpan::id, e -> e));
     List<TimesheetRowResponse> rows =
         sheet.rows().stream()
@@ -109,8 +112,11 @@ class TimesheetViews {
   private TimesheetResponse build(
       Header header, TimesheetRule rule, List<StoredDay> days, Predicate<EmploymentSpan> shown) {
     YearMonth month = header.month();
+    boolean closed = Timesheet.Status.CLOSED.name().equals(header.status());
+    LocalDate from = closed ? EVER : month.atDay(1);
+    LocalDate to = closed ? NEVER : month.atEndOfMonth();
     Map<UUID, EmploymentSpan> staff =
-        employees.employedBetween(header.companyId(), month.atDay(1), month.atEndOfMonth()).stream()
+        employees.employedBetween(header.companyId(), from, to).stream()
             .filter(shown)
             .collect(Collectors.toMap(EmploymentSpan::id, e -> e, (a, b) -> a, LinkedHashMap::new));
     Map<UUID, List<StoredDay>> byEmployee =

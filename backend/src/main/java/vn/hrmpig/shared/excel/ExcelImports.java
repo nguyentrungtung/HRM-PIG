@@ -11,14 +11,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.shared.BusinessException;
@@ -28,6 +31,7 @@ import vn.hrmpig.shared.CommonErrorCode;
  * Small all-or-nothing Excel imports (TASK-036 §3 G): read the first sheet of a template by column
  * title, build the template, and the error report (Dòng, Cột, Lý do).
  */
+@SuppressWarnings("PMD.GodClass")
 public final class ExcelImports {
 
   /** Largest accepted file. */
@@ -115,15 +119,44 @@ public final class ExcelImports {
   private static Map<Integer, String> cells(Row row, DataFormatter formatter) {
     Map<Integer, String> cells = new LinkedHashMap<>();
     for (Cell cell : row) {
-      String text =
-          cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)
-              ? cell.getLocalDateTimeCellValue().toLocalDate().toString()
-              : formatter.formatCellValue(cell);
+      String text = cellText(cell, formatter);
       if (text != null && !text.isBlank()) {
         cells.put(cell.getColumnIndex(), text.strip());
       }
     }
     return cells;
+  }
+
+  private static String cellText(Cell cell, DataFormatter formatter) {
+    if (cell.getCellType() == CellType.FORMULA) {
+      return formulaText(cell, formatter);
+    }
+    return cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)
+        ? cell.getLocalDateTimeCellValue().toLocalDate().toString()
+        : formatter.formatCellValue(cell);
+  }
+
+  private static String formulaText(Cell cell, DataFormatter formatter) {
+    if (cell instanceof XSSFCell xssf && !xssf.getCTCell().isSetV()) {
+      return null;
+    }
+    return switch (cell.getCachedFormulaResultType()) {
+      case NUMERIC -> numericFormulaText(cell, formatter);
+      case STRING -> cell.getStringCellValue();
+      case BOOLEAN -> Boolean.toString(cell.getBooleanCellValue()).toUpperCase(Locale.ROOT);
+      default -> null;
+    };
+  }
+
+  private static String numericFormulaText(Cell cell, DataFormatter formatter) {
+    if (DateUtil.isCellDateFormatted(cell)) {
+      return cell.getLocalDateTimeCellValue().toLocalDate().toString();
+    }
+    CellStyle style = cell.getCellStyle();
+    return style != null
+        ? formatter.formatRawCellContents(
+            cell.getNumericCellValue(), style.getDataFormat(), style.getDataFormatString())
+        : BigDecimal.valueOf(cell.getNumericCellValue()).stripTrailingZeros().toPlainString();
   }
 
   private static void checkHeader(Map<Integer, String> header, List<String> required) {

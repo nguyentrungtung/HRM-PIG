@@ -36,21 +36,24 @@ public class RequestService {
   private final RequestPolicies policies;
   private final WorkflowGuard guard;
   private final ApplicationEventPublisher events;
-  private final Clock clock = Clock.systemUTC();
+  private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   RequestService(
       RequestTypeService types,
       RequestRepository requests,
       RequestRouteFreezer routeFreezer,
       RequestPolicies policies,
       WorkflowGuard guard,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      Clock clock) {
     this.types = types;
     this.requests = requests;
     this.routeFreezer = routeFreezer;
     this.policies = policies;
     this.guard = guard;
     this.events = events;
+    this.clock = clock;
   }
 
   /**
