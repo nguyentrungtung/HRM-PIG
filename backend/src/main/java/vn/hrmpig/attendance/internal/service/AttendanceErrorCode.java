@@ -11,6 +11,10 @@ public enum AttendanceErrorCode implements ErrorCode {
   SHIFT_ZERO_DURATION(HttpStatus.UNPROCESSABLE_CONTENT),
   /** Break duration is equal to or longer than the shift itself. */
   SHIFT_BREAK_TOO_LONG(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Weekly shift sessions overlap, repeat, mix FULL with halves or have an invalid weekday. */
+  SHIFT_SESSION_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Timesheet rule with unordered buckets, an unknown symbol code or a symbol used twice. */
+  RULE_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
   /** Shift cannot be deleted because at least one assignment uses it. */
   SHIFT_IN_USE(HttpStatus.CONFLICT),
   /** Another holiday in the company already exists on this date. */
@@ -34,7 +38,23 @@ public enum AttendanceErrorCode implements ErrorCode {
   /** Uploaded attendance file is empty, too large, or unsupported format. */
   INVALID_IMPORT_FILE(HttpStatus.BAD_REQUEST),
   /** Import mapping configuration is invalid or referenced columns are missing in the file. */
-  INVALID_IMPORT_MAPPING(HttpStatus.UNPROCESSABLE_CONTENT);
+  INVALID_IMPORT_MAPPING(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** The month has no timesheet yet: compute it first. */
+  TIMESHEET_NOT_FOUND(HttpStatus.NOT_FOUND),
+  /** The month is closed: it cannot be recomputed or edited (TASK-036 AC4). */
+  TIMESHEET_CLOSED(HttpStatus.CONFLICT),
+  /** A hand-set day with an unknown code, a wrong number of codes, or outside the month (AC17). */
+  TIMESHEET_DAY_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
+  /**
+   * Reduced hours that overlap, run backwards, exceed 3 days of menstruation or not a woman (Q16).
+   */
+  REDUCED_HOURS_INVALID(HttpStatus.UNPROCESSABLE_CONTENT),
+  /** Requests still waiting on days of the month: close refused unless forced (AC34). */
+  TIMESHEET_PENDING_REQUESTS(HttpStatus.CONFLICT),
+  /** Reopen of a month that is not closed (AC35). */
+  TIMESHEET_NOT_CLOSED(HttpStatus.CONFLICT),
+  /** Not enough annual leave left for the days ticked "Áp dụng phép" (AC18). */
+  LEAVE_NOT_ENOUGH(HttpStatus.UNPROCESSABLE_CONTENT);
 
   private final HttpStatus status;
 

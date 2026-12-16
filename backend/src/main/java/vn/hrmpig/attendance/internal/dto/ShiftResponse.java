@@ -1,7 +1,9 @@
 package vn.hrmpig.attendance.internal.dto;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
+import vn.hrmpig.attendance.ShiftSession;
 
 /**
  * Work shift response (US-19).
@@ -15,6 +17,7 @@ import java.util.UUID;
  * @param lateGraceMinutes late grace minutes
  * @param earlyLeaveGraceMinutes early-leave grace minutes
  * @param overnight true when {@code endTime < startTime}
+ * @param sessions effective weekly sessions; empty for a legacy shift
  * @param version optimistic-lock version
  */
 public record ShiftResponse(
@@ -27,4 +30,5 @@ public record ShiftResponse(
     int lateGraceMinutes,
     int earlyLeaveGraceMinutes,
     boolean overnight,
+    List<ShiftSession> sessions,
     long version) {}

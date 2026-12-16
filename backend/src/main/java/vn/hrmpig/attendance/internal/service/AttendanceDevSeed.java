@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
+import vn.hrmpig.attendance.ShiftSession;
 import vn.hrmpig.attendance.internal.entity.AssignmentSettings;
 import vn.hrmpig.attendance.internal.entity.AssignmentTargetType;
 import vn.hrmpig.attendance.internal.entity.AttendanceImportMapping;
@@ -103,12 +104,19 @@ class AttendanceDevSeed implements DevSeedStep {
                 groupId,
                 companyId,
                 new ShiftSettings(
-                    "Hành chính", LocalTime.of(8, 0), LocalTime.of(17, 0), 60, 15, 15)));
+                    "Hành chính",
+                    LocalTime.of(8, 0),
+                    LocalTime.of(17, 0),
+                    60,
+                    15,
+                    15,
+                    officeWeek())));
     shifts.save(
         new Shift(
             groupId,
             companyId,
-            new ShiftSettings("Đêm", LocalTime.of(22, 0), LocalTime.of(6, 0), 30, 10, 10)));
+            new ShiftSettings(
+                "Đêm", LocalTime.of(22, 0), LocalTime.of(6, 0), 30, 10, 10, List.of())));
     holidays.save(new Holiday(groupId, companyId, LocalDate.of(year, 1, 1), "Tết Dương lịch"));
     holidays.save(new Holiday(groupId, companyId, LocalDate.of(year, 4, 30), "Ngày Chiến thắng"));
     assignments.save(
@@ -195,5 +203,21 @@ class AttendanceDevSeed implements DevSeedStep {
 
   private static Instant toInstant(LocalDate day, LocalTime time) {
     return day.atTime(time).atZone(VN_ZONE).toInstant();
+  }
+
+  /** Mon–Fri 08:00–12:00 + 13:00–17:00, Saturday morning only (TASK-036 AC23). */
+  private static List<ShiftSession> officeWeek() {
+    List<ShiftSession> week = new ArrayList<>();
+    for (int dow = 1; dow <= 5; dow++) {
+      week.add(
+          new ShiftSession(
+              dow, ShiftSession.Kind.MORNING, LocalTime.of(8, 0), LocalTime.of(12, 0)));
+      week.add(
+          new ShiftSession(
+              dow, ShiftSession.Kind.AFTERNOON, LocalTime.of(13, 0), LocalTime.of(17, 0)));
+    }
+    week.add(
+        new ShiftSession(6, ShiftSession.Kind.MORNING, LocalTime.of(8, 0), LocalTime.of(12, 0)));
+    return week;
   }
 }

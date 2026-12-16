@@ -16,9 +16,11 @@ import vn.hrmpig.workflow.internal.dto.DecideRequestRequest;
 import vn.hrmpig.workflow.internal.dto.RejectRequestRequest;
 import vn.hrmpig.workflow.internal.dto.RequestResponse;
 import vn.hrmpig.workflow.internal.dto.RequestSummaryResponse;
+import vn.hrmpig.workflow.internal.dto.RevokeRequestRequest;
 import vn.hrmpig.workflow.internal.dto.SubmitRequestRequest;
 import vn.hrmpig.workflow.internal.service.RequestDecisionService;
 import vn.hrmpig.workflow.internal.service.RequestQueries;
+import vn.hrmpig.workflow.internal.service.RequestRevokeService;
 import vn.hrmpig.workflow.internal.service.RequestService;
 
 /** Requests and approvals (US-13, US-14); contract in docs/api/openapi.yaml. */
@@ -29,12 +31,17 @@ class RequestController {
   private final RequestService requests;
   private final RequestQueries queries;
   private final RequestDecisionService decisions;
+  private final RequestRevokeService revokes;
 
   RequestController(
-      RequestService requests, RequestQueries queries, RequestDecisionService decisions) {
+      RequestService requests,
+      RequestQueries queries,
+      RequestDecisionService decisions,
+      RequestRevokeService revokes) {
     this.requests = requests;
     this.queries = queries;
     this.decisions = decisions;
+    this.revokes = revokes;
   }
 
   @PostMapping("/companies/{companyId}/requests")
@@ -75,6 +82,11 @@ class RequestController {
   @PostMapping("/requests/{id}/reject")
   RequestResponse reject(@PathVariable UUID id, @Valid @RequestBody RejectRequestRequest body) {
     return decisions.reject(id, body);
+  }
+
+  @PostMapping("/requests/{id}/revoke")
+  RequestResponse revoke(@PathVariable UUID id, @Valid @RequestBody RevokeRequestRequest body) {
+    return revokes.revoke(id, body);
   }
 
   @PostMapping("/requests/{id}/cancel")

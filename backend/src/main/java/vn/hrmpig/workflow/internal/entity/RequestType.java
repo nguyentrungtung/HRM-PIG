@@ -33,6 +33,10 @@ public class RequestType extends CompanyScopedEntity {
   @Column(name = "status", nullable = false)
   private RequestTypeStatus status;
 
+  /** Requests a month per employee before new ones are tagged (TASK-036 AC16); null = none. */
+  @Column(name = "monthly_quota")
+  private Integer monthlyQuota;
+
   @ElementCollection
   @CollectionTable(name = "wf_request_field", joinColumns = @JoinColumn(name = "request_type_id"))
   @OrderColumn(name = "position")
@@ -70,6 +74,15 @@ public class RequestType extends CompanyScopedEntity {
     this.fields.addAll(fields);
     this.steps.clear();
     this.steps.addAll(steps);
+  }
+
+  /** Sets the monthly quota; {@code null} = none. */
+  public void setMonthlyQuota(Integer monthlyQuota) {
+    this.monthlyQuota = monthlyQuota;
+  }
+
+  public Integer getMonthlyQuota() {
+    return monthlyQuota;
   }
 
   /** Employees may (or may no longer) send requests of this type. */

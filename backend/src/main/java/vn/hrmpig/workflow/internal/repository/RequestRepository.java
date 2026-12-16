@@ -1,6 +1,7 @@
 package vn.hrmpig.workflow.internal.repository;
 
 import jakarta.persistence.LockModeType;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -29,6 +30,22 @@ public interface RequestRepository extends JpaRepository<Request, UUID> {
 
   /** Whether any request has ever been sent with this type. */
   boolean existsByRequestTypeId(UUID requestTypeId);
+
+  /**
+   * Requests of the type an employee sent for days in {@code [from, to]} that still count against
+   * the monthly quota: not cancelled, rejected or revoked (TASK-036 AC16).
+   */
+  @Query(
+      "select count(r) from Request r where r.requestTypeId = :typeId"
+          + " and r.submitterEmployeeId = :employeeId and r.fromDate between :from and :to"
+          + " and r.status not in (vn.hrmpig.workflow.internal.entity.RequestStatus.CANCELLED,"
+          + " vn.hrmpig.workflow.internal.entity.RequestStatus.REJECTED,"
+          + " vn.hrmpig.workflow.internal.entity.RequestStatus.REVOKED)")
+  long countTowardsQuota(
+      @Param("typeId") UUID typeId,
+      @Param("employeeId") UUID employeeId,
+      @Param("from") LocalDate from,
+      @Param("to") LocalDate to);
 
   /** Open requests whose waiting step names the account, oldest first. */
   @Query(

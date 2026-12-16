@@ -59,4 +59,14 @@ public interface ShiftAssignmentRepository extends JpaRepository<ShiftAssignment
       @Param("unitIds") Collection<UUID> unitIds,
       @Param("fromDate") LocalDate fromDate,
       @Param("toDate") LocalDate toDate);
+
+  /** Every assignment of a company that covers at least one day of the range (TASK-036). */
+  @Query(
+      "select a from ShiftAssignment a where a.companyId = :companyId"
+          + " and a.fromDate <= :toDate"
+          + " and (a.toDate is null or a.toDate >= :fromDate)")
+  List<ShiftAssignment> findActiveInCompany(
+      @Param("companyId") UUID companyId,
+      @Param("fromDate") LocalDate fromDate,
+      @Param("toDate") LocalDate toDate);
 }

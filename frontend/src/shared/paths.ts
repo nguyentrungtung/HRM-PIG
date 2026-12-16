@@ -32,6 +32,10 @@ export const paths = {
   shifts: '/shifts',
   attendanceImports: '/attendance-imports',
   leaveBalances: '/leave-balances',
+  /** The monthly timesheet of the working company (GET /companies/{id}/timesheets/{month}). */
+  timesheets: '/timesheets',
+  /** The caller's own timesheet (GET /attendance/my-timesheets/{month}). */
+  myTimesheets: '/my-timesheets',
   documentLibrary: '/library-documents',
   expiringDocuments: '/documents/expiring',
   expiringContracts: '/contracts/expiring',

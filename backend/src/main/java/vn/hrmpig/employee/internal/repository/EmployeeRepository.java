@@ -52,6 +52,9 @@ public interface EmployeeRepository
   java.util.List<String> findTakenAttendanceCodes(
       @Param("companyId") UUID companyId, @Param("codes") java.util.Collection<String> codes);
 
+  /** Every employee of a company, any state (TASK-036 imports). */
+  List<Employee> findByCompanyId(UUID companyId);
+
   /** The record linked to a login account. */
   Optional<Employee> findByAccountId(UUID accountId);
 
@@ -64,6 +67,17 @@ public interface EmployeeRepository
   /** Employees of a company in a given state, ordered by code. */
   java.util.List<Employee> findByCompanyIdAndStatusOrderByCodeAsc(
       UUID companyId, EmployeeStatus status);
+
+  /**
+   * Employees of a company who work at least one day of {@code from}..{@code to}: hired by the end,
+   * and either still active without a leaving day or leaving on or after the start (TASK-036).
+   */
+  @Query(
+      "select e from Employee e where e.companyId = :companyId and e.hireDate <= :to"
+          + " and ((e.leavingOn is null and e.status = vn.hrmpig.employee.EmployeeStatus.ACTIVE)"
+          + " or e.leavingOn >= :from) order by e.code")
+  List<Employee> findEmployedBetween(
+      @Param("companyId") UUID companyId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
   /**
    * Takes the next employee number of a company (BR-04). The upsert locks the counter row until the

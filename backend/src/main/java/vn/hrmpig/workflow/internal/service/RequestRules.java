@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import vn.hrmpig.shared.text.HtmlSanitizer;
+import vn.hrmpig.workflow.WorkdayCalendarPort.Half;
 import vn.hrmpig.workflow.internal.entity.FieldType;
 import vn.hrmpig.workflow.internal.entity.RequestField;
 import vn.hrmpig.workflow.internal.entity.RequestValue;
@@ -30,13 +31,51 @@ final class RequestRules {
    * @param from first day of the "period" or "date" system field, else {@code null}
    * @param to last day of it, else {@code null}
    * @param days the "days" system field, else {@code null}
+   * @param fromHalf the "from_session" system field (TASK-036 AC25), else {@code null}
+   * @param toHalf the "to_session" system field, else {@code null}
    */
   record Parsed(
       List<RequestValue> values,
       Map<UUID, String> byField,
       LocalDate from,
       LocalDate to,
-      BigDecimal days) {}
+      BigDecimal days,
+      Half fromHalf,
+      Half toHalf) {
+
+    /** True when the request was sent by half day and its days must be counted by the server. */
+    boolean bySession() {
+      return from != null && (fromHalf != null || toHalf != null);
+    }
+  }
+
+  /** Session choice labels of the "from_session" / "to_session" fields. */
+  static final String MORNING = "Sáng";
+
+  static final String AFTERNOON = "Chiều";
+
+  /**
+   * The same values with the "days" field set to {@code days} (TASK-036 AC25: the server counts
+   * days by session, whatever was typed).
+   */
+  static Parsed withDays(Parsed parsed, List<RequestField> fields, BigDecimal days) {
+    String text = days.stripTrailingZeros().toPlainString();
+    Set<UUID> daysFields = new HashSet<>();
+    fields.stream()
+        .filter(f -> "days".equals(f.getSystemKey()))
+        .forEach(f -> daysFields.add(f.getFieldId()));
+    List<RequestValue> values =
+        parsed.values().stream()
+            .map(v ->
+                daysFields.contains(v.getFieldId())
+                    ? new RequestValue(v.getFieldId(), v.getLabel(), v.getType(), text)
+                    : v)
+            .toList();
+    Map<UUID, String> byField = new HashMap<>(parsed.byField());
+    daysFields.stream().filter(byField::containsKey).forEach(id -> byField.put(id, text));
+    return new Parsed(
+        values, byField, parsed.from(), parsed.to(), days, parsed.fromHalf(), parsed.toHalf());
+  }
 
   /** Checks and reads the values; throws 422 {@code WORKFLOW_INVALID_VALUE} on invalid input. */
   static Parsed parse(List<RequestField> fields, Map<UUID, String> given) {
@@ -102,6 +141,7 @@ final class RequestRules {
       }
       case SELECT -> {
         FieldValueFormats.checkSelect(field, text);
+        readHalf(field.getSystemKey(), text, state);
         yield null;
       }
       case NUMBER -> {
@@ -121,6 +161,15 @@ final class RequestRules {
     };
   }
 
+  private static void readHalf(String key, String text, State state) {
+    Half half = AFTERNOON.equals(text) ? Half.AFTERNOON : Half.MORNING;
+    if ("from_session".equals(key)) {
+      state.fromHalf = half;
+    } else if ("to_session".equals(key)) {
+      state.toHalf = half;
+    }
+  }
+
   private static boolean isPeriodKey(String key) {
     return "period".equals(key) || "date".equals(key);
   }
@@ -131,9 +180,11 @@ final class RequestRules {
     LocalDate from;
     LocalDate to;
     BigDecimal days;
+    Half fromHalf;
+    Half toHalf;
 
     Parsed toParsed() {
-      return new Parsed(kept, byField, from, to, days);
+      return new Parsed(kept, byField, from, to, days, fromHalf, toHalf);
     }
   }
 }

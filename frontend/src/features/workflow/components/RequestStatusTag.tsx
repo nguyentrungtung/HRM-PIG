@@ -9,6 +9,7 @@ const COLOR: Record<RequestStatus, string> = {
   APPROVED: 'success',
   REJECTED: 'error',
   CANCELLED: 'default',
+  REVOKED: 'magenta',
 };
 
 /** Coloured status tag for a request. */

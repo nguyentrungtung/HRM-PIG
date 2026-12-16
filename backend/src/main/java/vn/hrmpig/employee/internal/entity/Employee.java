@@ -318,6 +318,11 @@ public class Employee extends CompanyScopedEntity {
     return attendanceCode;
   }
 
+  /** Sets the timekeeper code found in an attendance import (TASK-036 AC28). */
+  public void assignAttendanceCode(String code) {
+    this.attendanceCode = code;
+  }
+
   public String getAddress() {
     return address;
   }

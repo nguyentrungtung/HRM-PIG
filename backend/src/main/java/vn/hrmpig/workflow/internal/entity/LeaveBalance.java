@@ -42,6 +42,11 @@ public class LeaveBalance extends CompanyScopedEntity {
     this.used = used.add(days);
   }
 
+  /** Gives {@code days} back, never below zero taken (TASK-036 AC36). */
+  public void giveBack(BigDecimal days) {
+    this.used = used.subtract(days).max(BigDecimal.ZERO);
+  }
+
   /** Days not taken yet. */
   public BigDecimal remaining() {
     return entitled.subtract(used);

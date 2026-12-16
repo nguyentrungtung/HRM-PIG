@@ -71,6 +71,10 @@ final class RequestMapper {
         request.getDecidedAt(),
         request.getVersion(),
         remainingLeave,
+        request.getQuotaSeq(),
+        request.getQuotaLimit(),
+        request.getRevokeReason(),
+        request.getRevokedByName(),
         values,
         steps);
   }
@@ -92,6 +96,8 @@ final class RequestMapper {
         request.getSubmittedAt(),
         request.getDecidedAt(),
         request.getVersion(),
-        remainingLeave);
+        remainingLeave,
+        request.getQuotaSeq(),
+        request.getQuotaLimit());
   }
 }

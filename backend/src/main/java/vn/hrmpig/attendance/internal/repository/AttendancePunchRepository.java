@@ -12,4 +12,8 @@ public interface AttendancePunchRepository extends JpaRepository<AttendancePunch
   /** Lists punches of an employee within a work-date range ordered chronologically. */
   List<AttendancePunch> findByCompanyIdAndEmployeeIdAndWorkDateBetweenOrderByPunchedAtAsc(
       UUID companyId, UUID employeeId, LocalDate from, LocalDate to);
+
+  /** Punches of every employee of a company within a work-date range (TASK-036). */
+  List<AttendancePunch> findByCompanyIdAndWorkDateBetween(
+      UUID companyId, LocalDate from, LocalDate to);
 }

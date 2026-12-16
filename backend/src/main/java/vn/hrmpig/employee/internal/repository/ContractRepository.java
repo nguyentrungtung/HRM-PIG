@@ -14,6 +14,9 @@ public interface ContractRepository extends JpaRepository<EmploymentContract, UU
   /** Contracts of one employee, oldest first. */
   List<EmploymentContract> findByEmployeeIdOrderByStartDateAsc(UUID employeeId);
 
+  /** Every contract of a company (TASK-036 imports). */
+  List<EmploymentContract> findByCompanyId(UUID companyId);
+
   /** Whether the company already has a contract with this number (case-insensitive). */
   boolean existsByCompanyIdAndNumberIgnoreCase(UUID companyId, String number);
 

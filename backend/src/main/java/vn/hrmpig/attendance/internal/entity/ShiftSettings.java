@@ -1,6 +1,8 @@
 package vn.hrmpig.attendance.internal.entity;
 
 import java.time.LocalTime;
+import java.util.List;
+import vn.hrmpig.attendance.ShiftSession;
 
 /**
  * Editable fields of a {@link Shift}.
@@ -11,6 +13,7 @@ import java.time.LocalTime;
  * @param breakMinutes break duration in minutes
  * @param lateGraceMinutes late grace in minutes (0..120)
  * @param earlyLeaveGraceMinutes early-leave grace in minutes (0..120)
+ * @param sessions weekly sessions; empty for a legacy shift
  */
 public record ShiftSettings(
     String name,
@@ -18,4 +21,5 @@ public record ShiftSettings(
     LocalTime endTime,
     int breakMinutes,
     int lateGraceMinutes,
-    int earlyLeaveGraceMinutes) {}
+    int earlyLeaveGraceMinutes,
+    List<ShiftSession> sessions) {}

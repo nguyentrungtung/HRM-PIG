@@ -28,6 +28,26 @@ public interface LeaveBalancePort {
    * @param employeeId the employee
    * @param year calendar year of the leave
    * @param days days to take
+   * @return the part of {@code days} taken from carry-over, to hand back to {@link #refund}
    */
-  void deduct(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days);
+  BigDecimal deduct(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days);
+
+  /**
+   * Gives back {@code days} of a revoked approved request (TASK-036 AC36).
+   *
+   * @param groupId group of the employee
+   * @param companyId company of the employee
+   * @param employeeId the employee
+   * @param year calendar year of the leave
+   * @param days days to give back
+   * @param fromCarryOver the carry-over part {@link #deduct} returned, or null when unknown (the
+   *     current year is then given back first)
+   */
+  void refund(
+      UUID groupId,
+      UUID companyId,
+      UUID employeeId,
+      int year,
+      BigDecimal days,
+      BigDecimal fromCarryOver);
 }

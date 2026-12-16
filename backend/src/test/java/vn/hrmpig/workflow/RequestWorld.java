@@ -19,6 +19,8 @@ final class RequestWorld {
 
   static final String PERIOD = "Từ ngày – đến ngày";
   static final String DAYS = "Số ngày nghỉ";
+  static final String FROM_SESSION = "Từ buổi";
+  static final String TO_SESSION = "Đến buổi";
 
   final WorkflowFixture fx;
   final JdbcTemplate owner;

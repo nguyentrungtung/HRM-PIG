@@ -1,8 +1,12 @@
 package vn.hrmpig.attendance.internal.service.schedule;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
+import vn.hrmpig.attendance.ShiftSpec;
 
 /** Pure monthly standard-workday calculator (BR-15, US-19 AC7). */
 public final class WorkCalendarCalculator {
@@ -25,5 +29,31 @@ public final class WorkCalendarCalculator {
       }
     }
     return workdays;
+  }
+
+  /**
+   * Standard workday units of one employee in {@code month} (TASK-036 AC23): each non-holiday day
+   * is worth the units of the shift in force that day (0, 0.5 or 1); without a shift the company
+   * weekly days off decide (1 or 0).
+   */
+  public static BigDecimal standardUnits(
+      YearMonth month,
+      Function<LocalDate, Optional<ShiftSpec>> shiftOn,
+      Set<Integer> companyDaysOffIso,
+      Set<LocalDate> holidays) {
+    BigDecimal total = BigDecimal.ZERO;
+    for (int day = 1; day <= month.lengthOfMonth(); day++) {
+      LocalDate date = month.atDay(day);
+      if (holidays.contains(date)) {
+        continue;
+      }
+      Optional<ShiftSpec> shift = shiftOn.apply(date);
+      if (shift.isPresent()) {
+        total = total.add(shift.get().unitsOn(date.getDayOfWeek(), companyDaysOffIso));
+      } else if (!companyDaysOffIso.contains(date.getDayOfWeek().getValue())) {
+        total = total.add(BigDecimal.ONE);
+      }
+    }
+    return total;
   }
 }

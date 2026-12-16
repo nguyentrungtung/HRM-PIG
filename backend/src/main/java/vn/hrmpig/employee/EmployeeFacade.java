@@ -1,5 +1,6 @@
 package vn.hrmpig.employee;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +34,17 @@ public interface EmployeeFacade {
   Optional<EmployeeSummary> summary(UUID employeeId);
 
   /**
+   * Employees of {@code companyId} who work at least one day of the range, by employee code
+   * (TASK-036): those who left during it are included.
+   *
+   * @param companyId company id
+   * @param from first day
+   * @param to last day
+   * @return the employees with their employment span
+   */
+  List<EmploymentSpan> employedBetween(UUID companyId, LocalDate from, LocalDate to);
+
+  /**
    * Active employees of a visible company ordered by employee code (TASK-032).
    *
    * @param companyId company id
@@ -48,4 +60,14 @@ public interface EmployeeFacade {
    * @return map of lowercase code to employee id
    */
   Map<String, UUID> attendanceCodeMap(UUID companyId);
+
+  /**
+   * Gives {@code employeeId} the timekeeper code {@code attendanceCode} (TASK-036 AC28).
+   *
+   * @param companyId company the employee must belong to (else 404)
+   * @param employeeId employee
+   * @param attendanceCode code; 409 {@code EMPLOYEE_ATTENDANCE_CODE_EXISTS} when another employee
+   *     of the company has it
+   */
+  void linkAttendanceCode(UUID companyId, UUID employeeId, String attendanceCode);
 }

@@ -44,6 +44,7 @@ const MENU: readonly MenuEntry[] = [
     items: [
       { to: paths.me, label: 'employee.nav.mine' },
       { to: paths.myAttendance, label: 'attendance.nav.myAttendance' },
+      { to: paths.myTimesheets, label: 'attendance.nav.myTimesheets' },
       { to: paths.myAssets, label: 'asset.nav.mine' },
     ],
   },
@@ -101,6 +102,7 @@ const MENU: readonly MenuEntry[] = [
         label: 'attendance.nav.imports',
         authority: 'ATTENDANCE:VIEW',
       },
+      { to: paths.timesheets, label: 'attendance.nav.timesheets', authority: 'TIMESHEETS:VIEW' },
       { to: paths.leaveBalances, label: 'leave.nav.balances', authority: 'ATTENDANCE:VIEW' },
     ],
   },

@@ -1,6 +1,8 @@
 package vn.hrmpig.workflow;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -43,6 +45,62 @@ public interface WorkflowFacade {
    * @return summary when visible to the current tenant, else empty
    */
   Optional<SystemRequestInfo> requestInfo(UUID requestId);
+
+  /**
+   * Approved leave, statutory leave, business trips, late/early and explanation requests and
+   * overtime with a day in {@code [from, to]}, for the timesheet (TASK-036 §3 C). Revoked requests
+   * are not approved any more, so they drop out.
+   *
+   * @param companyId the company
+   * @param from first day
+   * @param to last day
+   * @return the requests, oldest first
+   */
+  List<ApprovedRequest> approvedRequests(UUID companyId, LocalDate from, LocalDate to);
+
+  /**
+   * Requests still waiting for a decision with a day in {@code [from, to]} (TASK-036 AC34): a month
+   * should not close while they are open.
+   *
+   * @param companyId the company
+   * @param from first day
+   * @param to last day
+   * @return the requests, oldest first
+   */
+  List<PendingRequest> pendingRequests(UUID companyId, LocalDate from, LocalDate to);
+
+  /**
+   * An approved request as the timesheet sees it.
+   *
+   * @param requestId the request
+   * @param employeeId who sent it
+   * @param templateCode {@code ANNUAL_LEAVE}, {@code BUSINESS_TRIP}, {@code LATE_EARLY} …
+   * @param from first day
+   * @param to last day (= {@code from} for one-day requests)
+   * @param fromHalf the half the first day starts with, or {@code null} = the whole day
+   * @param toHalf the half the last day ends with, or {@code null} = the whole day
+   * @param kind the "kind" value (statutory leave kind, "Đi muộn" / "Về sớm"), or {@code null}
+   * @param hours approved overtime hours, or {@code null}
+   */
+  record ApprovedRequest(
+      UUID requestId,
+      UUID employeeId,
+      String templateCode,
+      LocalDate from,
+      LocalDate to,
+      WorkdayCalendarPort.Half fromHalf,
+      WorkdayCalendarPort.Half toHalf,
+      String kind,
+      BigDecimal hours) {}
+
+  /** A request still waiting for a decision (TASK-036 AC34). */
+  record PendingRequest(
+      UUID requestId,
+      UUID employeeId,
+      String submitterName,
+      String typeName,
+      LocalDate from,
+      LocalDate to) {}
 
   /** Result of {@link #submitSystemRequest}. */
   record SubmittedRequest(UUID requestId, boolean approvedImmediately, List<StepInfo> steps) {}

@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -20,7 +20,12 @@ const UNIT_ID = '0190f0d6-0000-7000-8000-0000000000u1';
 const FIRST_LOAD = { timeout: 10_000 };
 const FLOW_TIMEOUT = 20_000;
 
-function punchBackend(options: { outsideArea?: boolean } = {}) {
+interface ImportCalls {
+  urls: string[];
+  links: unknown[];
+}
+
+function punchBackend(options: { outsideArea?: boolean; calls?: ImportCalls } = {}) {
   let calendar: MyAttendanceCalendar = {
     month: '2026-12',
     employeeId: 'e-1',
@@ -128,8 +133,29 @@ function punchBackend(options: { outsideArea?: boolean } = {}) {
     ),
     http.get(`${api}/companies/${COMPANY_ID}/attendance-imports`, () => HttpResponse.json(batches)),
     http.get(`${api}/companies/${COMPANY_ID}/attendance-locations`, () => HttpResponse.json([])),
-    http.post(`${api}/companies/${COMPANY_ID}/attendance-imports`, () => {
+    http.post(`${api}/companies/${COMPANY_ID}/attendance-code-links`, async ({ request }) => {
+      options.calls?.links.push(await request.json());
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get(`${api}/employees`, () =>
+      HttpResponse.json({
+        content: [{ id: 'e-9', code: 'PIG0009', fullName: 'Trần Thị B' }],
+        page: 0,
+        size: 20,
+        totalElements: 1,
+        totalPages: 1,
+      }),
+    ),
+    http.post(`${api}/companies/${COMPANY_ID}/attendance-imports`, ({ request }) => {
+      options.calls?.urls.push(request.url);
+      const wiseEye = new URL(request.url).searchParams.get('format') === 'WISE_EYE_ON39';
       const result: AttendanceImportResult = {
+        format: wiseEye ? 'WISE_EYE_ON39' : 'COLUMNS',
+        periodFrom: wiseEye ? '2026-11-01' : null,
+        periodTo: wiseEye ? '2026-11-30' : null,
+        unmatchedCodes: wiseEye
+          ? [{ attendanceCode: '00042', employeeName: 'Nhân viên B', punches: 2 }]
+          : [],
         batchId: 'b-1',
         fileName: 'punches.xlsx',
         totalRows: 15,
@@ -213,9 +239,7 @@ describe('Web punch & timekeeper import pages', () => {
       const { user } = openPage('/attendance-imports');
 
       const fileInput = await screen.findByLabelText(/Chọn file/i, {}, FIRST_LOAD);
-      const file = new File(['MaCC,Ngay,Gio\nNV01,01/12/2026,08:00\n'], 'punches.csv', {
-        type: 'text/csv',
-      });
+      const file = new File(['x'], 'punches.xlsx');
       await user.upload(fileInput, file);
 
       const uploadBtn = screen.getByRole('button', { name: /Tải lên & nhập công/i });
@@ -225,6 +249,44 @@ describe('Web punch & timekeeper import pages', () => {
         await screen.findByText(/Tổng: 15 · Đã ghi: 5 · Bỏ qua trùng: 0 · Lỗi: 10/i),
       ).toBeInTheDocument();
       expect(await screen.findByText('UNKNOWN-0')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'imports a Wise Eye On 39 statement and links an unknown code to an employee (AC7, AC10, AC28)',
+    async () => {
+      const calls: ImportCalls = { urls: [], links: [] };
+      server.use(...punchBackend({ calls }));
+      const { user } = openPage('/attendance-imports');
+
+      expect(
+        await screen.findByText(/Wise Eye On 39 \(bảng tổng hợp/i, {}, FIRST_LOAD),
+      ).toBeInTheDocument();
+      const fileInput = screen.getByLabelText(/Chọn file/i);
+      await user.upload(fileInput, new File(['x'], 'T11.26.xlsx'));
+      await user.click(screen.getByRole('button', { name: /Tải lên & nhập công/i }));
+
+      expect(
+        await screen.findByText('Kỳ chấm công trong file: 01/11/2026 – 30/11/2026'),
+      ).toBeInTheDocument();
+      const url = new URL(calls.urls[0] ?? '');
+      expect(url.searchParams.get('format')).toBe('WISE_EYE_ON39');
+      expect(url.searchParams.has('mappingId')).toBe(false);
+
+      const row = (await screen.findByText('Nhân viên B')).closest('tr');
+      expect(row).not.toBeNull();
+      if (row) {
+        await user.click(within(row).getByRole('combobox'));
+        await user.click(
+          await screen.findByText('Trần Thị B (PIG0009)', {
+            selector: '.ant-select-item-option-content',
+          }),
+        );
+        await user.click(within(row).getByRole('button', { name: 'Gắn mã 00042' }));
+      }
+      expect(await screen.findByText('Đã gắn')).toBeInTheDocument();
+      expect(calls.links).toEqual([{ attendanceCode: '00042', employeeId: 'e-9' }]);
     },
     FLOW_TIMEOUT,
   );

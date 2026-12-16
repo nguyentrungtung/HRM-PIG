@@ -151,6 +151,29 @@ export function useRejectRequest(): UseMutationResult<
   });
 }
 
+/** HR takes back an approved request with a reason (TASK-036 AC36). */
+export function useRevokeRequest(): UseMutationResult<
+  RequestDetail,
+  Error,
+  { id: string; reason: string; version?: number | null }
+> {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, reason, version }) => {
+      await ensureCsrf();
+      const { data, error, response } = await api.POST('/requests/{id}/revoke', {
+        params: { path: { id } },
+        body: { reason, version: version ?? null },
+      });
+      return data ?? fail(response, error);
+    },
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['request', updated.id], updated);
+      void queryClient.invalidateQueries({ queryKey: ['requests'] });
+    },
+  });
+}
+
 /** Cancels an open request (submitter only). */
 export function useCancelRequest(): UseMutationResult<
   RequestDetail,

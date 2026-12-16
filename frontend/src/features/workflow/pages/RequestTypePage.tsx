@@ -1,4 +1,4 @@
-import { Button, Form, Input, Skeleton, Tabs, Tag, type TabsProps } from 'antd';
+import { Button, Form, Input, InputNumber, Skeleton, Tabs, Tag, type TabsProps } from 'antd';
 import type { TFunction } from 'i18next';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -53,6 +53,13 @@ function General({ editable }: { editable: boolean }): ReactElement {
           ariaLabel={t('workflow.types.description')}
           disabled={!editable}
         />
+      </Form.Item>
+      <Form.Item
+        label={t('workflow.types.monthlyQuota')}
+        name="monthlyQuota"
+        tooltip={t('workflow.types.monthlyQuotaHint')}
+      >
+        <InputNumber min={1} max={100} precision={0} disabled={!editable} className="w-40" />
       </Form.Item>
     </>
   );

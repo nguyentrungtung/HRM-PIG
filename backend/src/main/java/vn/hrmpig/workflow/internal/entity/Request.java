@@ -69,6 +69,24 @@ public class Request extends CompanyScopedEntity {
   @Column(name = "decided_at")
   private Instant decidedAt;
 
+  /** Place among the submitter's requests of the type that month (TASK-036 AC16). */
+  @Column(name = "quota_seq", updatable = false)
+  private Integer quotaSeq;
+
+  /** The type's monthly quota when the request was sent. */
+  @Column(name = "quota_limit", updatable = false)
+  private Integer quotaLimit;
+
+  @Column(name = "revoke_reason")
+  private String revokeReason;
+
+  @Column(name = "revoked_by_name")
+  private String revokedByName;
+
+  /** Annual-leave days the approval took from carry-over; null when unknown. */
+  @Column(name = "leave_from_carry_over")
+  private BigDecimal leaveFromCarryOver;
+
   @ElementCollection
   @CollectionTable(name = "wf_request_value", joinColumns = @JoinColumn(name = "request_id"))
   @OrderColumn(name = "position")
@@ -119,6 +137,44 @@ public class Request extends CompanyScopedEntity {
     this.fromDate = from;
     this.toDate = to;
     this.days = numberOfDays;
+  }
+
+  /** Records the place of the request against the type's monthly quota (AC16). */
+  public void countAgainstQuota(int seq, int limit) {
+    this.quotaSeq = seq;
+    this.quotaLimit = limit;
+  }
+
+  /** HR takes the approved request back (AC36). */
+  public void revoke(String reason, String byName, Instant at) {
+    this.revokeReason = reason;
+    this.revokedByName = byName;
+    moveTo(RequestStatus.REVOKED, at);
+  }
+
+  public Integer getQuotaSeq() {
+    return quotaSeq;
+  }
+
+  public Integer getQuotaLimit() {
+    return quotaLimit;
+  }
+
+  public String getRevokeReason() {
+    return revokeReason;
+  }
+
+  public String getRevokedByName() {
+    return revokedByName;
+  }
+
+  public BigDecimal getLeaveFromCarryOver() {
+    return leaveFromCarryOver;
+  }
+
+  /** Remembers the carry-over part of the leave taken on approval, for an exact refund. */
+  public void tookLeave(BigDecimal fromCarryOver) {
+    this.leaveFromCarryOver = fromCarryOver;
   }
 
   /** Freezes the route. */

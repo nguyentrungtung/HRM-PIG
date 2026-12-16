@@ -18,6 +18,7 @@ import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.StaleEdits;
 import vn.hrmpig.workflow.LeaveBalancePort;
+import vn.hrmpig.workflow.PeriodLockPort;
 import vn.hrmpig.workflow.RequestDecided;
 import vn.hrmpig.workflow.internal.dto.DecideRequestRequest;
 import vn.hrmpig.workflow.internal.dto.RejectRequestRequest;
@@ -39,6 +40,7 @@ public class RequestDecisionService {
   private final EmployeeFacade employees;
   private final LeaveBalancePort leaveBalance;
   private final WorkflowGuard guard;
+  private final PeriodLockPort periodLock;
   private final ApplicationEventPublisher events;
   private final Clock clock = Clock.systemUTC();
 
@@ -47,11 +49,13 @@ public class RequestDecisionService {
       EmployeeFacade employees,
       LeaveBalancePort leaveBalance,
       WorkflowGuard guard,
+      PeriodLockPort periodLock,
       ApplicationEventPublisher events) {
     this.requests = requests;
     this.employees = employees;
     this.leaveBalance = leaveBalance;
     this.guard = guard;
+    this.periodLock = periodLock;
     this.events = events;
   }
 
@@ -89,16 +93,18 @@ public class RequestDecisionService {
               RequestDecided.Outcome.STEP_APPROVED,
               nextApprovers));
     } else {
+      checkPeriodOpen(request);
       request.moveTo(RequestStatus.APPROVED, now);
       if (request.getTemplateCode() == RequestTypeTemplate.ANNUAL_LEAVE
           && request.getDays() != null) {
         int year = leaveYear(request);
-        leaveBalance.deduct(
-            request.getGroupId(),
-            request.getCompanyId(),
-            request.getSubmitterEmployeeId(),
-            year,
-            request.getDays());
+        request.tookLeave(
+            leaveBalance.deduct(
+                request.getGroupId(),
+                request.getCompanyId(),
+                request.getSubmitterEmployeeId(),
+                year,
+                request.getDays()));
         remaining =
             leaveBalance.remaining(request.getCompanyId(), request.getSubmitterEmployeeId(), year);
       }
@@ -241,6 +247,22 @@ public class RequestDecisionService {
         .filter(a -> a.getPosition() == position)
         .forEach(a -> accounts.add(a.getAccountId()));
     return Set.copyOf(accounts);
+  }
+
+  /**
+   * The final approval changes the timesheet and the leave balance, so it waits until HR reopens a
+   * closed month (TASK-036 AC34). Earlier steps and a rejection stay allowed.
+   */
+  private void checkPeriodOpen(Request request) {
+    LocalDate from = request.getFromDate();
+    if (from == null) {
+      return;
+    }
+    LocalDate to = request.getToDate() == null ? from : request.getToDate();
+    if (periodLock.locked(request.getCompanyId(), from, to)) {
+      throw new BusinessException(
+          WorkflowErrorCode.PERIOD_LOCKED, "Kỳ công đã chốt, vui lòng liên hệ HR");
+    }
   }
 
   private String deciderName(CallerAccess caller) {

@@ -28,6 +28,8 @@ export interface TypeForm {
   description: string | null;
   fields: FieldForm[];
   steps: StepForm[];
+  /** Requests a month per employee before new ones are tagged (TASK-036 AC16); null = none. */
+  monthlyQuota: number | null;
 }
 
 export const NEW_FIELD: FieldForm = {
@@ -50,6 +52,7 @@ export function toForm(type: RequestType): TypeForm {
   return {
     name: type.name,
     description: type.description ?? null,
+    monthlyQuota: type.monthlyQuota ?? null,
     fields: type.fields.map((field) => ({ ...field })),
     steps: type.steps.map((step) => ({
       approverKind: step.approverKind,
@@ -84,6 +87,7 @@ export function toRequest(form: TypeForm, version: number): RequestTypeRequest {
             }
           : null,
     })),
+    monthlyQuota: form.monthlyQuota ?? null,
     version,
   };
 }

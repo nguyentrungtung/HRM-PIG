@@ -84,6 +84,30 @@ class RequestSubmitIntegrationTest extends IntegrationTestSupport {
     assertThat(world.used(world.staff.id(), 2026)).isEqualTo(4.0);
   }
 
+  // ------------------------------------------------------------------- TASK-036 AC25
+
+  @Test
+  void countsLeaveDaysBySession() {
+    world.setBalance(world.staff.id(), 2026, "12", "0");
+    Map<String, Object> values = values("2026-11-10/2026-11-12", "5");
+    values.put(world.fieldId(world.annualId, RequestWorld.FROM_SESSION), "Chiều");
+    values.put(world.fieldId(world.annualId, RequestWorld.TO_SESSION), "Sáng");
+
+    HttpResponse<String> response =
+        world.submit(world.staffClient, world.body(world.annualId, values));
+
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+    JsonNode request = fx.read(response);
+    // Tue afternoon 0.5 + Wed 1 + Thu morning 0.5: the server ignores the typed 5
+    assertThat(request.get("days").asDouble()).isEqualTo(2.0);
+    assertThat(request.get("values").toString()).contains("Chiều").contains("Sáng");
+
+    Map<String, Object> backwards = values("2026-11-10/2026-11-10", "1");
+    backwards.put(world.fieldId(world.annualId, RequestWorld.FROM_SESSION), "Chiều");
+    backwards.put(world.fieldId(world.annualId, RequestWorld.TO_SESSION), "Sáng");
+    assertInvalid(backwards);
+  }
+
   // ------------------------------------------------------------------------------- AC2
 
   @Test

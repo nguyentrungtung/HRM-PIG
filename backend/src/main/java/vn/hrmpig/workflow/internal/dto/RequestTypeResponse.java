@@ -16,6 +16,7 @@ import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
  * @param status whether employees may send it
  * @param fields fields in order
  * @param steps route in order
+ * @param monthlyQuota requests a month per employee before new ones are tagged, or {@code null}
  * @param version optimistic-lock version
  */
 public record RequestTypeResponse(
@@ -27,4 +28,5 @@ public record RequestTypeResponse(
     RequestTypeStatus status,
     List<FieldResponse> fields,
     List<StepDto> steps,
+    Integer monthlyQuota,
     long version) {}

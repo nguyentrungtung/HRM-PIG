@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.Month;
 import java.time.Period;
 import java.time.YearMonth;
+import java.util.Set;
 
 /**
  * Pure annual-leave calculator (US-18, BR-13, SOLUTION §7b): seniority bonus, 0.5-day monthly
@@ -39,6 +40,23 @@ public final class LeaveCalculator {
     /** Statutory default policy (Labour Code 2019: 12 days, +1/5y, monthly, 31/03). */
     public static final PolicySpec DEFAULT =
         new PolicySpec(new BigDecimal("12.0"), new BigDecimal("1.0"), 5, true, 3, 31);
+  }
+
+  /**
+   * What stops annual leave from accruing in some months of the year.
+   *
+   * @param leavingOn last working day: no accrual after its month (Q10), or null
+   * @param pausedMonths months (1..12) without accrual: 14 or more days of unpaid leave (AC33)
+   */
+  public record Accrual(LocalDate leavingOn, Set<Integer> pausedMonths) {
+
+    /** Nothing stops the accrual. */
+    public static final Accrual NONE = new Accrual(null, Set.of());
+
+    /** Copies the months. */
+    public Accrual {
+      pausedMonths = pausedMonths == null ? Set.of() : Set.copyOf(pausedMonths);
+    }
   }
 
   /**
@@ -102,8 +120,22 @@ public final class LeaveCalculator {
   /** Computes the leave balance of an employee in {@code year} as of {@code today}. */
   public static BalanceSnapshot compute(
       PolicySpec policy, LocalDate hireDate, int year, LocalDate today, StoredLedger ledger) {
+    return compute(policy, hireDate, year, today, ledger, Accrual.NONE);
+  }
+
+  /**
+   * Computes the leave balance; months after the leaving month and paused months do not accrue
+   * (TASK-036 Q10, AC33).
+   */
+  public static BalanceSnapshot compute(
+      PolicySpec policy,
+      LocalDate hireDate,
+      int year,
+      LocalDate today,
+      StoredLedger ledger,
+      Accrual accrual) {
     BigDecimal annualQuota = computeAnnualQuota(policy, hireDate, year, today);
-    BigDecimal entitled = computeEntitled(policy, hireDate, year, today, annualQuota);
+    BigDecimal entitled = computeEntitled(policy, hireDate, year, today, annualQuota, accrual);
     boolean expired = isCarryOverExpired(policy, year, today);
     BigDecimal availableCarry =
         expired
@@ -146,13 +178,23 @@ public final class LeaveCalculator {
   }
 
   private static BigDecimal computeEntitled(
-      PolicySpec policy, LocalDate hireDate, int year, LocalDate today, BigDecimal annualQuota) {
+      PolicySpec policy,
+      LocalDate hireDate,
+      int year,
+      LocalDate today,
+      BigDecimal annualQuota,
+      Accrual accrual) {
     if (hireDate.getYear() > year) {
       return scaleOne(BigDecimal.ZERO);
     }
     int startMonth = eligibleStartMonth(hireDate, year);
-    int endMonth = accruedEndMonth(policy, year, today);
-    int months = Math.max(0, endMonth - startMonth + 1);
+    int endMonth = Math.min(accruedEndMonth(policy, year, today), lastMonth(accrual, year));
+    int months = 0;
+    for (int m = startMonth; m <= endMonth; m++) {
+      if (!accrual.pausedMonths().contains(m)) {
+        months++;
+      }
+    }
     if (months >= 12) {
       return annualQuota;
     }
@@ -162,6 +204,15 @@ public final class LeaveCalculator {
     BigDecimal raw =
         annualQuota.multiply(BigDecimal.valueOf(months)).divide(TWELVE, 6, RoundingMode.HALF_UP);
     return roundHalfDay(raw);
+  }
+
+  /** The last month of {@code year} that accrues: up to the leaving month (Q10). */
+  private static int lastMonth(Accrual accrual, int year) {
+    LocalDate leaving = accrual.leavingOn();
+    if (leaving == null || leaving.getYear() > year) {
+      return 12;
+    }
+    return leaving.getYear() < year ? 0 : leaving.getMonthValue();
   }
 
   private static int eligibleStartMonth(LocalDate hireDate, int year) {

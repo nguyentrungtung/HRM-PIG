@@ -1,7 +1,9 @@
 package vn.hrmpig.employee.internal.service;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,18 +14,25 @@ import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.EmployeeSummary;
+import vn.hrmpig.employee.EmploymentSpan;
+import vn.hrmpig.employee.internal.entity.Assignment;
 import vn.hrmpig.employee.internal.entity.Employee;
+import vn.hrmpig.employee.internal.repository.AssignmentRepository;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
 import vn.hrmpig.organization.UnitHeadDirectory;
+import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.CommonErrorCode;
 
 /** Public answers of the employee module (TASK-026) and the unit-head check for organization. */
 @Service
 class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
 
   private final EmployeeRepository employees;
+  private final AssignmentRepository assignments;
 
-  EmployeeFacadeImpl(EmployeeRepository employees) {
+  EmployeeFacadeImpl(EmployeeRepository employees, AssignmentRepository assignments) {
     this.employees = employees;
+    this.assignments = assignments;
   }
 
   @Override
@@ -52,6 +61,55 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
         .stream()
         .map(EmployeeFacadeImpl::toSummary)
         .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<EmploymentSpan> employedBetween(UUID companyId, LocalDate from, LocalDate to) {
+    Map<UUID, List<EmploymentSpan.UnitPeriod>> history =
+        assignments.findPrimariesBetween(companyId, from, to).stream()
+            .collect(
+                Collectors.groupingBy(
+                    Assignment::getEmployeeId,
+                    Collectors.mapping(
+                        a ->
+                            new EmploymentSpan.UnitPeriod(
+                                a.getUnitId(), a.getStartDate(), a.getEndDate()),
+                        Collectors.toList())));
+    return employees.findEmployedBetween(companyId, from, to).stream()
+        .map(e ->
+            new EmploymentSpan(
+                e.getId(),
+                e.getUnitId(),
+                e.getAccountId(),
+                e.getCode(),
+                e.getFullName(),
+                e.getGender(),
+                e.getHireDate(),
+                e.getLeavingOn(),
+                history.getOrDefault(e.getId(), List.of())))
+        .toList();
+  }
+
+  @Override
+  @Transactional
+  public void linkAttendanceCode(UUID companyId, UUID employeeId, String attendanceCode) {
+    String code = attendanceCode.strip();
+    Employee employee =
+        employees
+            .findById(employeeId)
+            .filter(e -> e.getCompanyId().equals(companyId))
+            .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND));
+    if (code.equalsIgnoreCase(employee.getAttendanceCode())) {
+      return;
+    }
+    if (!employees
+        .findTakenAttendanceCodes(companyId, List.of(code.toLowerCase(Locale.ROOT)))
+        .isEmpty()) {
+      throw new BusinessException(EmployeeErrorCode.ATTENDANCE_CODE_EXISTS);
+    }
+    employee.assignAttendanceCode(code);
+    employees.saveAndFlush(employee);
   }
 
   @Override
@@ -107,6 +165,7 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
         e.getFullName(),
         e.getHireDate(),
         e.getAccountId(),
-        e.getStatus() == EmployeeStatus.ACTIVE);
+        e.getStatus() == EmployeeStatus.ACTIVE,
+        e.getLeavingOn());
   }
 }

@@ -16,10 +16,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import vn.hrmpig.attendance.internal.dto.AttendanceCodeLinkRequest;
 import vn.hrmpig.attendance.internal.dto.AttendanceImportResultResponse;
 import vn.hrmpig.attendance.internal.dto.ImportBatchSummaryResponse;
+import vn.hrmpig.attendance.internal.dto.ImportFormat;
 import vn.hrmpig.attendance.internal.dto.ImportMappingRequest;
 import vn.hrmpig.attendance.internal.dto.ImportMappingResponse;
+import vn.hrmpig.attendance.internal.dto.MachineTotalResponse;
 import vn.hrmpig.attendance.internal.service.punch.AttendanceImportMappingService;
 import vn.hrmpig.attendance.internal.service.punch.AttendanceImportService;
 
@@ -71,8 +74,21 @@ class AttendanceImportController {
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   AttendanceImportResultResponse importFile(
       @PathVariable UUID companyId,
-      @RequestParam UUID mappingId,
+      @RequestParam(defaultValue = "COLUMNS") ImportFormat format,
+      @RequestParam(required = false) UUID mappingId,
       @RequestParam("file") MultipartFile file) {
-    return importService.importFile(companyId, mappingId, file);
+    return importService.importFile(companyId, format, mappingId, file);
+  }
+
+  @GetMapping("/attendance-imports/{batchId}/machine-totals")
+  List<MachineTotalResponse> machineTotals(@PathVariable UUID batchId) {
+    return importService.machineTotals(batchId);
+  }
+
+  @PostMapping("/companies/{companyId}/attendance-code-links")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void linkAttendanceCode(
+      @PathVariable UUID companyId, @Valid @RequestBody AttendanceCodeLinkRequest body) {
+    importService.linkAttendanceCode(companyId, body.employeeId(), body.attendanceCode());
   }
 }

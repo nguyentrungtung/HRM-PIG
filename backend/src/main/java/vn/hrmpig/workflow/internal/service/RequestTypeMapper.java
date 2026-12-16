@@ -39,6 +39,7 @@ class RequestTypeMapper {
                     f.isSystem()))
             .toList(),
         type.getSteps().stream().map(this::toDto).toList(),
+        type.getMonthlyQuota(),
         type.getVersion());
   }
 

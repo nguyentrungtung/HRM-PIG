@@ -36,7 +36,8 @@ class DefaultLeaveBalance implements LeaveBalancePort {
 
   @Override
   @Transactional
-  public void deduct(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
+  public BigDecimal deduct(
+      UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
     LeaveBalance balance =
         balances
             .findForUpdateByEmployeeIdAndYear(employeeId, year)
@@ -45,5 +46,18 @@ class DefaultLeaveBalance implements LeaveBalancePort {
                     new LeaveBalance(
                         groupId, companyId, employeeId, year, new BigDecimal(ALLOWANCE))));
     balance.use(days);
+    return BigDecimal.ZERO; // this fallback has no carry-over
+  }
+
+  @Override
+  @Transactional
+  public void refund(
+      UUID groupId,
+      UUID companyId,
+      UUID employeeId,
+      int year,
+      BigDecimal days,
+      BigDecimal fromCarryOver) {
+    balances.findForUpdateByEmployeeIdAndYear(employeeId, year).ifPresent(b -> b.giveBack(days));
   }
 }

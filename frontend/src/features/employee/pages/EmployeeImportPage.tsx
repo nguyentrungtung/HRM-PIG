@@ -6,6 +6,8 @@ import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { paths } from '../../../shared/paths';
+import { ExcelImportPanel } from '../../../shared/ui/ExcelImportPanel';
+import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import { errorKey } from '../api/errors';
 import {
@@ -133,6 +135,23 @@ function isFinished(job: EmployeeImportJob | undefined): boolean {
   return job?.status === 'SUCCEEDED' || job?.status === 'FAILED';
 }
 
+/** Opening labour contracts from Excel (TASK-036 AC6), for whoever may change records. */
+function ContractImport({ companyId }: { companyId: string }): ReactElement | null {
+  const { t } = useTranslation();
+  const me = useMe();
+  if (!can(me.data, companyId, 'EMPLOYEES:UPDATE')) return null;
+  return (
+    <div className="mt-8">
+      <ExcelImportPanel
+        title={t('employee.contractImport.title')}
+        hint={t('employee.contractImport.hint')}
+        templateUrl="/api/v1/contract-import-template"
+        uploadPath={`/companies/${encodeURIComponent(companyId)}/contract-imports`}
+      />
+    </div>
+  );
+}
+
 /** Import employee records from the Excel template (US-06): upload, progress, result or errors. */
 export function EmployeeImportPage(): ReactElement {
   const { t } = useTranslation();
@@ -170,6 +189,7 @@ export function EmployeeImportPage(): ReactElement {
         {job.error && <Alert type="error" showIcon title={t(errorKey(job.error))} />}
         {job.data && <JobState job={job.data} />}
       </div>
+      <ContractImport companyId={companyId} />
     </section>
   );
 }

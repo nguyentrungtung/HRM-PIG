@@ -12,6 +12,8 @@ servers:
 tags:
   - name: health
     description: Liveness and readiness
+  - name: shared
+    description: Helpers shared by every module, e.g. the error file of a refused Excel import (TASK-036)
   - name: identity
     description: Login, logout and the current account (ADR-0004, US-10)
   - name: access
@@ -1080,6 +1082,151 @@ paths:
           $ref: "#/components/responses/Problem"
         "409":
           $ref: "#/components/responses/Problem"
+  /contract-import-template:
+    get:
+      tags: [employee]
+      operationId: downloadContractImportTemplate
+      summary: Excel template for opening labour contracts
+      description: >-
+        The .xlsx template: the header row (one column per field) and a sheet "Hướng dẫn" describing each column.
+        Needs an authenticated caller.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+            $ref: "#/components/responses/Problem"
+  /companies/{companyId}/contract-imports:
+    post:
+      tags: [employee]
+      operationId: importContracts
+      summary: Import opening labour contracts from Excel
+      description: >-
+        TASK-036 AC6. Needs EMPLOYEES:UPDATE in the company (403); an employee outside the caller's data scope reads as
+        unknown. Columns Mã nhân viên, Số hợp đồng, Loại hợp đồng (Thử việc · Có thời hạn · Không thời hạn), Ngày bắt đầu,
+        Ngày kết thúc, Ghi chú. Each row is checked like createContract (BR-06): number unique in the company and the
+        file, dates by type, no overlap with stored contracts or other rows of the employee.
+        File ≤ 10 MB, ≤ 5 000 data rows, header row with the template's titles; otherwise 422
+        COMMON_IMPORT_FILE_INVALID (missing titles in `missingColumns`). All or nothing: when any row is refused nothing is
+        written and the answer is 422 COMMON_IMPORT_ROWS_INVALID with `totalRows` and `errors` (row, column, message);
+        send `errors` to createImportErrorReport for the error file.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Every row was written
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "422":
+            $ref: "#/components/responses/Problem"
+  /leave-opening-import-template:
+    get:
+      tags: [leave]
+      operationId: downloadLeaveOpeningImportTemplate
+      summary: Excel template for opening leave balances
+      description: >-
+        The .xlsx template: the header row (one column per field) and a sheet "Hướng dẫn" describing each column.
+        Needs an authenticated caller.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+            $ref: "#/components/responses/Problem"
+  /companies/{companyId}/leave-balances/opening-imports:
+    post:
+      tags: [leave]
+      operationId: importOpeningLeaveBalances
+      summary: Import opening leave balances from Excel
+      description: >-
+        TASK-036 AC5. Needs ATTENDANCE:UPDATE in the company (403). Columns Mã nhân viên (working employee in scope), Năm,
+        Số dư đầu kỳ (0..366, step 0.5), Ghi chú (not stored). Each row creates the yearly ledger and, when not 0, an
+        adjustment with reason "Số dư đầu kỳ" added on top of the policy's accrual; an employee gets one opening
+        balance per year (a second one is refused).
+        File ≤ 10 MB, ≤ 5 000 data rows, header row with the template's titles; otherwise 422
+        COMMON_IMPORT_FILE_INVALID (missing titles in `missingColumns`). All or nothing: when any row is refused nothing is
+        written and the answer is 422 COMMON_IMPORT_ROWS_INVALID with `totalRows` and `errors` (row, column, message);
+        send `errors` to createImportErrorReport for the error file.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Every row was written
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401":
+            $ref: "#/components/responses/Problem"
+        "403":
+            $ref: "#/components/responses/Problem"
+        "422":
+            $ref: "#/components/responses/Problem"
+  /import-error-reports:
+    post:
+      tags: [shared]
+      operationId: createImportErrorReport
+      summary: The error file of a refused import
+      description: >-
+        Turns the `errors` of a 422 COMMON_IMPORT_ROWS_INVALID answer into an .xlsx (sheet "Lỗi": Dòng, Cột, Lý do).
+        Stateless; needs an authenticated caller.
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [errors]
+              properties:
+                errors:
+                  type: array
+                  maxItems: 50000
+                  items: { $ref: "#/components/schemas/ImportRowError" }
+      responses:
+        "200":
+          description: The error file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "400":
+            $ref: "#/components/responses/Problem"
+        "401":
+            $ref: "#/components/responses/Problem"
   /employees/import-template:
     get:
       tags: [employee]
@@ -1988,7 +2135,10 @@ paths:
       tags: [workflow]
       operationId: approveRequest
       summary: Approve the current waiting step
-      description: Only an approver of the current waiting step may call this (else 403). Deducts annual leave on the last step.
+      description: >-
+        Only an approver of the current waiting step may call this (else 403). Deducts annual leave on the last step.
+        422 `WORKFLOW_PERIOD_LOCKED` when the last step would approve a request whose days fall in a closed
+        timesheet month (TASK-036 AC34): HR reopens the month first; earlier steps and rejecting stay allowed.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       security:
@@ -2012,6 +2162,8 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
   /requests/{id}/reject:
     post:
@@ -2044,6 +2196,45 @@ paths:
         "404":
           $ref: "#/components/responses/Problem"
         "409":
+          $ref: "#/components/responses/Problem"
+  /requests/{id}/revoke:
+    post:
+      tags: [workflow]
+      operationId: revokeRequest
+      summary: Revoke an approved request (HR)
+      description: >-
+        TASK-036 AC36. Needs TIMESHEETS:UPDATE in the request's company and a data scope that reaches the
+        submitter (else 403). The request becomes REVOKED with the
+        reason; approved annual leave comes back to the balance and the timesheet no longer counts it.
+        409 `WORKFLOW_REQUEST_NOT_APPROVED` unless APPROVED; 422 `WORKFLOW_PERIOD_LOCKED` once its period is closed;
+        422 `WORKFLOW_SYSTEM_MANAGED_TYPE` for requests another module owns (advances).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RevokeRequestRequest" }
+      responses:
+        "200":
+          description: Revoked request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Request" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
           $ref: "#/components/responses/Problem"
   /requests/{id}/cancel:
     post:
@@ -2371,6 +2562,479 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/attendance-rule:
+    get:
+      tags: [attendance]
+      operationId: getAttendanceRule
+      summary: Read the timesheet rule of a company
+      description: >-
+        Parameters that turn punches into the timesheet (TASK-036 §3 B): late buckets, late-stay threshold,
+        losing a session when very late or early, explanation window, overtime rates, standard units and
+        the symbols with their legend. A company that never saved one gets the defaults (`version` null).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The rule in force
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttendanceRule" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    put:
+      tags: [attendance]
+      operationId: updateAttendanceRule
+      summary: Save the timesheet rule of a company
+      description: >-
+        Requires ATTENDANCE:UPDATE. Send the `version` read last (null for the first save); 409 when someone
+        saved in between. 422 `ATT_RULE_INVALID` when buckets are not ascending, a symbol code is unknown or
+        two codes share a symbol.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceRuleRequest" }
+      responses:
+        "200":
+          description: The saved rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AttendanceRule" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}:
+    get:
+      tags: [attendance]
+      operationId: getTimesheet
+      summary: Read the monthly timesheet of a company
+      description: >-
+        Rows of the employees inside the caller's data scope (AC30): needs TIMESHEETS:VIEW, else 403. Each row
+        has one cell per day of the month and the month totals. 404 `ATT_TIMESHEET_NOT_FOUND` until the
+        month is computed for the first time.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      responses:
+        "200":
+          description: The timesheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/export:
+    get:
+      tags: [attendance]
+      operationId: exportTimesheet
+      summary: The monthly timesheet as .xlsx
+      description: >-
+        Same rows and rights as getTimesheet (AC22): one symbol cell per day, the month totals, then the
+        symbol legend under the table. The export is written to the audit log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      responses:
+        "200":
+          description: The workbook
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/recompute:
+    post:
+      tags: [attendance]
+      operationId: recomputeTimesheet
+      summary: Compute (or compute again) the draft timesheet of a month
+      description: >-
+        Needs TIMESHEETS:UPDATE. Reads punches, shifts, holidays, approved requests and reduced hours and
+        rewrites every day that HR did not edit by hand; hand-edited days keep their values (AC17).
+        Creates the draft the first time. 409 `ATT_TIMESHEET_CLOSED` once the month is closed.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: The recomputed timesheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/preview:
+    post:
+      tags: [attendance]
+      operationId: previewTimesheet
+      summary: Compute a month with a rule that is not saved
+      description: >-
+        "Tính thử" (AC21): the month computed with the rule in the body, nothing saved and the draft left
+        as it is. Needs TIMESHEETS:VIEW and ATTENDANCE:UPDATE; rows are limited to the data scope. Status is
+        `PREVIEW`; hand-edited days of the draft are not applied.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceRuleRequest" }
+      responses:
+        "200":
+          description: The month under the rule sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/days/{employeeId}/{date}:
+    put:
+      tags: [attendance]
+      operationId: editTimesheetDay
+      summary: Set a day of the draft by hand
+      description: >-
+        Needs TIMESHEETS:UPDATE and the employee inside the data scope. A reason is required (AC17); the value
+        stays through later recomputes and the change is written to the audit log. 409 `ATT_TIMESHEET_CLOSED`
+        when the month is closed; 422 `ATT_TIMESHEET_DAY_INVALID` when a code is unknown or the date is not
+        in the month or the employee has no row.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimesheetDayEditRequest" }
+      responses:
+        "200":
+          description: The employee's row after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimesheetRow" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+    delete:
+      tags: [attendance]
+      operationId: clearTimesheetDay
+      summary: Drop the hand-set value of a day
+      description: The day goes back to the computed value. Same rights and refusals as the edit.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: The employee's row after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimesheetRow" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/days/{employeeId}/{date}/apply-leave:
+    put:
+      tags: [attendance]
+      operationId: applyLeaveOnTimesheetDay
+      summary: Tick or untick "Áp dụng phép" on a day
+      description: >-
+        AC18. Sessions of the day with neither work nor an approved absence become annual leave (`P`); the days
+        are taken from the balance when the month is closed and given back when it is reopened. Needs
+        TIMESHEETS:UPDATE and the employee inside the data scope. 422 `ATT_TIMESHEET_DAY_INVALID` when the
+        day is set by hand or has nothing to cover; 422 `ATT_LEAVE_NOT_ENOUGH` (properties `remaining`,
+        `wanted`) when the ticked days of the month exceed the balance; 409 `ATT_TIMESHEET_CLOSED`.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: path, required: true, schema: { type: string, format: date } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApplyLeaveRequest" }
+      responses:
+        "200":
+          description: The employee's row after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimesheetRow" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/close:
+    post:
+      tags: [attendance]
+      operationId: closeTimesheet
+      summary: Close the month
+      description: >-
+        AC32, AC34, AC18. Needs TIMESHEETS:UPDATE. Computes the month a last time, takes the days ticked
+        "Áp dụng phép" off the annual-leave balance and keeps the whole sheet as a new version. From then on
+        the month is read only: no recompute, edit, request, revoke or punch on its days (AC4). 409
+        `ATT_TIMESHEET_PENDING_REQUESTS` with property `pendingRequests` (requestId, employeeId,
+        submitterName, typeName, fromDate, toDate) while requests on its days still wait, unless `force` is
+        set with a reason (400 without one); 409 `ATT_TIMESHEET_CLOSED` when already closed; 422
+        `ATT_LEAVE_NOT_ENOUGH` when an employee's ticked days exceed the balance.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimesheetCloseRequest" }
+      responses:
+        "200":
+          description: The closed month, rows limited to the data scope
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/reopen:
+    post:
+      tags: [attendance]
+      operationId: reopenTimesheet
+      summary: Open a closed month again
+      description: >-
+        AC3, AC32. Needs TIMESHEETS:UPDATE and a reason (400 without). Gives back the leave days taken for
+        "Áp dụng phép" and records who reopened, when and why on the latest version. 409
+        `ATT_TIMESHEET_NOT_CLOSED` when the month is a draft.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TimesheetReopenRequest" }
+      responses:
+        "200":
+          description: The month, now a draft again
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+        "409":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/versions:
+    get:
+      tags: [attendance]
+      operationId: listTimesheetVersions
+      summary: List the versions of a month
+      description: AC32. One per close, newest first, without their sheets. Needs TIMESHEETS:VIEW.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The versions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TimesheetVersion" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/timesheets/{month}/versions/{number}:
+    get:
+      tags: [attendance]
+      operationId: getTimesheetVersion
+      summary: Read a version of a month
+      description: AC32. The sheet as it was closed, rows limited to the data scope. Needs TIMESHEETS:VIEW.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/Month" }
+        - { name: number, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The version with its sheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TimesheetVersion" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
+  /companies/{companyId}/reduced-hours:
+    get:
+      tags: [attendance]
+      operationId: listReducedHours
+      summary: List legal reduced working hours of a company
+      description: >-
+        Reduced hours of female employees (Q16): nursing a child under 12 months (60 minutes a day) or
+        menstruation (30 minutes a day, at most 3 days a month). They come off lateness first, then early
+        leave (AC29). Needs TIMESHEETS:VIEW; only employees inside the data scope.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The entries, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ReducedHours" }
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+    post:
+      tags: [attendance]
+      operationId: createReducedHours
+      summary: Record reduced working hours of an employee
+      description: >-
+        Needs TIMESHEETS:UPDATE. 422 `ATT_REDUCED_HOURS_INVALID` when the range ends before it starts, a
+        menstruation entry is longer than 3 days, or it overlaps another entry of the same kind.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReducedHoursRequest" }
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReducedHours" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "422":
+          $ref: "#/components/responses/Problem"
+  /reduced-hours/{id}:
+    delete:
+      tags: [attendance]
+      operationId: deleteReducedHours
+      summary: Delete an entry of reduced working hours
+      description: Needs TIMESHEETS:UPDATE.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Problem"
+        "403":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /companies/{companyId}/holidays:
     get:
       tags: [attendance]
@@ -2681,6 +3345,29 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /attendance/my-timesheets/{month}:
+    get:
+      tags: [attendance]
+      operationId: myTimesheet
+      summary: The signed-in employee's own line of the monthly timesheet
+      description: >-
+        Only the caller's row, with the symbol legend (AC19). A draft month comes with status DRAFT and is
+        shown "Tạm tính". 404 `ATT_EMPLOYEE_NOT_LINKED` without an employee record, `ATT_TIMESHEET_NOT_FOUND`
+        before the month is computed.
+      parameters:
+        - { $ref: "#/components/parameters/Month" }
+      responses:
+        "200":
+          description: The timesheet with one row
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Timesheet" }
+        "400":
+          $ref: "#/components/responses/Problem"
+        "401":
+          $ref: "#/components/responses/Problem"
+        "404":
+          $ref: "#/components/responses/Problem"
   /attendance/my-calendar:
     get:
       tags: [attendance]
@@ -2832,10 +3519,15 @@ paths:
       tags: [attendance]
       operationId: importAttendanceFile
       summary: Import timekeeper .xlsx or .csv file
-      description: Requires ATTENDANCE:UPDATE in the company.
+      description: >-
+        Requires ATTENDANCE:UPDATE in the company. `format=COLUMNS` (default) reads one punch per row
+        with the column mapping `mappingId`; `format=WISE_EYE_ON39` reads the Wise Eye On 39
+        "BẢNG THỐNG KÊ CHẤM CÔNG" .xlsx (first/last punch per day + machine totals) and ignores
+        `mappingId` (TASK-036).
       parameters:
         - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
-        - { name: mappingId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: format, in: query, required: false, schema: { $ref: "#/components/schemas/AttendanceImportFormat" } }
+        - { name: mappingId, in: query, required: false, schema: { type: string, format: uuid }, description: "Required when format is COLUMNS" }
       security:
         - sessionCookie: []
           csrfHeader: []
@@ -2866,6 +3558,46 @@ paths:
           $ref: "#/components/responses/Problem"
         "422":
           $ref: "#/components/responses/Problem"
+  /companies/{companyId}/attendance-code-links:
+    post:
+      tags: [attendance]
+      operationId: linkAttendanceCode
+      summary: Give an employee the timekeeper code found in an import (TASK-036 AC28)
+      description: Requires ATTENDANCE:UPDATE. 409 when another employee of the company already has the code.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceCodeLinkRequest" }
+      responses:
+        "204": { description: Linked }
+        "400": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /attendance-imports/{batchId}/machine-totals:
+    get:
+      tags: [attendance]
+      operationId: listMachineTotals
+      summary: Totals the timekeeper computed in a Wise Eye import, for comparison (TASK-036 AC8)
+      description: Requires ATTENDANCE:VIEW in the batch's company.
+      parameters:
+        - { name: batchId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Totals per employee
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/MachineTotal" } }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /document-types:
     get:
       tags: [document]
@@ -4234,6 +4966,12 @@ components:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
   parameters:
+    Month:
+      name: month
+      in: path
+      required: true
+      description: Month as YYYY-MM
+      schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
     Page:
       name: page
       in: query
@@ -4250,6 +4988,18 @@ components:
     sessionCookie: { type: apiKey, in: cookie, name: SESSION, description: Spring Session id stored in Redis (ADR-0004) }
     csrfHeader: { type: apiKey, in: header, name: X-XSRF-TOKEN, description: Value of cookie XSRF-TOKEN (GET /auth/csrf); required on every state-changing request }
   schemas:
+    ImportResult:
+      type: object
+      required: [imported]
+      properties:
+        imported: { type: integer, minimum: 0, description: Rows written }
+    ImportRowError:
+      type: object
+      required: [row, message]
+      properties:
+        row: { type: integer, description: Excel row number (1 = header) }
+        column: { type: [string, "null"], description: Column title }
+        message: { type: string }
     LoginRequest:
       type: object
       required: [email, password]
@@ -4638,6 +5388,13 @@ components:
           type: array
           maxItems: 10
           items: { $ref: "#/components/schemas/RouteStep" }
+        monthlyQuota:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 100
+          description: >-
+            TASK-036 AC16. Requests a month per employee before new ones are tagged "over quota" (never refused);
+            null = no quota
         version: { type: [integer, "null"], format: int64, minimum: 0, description: Required on update }
     RequestType:
       type: object
@@ -4654,6 +5411,7 @@ components:
         status: { $ref: "#/components/schemas/RequestTypeStatus" }
         fields: { type: array, items: { $ref: "#/components/schemas/RequestTypeField" } }
         steps: { type: array, items: { $ref: "#/components/schemas/RouteStep" } }
+        monthlyQuota: { type: [integer, "null"], description: Requests a month per employee before new ones are tagged }
         version: { type: integer, format: int64 }
     RoutePreviewRequest:
       type: object
@@ -4696,7 +5454,8 @@ components:
         steps: { type: array, items: { $ref: "#/components/schemas/PreviewStep" } }
     RequestStatus:
       type: string
-      enum: [PENDING, IN_REVIEW, APPROVED, REJECTED, CANCELLED]
+      enum: [PENDING, IN_REVIEW, APPROVED, REJECTED, CANCELLED, REVOKED]
+      description: REVOKED = HR took an approved request back (TASK-036 AC36)
     StepState:
       type: string
       enum: [WAITING, PENDING, APPROVED, REJECTED, SKIPPED]
@@ -4714,6 +5473,12 @@ components:
     DecideRequestRequest:
       type: object
       properties:
+        version: { type: ["integer", "null"], format: int64 }
+    RevokeRequestRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
         version: { type: ["integer", "null"], format: int64 }
     RejectRequestRequest:
       type: object
@@ -4766,6 +5531,12 @@ components:
         decidedAt: { type: ["string", "null"], format: date-time }
         version: { type: integer, format: int64 }
         submitterRemainingLeave: { type: ["number", "null"] }
+        quotaSeq:
+          type: ["integer", "null"]
+          description: >-
+            TASK-036 AC16. Place of the request among the submitter's requests of the type in its month
+            (cancelled, rejected and revoked ones not counted); over quota when greater than quotaLimit
+        quotaLimit: { type: ["integer", "null"], description: The type's monthly quota when the request was sent }
     RequestSummaryPage:
       type: object
       required: [content, page, size, totalElements, totalPages]
@@ -4799,6 +5570,14 @@ components:
         decidedAt: { type: ["string", "null"], format: date-time }
         version: { type: integer, format: int64 }
         submitterRemainingLeave: { type: ["number", "null"] }
+        quotaSeq:
+          type: ["integer", "null"]
+          description: >-
+            TASK-036 AC16. Place of the request among the submitter's requests of the type in its month
+            (cancelled, rejected and revoked ones not counted); over quota when greater than quotaLimit
+        quotaLimit: { type: ["integer", "null"], description: The type's monthly quota when the request was sent }
+        revokeReason: { type: ["string", "null"], description: Why HR revoked it (TASK-036 AC36) }
+        revokedByName: { type: ["string", "null"] }
         values: { type: array, items: { $ref: "#/components/schemas/RequestValue" } }
         steps: { type: array, items: { $ref: "#/components/schemas/RequestStep" } }
     EmployeeRequest:
@@ -5175,10 +5954,23 @@ components:
         breakMinutes: { type: integer, minimum: 0, maximum: 720 }
         lateGraceMinutes: { type: integer, minimum: 0, maximum: 120 }
         earlyLeaveGraceMinutes: { type: integer, minimum: 0, maximum: 120 }
+        sessions:
+          type: array
+          maxItems: 14
+          description: "Weekly sessions (TASK-036). Empty/omitted = every day except the company's weekly days off, split at the break."
+          items: { $ref: "#/components/schemas/ShiftSession" }
         version: { type: [integer, "null"], format: int64, minimum: 0 }
+    ShiftSession:
+      type: object
+      required: [isoDow, kind, start, end]
+      properties:
+        isoDow: { type: integer, minimum: 1, maximum: 7, description: "1 = Monday .. 7 = Sunday" }
+        kind: { type: string, enum: [MORNING, AFTERNOON, FULL] }
+        start: { type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", description: "HH:mm" }
+        end: { type: string, pattern: "^\\d{2}:\\d{2}(:\\d{2})?$", description: "HH:mm" }
     Shift:
       type: object
-      required: [id, companyId, name, startTime, endTime, breakMinutes, lateGraceMinutes, earlyLeaveGraceMinutes, overnight, version]
+      required: [id, companyId, name, startTime, endTime, breakMinutes, lateGraceMinutes, earlyLeaveGraceMinutes, overnight, sessions, version]
       properties:
         id: { type: string, format: uuid }
         companyId: { type: string, format: uuid }
@@ -5189,7 +5981,226 @@ components:
         lateGraceMinutes: { type: integer }
         earlyLeaveGraceMinutes: { type: integer }
         overnight: { type: boolean }
+        sessions: { type: array, items: { $ref: "#/components/schemas/ShiftSession" }, description: "Effective weekly sessions; empty for a legacy shift" }
         version: { type: integer, format: int64 }
+    AttendanceRuleRequest:
+      type: object
+      required: [lateBuckets, lateStayFromMinutes, explainWindowDays, overtimeRateWeekday, overtimeRateWeeklyOff, overtimeRateHoliday, symbols]
+      properties:
+        lateBuckets:
+          type: array
+          description: Ascending thresholds in minutes; [10] splits late arrivals into under 10 and 10 or more (AC11)
+          maxItems: 5
+          items: { type: integer, minimum: 1, maximum: 480 }
+        lateStayFromMinutes: { type: integer, minimum: 0, maximum: 240, description: Staying after the shift counts from this many minutes }
+        loseSessionAfterMinutes:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 480
+          description: Late or early by more than this loses the session (AC27); null = off
+        explainWindowDays: { type: integer, minimum: 0, maximum: 31, description: Days to explain after the draft is published (Q9) }
+        overtimeRateWeekday: { type: integer, minimum: 100, maximum: 1000, description: Percent of a normal hour }
+        overtimeRateWeeklyOff: { type: integer, minimum: 100, maximum: 1000 }
+        overtimeRateHoliday: { type: integer, minimum: 100, maximum: 1000 }
+        standardDaysFixed:
+          type: [number, "null"]
+          minimum: 1
+          maximum: 31
+          description: Fixed monthly standard units (AC39); null = from the shift calendar
+        symbols:
+          type: object
+          description: The company's own symbol by code (codes as in `AttendanceRule.legend`); missing = default
+          additionalProperties: { type: string, minLength: 1, maxLength: 5 }
+        version: { type: [integer, "null"], format: int64 }
+    AttendanceSymbol:
+      type: object
+      required: [code, symbol, defaultSymbol]
+      properties:
+        code: { type: string, description: "WORK, ABSENT, MISSING_OUT, MISSING_IN, HOLIDAY, WEEKLY_OFF, OUTSIDE or a kind of absence (ANNUAL, SICK…)" }
+        symbol: { type: string }
+        defaultSymbol: { type: string }
+    AttendanceRule:
+      type: object
+      required: [companyId, lateBuckets, lateStayFromMinutes, explainWindowDays, overtimeRateWeekday, overtimeRateWeeklyOff, overtimeRateHoliday, legend]
+      properties:
+        companyId: { type: string, format: uuid }
+        lateBuckets: { type: array, items: { type: integer } }
+        lateStayFromMinutes: { type: integer }
+        loseSessionAfterMinutes: { type: [integer, "null"] }
+        explainWindowDays: { type: integer }
+        overtimeRateWeekday: { type: integer }
+        overtimeRateWeeklyOff: { type: integer }
+        overtimeRateHoliday: { type: integer }
+        standardDaysFixed: { type: [number, "null"] }
+        legend:
+          type: array
+          description: Every code with the symbol shown for it, in legend order (AC19, AC22)
+          items: { $ref: "#/components/schemas/AttendanceSymbol" }
+        version: { type: [integer, "null"], format: int64, description: null until the company saves its own rule }
+    Timesheet:
+      type: object
+      required: [companyId, month, status, versions, lateBuckets, legend, rows]
+      properties:
+        companyId: { type: string, format: uuid }
+        month: { type: string, description: YYYY-MM }
+        status: { type: string, enum: [DRAFT, CLOSED, PREVIEW] }
+        computedAt: { type: [string, "null"], format: date-time }
+        computedByName: { type: [string, "null"] }
+        closedAt: { type: [string, "null"], format: date-time }
+        closedByName: { type: [string, "null"] }
+        versions: { type: integer, description: How many times the month was closed (AC32) }
+        lateBuckets: { type: array, items: { type: integer }, description: Thresholds of the late counts in the totals }
+        legend:
+          type: array
+          items: { $ref: "#/components/schemas/AttendanceSymbol" }
+        rows:
+          type: array
+          description: One row per employee employed in the month, by employee code
+          items: { $ref: "#/components/schemas/TimesheetRow" }
+    TimesheetRow:
+      type: object
+      required: [employeeId, employeeCode, fullName, days, totals]
+      properties:
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        fullName: { type: string }
+        unitId: { type: [string, "null"], format: uuid }
+        unitName: { type: [string, "null"] }
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/TimesheetDay" }
+        totals: { $ref: "#/components/schemas/TimesheetTotals" }
+    TimesheetDay:
+      type: object
+      required: [date, symbol, standardUnits, workUnits, lateMinutes, earlyMinutes, lateStayMinutes, overtimeHours, missingData, flags, applyLeave, leaveApplied]
+      properties:
+        date: { type: string, format: date }
+        symbol: { type: string, description: "X, X/2, P/X, KR, — …; the company's symbols" }
+        standardUnits: { type: number }
+        workUnits: { type: number }
+        lateMinutes: { type: integer }
+        earlyMinutes: { type: integer }
+        lateStayMinutes: { type: integer }
+        overtimeHours:
+          type: number
+          description: Overtime hours, the smaller of the approved hours and the time stayed (AC37); 0 without a request
+        missingData: { type: boolean, description: A punch is missing (AC2, AC13) }
+        flags:
+          type: array
+          items: { type: string, enum: [PUNCH_ON_LEAVE, PUNCH_ON_DAY_OFF] }
+        manual:
+          oneOf:
+            - { $ref: "#/components/schemas/TimesheetDayManual" }
+            - { type: "null" }
+        applyLeave: { type: boolean, description: HR ticked "Áp dụng phép" (AC18) }
+        leaveApplied: { type: number, description: Annual leave days taken from the balance at close }
+    TimesheetDayManual:
+      type: object
+      required: [codes, lateMinutes, earlyMinutes, reason, byName, at]
+      properties:
+        codes: { type: array, items: { type: string } }
+        lateMinutes: { type: integer }
+        earlyMinutes: { type: integer }
+        reason: { type: string }
+        byName: { type: string }
+        at: { type: string, format: date-time }
+    TimesheetDayEditRequest:
+      type: object
+      required: [codes, reason]
+      properties:
+        codes:
+          type: array
+          minItems: 1
+          maxItems: 2
+          description: >-
+            One code per session of the day, morning first (WORK, ABSENT, MISSING_OUT, MISSING_IN or a kind of
+            absence such as ANNUAL), or one code for the whole day, applied to each of its sessions
+          items: { type: string, maxLength: 20 }
+        lateMinutes: { type: integer, minimum: 0, maximum: 1440, default: 0 }
+        earlyMinutes: { type: integer, minimum: 0, maximum: 1440, default: 0 }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    TimesheetTotals:
+      type: object
+      required: [standardUnits, workUnits, paidUnits, absentUnits, absenceUnits, missingDays, lateCounts, lateMinutes, earlyCount, earlyMinutes, lateStayMinutes, overtimeHours, overtimeWeightedHours, holidayUnits, unpaidUnits, insuranceUnits, noSocialInsurance]
+      properties:
+        standardUnits: { type: number, description: Personal standard units (AC1, AC20) or the fixed value (AC39) }
+        workUnits: { type: number }
+        paidUnits: { type: number, description: Work plus holidays plus paid absences (AC40) }
+        absentUnits: { type: number }
+        absenceUnits:
+          type: object
+          description: Units by kind of absence (ANNUAL, SICK, BUSINESS_TRIP…)
+          additionalProperties: { type: number }
+        missingDays: { type: integer }
+        lateCounts:
+          type: array
+          description: Late days per bucket, one more than `lateBuckets` (AC11)
+          items: { type: integer }
+        lateMinutes: { type: integer }
+        earlyCount: { type: integer }
+        earlyMinutes: { type: integer }
+        lateStayMinutes: { type: integer }
+        overtimeHours: { type: number }
+        overtimeWeightedHours: { type: number, description: Overtime hours weighted by the company's weekday, day-off and holiday rates }
+        holidayUnits: { type: number, description: Units of public and compensatory holidays (AC31) }
+        unpaidUnits: { type: number, description: Units of unpaid leave (AC40) }
+        insuranceUnits: { type: number, description: Units of leave paid by social insurance (AC40) }
+        noSocialInsurance:
+          type: boolean
+          description: 14 or more units of unpaid leave; no social insurance that month and no leave accrual once closed (AC33)
+    TimesheetCloseRequest:
+      type: object
+      properties:
+        force: { type: boolean, default: false, description: Close although requests of the month still wait }
+        reason: { type: [string, "null"], maxLength: 500, description: Required with force }
+    TimesheetReopenRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    ApplyLeaveRequest:
+      type: object
+      required: [apply]
+      properties:
+        apply: { type: boolean }
+    TimesheetVersion:
+      type: object
+      required: [number, closedAt, closedByName]
+      properties:
+        number: { type: integer }
+        closedAt: { type: string, format: date-time }
+        closedByName: { type: string }
+        closeReason: { type: [string, "null"] }
+        reopenedAt: { type: [string, "null"], format: date-time }
+        reopenedByName: { type: [string, "null"] }
+        reopenReason: { type: [string, "null"] }
+        sheet:
+          oneOf:
+            - { $ref: "#/components/schemas/Timesheet" }
+            - { type: "null" }
+    ReducedHoursRequest:
+      type: object
+      required: [employeeId, kind, fromDate, toDate, minutes]
+      properties:
+        employeeId: { type: string, format: uuid }
+        kind: { type: string, enum: [NURSING, MENSTRUATION] }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        minutes: { type: integer, minimum: 1, maximum: 120 }
+        note: { type: [string, "null"], maxLength: 500 }
+    ReducedHours:
+      type: object
+      required: [id, employeeId, employeeCode, fullName, kind, fromDate, toDate, minutes]
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        fullName: { type: string }
+        kind: { type: string, enum: [NURSING, MENSTRUATION] }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        minutes: { type: integer }
+        note: { type: [string, "null"] }
     WorkScheduleRequest:
       type: object
       required: [weeklyDaysOff]
@@ -5214,15 +6225,20 @@ components:
       properties:
         holidayDate: { type: string, format: date }
         name: { type: string, minLength: 1, maxLength: 200 }
+        kind:
+          type: [string, "null"]
+          enum: [HOLIDAY, COMPENSATORY, null]
+          description: COMPENSATORY for a day off in lieu of a holiday on a weekly day off (AC31); default HOLIDAY
         version: { type: [integer, "null"], format: int64, minimum: 0 }
     Holiday:
       type: object
-      required: [id, companyId, holidayDate, name, version]
+      required: [id, companyId, holidayDate, name, kind, version]
       properties:
         id: { type: string, format: uuid }
         companyId: { type: string, format: uuid }
         holidayDate: { type: string, format: date }
         name: { type: string }
+        kind: { type: string, enum: [HOLIDAY, COMPENSATORY] }
         version: { type: integer, format: int64 }
     AssignmentTargetType:
       type: string
@@ -5572,10 +6588,48 @@ components:
         attendanceCode: { type: [string, "null"] }
         rawTimestamp: { type: [string, "null"] }
         reason: { type: string }
+    AttendanceImportFormat:
+      type: string
+      enum: [COLUMNS, WISE_EYE_ON39]
+      description: "COLUMNS = custom column mapping; WISE_EYE_ON39 = built-in Wise Eye On 39 statement"
+    UnmatchedAttendanceCode:
+      type: object
+      required: [attendanceCode, employeeName, punches]
+      properties:
+        attendanceCode: { type: string }
+        employeeName: { type: string, description: "Name printed in the file (may be empty)" }
+        punches: { type: integer, format: int32 }
+    AttendanceCodeLinkRequest:
+      type: object
+      required: [attendanceCode, employeeId]
+      properties:
+        attendanceCode: { type: string, minLength: 1, maxLength: 50 }
+        employeeId: { type: string, format: uuid }
+    MachineTotal:
+      type: object
+      required: [attendanceCode, employeeName, unit, periodFrom, periodTo, totals]
+      properties:
+        employeeId: { type: [string, "null"], format: uuid }
+        attendanceCode: { type: string }
+        employeeName: { type: string }
+        unit: { type: string }
+        periodFrom: { type: string, format: date }
+        periodTo: { type: string, format: date }
+        totals:
+          type: object
+          additionalProperties: { type: number }
+          description: "workDaysNormal, workDaysWeekend, workHoursNormal, workHoursWeekend, lateCount, lateMinutes, earlyCount, earlyMinutes, overtime1..3, absentUnpaid, sickDays, maternityDays, personalPaidDays"
     AttendanceImportResultResponse:
       type: object
-      required: [batchId, fileName, totalRows, insertedCount, skippedDuplicates, errorCount, errors]
+      required: [batchId, fileName, format, totalRows, insertedCount, skippedDuplicates, errorCount, errors, unmatchedCodes]
       properties:
+        format: { $ref: "#/components/schemas/AttendanceImportFormat" }
+        periodFrom: { type: [string, "null"], format: date }
+        periodTo: { type: [string, "null"], format: date }
+        unmatchedCodes:
+          type: array
+          description: "Codes in the file that no employee carries yet, to link with POST attendance-code-links (AC28)"
+          items: { $ref: "#/components/schemas/UnmatchedAttendanceCode" }
         batchId: { type: string, format: uuid }
         fileName: { type: string }
         totalRows: { type: integer, format: int32 }
@@ -5587,10 +6641,13 @@ components:
           items: { $ref: "#/components/schemas/ImportRowErrorDto" }
     ImportBatchSummaryResponse:
       type: object
-      required: [id, fileName, totalRows, insertedCount, skippedDuplicates, errorCount, createdAt]
+      required: [id, fileName, format, totalRows, insertedCount, skippedDuplicates, errorCount, createdAt]
       properties:
         id: { type: string, format: uuid }
         mappingId: { type: [string, "null"], format: uuid }
+        format: { $ref: "#/components/schemas/AttendanceImportFormat" }
+        periodFrom: { type: [string, "null"], format: date }
+        periodTo: { type: [string, "null"], format: date }
         fileName: { type: string }
         totalRows: { type: integer, format: int32 }
         insertedCount: { type: integer, format: int32 }

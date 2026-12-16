@@ -128,6 +128,8 @@ function toSummary(detail: RequestDetail): RequestSummary {
     decidedAt: detail.decidedAt ?? null,
     version: detail.version,
     submitterRemainingLeave: detail.submitterRemainingLeave ?? null,
+    quotaSeq: detail.quotaSeq ?? null,
+    quotaLimit: detail.quotaLimit ?? null,
   };
 }
 
@@ -138,6 +140,7 @@ function requestBackend(permissions: string[], initial?: RequestDetail[]) {
   let approveCount = 0;
   let rejectedBody: { id: string; reason: string } | null = null;
   let cancelledId: string | null = null;
+  let revokedBody: { id: string; reason: string } | null = null;
   let submitOverBalance = false;
 
   const handlers: HttpHandler[] = [
@@ -222,6 +225,23 @@ function requestBackend(permissions: string[], initial?: RequestDetail[]) {
       store.set(id, next);
       return HttpResponse.json(next);
     }),
+    http.post(`${api}/requests/:id/revoke`, async ({ params, request }) => {
+      const id = String(params.id);
+      const body = (await request.json()) as { reason: string };
+      revokedBody = { id, reason: body.reason };
+      const cur = store.get(id);
+      if (!cur) {
+        return new HttpResponse(null, { status: 404 });
+      }
+      const next: RequestDetail = {
+        ...cur,
+        status: 'REVOKED',
+        revokeReason: body.reason,
+        revokedByName: 'Trần HR',
+      };
+      store.set(id, next);
+      return HttpResponse.json(next);
+    }),
     http.post(`${api}/requests/:id/reject`, async ({ params, request }) => {
       const id = String(params.id);
       const body = (await request.json()) as { reason: string };
@@ -255,6 +275,9 @@ function requestBackend(permissions: string[], initial?: RequestDetail[]) {
     },
     get cancelledId() {
       return cancelledId;
+    },
+    get revokedBody() {
+      return revokedBody;
     },
   };
 }
@@ -321,7 +344,7 @@ describe('workflow requests', () => {
           'f-note': '<p>Bàn giao cho chị Lan</p>',
         },
       });
-      expect(await screen.findByText('Tiến trình phê duyệt')).toBeInTheDocument();
+      expect(await screen.findByText('Tiến trình phê duyệt', {}, FIRST_LOAD)).toBeInTheDocument();
     },
     FLOW_TIMEOUT,
   );
@@ -470,6 +493,65 @@ describe('workflow requests', () => {
         expect(within(nav).getByText('Đơn của tôi')).toBeInTheDocument();
       });
       expect(within(nav).queryByText('Chờ tôi duyệt')).not.toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'tags a request over the monthly quota for the approver (TASK-036 AC16)',
+    async () => {
+      const over = sampleRequest({ id: 'r-9', quotaSeq: 4, quotaLimit: 3 });
+      const within = sampleRequest({
+        id: 'r-8',
+        submitterName: 'Phạm B',
+        quotaSeq: 2,
+        quotaLimit: 3,
+      });
+      const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:APPROVE'], [over, within]);
+      server.use(...backend.handlers);
+      renderAt('/requests/pending-approval');
+
+      expect(await screen.findByText('Vượt hạn mức (4/3)', {}, FIRST_LOAD)).toBeInTheDocument();
+      expect(screen.queryByText('Vượt hạn mức (2/3)')).not.toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'lets HR revoke an approved request with a reason (TASK-036 AC36)',
+    async () => {
+      const approved = sampleRequest({ id: 'r-5', status: 'APPROVED', currentStep: null });
+      const backend = requestBackend(['REQUESTS:VIEW', 'TIMESHEETS:UPDATE'], [approved]);
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/requests/r-5');
+
+      await user.click(await screen.findByRole('button', { name: 'Thu hồi đơn' }, FIRST_LOAD));
+      const modal = await screen.findByRole('dialog');
+      await user.click(within(modal).getByRole('button', { name: 'Thu hồi đơn' }));
+      expect(await within(modal).findByText('Vui lòng nhập lý do thu hồi')).toBeInTheDocument();
+      await user.type(within(modal).getByLabelText('Lý do thu hồi'), 'Nhân viên vẫn đi làm');
+      await user.click(within(modal).getByRole('button', { name: 'Thu hồi đơn' }));
+
+      await waitFor(() => {
+        expect(backend.revokedBody).toEqual({ id: 'r-5', reason: 'Nhân viên vẫn đi làm' });
+      });
+      expect(await screen.findByText('Đã thu hồi')).toBeInTheDocument();
+      expect(screen.getByText('Trần HR: Nhân viên vẫn đi làm')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'hides revoke without the timesheet right',
+    async () => {
+      const approved = sampleRequest({ id: 'r-6', status: 'APPROVED', currentStep: null });
+      const backend = requestBackend(['REQUESTS:VIEW', 'REQUESTS:APPROVE'], [approved]);
+      server.use(...backend.handlers);
+      renderAt('/requests/r-6');
+
+      expect(await screen.findByText('Đã duyệt', {}, FIRST_LOAD)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Thu hồi đơn' })).not.toBeInTheDocument();
     },
     FLOW_TIMEOUT,
   );
