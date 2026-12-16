@@ -401,6 +401,7 @@ describe('visibleMenu', () => {
       '/leave-balances',
       '/assets',
       '/advances',
+      '/calendar',
       '/directory',
       '/org-chart',
       '/units',

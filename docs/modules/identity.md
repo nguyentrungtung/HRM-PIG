@@ -50,7 +50,7 @@ và bổ sung khi khởi động cho công ty có trước:
 Người dùng sửa các vai trò này hoặc tạo vai trò mới (không có "Nhân bản" — TASK-057); không có vai trò "cứng" nào khác ngoài quản trị hệ thống.
 
 ## Quyền và phạm vi dữ liệu (BR-02)
-- `REQUESTS` = gửi / xem / duyệt đơn; `REQUEST_TYPES` = cấu hình loại đơn và luồng duyệt (TASK-026; mẫu HR có VIEW/CREATE/UPDATE/DELETE).
+- `REQUESTS` = gửi / xem / duyệt đơn; `REQUEST_TYPES` = cấu hình loại đơn và luồng duyệt (TASK-026; mẫu HR có VIEW/CREATE/UPDATE/DELETE). `CALENDAR` = quản lý sự kiện công ty trên lịch (TASK-069; mẫu ADMIN đủ 5 action, HR có VIEW/CREATE/UPDATE/DELETE, MANAGER & EMPLOYEE có VIEW).
 - **Quyền** = `FEATURE:ACTION` (`Feature` × `Action`: VIEW, CREATE, UPDATE, DELETE, APPROVE), cộng `SENSITIVE:VIEW` khi vai trò
   có cờ xem nhạy cảm (BR-03). Quyền **luôn tính theo từng công ty**: `CallerAccess.can(companyId, feature, action)`.
 - **Một vai trò mỗi công ty** (BR-02, TASK-057): unique index `uq_iam_role_assignment_company (account_id, company_id)`.

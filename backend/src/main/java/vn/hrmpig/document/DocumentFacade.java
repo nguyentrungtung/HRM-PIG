@@ -1,5 +1,7 @@
 package vn.hrmpig.document;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /** Public API exposed by the document module to downstream modules. */
@@ -21,4 +23,15 @@ public interface DocumentFacade {
    * @return true when the caller can see the document and it is that employee's
    */
   boolean belongsTo(UUID documentId, UUID employeeId);
+
+  /**
+   * Lists documents of active employees in {@code companyId} expiring in {@code [from, to]}
+   * (BR-36).
+   *
+   * @param companyId target company
+   * @param from first date
+   * @param to last date
+   * @return expiring documents sorted by expiry date
+   */
+  List<ExpiringDocumentItem> documentsExpiringBetween(UUID companyId, LocalDate from, LocalDate to);
 }

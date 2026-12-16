@@ -87,6 +87,7 @@ public enum RoleTemplate {
     for (Action action : new Action[] {VIEW, CREATE, UPDATE, DELETE}) {
       granted.add(new RolePermission(Feature.ASSETS, action));
       granted.add(new RolePermission(Feature.ADVANCES, action));
+      granted.add(new RolePermission(Feature.CALENDAR, action));
       granted.add(new RolePermission(Feature.ONBOARDING, action));
     }
     granted.add(new RolePermission(Feature.ORGANIZATION, VIEW));
@@ -105,6 +106,7 @@ public enum RoleTemplate {
         new RolePermission(Feature.ORGANIZATION, VIEW),
         new RolePermission(Feature.ADVANCES, VIEW),
         new RolePermission(Feature.ADVANCES, CREATE),
+        new RolePermission(Feature.CALENDAR, VIEW),
         new RolePermission(Feature.ONBOARDING, VIEW));
   }
 
@@ -120,6 +122,7 @@ public enum RoleTemplate {
         new RolePermission(Feature.ORGANIZATION, VIEW),
         new RolePermission(Feature.ADVANCES, VIEW),
         new RolePermission(Feature.ADVANCES, CREATE),
+        new RolePermission(Feature.CALENDAR, VIEW),
         new RolePermission(Feature.ONBOARDING, VIEW));
   }
 }

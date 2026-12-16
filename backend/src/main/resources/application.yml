@@ -129,6 +129,8 @@ app:
     max-file-size: ${DOC_MAX_FILE_SIZE:200MB} # BR-22 (TASK-063); keep multipart limits above it
     expiry-notice-days: 30
     expiry-scan-cron: ${DOC_EXPIRY_SCAN_CRON:0 0 8 * * *}
+  calendar: # TASK-069: minute reminder scan under ShedLock
+    reminder-cron: ${CALENDAR_REMINDER_CRON:0 * * * * *}
 
 ---
 spring:

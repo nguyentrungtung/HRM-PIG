@@ -10,7 +10,8 @@
       "identity",
       "employee",
       "workflow",
-      "document"
+      "document",
+      "calendar"
     })
 package vn.hrmpig.notification;
 
