@@ -1,6 +1,7 @@
 package vn.hrmpig.employee.internal.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -41,4 +42,14 @@ public interface AssignmentRepository extends JpaRepository<Assignment, UUID> {
   /** Employees with any work-history row at {@code unitId}: the unit cannot be deleted. */
   @Query("select count(distinct a.employeeId) from Assignment a where a.unitId = :unitId")
   long countEmployeesWithHistoryAt(@Param("unitId") UUID unitId);
+
+  /** Active concurrent posts for {@code employeeIds} on {@code today} (TASK-042). */
+  @Query(
+      "select a from Assignment a where a.employeeId in :employeeIds"
+          + " and a.kind = vn.hrmpig.employee.internal.entity.AssignmentKind.CONCURRENT"
+          + " and a.startDate <= :today"
+          + " and (a.endDate is null or a.endDate >= :today)"
+          + " order by a.startDate asc, a.id asc")
+  List<Assignment> findActiveConcurrentByEmployeeIds(
+      @Param("employeeIds") Collection<UUID> employeeIds, @Param("today") LocalDate today);
 }

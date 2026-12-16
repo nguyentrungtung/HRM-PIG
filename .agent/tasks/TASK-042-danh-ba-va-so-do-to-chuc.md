@@ -140,6 +140,7 @@ docs/qa/TASK-042.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 12:39 — checkpoint cp-3: Slice 3: backend directory with unaccent, concurrent posts, and BR-25/BR-05 tests
 - 2026-12-16 12:28 — checkpoint cp-2: Slice 2: backend org chart, batch SPIs, unit and IT tests
 - 2026-12-16 12:14 — checkpoint cp-1: Slice 1: unaccent migration, OpenAPI /directory & /org-chart, schema.d.ts
 - 2026-12-16 11:38 — Plan approved by Tùng Nguyễn

@@ -141,7 +141,208 @@ class DirectoryAndOrgChartIntegrationTest extends IntegrationTestSupport {
   @Test
   void rejectsInvalidFilterUuid() {
     HttpResponse<String> orgBad = admin.get("/api/v1/org-chart?companyId=bad");
+    HttpResponse<String> dirCompanyBad = admin.get("/api/v1/directory?companyId=bad");
+    HttpResponse<String> dirUnitBad = admin.get("/api/v1/directory?unitId=bad");
     assertThat(orgBad.statusCode()).isEqualTo(400);
+    assertThat(dirCompanyBad.statusCode()).isEqualTo(400);
+    assertThat(dirUnitBad.statusCode()).isEqualTo(400);
+  }
+
+  @Test
+  void searchesActiveColleaguesAndHidesSensitiveFields() {
+    String companyA = newCompany("DIRA");
+    String unit = newUnit(companyA, "KD", "Phòng Kinh doanh", "DEPARTMENT", null);
+    String empId =
+        createEmployee(
+            companyA,
+            unit,
+            "Nguyễn Văn A",
+            "Chuyên viên kinh doanh",
+            LocalDate.of(2024, 1, 2),
+            "vana-" + SEQ.incrementAndGet() + "@example.com");
+    // Employee has a future leaving_on: must still appear, and leavingOn must NOT be exposed
+    HttpResponse<String> leaving =
+        admin.put(
+            "/api/v1/employees/" + empId + "/leaving",
+            "{\"lastDay\":\""
+                + LocalDate.now(VN_ZONE).plusDays(10)
+                + "\",\"reason\":\"Chuyển công tác\"}");
+    assertThat(leaving.statusCode()).as(leaving.body()).isEqualTo(204);
+
+    HttpResponse<String> res =
+        admin.get("/api/v1/directory?companyId=" + companyA + "&q=V%C4%83n%20A");
+    assertThat(res.statusCode()).as(res.body()).isEqualTo(200);
+    JsonNode body = json.readTree(res.body());
+    assertThat(body.get("content")).hasSize(1);
+    JsonNode entry = body.get("content").get(0);
+    assertThat(entry.get("id").asString()).isEqualTo(empId);
+    assertThat(entry.get("fullName").asString()).isEqualTo("Nguyễn Văn A");
+    assertThat(entry.get("jobTitle").asString()).isEqualTo("Chuyên viên kinh doanh");
+    assertThat(entry.get("unitName").asString()).isEqualTo("Phòng Kinh doanh");
+    assertThat(entry.get("companyId").asString()).isEqualTo(companyA);
+    assertThat(entry.get("companyName").asString()).startsWith("Công ty DIRA");
+    assertThat(entry.get("email").asString()).startsWith("vana-");
+    assertThat(entry.get("phone").asString()).startsWith("09");
+
+    // Negative check (AC28.2): zero sensitive fields
+    for (String forbidden :
+        new String[] {
+          "leavingOn",
+          "leavingReason",
+          "nationalId",
+          "address",
+          "dateOfBirth",
+          "bankAccount",
+          "bankName",
+          "taxCode",
+          "socialInsuranceNo",
+          "salary",
+          "emergencyContact",
+          "dependents",
+          "education"
+        }) {
+      assertThat(entry.has(forbidden)).as("must not expose " + forbidden).isFalse();
+    }
+  }
+
+  @Test
+  void excludesTerminatedEmployeesFromDirectoryAndCounts() {
+    String companyA = newCompany("DIRA");
+    String unit = newUnit(companyA, "KT", "Phòng Kế toán", "DEPARTMENT", null);
+    final String activeId = createEmployee(companyA, unit, "Trần Đang Làm", "Kế toán viên");
+    String terminatedId = createEmployee(companyA, unit, "Phạm Đã Nghỉ Việc", "Kế toán trưởng");
+    terminateEmployee(terminatedId);
+
+    HttpResponse<String> dirRes = admin.get("/api/v1/directory?companyId=" + companyA);
+    assertThat(dirRes.statusCode()).isEqualTo(200);
+    JsonNode content = json.readTree(dirRes.body()).get("content");
+    assertThat(content).hasSize(1);
+    assertThat(content.get(0).get("id").asString()).isEqualTo(activeId);
+
+    HttpResponse<String> orgRes = admin.get("/api/v1/org-chart?companyId=" + companyA);
+    assertThat(orgRes.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(orgRes.body()).get("companies").get(0).get("employeeCount").asLong())
+        .isEqualTo(1L);
+  }
+
+  @Test
+  void allowsAnyAuthenticatedUserAcrossGroupAndRejectsAnonymous() {
+    String companyA = newCompany("DIRA");
+    String companyB = newCompany("DIRB");
+    String unitA = newUnit(companyA, "UA", "Phòng A", "DEPARTMENT", null);
+    String unitB = newUnit(companyB, "UB", "Phòng B", "DEPARTMENT", null);
+    String emailA = "empa-" + SEQ.incrementAndGet() + "@example.com";
+    createEmployee(
+        companyA, unitA, "Nhân Viên Công Ty A", "Nhân viên", LocalDate.of(2024, 1, 2), emailA);
+    String colleagueB = createEmployee(companyB, unitB, "Đồng Nghiệp Công Ty B", "Trưởng phòng B");
+    appointHead(companyB, unitB, "UB", "Phòng B", "DEPARTMENT", null, colleagueB);
+
+    // Employee scoped only to company A (Nhân viên = SELF role)
+    String accountA = fx.accountWithRole(companyA, "Nhân viên");
+    // Link account email or any plain authenticated account in company A
+    ApiClient userA = fx.login(accountA);
+
+    HttpResponse<String> dir = userA.get("/api/v1/directory?companyId=" + companyB);
+    assertThat(dir.statusCode()).as(dir.body()).isEqualTo(200);
+    JsonNode dirBody = json.readTree(dir.body());
+    assertThat(dirBody.get("content")).hasSize(1);
+    assertThat(dirBody.get("content").get(0).get("id").asString()).isEqualTo(colleagueB);
+    assertThat(dirBody.get("content").get(0).has("nationalId")).isFalse();
+    assertThat(dirBody.get("content").get(0).has("leavingOn")).isFalse();
+
+    HttpResponse<String> chart = userA.get("/api/v1/org-chart");
+    assertThat(chart.statusCode()).as(chart.body()).isEqualTo(200);
+    JsonNode chartBody = json.readTree(chart.body());
+    assertThat(chartBody.get("companies"))
+        .anySatisfy(c -> assertThat(c.get("id").asString()).isEqualTo(companyA))
+        .anySatisfy(c -> assertThat(c.get("id").asString()).isEqualTo(companyB));
+    assertThat(chartBody.get("units"))
+        .anySatisfy(u -> {
+          assertThat(u.get("id").asString()).isEqualTo(unitB);
+          assertThat(u.get("headName").asString()).isEqualTo("Đồng Nghiệp Công Ty B");
+        });
+
+    try (ApiClient anon = new ApiClient(port)) {
+      assertThat(anon.get("/api/v1/directory").statusCode()).isEqualTo(401);
+      assertThat(anon.get("/api/v1/org-chart").statusCode()).isEqualTo(401);
+    }
+  }
+
+  @Test
+  void supportsUnaccentSearchConcurrentPostsAndExcludesFutureHires() {
+    String companyA = newCompany("DIRA");
+    String unitA = newUnit(companyA, "UA", "Phòng Kỹ thuật", "DEPARTMENT", null);
+    String unitB = newUnit(companyA, "UB", "Phòng Vận hành", "DEPARTMENT", null);
+    String subUnitB = newUnit(companyA, "UBS", "Tổ Bảo trì", "DEPARTMENT", unitB);
+
+    String empA = createEmployee(companyA, unitA, "Lê Kiêm Nhiệm", "Kỹ sư");
+    // Two concurrent posts inside unitB subtree -> must appear only ONCE when paging unitB!
+    addConcurrentPost(empA, unitB, "Phó phòng vận hành");
+    addConcurrentPost(empA, subUnitB, "Tổ trưởng bảo trì");
+
+    String futureC =
+        createEmployee(
+            companyA,
+            unitB,
+            "Hoàng Chưa Vào Làm",
+            "Nhân viên",
+            LocalDate.now(VN_ZONE).plusDays(5),
+            null);
+    String empD = createEmployee(companyA, unitA, "Nguyễn Văn Ánh", "Chuyên viên");
+    String empD2 = createEmployee(companyA, unitA, "Đặng Thị Đào", "Nhân viên");
+
+    // Accent-insensitive Vietnamese search ("van anh" -> "Nguyễn Văn Ánh", "dang thi dao" -> "Đặng
+    // Thị Đào")
+    HttpResponse<String> unaccentSearch =
+        admin.get("/api/v1/directory?companyId=" + companyA + "&q=van%20anh");
+    assertThat(unaccentSearch.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(unaccentSearch.body()).get("content"))
+        .singleElement()
+        .satisfies(e -> assertThat(e.get("id").asString()).isEqualTo(empD));
+
+    HttpResponse<String> strokeSearch =
+        admin.get("/api/v1/directory?companyId=" + companyA + "&q=dang%20thi%20dao");
+    assertThat(strokeSearch.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(strokeSearch.body()).get("content"))
+        .singleElement()
+        .satisfies(e -> assertThat(e.get("id").asString()).isEqualTo(empD2));
+
+    // Unit-name unaccent search ("van hanh" matches empA via concurrent unitB!)
+    HttpResponse<String> unitNameSearch =
+        admin.get("/api/v1/directory?companyId=" + companyA + "&q=van%20hanh");
+    assertThat(unitNameSearch.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(unitNameSearch.body()).get("content"))
+        .singleElement()
+        .satisfies(e -> assertThat(e.get("id").asString()).isEqualTo(empA));
+
+    // Filter by unitB includes empA (with concurrentPosts) once, excludes futureC
+    HttpResponse<String> byUnitB =
+        admin.get("/api/v1/directory?companyId=" + companyA + "&unitId=" + unitB);
+    assertThat(byUnitB.statusCode()).isEqualTo(200);
+    JsonNode unitEntries = json.readTree(byUnitB.body()).get("content");
+    assertThat(unitEntries).hasSize(1);
+    assertThat(unitEntries.get(0).get("id").asString()).isEqualTo(empA);
+    assertThat(unitEntries.get(0).get("concurrentPosts")).hasSize(2);
+    assertThat(byUnitB.body()).doesNotContain(futureC);
+
+    // Org chart counts empA ONLY in unitA (primary), 0 in unitB/subUnitB, excludes futureC
+    HttpResponse<String> orgRes = admin.get("/api/v1/org-chart?companyId=" + companyA);
+    assertThat(orgRes.statusCode()).isEqualTo(200);
+    Map<String, JsonNode> units = unitsById(json.readTree(orgRes.body()).get("units"));
+    assertThat(units.get(unitA).get("directEmployeeCount").asLong()).isEqualTo(3L);
+    assertThat(units.get(unitB).get("directEmployeeCount").asLong()).isZero();
+    assertThat(units.get(subUnitB).get("directEmployeeCount").asLong()).isZero();
+  }
+
+  private void addConcurrentPost(String employeeId, String unitId, String jobTitle) {
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("unitId", unitId);
+    body.put("jobTitle", jobTitle);
+    body.put("startDate", LocalDate.now(VN_ZONE).minusDays(1).toString());
+    HttpResponse<String> res =
+        admin.post(
+            "/api/v1/employees/" + employeeId + "/concurrent-posts", json.writeValueAsString(body));
+    assertThat(res.statusCode()).as(res.body()).isEqualTo(201);
   }
 
   private String newCompany(String prefixTag) {

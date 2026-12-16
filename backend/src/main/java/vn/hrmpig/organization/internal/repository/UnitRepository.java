@@ -33,6 +33,14 @@ public interface UnitRepository extends JpaRepository<Unit, UUID> {
   @Query("select u.id from Unit u where u.unitPath like concat(:path, '%')")
   List<UUID> findIdsUnderPath(@Param("path") String path);
 
+  /** Ids of visible units whose name matches {@code pattern} (case- and accent-insensitive). */
+  @Query(
+      value =
+          "select u.id from org_unit u where unaccent(lower(u.name)) like unaccent(:pattern)"
+              + " escape '\\'",
+      nativeQuery = true)
+  List<UUID> findIdsByNameUnaccent(@Param("pattern") String pattern);
+
   /** The unit still has sub-units. */
   boolean existsByParentId(UUID parentId);
 
