@@ -34,6 +34,18 @@ public interface EmployeeRepository
   List<Employee> findLeftBefore(@Param("today") LocalDate today);
 
   /**
+   * Terminated employees of {@code companyId} whose last working day is strictly before {@code
+   * cutoff} and have not yet been pseudonymized (US-52, TASK-073).
+   */
+  @Query(
+      "select e from Employee e where e.companyId = :companyId"
+          + " and e.status = vn.hrmpig.employee.EmployeeStatus.TERMINATED"
+          + " and e.leavingOn is not null and e.leavingOn < :cutoff"
+          + " and e.pseudonymizedAt is null order by e.id")
+  List<Employee> findDueForPseudonymization(
+      @Param("companyId") UUID companyId, @Param("cutoff") LocalDate cutoff);
+
+  /**
    * National-id blind indexes among {@code hashes} already held by a working employee (BR-04).
    * Called with the group-wide tenant context: the rule spans companies.
    */
@@ -130,5 +142,14 @@ public interface EmployeeRepository
           + "e.companyId, e.id, e.unitId, e.accountId, e.hireDate, e.leavingOn)"
           + " from Employee e where e.companyId in :companyIds")
   List<HeadcountRows.EmployeeRow> findHeadcountRows(
+      @Param("companyIds") Collection<UUID> companyIds);
+
+  /** Minimal non-PII employee rows across companies for HR dashboard aggregation (US-48). */
+  @Query(
+      "select new vn.hrmpig.employee.internal.dto.HeadcountRows$DashboardEmployeeRow("
+          + "e.companyId, e.id, e.unitId, e.accountId, e.code, e.fullName, e.gender,"
+          + " e.dateOfBirth, e.hireDate, e.leavingOn, e.status)"
+          + " from Employee e where e.companyId in :companyIds")
+  List<HeadcountRows.DashboardEmployeeRow> findDashboardRows(
       @Param("companyIds") Collection<UUID> companyIds);
 }

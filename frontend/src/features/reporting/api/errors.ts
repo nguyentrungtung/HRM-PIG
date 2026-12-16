@@ -5,6 +5,7 @@ const ERROR_KEYS: Record<string, string> = {
   REPORTING_INVALID_DATE_RANGE: 'reporting.errors.invalidDateRange',
   REPORTING_EXPORT_TOO_LARGE: 'reporting.errors.exportTooLarge',
   REPORTING_INVALID_MONTH: 'reporting.errors.invalidMonth',
+  REPORTING_UNIT_REQUIRES_COMPANY: 'reporting.errors.unitRequiresCompany',
   COMMON_FORBIDDEN: 'reporting.errors.forbidden',
 };
 

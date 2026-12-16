@@ -998,6 +998,36 @@ paths:
           $ref: "#/components/responses/Problem"
         "404":
           $ref: "#/components/responses/Problem"
+  /employees/reidentify:
+    post:
+      tags: [employee]
+      operationId: reidentifyEmployee
+      summary: Re-identify a pseudonymized employee record (Data Admin only)
+      description: >-
+        Decrypts the original identity for 5 minutes (Cache-Control: no-store) when requested by a non-SYSTEM_ADMIN
+        account holding PRIVACY:VIEW in the record's company, with a reason of 10..500 characters (US-52, BR-43).
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReidentifyRequest" }
+      responses:
+        "200":
+          description: Decrypted identity payload (valid 300 seconds, no export)
+          headers:
+            Cache-Control:
+              schema: { type: string }
+              description: no-store
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReidentifyResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /directory:
     get:
       tags: [employee]
@@ -4710,6 +4740,49 @@ paths:
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/privacy-settings:
+    get:
+      tags: [employee]
+      operationId: getPrivacySettings
+      summary: Company pseudonymization retention settings
+      description: Returns pseudonymizeAfterYears (1..100, default 10) for the company (US-52, ADR-0015).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Company privacy retention settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacySettingsResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [employee]
+      operationId: updatePrivacySettings
+      summary: Update company pseudonymization retention years
+      description: Updates pseudonymizeAfterYears (1..100) with optimistic locking (US-52, ADR-0015).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PrivacySettingsRequest" }
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PrivacySettingsResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
   /companies/{companyId}/advances/unsettled-summary:
     get:
       tags: [advance]
@@ -5432,6 +5505,26 @@ paths:
               schema:
                 type: array
                 items: { $ref: "#/components/schemas/UnitHeadcountItem" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /reports/dashboard:
+    get:
+      tags: [reporting]
+      operationId: getHrDashboard
+      summary: Scoped HR dashboard overview metrics and operational widgets
+      description: Needs REPORTS:VIEW. Monthly KPIs, structure breakdowns and birthdays reflect the chosen month; expiring contracts (30d), expiring documents (30d) and pending requests always reflect today in Asia/Ho_Chi_Minh.
+      parameters:
+        - { name: month, in: query, required: false, description: Month as YYYY-MM (defaults to current month in Asia/Ho_Chi_Minh), schema: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" } }
+        - { name: companyId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: unitId, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: HR dashboard metrics and widgets within caller scope
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HrDashboardResponse" }
         "400": { $ref: "#/components/responses/Problem" }
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
@@ -6759,7 +6852,7 @@ components:
     Feature:
       type: string
       description: Function group (BR-02)
-      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES, CALENDAR, ONBOARDING, CORRESPONDENCE]
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES, CALENDAR, ONBOARDING, CORRESPONDENCE, PRIVACY]
     PermissionAction:
       type: string
       enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
@@ -7347,6 +7440,8 @@ components:
           additionalProperties: { type: string }
         leavingOn: { type: [string, "null"], format: date, description: "Last working day once leaving is recorded (TASK-023)" }
         leavingReason: { type: [string, "null"] }
+        pseudonym: { type: [string, "null"], description: "PSN code once pseudonymized (US-52)" }
+        pseudonymizedAt: { type: [string, "null"], format: date-time, description: "Timestamp when pseudonymized (US-52)" }
     EmployeeListItem:
       type: object
       required: [id, code, fullName, companyId, unitId, jobTitle, email, phone, hireDate, status]
@@ -7362,6 +7457,55 @@ components:
         hireDate: { type: string, format: date }
         status: { $ref: "#/components/schemas/EmployeeStatus" }
         leavingOn: { type: [string, "null"], format: date, description: "Last working day once leaving is recorded (TASK-058)" }
+        pseudonym: { type: [string, "null"], description: "PSN code once pseudonymized (US-52)" }
+        pseudonymizedAt: { type: [string, "null"], format: date-time, description: "Timestamp when pseudonymized (US-52)" }
+    ReidentifyRequest:
+      type: object
+      required: [pseudonym, reason]
+      properties:
+        pseudonym: { type: string, minLength: 1, maxLength: 40 }
+        reason: { type: string, minLength: 10, maxLength: 500 }
+    ReidentifyResponse:
+      type: object
+      required: [employeeId, code, pseudonym, companyId, fullName, nationalId, phone, email, dependents, expiresAt, ttlSeconds]
+      properties:
+        employeeId: { type: string, format: uuid }
+        code: { type: string }
+        pseudonym: { type: string }
+        companyId: { type: string, format: uuid }
+        fullName: { type: string }
+        dateOfBirth: { type: [string, "null"], format: date }
+        nationalId: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        address: { type: [string, "null"] }
+        taxCode: { type: [string, "null"] }
+        socialInsuranceNo: { type: [string, "null"] }
+        bankAccount: { type: [string, "null"] }
+        bankName: { type: [string, "null"] }
+        emergencyContact:
+          oneOf:
+            - $ref: "#/components/schemas/EmergencyContact"
+            - type: "null"
+        dependents:
+          type: array
+          items: { $ref: "#/components/schemas/Dependent" }
+        pseudonymizedAt: { type: [string, "null"], format: date-time }
+        expiresAt: { type: string, format: date-time }
+        ttlSeconds: { type: integer }
+    PrivacySettingsRequest:
+      type: object
+      required: [pseudonymizeAfterYears, version]
+      properties:
+        pseudonymizeAfterYears: { type: integer, minimum: 1, maximum: 100 }
+        version: { type: integer, format: int64 }
+    PrivacySettingsResponse:
+      type: object
+      required: [companyId, pseudonymizeAfterYears, version]
+      properties:
+        companyId: { type: string, format: uuid }
+        pseudonymizeAfterYears: { type: integer }
+        version: { type: integer, format: int64 }
     EmployeePage:
       type: object
       required: [content, page, size, totalElements, totalPages]
@@ -7970,6 +8114,7 @@ components:
         name: { type: string, maxLength: 200 }
         sensitive: { type: boolean }
         requiresExpiry: { type: boolean }
+        mandatory: { type: boolean }
         active: { type: boolean }
     DocumentTypeResponse:
       type: object
@@ -7981,6 +8126,7 @@ components:
         name: { type: string }
         sensitive: { type: boolean }
         requiresExpiry: { type: boolean }
+        mandatory: { type: boolean }
         active: { type: boolean }
     EmployeeDocumentResponse:
       type: object
@@ -8893,6 +9039,133 @@ components:
           oneOf:
             - $ref: "#/components/schemas/CompanyHeadcountItem"
             - type: "null"
+    DashboardKpis:
+      type: object
+      required: [opening, joined, left, closing, turnoverRatePct]
+      properties:
+        opening: { type: integer, format: int64 }
+        joined: { type: integer, format: int64 }
+        left: { type: integer, format: int64 }
+        closing: { type: integer, format: int64 }
+        turnoverRatePct: { type: number, format: double }
+    UnitStructureItem:
+      type: object
+      required: [unitId, unitCode, unitName, count]
+      properties:
+        unitId: { type: string, format: uuid }
+        unitCode: { type: string }
+        unitName: { type: string }
+        count: { type: integer, format: int64 }
+    GenderBreakdown:
+      type: object
+      required: [male, female, other]
+      properties:
+        male: { type: integer, format: int64 }
+        female: { type: integer, format: int64 }
+        other: { type: integer, format: int64 }
+    DashboardExpiringContractItem:
+      type: object
+      required: [contractId, employeeId, employeeCode, employeeName, contractNumber, endDate, daysRemaining]
+      properties:
+        contractId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        contractNumber: { type: string }
+        endDate: { type: string, format: date }
+        daysRemaining: { type: integer, format: int64 }
+    ExpiringContractsWidget:
+      type: object
+      required: [totalCount, items]
+      properties:
+        totalCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardExpiringContractItem" }
+    DashboardExpiringDocumentItem:
+      type: object
+      required: [documentId, employeeId, employeeName, docTypeName, originalName, sensitive, canAccess, expiresAt, daysRemaining]
+      properties:
+        documentId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeName: { type: string }
+        docTypeName: { type: string }
+        originalName: { type: string }
+        sensitive: { type: boolean }
+        canAccess: { type: boolean }
+        expiresAt: { type: string, format: date }
+        daysRemaining: { type: integer, format: int64 }
+    ExpiringDocumentsWidget:
+      type: object
+      required: [accessible, totalCount, items]
+      properties:
+        accessible: { type: boolean }
+        totalCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardExpiringDocumentItem" }
+    DashboardBirthdayItem:
+      type: object
+      required: [employeeId, employeeCode, fullName, birthMonth, birthDay]
+      properties:
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        fullName: { type: string }
+        unitId: { type: [string, "null"], format: uuid }
+        unitName: { type: [string, "null"] }
+        birthMonth: { type: integer, format: int32 }
+        birthDay: { type: integer, format: int32 }
+    BirthdaysWidget:
+      type: object
+      required: [totalCount, items]
+      properties:
+        totalCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardBirthdayItem" }
+    DashboardPendingRequestItem:
+      type: object
+      required: [requestId, employeeId, submitterName, typeName, status, submittedAt]
+      properties:
+        requestId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        submitterName: { type: string }
+        typeName: { type: string }
+        status: { type: string }
+        fromDate: { type: [string, "null"], format: date }
+        toDate: { type: [string, "null"], format: date }
+        submittedAt: { type: string, format: date-time }
+    PendingRequestsWidget:
+      type: object
+      required: [accessible, totalCount, items]
+      properties:
+        accessible: { type: boolean }
+        totalCount: { type: integer, format: int64 }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/DashboardPendingRequestItem" }
+    HrDashboardResponse:
+      type: object
+      required: [month, periodStart, periodEnd, asOf, today, scope, kpis, unitBreakdown, genderBreakdown, contractBreakdown, expiringContracts, expiringDocuments, birthdays, pendingRequests]
+      properties:
+        month: { type: string }
+        periodStart: { type: string, format: date }
+        periodEnd: { type: string, format: date }
+        asOf: { type: string, format: date }
+        today: { type: string, format: date }
+        scope: { $ref: "#/components/schemas/HeadcountReportScope" }
+        companyId: { type: [string, "null"], format: uuid }
+        unitId: { type: [string, "null"], format: uuid }
+        kpis: { $ref: "#/components/schemas/DashboardKpis" }
+        unitBreakdown:
+          type: array
+          items: { $ref: "#/components/schemas/UnitStructureItem" }
+        genderBreakdown: { $ref: "#/components/schemas/GenderBreakdown" }
+        contractBreakdown: { $ref: "#/components/schemas/ContractBreakdown" }
+        expiringContracts: { $ref: "#/components/schemas/ExpiringContractsWidget" }
+        expiringDocuments: { $ref: "#/components/schemas/ExpiringDocumentsWidget" }
+        birthdays: { $ref: "#/components/schemas/BirthdaysWidget" }
+        pendingRequests: { $ref: "#/components/schemas/PendingRequestsWidget" }
     OrgChartCompany:
       type: object
       required: [id, code, name, employeeCount]

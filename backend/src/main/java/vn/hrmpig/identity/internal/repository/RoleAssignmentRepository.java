@@ -53,4 +53,10 @@ public interface RoleAssignmentRepository extends JpaRepository<RoleAssignment, 
 
   /** True when somebody holds the role. */
   boolean existsByRoleId(UUID roleId);
+
+  /** True when a system administrator account holds the role (BR-43 role separation). */
+  @Query(
+      "select count(r) > 0 from RoleAssignment r, Account a"
+          + " where a.id = r.accountId and r.roleId = :roleId and a.systemAdmin = true")
+  boolean existsSystemAdminHolder(@Param("roleId") UUID roleId);
 }

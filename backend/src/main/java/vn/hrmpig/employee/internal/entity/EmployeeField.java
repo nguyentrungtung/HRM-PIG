@@ -29,7 +29,9 @@ public enum EmployeeField {
   /** Last working day and reason (TASK-023). */
   LEAVING,
   /** Working state (left on the last working day, TASK-023). */
-  STATUS;
+  STATUS,
+  /** Record pseudonymized past company retention (US-52, TASK-073). */
+  PSEUDONYM;
 
   /** Fields that are encrypted and masked (BR-03). */
   public static final Set<EmployeeField> SENSITIVE =

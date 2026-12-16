@@ -92,7 +92,7 @@ flowchart LR
 | T-12 | API công khai | D: dồn yêu cầu, file lớn, nhập file lớn | M | M | Medium | SEC-02, giới hạn kích thước, job nền (ADR-0005) | planned |
 | T-13 | DB/Redis/Garage | I/T: truy cập trực tiếp từ Internet | L | H | Medium | SEC-16 (không publish cổng, mật khẩu dịch vụ, mạng nội bộ) | implemented (TASK-044): chỉ `traefik` mở 80/443; `postgres`/`redis`/`garage` cô lập trên mạng `internal: true`, Redis bật `--requirepass` + AOF, kiểm cổng tự động bằng `deploy/check-ports.sh` |
 | T-14 | sao lưu | I: lộ bản sao lưu | L | H | Medium | SEC-17 (mã hoá backup, khoá riêng) | planned — kit-devops |
-| T-15 | bảng tái định danh | I: tra danh tính người đã nghỉ | L | H | Medium | SEC-18 (ADR-0015) | planned |
+| T-15 | bảng tái định danh | I: tra danh tính người đã nghỉ | L | H | Medium | SEC-18 (ADR-0015) | implemented (TASK-073): `emp_reidentification` mã hoá AES-256-GCM bằng khoá riêng `APP_REID_KEY` + xoay `key_version`, chặn `SYSTEM_ADMIN` giữ `PRIVACY:VIEW` hoặc gọi `/reidentify`, bắt buộc lý do ≥ 10 ký tự ghi `audit_log`, trả `Cache-Control: no-store` và tự xoá trên UI sau 5 phút không export |
 | T-16 | link email (đặt lại mật khẩu, mời) | S: dùng lại/đoán token | L | H | Medium | token một lần 32 byte, lưu SHA-256, 30 phút (ADR-0013) | planned |
 | T-17 | chuỗi cung ứng | T: thư viện/ảnh Docker độc | M | H | High | SEC-19 | partial (TASK-044): `.github/workflows/cd.yml` ghim SHA toàn bộ action và quét Trivy image `HIGH,CRITICAL` trước deploy; phần `ci.yml` có Trivy fs + SBOM |
 | T-18 | chấm công web | S: chấm công hộ, giả vị trí GPS/IP | M | M | Medium | kiểm vùng IP/GPS phía máy chủ (US-20), ghi IP + thiết bị; giả GPS không chặn được hoàn toàn → báo cáo bất thường | planned |
@@ -119,7 +119,7 @@ Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task 
 | SEC-15 | `audit_log` chỉ thêm (không UPDATE/DELETE với user ứng dụng), lưu ≥ 2 năm, có ai/lúc nào/đối tượng/trường/hành động/IP | V16 | BR-20, NFR-04 |
 | SEC-16 | PostgreSQL, Redis (có mật khẩu + AOF), Garage không publish cổng ra Internet (`internal: true`); user DB của ứng dụng không phải superuser (RLS có hiệu lực) | V13 | kit-devops (`compose/compose.prod.yaml`, `deploy/check-ports.sh`, TASK-044) |
 | SEC-17 | Bản sao lưu mã hoá, khoá lưu tách khỏi máy chủ; thử khôi phục định kỳ | V14 | kit-devops |
-| SEC-18 | Bút danh hoá sau 10 năm nghỉ việc; tra lại danh tính chỉ quyền `privacy.reidentify`, nhập lý do, ghi nhật ký | V8/V14 | ADR-0015 |
+| SEC-18 | Bút danh hoá sau N năm nghỉ việc (mặc định 10, cấu hình 1..100); tra lại danh tính chỉ quyền `PRIVACY:VIEW` (không phải `SYSTEM_ADMIN`), nhập lý do ≥ 10 ký tự, ghi nhật ký; giấy tờ không bắt buộc > 2 năm chỉ Data Admin xem; xoá IP/GPS chấm công > 12 tháng sau chốt kỳ công | V8/V14 | ADR-0015 (TASK-073) |
 | SEC-19 | SBOM mỗi bản build, OWASP dependency-check (CVSS ≥ 7 chặn build), `npm audit`, trivy quét ảnh; phiên bản thư viện/action/ảnh ghim cố định; giấy phép không copyleft mạnh | V15 | CI |
 | SEC-20 | Thông báo email khi đăng nhập từ thiết bị/IP mới và khi đổi mật khẩu; quản trị xem danh sách phiên và thu hồi | V6/V7 | US-09, US-10, US-49 — TASK-023: email thiết bị mới, người dùng xem/đăng xuất phiên, quản trị thu hồi mọi phiên; TASK-078: email thông báo khi đổi mật khẩu (sau commit, lỗi SMTP ghi log không chặn thao tác) |
 

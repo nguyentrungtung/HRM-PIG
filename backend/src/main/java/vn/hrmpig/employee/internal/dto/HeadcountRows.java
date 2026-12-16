@@ -3,6 +3,8 @@ package vn.hrmpig.employee.internal.dto;
 import java.time.LocalDate;
 import java.util.UUID;
 import vn.hrmpig.employee.ContractType;
+import vn.hrmpig.employee.EmployeeStatus;
+import vn.hrmpig.employee.Gender;
 
 /**
  * Minimal non-PII projections read by {@code employee} repositories for headcount reports (US-23).
@@ -24,6 +26,20 @@ public final class HeadcountRows {
       this(null, id, unitId, null, hireDate, leavingOn);
     }
   }
+
+  /** Minimal employee slice with non-PII attributes needed by the HR dashboard (US-48). */
+  public record DashboardEmployeeRow(
+      UUID companyId,
+      UUID id,
+      UUID unitId,
+      UUID accountId,
+      String code,
+      String fullName,
+      Gender gender,
+      LocalDate dateOfBirth,
+      LocalDate hireDate,
+      LocalDate leavingOn,
+      EmployeeStatus status) {}
 
   /** Minimal primary assignment slice for period-end unit lookup. */
   public record AssignmentRow(

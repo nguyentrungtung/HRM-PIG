@@ -56,7 +56,9 @@ public enum EmployeeErrorCode implements ErrorCode {
   /** The employee has already left: leaving can no longer change (TASK-023 AC16). */
   LEAVING_NOT_CANCELLABLE(HttpStatus.CONFLICT),
   /** The account has no employee record ("my profile"). */
-  PROFILE_NOT_LINKED(HttpStatus.NOT_FOUND);
+  PROFILE_NOT_LINKED(HttpStatus.NOT_FOUND),
+  /** Pseudonymized records cannot be modified directly (US-52, TASK-073). */
+  PSEUDONYMIZED(HttpStatus.CONFLICT);
 
   private final HttpStatus status;
 

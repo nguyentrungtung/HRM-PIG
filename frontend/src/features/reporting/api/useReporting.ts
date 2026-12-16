@@ -15,7 +15,23 @@ export type AuditLogPageResponse = components['schemas']['AuditLogPageResponse']
 export type CompanyHeadcountItem = components['schemas']['CompanyHeadcountItem'];
 export type UnitHeadcountItem = components['schemas']['UnitHeadcountItem'];
 export type HeadcountReportResponse = components['schemas']['HeadcountReportResponse'];
+export type HrDashboardResponse = components['schemas']['HrDashboardResponse'];
+export type ExpiringContractsWidget = components['schemas']['ExpiringContractsWidget'];
+export type ExpiringDocumentsWidget = components['schemas']['ExpiringDocumentsWidget'];
+export type BirthdaysWidget = components['schemas']['BirthdaysWidget'];
+export type PendingRequestsWidget = components['schemas']['PendingRequestsWidget'];
+export type DashboardExpiringContractItem = components['schemas']['DashboardExpiringContractItem'];
+export type DashboardExpiringDocumentItem = components['schemas']['DashboardExpiringDocumentItem'];
+export type DashboardBirthdayItem = components['schemas']['DashboardBirthdayItem'];
+export type DashboardPendingRequestItem = components['schemas']['DashboardPendingRequestItem'];
+export type UnitStructureItem = components['schemas']['UnitStructureItem'];
 type Problem = components['schemas']['Problem'];
+
+export interface HrDashboardFilters {
+  month: string;
+  companyId?: string;
+  unitId?: string;
+}
 
 export interface AuditLogFilters {
   companyId?: string;
@@ -38,6 +54,14 @@ export const reportingKeys = {
     [...reportingKeys.all, 'headcount', month, companyId ?? ''] as const,
   headcountUnits: (companyId: string, month: string) =>
     [...reportingKeys.all, 'headcountUnits', companyId, month] as const,
+  dashboard: (filters: HrDashboardFilters) =>
+    [
+      ...reportingKeys.all,
+      'dashboard',
+      filters.month,
+      filters.companyId ?? '',
+      filters.unitId ?? '',
+    ] as const,
 };
 
 function fail(response: Response, error: Problem | undefined): never {
@@ -168,6 +192,32 @@ export function useExportHeadcountReport(): UseMutationResult<
     mutationFn: async ({ month, companyId }) => {
       const qs = buildSearchParams({ month, companyId });
       await downloadXlsx(`/reports/headcount/export${qs}`, `bao-cao-nhan-su-${month}.xlsx`);
+    },
+  });
+}
+
+export function useHrDashboard(
+  filters: HrDashboardFilters,
+  enabled = true,
+): UseQueryResult<HrDashboardResponse> {
+  return useQuery({
+    queryKey: reportingKeys.dashboard(filters),
+    enabled,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/reports/dashboard', {
+        params: {
+          query: {
+            month: filters.month,
+            companyId: filters.companyId,
+            unitId: filters.unitId,
+          },
+        },
+      });
+      if (!response.ok || !data) {
+        fail(response, error);
+      }
+      return data;
     },
   });
 }

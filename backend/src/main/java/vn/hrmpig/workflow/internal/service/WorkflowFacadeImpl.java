@@ -28,18 +28,21 @@ class WorkflowFacadeImpl implements WorkflowFacade {
   private final RequestRepository requests;
   private final RequestTypeRepository requestTypes;
   private final ApprovedRequestReader approved;
+  private final WorkflowGuard guard;
 
   WorkflowFacadeImpl(
       RequestService requestService,
       RequestDecisionService decisionService,
       RequestRepository requests,
       RequestTypeRepository requestTypes,
-      ApprovedRequestReader approved) {
+      ApprovedRequestReader approved,
+      WorkflowGuard guard) {
     this.requestService = requestService;
     this.decisionService = decisionService;
     this.requests = requests;
     this.requestTypes = requestTypes;
     this.approved = approved;
+    this.guard = guard;
   }
 
   @Override
@@ -63,6 +66,12 @@ class WorkflowFacadeImpl implements WorkflowFacade {
         .filter(type -> type.getStatus() == RequestTypeStatus.ACTIVE)
         .map(type -> !type.getSteps().isEmpty())
         .orElse(false);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public PendingRequestsSummary pendingSummary(PendingRequestsQuery query) {
+    return approved.pendingSummary(query, guard.caller());
   }
 
   @Override

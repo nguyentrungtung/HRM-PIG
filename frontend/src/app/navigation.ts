@@ -73,6 +73,11 @@ const MENU: readonly MenuEntry[] = [
         authority: 'EMPLOYEES:VIEW',
       },
       {
+        to: paths.reidentify,
+        label: 'employee.reidentify.nav',
+        authority: 'PRIVACY:VIEW',
+      },
+      {
         to: paths.documentLibrary,
         label: 'document.nav.library',
         authority: 'DOCUMENTS:VIEW',

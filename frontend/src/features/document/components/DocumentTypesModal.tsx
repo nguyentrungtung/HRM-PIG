@@ -25,6 +25,21 @@ interface TypeFormValues {
   name: string;
   sensitive?: boolean;
   requiresExpiry?: boolean;
+  mandatory?: boolean;
+}
+
+function flagColumn(
+  title: string,
+  dataIndex: 'sensitive' | 'requiresExpiry' | 'mandatory',
+  color: string,
+  label: string,
+): ColumnsType<DocumentType>[number] {
+  return {
+    title,
+    dataIndex,
+    key: dataIndex,
+    render: (v: boolean | undefined) => (v ? <Tag color={color}>{label}</Tag> : '—'),
+  };
 }
 
 function buildColumns(
@@ -36,19 +51,19 @@ function buildColumns(
   return [
     { title: t('document.types.code'), dataIndex: 'code', key: 'code' },
     { title: t('document.types.name'), dataIndex: 'name', key: 'name' },
-    {
-      title: t('document.types.sensitive'),
-      dataIndex: 'sensitive',
-      key: 'sensitive',
-      render: (v: boolean) => (v ? <Tag color="red">{t('document.types.sensitive')}</Tag> : '—'),
-    },
-    {
-      title: t('document.types.requiresExpiry'),
-      dataIndex: 'requiresExpiry',
-      key: 'requiresExpiry',
-      render: (v: boolean) =>
-        v ? <Tag color="blue">{t('document.types.requiresExpiry')}</Tag> : '—',
-    },
+    flagColumn(t('document.types.sensitive'), 'sensitive', 'red', t('document.types.sensitive')),
+    flagColumn(
+      t('document.types.requiresExpiry'),
+      'requiresExpiry',
+      'blue',
+      t('document.types.requiresExpiry'),
+    ),
+    flagColumn(
+      t('document.types.mandatory'),
+      'mandatory',
+      '#531dab',
+      t('document.types.mandatory'),
+    ),
     {
       title: t('document.columns.status'),
       key: 'active',
@@ -124,6 +139,9 @@ function AddTypeForm(props: {
       <Form.Item name="requiresExpiry" valuePropName="checked">
         <Checkbox>{t('document.types.requiresExpiry')}</Checkbox>
       </Form.Item>
+      <Form.Item name="mandatory" valuePropName="checked">
+        <Checkbox>{t('document.types.mandatory')}</Checkbox>
+      </Form.Item>
       <Space>
         <Button type="primary" htmlType="submit" loading={props.loading}>
           {t('document.types.save')}
@@ -169,6 +187,7 @@ function useDocumentTypeActions(companyId: string) {
       name: values.name,
       sensitive: values.sensitive ?? false,
       requiresExpiry: values.requiresExpiry ?? false,
+      mandatory: values.mandatory ?? false,
     });
     notify.success('document.done.typeSaved');
     setAdding(false);

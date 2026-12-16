@@ -36,6 +36,15 @@ public interface ContractRepository extends JpaRepository<EmploymentContract, UU
   List<EmploymentContract> findEndingBetween(
       @Param("companyId") UUID companyId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 
+  /** Running contracts across companies ending in {@code [from, to]}, soonest first. */
+  @Query(
+      "select c from EmploymentContract c where c.companyId in :companyIds and c.terminatedOn is"
+          + " null and c.endDate between :from and :to order by c.endDate asc, c.id asc")
+  List<EmploymentContract> findEndingBetween(
+      @Param("companyIds") Collection<UUID> companyIds,
+      @Param("from") LocalDate from,
+      @Param("to") LocalDate to);
+
   /** Minimal contract rows across companies for headcount reporting. */
   @Query(
       "select new vn.hrmpig.employee.internal.dto.HeadcountRows$ContractRow("

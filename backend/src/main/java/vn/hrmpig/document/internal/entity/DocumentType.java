@@ -23,6 +23,9 @@ public class DocumentType extends CompanyScopedEntity {
   @Column(name = "requires_expiry", nullable = false)
   private boolean requiresExpiry;
 
+  @Column(name = "mandatory", nullable = false)
+  private boolean mandatory;
+
   @Column(name = "active", nullable = false)
   private boolean active = true;
 
@@ -37,11 +40,25 @@ public class DocumentType extends CompanyScopedEntity {
       String name,
       boolean sensitive,
       boolean requiresExpiry) {
+    this(groupId, companyId, code, name, sensitive, requiresExpiry, false);
+  }
+
+  /** Creates a new document type for a company with explicit mandatory retention flag. */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  public DocumentType(
+      UUID groupId,
+      UUID companyId,
+      String code,
+      String name,
+      boolean sensitive,
+      boolean requiresExpiry,
+      boolean mandatory) {
     super(groupId, companyId);
     this.code = code;
     this.name = name;
     this.sensitive = sensitive;
     this.requiresExpiry = requiresExpiry;
+    this.mandatory = mandatory;
     this.active = true;
   }
 
@@ -71,6 +88,14 @@ public class DocumentType extends CompanyScopedEntity {
 
   public void setRequiresExpiry(boolean requiresExpiry) {
     this.requiresExpiry = requiresExpiry;
+  }
+
+  public boolean isMandatory() {
+    return mandatory;
+  }
+
+  public void setMandatory(boolean mandatory) {
+    this.mandatory = mandatory;
   }
 
   public boolean isActive() {

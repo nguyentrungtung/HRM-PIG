@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -86,6 +87,30 @@ public interface WorkflowFacade {
    * @return the requests, oldest first
    */
   List<PendingRequest> pendingRequests(UUID companyId, LocalDate from, LocalDate to);
+
+  /**
+   * Read-only summary of open requests ({@code PENDING}, {@code IN_REVIEW}) visible to the caller
+   * for the HR dashboard (US-48).
+   */
+  PendingRequestsSummary pendingSummary(PendingRequestsQuery query);
+
+  /** Query parameters for {@link #pendingSummary(PendingRequestsQuery)}. */
+  record PendingRequestsQuery(Set<UUID> companyIds, Set<UUID> unitFilter, int limit) {}
+
+  /** Summary of open requests visible to the caller on the HR dashboard. */
+  record PendingRequestsSummary(
+      boolean accessible, long totalCount, List<PendingRequestSummaryItem> items) {}
+
+  /** One open request shown on the HR dashboard, oldest submitted first. */
+  record PendingRequestSummaryItem(
+      UUID requestId,
+      UUID employeeId,
+      String submitterName,
+      String typeName,
+      String status,
+      LocalDate fromDate,
+      LocalDate toDate,
+      Instant submittedAt) {}
 
   /**
    * An approved request as the timesheet sees it.

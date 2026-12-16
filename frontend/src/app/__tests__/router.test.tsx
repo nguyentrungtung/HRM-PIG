@@ -65,6 +65,7 @@ describe('routes', () => {
     ['/roles', 'access.nav.roles'],
     ['/accounts', 'access.nav.accounts'],
     ['/audit-logs', 'reporting.nav.auditLogs'],
+    ['/reports/dashboard', 'reporting.nav.dashboard'],
     ['/reports/headcount', 'reporting.nav.headcount'],
     ['/correspondence/registers', 'correspondence.nav.registers'],
     ['/correspondence/incoming', 'correspondence.nav.incoming'],

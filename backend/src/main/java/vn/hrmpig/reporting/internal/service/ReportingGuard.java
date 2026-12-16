@@ -66,6 +66,47 @@ class ReportingGuard {
         isWholeCompanyEverywhere(caller, selection.scoped()));
   }
 
+  DashboardScope requireDashboardScope(UUID requestedCompanyId, UUID requestedUnitId) {
+    CallerAccess caller = caller();
+    UUID groupId = organization.groupId();
+    if (caller.hasGroupAuthority(Feature.REPORTS, Action.VIEW)) {
+      TenantContext wholeGroup = requireGroupTenant(groupId, requestedCompanyId);
+      requireCompanyForUnit(requestedUnitId, requestedCompanyId);
+      Set<UUID> targetCompanies =
+          requestedCompanyId != null
+              ? Set.of(requestedCompanyId)
+              : Set.copyOf(organization.companyIds());
+      return new DashboardScope(
+          caller, wholeGroup, true, requestedCompanyId, requestedUnitId, targetCompanies, true);
+    }
+    CompanySelection selection = selectCompanies(caller, Feature.REPORTS, requestedCompanyId);
+    UUID effectiveCompanyId = resolveEffectiveCompany(requestedCompanyId, selection.scoped());
+    requireCompanyForUnit(requestedUnitId, effectiveCompanyId);
+    return new DashboardScope(
+        caller,
+        TenantContext.companies(groupId, selection.scoped()),
+        false,
+        effectiveCompanyId,
+        requestedUnitId,
+        selection.scoped(),
+        isWholeCompanyEverywhere(caller, selection.scoped()));
+  }
+
+  private static UUID resolveEffectiveCompany(UUID requestedCompanyId, Set<UUID> scoped) {
+    if (requestedCompanyId != null) {
+      return requestedCompanyId;
+    }
+    return scoped.size() == 1 ? scoped.iterator().next() : null;
+  }
+
+  private static void requireCompanyForUnit(UUID unitId, UUID effectiveCompanyId) {
+    if (unitId != null && effectiveCompanyId == null) {
+      throw new BusinessException(
+          ReportingErrorCode.UNIT_REQUIRES_COMPANY,
+          "Filtering by unit requires a specific company");
+    }
+  }
+
   private TenantContext requireGroupTenant(UUID groupId, UUID requestedCompanyId) {
     TenantContext wholeGroup = TenantContext.wholeGroup(groupId);
     if (requestedCompanyId != null && !companyExistsInGroup(requestedCompanyId, wholeGroup)) {
@@ -127,5 +168,14 @@ class ReportingGuard {
       boolean groupAuthorized,
       UUID filterCompanyId,
       UUID selfAuditCompanyId,
+      boolean wholeCompany) {}
+
+  record DashboardScope(
+      CallerAccess caller,
+      TenantContext tenant,
+      boolean groupAuthorized,
+      UUID effectiveCompanyId,
+      UUID unitId,
+      Set<UUID> companyIds,
       boolean wholeCompany) {}
 }

@@ -18,7 +18,8 @@ import org.springframework.validation.annotation.Validated;
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties({
   PasswordHashingConfig.Argon2Properties.class,
-  FieldCryptoProperties.class
+  FieldCryptoProperties.class,
+  ReidCryptoProperties.class
 })
 public class PasswordHashingConfig {
 

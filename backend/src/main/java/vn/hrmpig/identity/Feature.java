@@ -37,5 +37,7 @@ public enum Feature {
   /**
    * Incoming and outgoing correspondence registers, routing and numbering (US-42, US-43; TASK-071).
    */
-  CORRESPONDENCE
+  CORRESPONDENCE,
+  /** Re-identification of pseudonymized records and privacy retention rules (US-52, BR-43). */
+  PRIVACY
 }
