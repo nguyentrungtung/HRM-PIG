@@ -28,7 +28,11 @@ final class RequestMapper {
                     Collectors.mapping(
                         a ->
                             new RequestApproverResponse(
-                                a.getAccountId(), a.getEmployeeId(), a.getName()),
+                                a.getAccountId(),
+                                a.getEmployeeId(),
+                                a.getName(),
+                                a.getDelegatedFromAccountId(),
+                                a.getDelegatedFromName()),
                         Collectors.toList())));
     List<RequestStep> rawSteps = request.getSteps();
     List<RequestStepResponse> steps = new ArrayList<>(rawSteps.size());

@@ -9,6 +9,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
+import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.internal.dto.AssignmentDto;
 import vn.hrmpig.identity.internal.entity.Role;
@@ -27,16 +29,19 @@ class RoleAssigner {
   private final RoleAssignmentRepository assignments;
   private final OrganizationFacade organization;
   private final AccessService access;
+  private final AuditFacade audit;
 
   RoleAssigner(
       RoleRepository roles,
       RoleAssignmentRepository assignments,
       OrganizationFacade organization,
-      AccessService access) {
+      AccessService access,
+      AuditFacade audit) {
     this.roles = roles;
     this.assignments = assignments;
     this.organization = organization;
     this.access = access;
+    this.audit = audit;
   }
 
   /**
@@ -74,7 +79,18 @@ class RoleAssigner {
       created.add(
           new RoleAssignment(groupId, role.getCompanyId(), accountId, role.getId(), unitId));
     }
-    return assignments.saveAll(created);
+    List<RoleAssignment> saved = assignments.saveAll(created);
+    recordAssignmentAudit(accountId, saved, action);
+    return saved;
+  }
+
+  private void recordAssignmentAudit(UUID accountId, List<RoleAssignment> saved, Action action) {
+    AuditAction auditAction = action == Action.CREATE ? AuditAction.CREATE : AuditAction.UPDATE;
+    for (RoleAssignment assignment : saved) {
+      List<String> fields =
+          assignment.getUnitId() == null ? List.of("roleId") : List.of("roleId", "unitId");
+      IdentityAudit.recordAccount(audit, assignment.getCompanyId(), auditAction, accountId, fields);
+    }
   }
 
   /** Refuses (422) a role that is not a visible role of {@code companyId}. */

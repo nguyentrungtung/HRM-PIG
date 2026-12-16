@@ -1,7 +1,9 @@
 package vn.hrmpig.identity.internal.service;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -76,6 +78,17 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
         : accounts.findById(accountId).map(Account::getEmail);
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, String> emailsByAccountIds(Collection<UUID> accountIds) {
+    if (accountIds == null || accountIds.isEmpty()) {
+      return Map.of();
+    }
+    return accounts.findAllById(Set.copyOf(accountIds)).stream()
+        .filter(a -> a.getStatus() == AccountStatus.ACTIVE)
+        .collect(Collectors.toUnmodifiableMap(Account::getId, Account::getEmail));
+  }
+
   private List<String> companyEmails(UUID companyId, Feature feature, Action action) {
     Set<UUID> ids =
         assignments.findAccountIdsGranting(
@@ -126,6 +139,7 @@ class IdentityFacadeImpl implements IdentityFacade, CurrentAccess {
             account.email(),
             account.systemAdmin() || access.systemAdmin(),
             access.companyAuthorities(),
+            access.groupAuthorities(),
             access.scope()));
   }
 

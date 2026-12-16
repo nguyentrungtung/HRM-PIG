@@ -91,6 +91,29 @@ class WorkflowFacadeImpl implements WorkflowFacade {
         });
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<NotificationRequestInfo> notificationRequestInfo(UUID requestId) {
+    return requests
+        .findById(requestId)
+        .map(r -> {
+          String rejectionReason =
+              r.getSteps().stream()
+                  .filter(s -> s.getState() == StepState.REJECTED && s.getReason() != null)
+                  .map(vn.hrmpig.workflow.internal.entity.RequestStep::getReason)
+                  .findFirst()
+                  .orElse(null);
+          return new NotificationRequestInfo(
+              r.getId(),
+              r.getCompanyId(),
+              r.getTypeName(),
+              r.getSubmitterName(),
+              r.getStatus().name(),
+              r.getCurrentStep(),
+              rejectionReason);
+        });
+  }
+
   private static List<StepInfo> toStepInfos(List<RequestStepResponse> steps) {
     return steps.stream()
         .map(s ->

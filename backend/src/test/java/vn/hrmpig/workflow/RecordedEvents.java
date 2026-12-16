@@ -22,6 +22,11 @@ final class RecordedEvents {
     events.add(event);
   }
 
+  @EventListener
+  void on(RequestStepOverdue event) {
+    events.add(event);
+  }
+
   /** Events of the type recorded so far. */
   <T> List<T> of(Class<T> type) {
     return events.stream().filter(type::isInstance).map(type::cast).toList();
