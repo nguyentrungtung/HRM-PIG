@@ -121,7 +121,7 @@ Mỗi dòng trở thành yêu cầu + scenario trong OpenSpec change của task 
 | SEC-17 | Bản sao lưu mã hoá, khoá lưu tách khỏi máy chủ; thử khôi phục định kỳ | V14 | kit-devops |
 | SEC-18 | Bút danh hoá sau 10 năm nghỉ việc; tra lại danh tính chỉ quyền `privacy.reidentify`, nhập lý do, ghi nhật ký | V8/V14 | ADR-0015 |
 | SEC-19 | SBOM mỗi bản build, OWASP dependency-check (CVSS ≥ 7 chặn build), `npm audit`, trivy quét ảnh; phiên bản thư viện/action/ảnh ghim cố định; giấy phép không copyleft mạnh | V15 | CI |
-| SEC-20 | Thông báo email khi đăng nhập từ thiết bị/IP mới và khi đổi mật khẩu; quản trị xem danh sách phiên và thu hồi | V6/V7 | US-09, US-10, US-49 — TASK-023: email thiết bị mới, người dùng xem/đăng xuất phiên, quản trị thu hồi mọi phiên; **email khi đổi mật khẩu chưa làm** (ngoài AC của TASK-023) |
+| SEC-20 | Thông báo email khi đăng nhập từ thiết bị/IP mới và khi đổi mật khẩu; quản trị xem danh sách phiên và thu hồi | V6/V7 | US-09, US-10, US-49 — TASK-023: email thiết bị mới, người dùng xem/đăng xuất phiên, quản trị thu hồi mọi phiên; TASK-078: email thông báo khi đổi mật khẩu (sau commit, lỗi SMTP ghi log không chặn thao tác) |
 
 ## Abuse cases
 - Nhân viên đổi `employeeId` trong URL phiếu lương để xem lương đồng nghiệp → 403/404, ghi nhật ký (SEC-07).

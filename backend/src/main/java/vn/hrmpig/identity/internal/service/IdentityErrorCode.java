@@ -31,7 +31,9 @@ public enum IdentityErrorCode implements ErrorCode {
   /**
    * The password is right but the account was locked because its employee left (TASK-023 AC7, Q4).
    */
-  ACCOUNT_DEACTIVATED(HttpStatus.FORBIDDEN);
+  ACCOUNT_DEACTIVATED(HttpStatus.FORBIDDEN),
+  /** The employee profile with this e-mail has already left (BR-41, TASK-078 AC4). */
+  EMPLOYEE_LEFT(HttpStatus.UNPROCESSABLE_CONTENT);
 
   private final HttpStatus status;
 

@@ -1,5 +1,7 @@
 package vn.hrmpig.employee.internal.service;
 
+import java.time.Clock;
+import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.scheduling.annotation.Async;
@@ -8,11 +10,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
+import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.internal.entity.Employee;
 import vn.hrmpig.employee.internal.repository.EmployeeRepository;
+import vn.hrmpig.employee.internal.service.assignment.WorkDay;
 import vn.hrmpig.identity.AccountCreated;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
 
@@ -32,19 +37,23 @@ class AccountLinker {
   private final CurrentTenant currentTenant;
   private final TransactionTemplate transaction;
   private final ApplicationEventPublisher events;
+  private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   AccountLinker(
       EmployeeRepository employees,
       IdentityFacade identity,
       OrganizationFacade organization,
       CurrentTenant currentTenant,
       PlatformTransactionManager transactionManager,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      Clock clock) {
     this.events = events;
     this.employees = employees;
     this.identity = identity;
     this.organization = organization;
     this.currentTenant = currentTenant;
+    this.clock = clock;
     // own transaction: the group-wide tenant context applies when the connection is taken
     this.transaction = new TransactionTemplate(transactionManager);
     this.transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -62,7 +71,20 @@ class AccountLinker {
 
   /** Links an unlinked {@code employee} to the account with its e-mail, if there is one. */
   void link(Employee employee) {
-    employee.linkAccount(identity.accountIdByEmail(employee.getEmail()).orElse(null));
+    UUID accountId = identity.accountIdByEmail(employee.getEmail()).orElse(null);
+    if (accountId == null) {
+      employee.linkAccount(null);
+      return;
+    }
+    if (hasLeft(employee)) {
+      throw new BusinessException(
+          EmployeeErrorCode.LEAVING_NOT_CANCELLABLE,
+          "Cannot link an account to an employee who has already left");
+    }
+    employee.linkAccount(accountId);
+    if (employee.getLeavingOn() != null) {
+      identity.scheduleDeactivation(accountId, employee.getLeavingOn());
+    }
   }
 
   /**
@@ -77,7 +99,16 @@ class AccountLinker {
         employees
             .findByEmailIgnoreCase(event.email())
             .filter(e -> e.getAccountId() == null)
-            .ifPresent(e -> e.linkAccount(event.accountId())));
+            .ifPresent(e -> {
+              if (hasLeft(e)) {
+                identity.scheduleDeactivation(event.accountId(), WorkDay.today(clock).minusDays(1));
+                return;
+              }
+              e.linkAccount(event.accountId());
+              if (e.getLeavingOn() != null) {
+                identity.scheduleDeactivation(event.accountId(), e.getLeavingOn());
+              }
+            }));
   }
 
   /**
@@ -92,6 +123,12 @@ class AccountLinker {
             .findById(event.employeeId())
             .filter(e -> e.getAccountId() == null)
             .ifPresent(this::link));
+  }
+
+  private boolean hasLeft(Employee employee) {
+    return employee.getStatus() == EmployeeStatus.TERMINATED
+        || (employee.getLeavingOn() != null
+            && WorkDay.today(clock).isAfter(employee.getLeavingOn()));
   }
 
   private void retried(Runnable work) {
