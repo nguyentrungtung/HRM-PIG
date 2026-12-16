@@ -168,6 +168,7 @@ Chi tiết bộ ca kiểm thử (TC-01 … TC-25) xem tại `docs/qa/TASK-030.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 12:41 — checkpoint cp-2: Slice 2: workflow approval delegation (US-15)
 - 2026-12-16 12:26 — checkpoint cp-1: Slice 1: OpenAPI, migrations, facades, notification skeleton
 - 2026-12-16 12:10 — Plan approved by Tùng Nguyễn
 - 2026-12-16 12:05 — started in worktree ../HRM-TASK-030 on feature/TASK-030-uy-quyen-duyet-va-nhac-don-qua-han-dang (base: origin/develop)

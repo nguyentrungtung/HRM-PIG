@@ -56,4 +56,12 @@ public interface RequestRepository extends JpaRepository<Request, UUID> {
           + " order by r.submittedAt")
   Page<Request> findWaitingFor(
       @Param("companyId") UUID companyId, @Param("accountId") UUID accountId, Pageable pageable);
+
+  /** True when at least one open request is waiting for {@code accountId} at its current step. */
+  @Query(
+      "select count(r) > 0 from Request r join r.approvers a where r.companyId = :companyId"
+          + " and a.accountId = :accountId and a.position = r.currentStep"
+          + " and r.status in (vn.hrmpig.workflow.internal.entity.RequestStatus.PENDING,"
+          + " vn.hrmpig.workflow.internal.entity.RequestStatus.IN_REVIEW)")
+  boolean existsWaitingFor(@Param("companyId") UUID companyId, @Param("accountId") UUID accountId);
 }

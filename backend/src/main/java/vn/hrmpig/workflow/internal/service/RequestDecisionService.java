@@ -6,8 +6,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +26,9 @@ import vn.hrmpig.workflow.internal.dto.DecideRequestRequest;
 import vn.hrmpig.workflow.internal.dto.RejectRequestRequest;
 import vn.hrmpig.workflow.internal.dto.RequestResponse;
 import vn.hrmpig.workflow.internal.entity.Request;
+import vn.hrmpig.workflow.internal.entity.RequestApprover;
 import vn.hrmpig.workflow.internal.entity.RequestStatus;
+import vn.hrmpig.workflow.internal.entity.RequestStep;
 import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
 import vn.hrmpig.workflow.internal.entity.StepState;
 import vn.hrmpig.workflow.internal.repository.RequestRepository;
@@ -41,6 +45,7 @@ public class RequestDecisionService {
   private final LeaveBalancePort leaveBalance;
   private final WorkflowGuard guard;
   private final PeriodLockPort periodLock;
+  private final DelegationResolver delegations;
   private final ApplicationEventPublisher events;
   private final Clock clock;
 
@@ -51,6 +56,7 @@ public class RequestDecisionService {
       LeaveBalancePort leaveBalance,
       WorkflowGuard guard,
       PeriodLockPort periodLock,
+      DelegationResolver delegations,
       ApplicationEventPublisher events,
       Clock clock) {
     this.requests = requests;
@@ -58,6 +64,7 @@ public class RequestDecisionService {
     this.leaveBalance = leaveBalance;
     this.guard = guard;
     this.periodLock = periodLock;
+    this.delegations = delegations;
     this.events = events;
     this.clock = clock;
   }
@@ -84,17 +91,31 @@ public class RequestDecisionService {
     int nextPos = findNextWaiting(request, stepPos);
     BigDecimal remaining = null;
     if (nextPos > 0) {
-      request.getSteps().get(nextPos - 1).open();
+      RequestStep nextStep = request.getSteps().get(nextPos - 1);
+      nextStep.open();
+      List<RequestApprover> original =
+          request.getApprovers().stream().filter(a -> a.getPosition() == nextPos).toList();
+      List<RequestApprover> resolved =
+          delegations.resolveForOpenedStep(
+              request.getCompanyId(),
+              request.getSubmitterAccountId(),
+              nextStep.isCompanyHr(),
+              nextPos,
+              original);
+      request.replaceStepApprovers(nextPos, resolved);
       request.waitAt(nextPos);
       request.moveTo(RequestStatus.IN_REVIEW, now);
-      Set<UUID> nextApprovers = approversAt(request, nextPos);
+      Set<UUID> nextApprovers =
+          resolved.stream()
+              .map(RequestApprover::getAccountId)
+              .collect(Collectors.toCollection(LinkedHashSet::new));
       events.publishEvent(
           new RequestDecided(
               request.getId(),
               request.getCompanyId(),
               request.getSubmitterAccountId(),
               RequestDecided.Outcome.STEP_APPROVED,
-              nextApprovers));
+              Set.copyOf(nextApprovers)));
     } else {
       checkPeriodOpen(request);
       request.moveTo(RequestStatus.APPROVED, now);
@@ -242,14 +263,6 @@ public class RequestDecisionService {
       }
     }
     return 0;
-  }
-
-  private static Set<UUID> approversAt(Request request, int position) {
-    Set<UUID> accounts = new LinkedHashSet<>();
-    request.getApprovers().stream()
-        .filter(a -> a.getPosition() == position)
-        .forEach(a -> accounts.add(a.getAccountId()));
-    return Set.copyOf(accounts);
   }
 
   /**
