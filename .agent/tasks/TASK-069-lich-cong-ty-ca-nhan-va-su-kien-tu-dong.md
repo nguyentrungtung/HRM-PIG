@@ -195,6 +195,7 @@ Xem đầy đủ bộ test case TDD tại [docs/qa/TASK-069.md](docs/qa/TASK-069
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:32 — checkpoint cp-3: slice 2: CRUD su kien cong ty/ca nhan, RecurrenceExpander va phan quyen
 - 2026-12-16 17:25 — checkpoint cp-2: slice 1: quyen CALENDAR, schema cal_event/cal_attendee va test RLS
 - 2026-12-16 17:19 — Plan approved by Tùng Nguyễn
 - 2026-12-16 16:50 — checkpoint cp-1: plan §1-§4 va docs/qa/TASK-069.md
