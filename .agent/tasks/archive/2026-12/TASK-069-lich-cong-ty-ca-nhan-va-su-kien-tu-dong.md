@@ -1,7 +1,7 @@
 ---
 id: TASK-069
 title: Lịch công ty, cá nhân và sự kiện tự động
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 17:19
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-069 — Lịch công ty, cá nhân và sự kiện tự động
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

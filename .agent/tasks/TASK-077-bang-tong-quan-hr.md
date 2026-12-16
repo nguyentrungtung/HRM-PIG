@@ -1,7 +1,7 @@
 ---
 id: TASK-077
 title: Bảng tổng quan HR
-status: in-progress
+status: review
 type: feature
 priority: P2
 tags: []
@@ -197,6 +197,7 @@ Hoàn thành tính năng Bảng tổng quan HR (`US-48`, `UC-29`, `FR-58`, `BR-3
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 22:17 — finished, PR to develop
 - 2026-12-16 22:09 — checkpoint cp-9: Slice 5: fix QA test ref format and refresh review after IT fix
 - 2026-12-16 22:09 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 fixed — self-review [code 2c1c8a18c390]
 - 2026-12-16 22:08 — checkpoint cp-8: Slice 5: isolate doc_file seed in HrDashboardIntegrationTest and log lesson
