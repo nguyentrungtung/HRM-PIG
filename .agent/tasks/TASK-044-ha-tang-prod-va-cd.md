@@ -134,6 +134,7 @@ docs/qa/TASK-044.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 11:47 — checkpoint cp-2: add traefik dynamic config and complete staging/prod overlays
 - 2026-12-16 11:40 — checkpoint cp-1: sync compose base, env parity, garage capacity, port check
 - 2026-12-16 11:38 — Plan approved by Tùng Nguyễn
 - 2026-12-16 11:04 — started in worktree ../HRM-TASK-044 on feature/TASK-044-ha-tang-prod-compose-overlay-traefik-htt (base: origin/develop)

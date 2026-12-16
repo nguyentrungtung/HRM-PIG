@@ -24,6 +24,11 @@ for env in prod staging; do
     echo "SEC-16 [$env]: traefik publishes disallowed port(s): $bad_traefik (only 80 and 443 allowed)" >&2
     status=1
   fi
+  traefik_ports="$(printf '%s' "$rendered" | jq -r '[.services.traefik.ports // [] | .[] | (.published | tostring)] | sort | join(",")')"
+  if [ "$traefik_ports" != "443,80" ]; then
+    echo "SEC-16 [$env]: traefik must publish ports 80 and 443 (got: ${traefik_ports:-none})" >&2
+    status=1
+  fi
 done
 
 bad="$(render dev | jq -r \
