@@ -39,9 +39,9 @@ import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.PageResponse;
 
-/** Read queries for incoming and outgoing correspondence with scope filtering. */
+/** Read queries for incoming correspondence with data-scope filtering. */
 @Service
-public class CorrespondenceQueryService {
+public class IncomingQueryService {
 
   private final CorrespondenceLetterRepository letters;
   private final CorrespondenceRegisterRepository registers;
@@ -50,7 +50,7 @@ public class CorrespondenceQueryService {
   private final OrganizationFacade orgs;
   private final Clock clock;
 
-  CorrespondenceQueryService(
+  IncomingQueryService(
       CorrespondenceLetterRepository letters,
       CorrespondenceRegisterRepository registers,
       CorrespondenceAssignmentRepository assignments,
@@ -67,9 +67,11 @@ public class CorrespondenceQueryService {
 
   /** Lists incoming letters visible to the caller with optional filters and pagination. */
   @Transactional(readOnly = true)
-  public PageResponse<IncomingLetterSummaryResponse> listIncoming(
+  public PageResponse<IncomingLetterSummaryResponse> list(
       UUID companyId, IncomingLetterQuery query) {
-    checkCompany(companyId);
+    if (!orgs.companyVisible(companyId)) {
+      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
+    }
     CallerAccess caller = guard.require(companyId, Action.VIEW);
     validatePagination(query.page(), query.size());
     Pageable pageable =
@@ -78,7 +80,7 @@ public class CorrespondenceQueryService {
             query.sizeOrDefault(),
             Sort.by(
                 Sort.Order.desc("year"), Sort.Order.desc("number"), Sort.Order.desc("createdAt")));
-    ScopeFilter scopeFilter = resolveIncomingScope(caller, companyId);
+    ScopeFilter scopeFilter = resolveScope(caller, companyId);
     if (scopeFilter.emptyResult()) {
       return PageResponse.from(Page.empty(pageable));
     }
@@ -91,13 +93,13 @@ public class CorrespondenceQueryService {
       return PageResponse.from(Page.empty(pageable));
     }
     Page<CorrespondenceLetter> page =
-        letters.findAll(buildIncomingSpec(companyId, query, scopeFilter, overdueIds), pageable);
-    return mapIncomingPage(page, today);
+        letters.findAll(buildSpec(companyId, query, scopeFilter, overdueIds), pageable);
+    return mapPage(page, today);
   }
 
   /** Reads one incoming letter and its assignment turns when visible to the caller. */
   @Transactional(readOnly = true)
-  public IncomingLetterDetailResponse getIncoming(UUID id) {
+  public IncomingLetterDetailResponse get(UUID id) {
     CallerAccess caller = guard.caller();
     CorrespondenceLetter letter =
         letters
@@ -109,23 +111,23 @@ public class CorrespondenceQueryService {
     List<CorrespondenceAssignment> letterAssignments =
         assignments.findByLetterIdOrderByPositionAsc(letter.getId());
     guard.checkViewIncoming(caller, letter, letterAssignments);
-    return CorrespondenceMapper.toIncomingDetail(
-        letter, registerName(letter.getRegisterId()), letterAssignments, today());
+    String regName =
+        registers.findById(letter.getRegisterId()).map(CorrespondenceRegister::getName).orElse("");
+    return CorrespondenceMapper.toIncomingDetail(letter, regName, letterAssignments, today());
   }
 
-  private PageResponse<IncomingLetterSummaryResponse> mapIncomingPage(
+  private PageResponse<IncomingLetterSummaryResponse> mapPage(
       Page<CorrespondenceLetter> page, LocalDate today) {
     List<UUID> letterIds = page.getContent().stream().map(CorrespondenceLetter::getId).toList();
+    List<UUID> registerIds =
+        page.getContent().stream().map(CorrespondenceLetter::getRegisterId).distinct().toList();
     Map<UUID, String> regNames =
-        registers
-            .findByIdIn(
-                page.getContent().stream()
-                    .map(CorrespondenceLetter::getRegisterId)
-                    .distinct()
-                    .toList())
-            .stream()
-            .collect(
-                Collectors.toMap(CorrespondenceRegister::getId, CorrespondenceRegister::getName));
+        registerIds.isEmpty()
+            ? Map.of()
+            : registers.findByIdIn(registerIds).stream()
+                .collect(
+                    Collectors.toMap(
+                        CorrespondenceRegister::getId, CorrespondenceRegister::getName));
     Map<UUID, List<CorrespondenceAssignment>> byLetter =
         letterIds.isEmpty()
             ? Map.of()
@@ -140,7 +142,7 @@ public class CorrespondenceQueryService {
                 today)));
   }
 
-  private ScopeFilter resolveIncomingScope(CallerAccess caller, UUID companyId) {
+  private ScopeFilter resolveScope(CallerAccess caller, UUID companyId) {
     if (guard.isCompanyWide(caller, companyId)) {
       return ScopeFilter.allCompany();
     }
@@ -161,7 +163,7 @@ public class CorrespondenceQueryService {
     return new ScopeFilter(false, includeNew, visibleIds, false);
   }
 
-  private static Specification<CorrespondenceLetter> buildIncomingSpec(
+  private static Specification<CorrespondenceLetter> buildSpec(
       UUID companyId, IncomingLetterQuery query, ScopeFilter scope, Set<UUID> overdueIds) {
     return (root, cq, cb) -> {
       List<Predicate> predicates = new ArrayList<>();
@@ -223,16 +225,6 @@ public class CorrespondenceQueryService {
         cb.or(
             cb.equal(root.get("status"), LetterStatus.NEW),
             root.get("id").in(scope.visibleLetterIds())));
-  }
-
-  private String registerName(UUID registerId) {
-    return registers.findById(registerId).map(CorrespondenceRegister::getName).orElse("");
-  }
-
-  private void checkCompany(UUID companyId) {
-    if (!orgs.companyVisible(companyId)) {
-      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
-    }
   }
 
   static void validatePagination(Integer page, Integer size) {

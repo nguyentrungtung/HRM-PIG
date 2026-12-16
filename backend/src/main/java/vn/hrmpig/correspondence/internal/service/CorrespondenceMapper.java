@@ -3,14 +3,18 @@ package vn.hrmpig.correspondence.internal.service;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
+import vn.hrmpig.correspondence.internal.dto.ApprovalStepResponse;
 import vn.hrmpig.correspondence.internal.dto.IncomingLetterDetailResponse;
 import vn.hrmpig.correspondence.internal.dto.IncomingLetterSummaryResponse;
 import vn.hrmpig.correspondence.internal.dto.LetterAssignmentResponse;
+import vn.hrmpig.correspondence.internal.dto.OutgoingLetterDetailResponse;
+import vn.hrmpig.correspondence.internal.dto.OutgoingLetterSummaryResponse;
 import vn.hrmpig.correspondence.internal.dto.RegisterResponse;
 import vn.hrmpig.correspondence.internal.entity.AssignmentStatus;
 import vn.hrmpig.correspondence.internal.entity.CorrespondenceAssignment;
 import vn.hrmpig.correspondence.internal.entity.CorrespondenceLetter;
 import vn.hrmpig.correspondence.internal.entity.CorrespondenceRegister;
+import vn.hrmpig.workflow.WorkflowFacade;
 
 /** Maps correspondence entities to API response records. */
 final class CorrespondenceMapper {
@@ -118,5 +122,76 @@ final class CorrespondenceMapper {
         letter.getCreatedAt(),
         letter.getUpdatedAt(),
         letter.getVersion());
+  }
+
+  static OutgoingLetterSummaryResponse toOutgoingSummary(
+      CorrespondenceLetter letter, String registerName) {
+    return new OutgoingLetterSummaryResponse(
+        letter.getId(),
+        letter.getRegisterId(),
+        registerName,
+        letter.getYear(),
+        letter.getNumber(),
+        letter.getFormattedNumber(),
+        letter.getSubject(),
+        letter.getRecipient(),
+        letter.getAuthorEmployeeId(),
+        letter.getAuthorAccountId(),
+        letter.getAuthorName(),
+        letter.getStatus(),
+        letter.getNumberedAt(),
+        letter.getPublishedAt(),
+        letter.getCreatedAt(),
+        letter.getVersion());
+  }
+
+  static OutgoingLetterDetailResponse toOutgoingDetail(
+      CorrespondenceLetter letter, String registerName, List<WorkflowFacade.StepInfo> steps) {
+    return new OutgoingLetterDetailResponse(
+        letter.getId(),
+        letter.getCompanyId(),
+        letter.getRegisterId(),
+        registerName,
+        letter.getYear(),
+        letter.getNumber(),
+        letter.getFormattedNumber(),
+        letter.getSubject(),
+        letter.getContent(),
+        letter.getRecipient(),
+        letter.getAuthorEmployeeId(),
+        letter.getAuthorAccountId(),
+        letter.getAuthorName(),
+        letter.getWorkflowRequestId(),
+        letter.getLastRejectionReason(),
+        letter.getNumberedAt(),
+        letter.getPublishedAt(),
+        letter.getPublishedByAccountId(),
+        letter.getPublishedByName(),
+        letter.getDraftAttachmentId(),
+        letter.getDraftAttachmentName(),
+        letter.getScanAttachmentId(),
+        letter.getScanAttachmentName(),
+        letter.getStatus(),
+        toApprovalSteps(steps),
+        letter.getCreatedAt(),
+        letter.getUpdatedAt(),
+        letter.getVersion());
+  }
+
+  static List<ApprovalStepResponse> toApprovalSteps(List<WorkflowFacade.StepInfo> steps) {
+    if (steps == null || steps.isEmpty()) {
+      return List.of();
+    }
+    return steps.stream()
+        .map(s ->
+            new ApprovalStepResponse(
+                s.position(),
+                s.kind(),
+                s.state(),
+                s.approverNames(),
+                s.decidedByName(),
+                s.decidedAt(),
+                s.reason()))
+        .toList();
   }
 }

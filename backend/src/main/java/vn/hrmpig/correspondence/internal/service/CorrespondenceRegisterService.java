@@ -123,6 +123,21 @@ public class CorrespondenceRegisterService {
             .findForUpdateById(registerId)
             .filter(r -> r.getCompanyId().equals(companyId))
             .orElseThrow(CorrespondenceRegisterService::notFound);
+    return validateDirectionAndActive(register, expected);
+  }
+
+  CorrespondenceRegister requireValidForDirection(
+      UUID companyId, UUID registerId, LetterDirection expected) {
+    CorrespondenceRegister register =
+        registers
+            .findById(registerId)
+            .filter(r -> r.getCompanyId().equals(companyId))
+            .orElseThrow(CorrespondenceRegisterService::notFound);
+    return validateDirectionAndActive(register, expected);
+  }
+
+  private static CorrespondenceRegister validateDirectionAndActive(
+      CorrespondenceRegister register, LetterDirection expected) {
     if (register.getDirection() != expected) {
       throw new BusinessException(
           CorrespondenceErrorCode.COR_REGISTER_DIRECTION_MISMATCH,
