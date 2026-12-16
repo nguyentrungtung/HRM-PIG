@@ -22,6 +22,8 @@ public enum Feature {
   ANNOUNCEMENTS,
   /** Reports. */
   REPORTS,
+  /** Access and change audit logs (US-51, BR-42). */
+  AUDIT_LOGS,
   /** Users, roles and permissions (US-08, US-09). */
   USERS,
   /** Company assets, their labels, holders and history (US-37, US-39; TASK-060). */

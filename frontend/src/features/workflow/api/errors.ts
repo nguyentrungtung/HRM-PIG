@@ -18,6 +18,13 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   WORKFLOW_REQUEST_CLOSED: 'workflow.errors.requestClosed',
   WORKFLOW_REQUEST_NOT_APPROVED: 'workflow.errors.requestNotApproved',
   WORKFLOW_SYSTEM_MANAGED_TYPE: 'workflow.errors.systemManaged',
+  WORKFLOW_DELEGATION_OVERLAP: 'workflow.errors.delegationOverlap',
+  WORKFLOW_DELEGATION_CHAIN: 'workflow.errors.delegationChain',
+  WORKFLOW_DELEGATION_SELF: 'workflow.errors.delegationSelf',
+  WORKFLOW_DELEGATION_INVALID_DELEGATE: 'workflow.errors.delegationInvalidDelegate',
+  WORKFLOW_DELEGATION_PAST_DATE: 'workflow.errors.delegationPastDate',
+  WORKFLOW_DELEGATION_ALREADY_REVOKED: 'workflow.errors.delegationAlreadyRevoked',
+  COMMON_VALIDATION_FAILED: 'workflow.errors.validationFailed',
   COMMON_CONFLICT: 'workflow.errors.conflict',
   COMMON_FORBIDDEN: 'workflow.errors.forbidden',
 };

@@ -1,5 +1,6 @@
 import {
   ApartmentOutlined,
+  BarChartOutlined,
   ClockCircleOutlined,
   DesktopOutlined,
   FileTextOutlined,
@@ -46,6 +47,7 @@ const MENU: readonly MenuEntry[] = [
       { to: paths.myAttendance, label: 'attendance.nav.myAttendance' },
       { to: paths.myTimesheets, label: 'attendance.nav.myTimesheets' },
       { to: paths.myAssets, label: 'asset.nav.mine' },
+      { to: paths.announcements, label: 'notification.nav.announcements' },
     ],
   },
   {
@@ -88,6 +90,7 @@ const MENU: readonly MenuEntry[] = [
     items: [
       { to: paths.requests, label: 'workflow.nav.mine', authority: 'REQUESTS:CREATE' },
       { to: paths.approvals, label: 'workflow.nav.approvals', authority: 'REQUESTS:APPROVE' },
+      { to: paths.delegations, label: 'workflow.nav.delegations', authority: 'REQUESTS:APPROVE' },
       { to: paths.requestTypes, label: 'workflow.nav.types', authority: 'REQUEST_TYPES:VIEW' },
     ],
   },
@@ -140,10 +143,19 @@ const MENU: readonly MenuEntry[] = [
     ],
   },
   {
+    key: 'reports',
+    label: 'layout.groups.reports',
+    icon: BarChartOutlined,
+    items: [
+      { to: paths.headcountReport, label: 'reporting.nav.headcount', authority: 'REPORTS:VIEW' },
+    ],
+  },
+  {
     key: 'system',
     label: 'layout.groups.system',
     icon: SettingOutlined,
     items: [
+      { to: paths.auditLogs, label: 'reporting.nav.auditLogs', authority: 'AUDIT_LOGS:VIEW' },
       {
         to: paths.systemStatus,
         label: 'layout.items.systemStatus',

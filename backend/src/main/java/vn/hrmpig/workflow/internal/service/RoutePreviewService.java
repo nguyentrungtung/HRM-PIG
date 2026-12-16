@@ -22,16 +22,19 @@ public class RoutePreviewService {
   private final WorkflowGuard guard;
   private final EmployeeFacade employees;
   private final ApproverResolver resolver;
+  private final DelegationResolver delegations;
 
   RoutePreviewService(
       RequestTypeService types,
       WorkflowGuard guard,
       EmployeeFacade employees,
-      ApproverResolver resolver) {
+      ApproverResolver resolver,
+      DelegationResolver delegations) {
     this.types = types;
     this.guard = guard;
     this.employees = employees;
     this.resolver = resolver;
+    this.delegations = delegations;
   }
 
   /**
@@ -57,19 +60,28 @@ public class RoutePreviewService {
     Map<UUID, String> values = request.values() == null ? Map.of() : request.values();
     return new RoutePreviewResponse(
         resolver.resolve(type, submitter, values).stream()
-            .map(RoutePreviewService::toResponse)
+            .map(step -> toResponse(step, type.getCompanyId(), submitter.accountId()))
             .toList());
   }
 
-  private static PreviewStepResponse toResponse(ApproverResolver.ResolvedStep step) {
+  private PreviewStepResponse toResponse(
+      ApproverResolver.ResolvedStep step, UUID companyId, UUID submitterAccountId) {
     return new PreviewStepResponse(
         step.position(),
         step.kind(),
         step.outcome().name(),
         step.note().name(),
         step.companyHr(),
-        step.approvers().stream()
-            .map(a -> new RouteApproverResponse(a.accountId(), a.employeeId(), a.name()))
+        delegations
+            .apply(companyId, submitterAccountId, step.companyHr(), step.approvers())
+            .stream()
+            .map(a ->
+                new RouteApproverResponse(
+                    a.accountId(),
+                    a.employeeId(),
+                    a.name(),
+                    a.delegatedFromAccountId(),
+                    a.delegatedFromName()))
             .toList());
   }
 }

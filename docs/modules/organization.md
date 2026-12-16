@@ -65,7 +65,8 @@ ty và đơn vị; RLS giới hạn tới công ty của người gọi.
 
 ## API cho module khác
 - `OrganizationFacade`: `groupId()`, `companyIds()` (công ty người gọi thấy), `companyVisible`, `unitNames(ids)`, `companyNames(ids)`, `unitIdsMatchingName(q)`, `unitCompanyId`,
-  `employeeCodePrefix`, `unitSubtree` (đơn vị và mọi đơn vị con — phạm vi UNIT của BR-02), `unitAncestry` (đơn vị → gốc,
+  `employeeCodePrefix`, `approvalReminderHours`, `approvalReminderHoursByCompany`, `updateApprovalReminderHours` (TASK-030),
+  `unitSubtree` (đơn vị và mọi đơn vị con — phạm vi UNIT của BR-02), `unitAncestry` (đơn vị → gốc,
   mỗi cấp kèm trưởng đơn vị, `UnitLink` — workflow dùng để tìm người duyệt).
 - SPI `UnitHeadDirectory`: employee cài; `mayHead(companyId, employeeId)`, `names(ids)`, và `activeNames(ids, onDate)` (chỉ trưởng đơn vị `ACTIVE` và `hireDate <= onDate` cho sơ đồ tổ chức).
 - SPI `UnitMembershipCounter`: module có nhân viên thuộc đơn vị cài nó (employee: `EmployeeMembershipCounter`); `countEmployees(unitId)` để chặn xoá đơn vị, `countActiveByUnits(unitIds, onDate)` đếm hàng loạt nhân sự chính `ACTIVE` (`hireDate <= onDate`) theo `GROUP BY unit_id` cho sơ đồ tổ chức.

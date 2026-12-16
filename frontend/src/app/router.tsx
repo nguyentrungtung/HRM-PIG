@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
 import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity';
+import { NotificationBell } from '../features/notification';
 import { CompanySwitcher } from '../features/workspace';
 import { AppLayout } from '../shared/ui/AppLayout';
 import { ColorModeButton } from './ColorModeButton';
@@ -74,6 +75,18 @@ const page = {
   approvals: (async () => ({
     Component: (await import('../features/workflow')).PendingApprovalsPage,
   })) satisfies Lazy,
+  delegations: (async () => ({
+    Component: (await import('../features/workflow')).DelegationsPage,
+  })) satisfies Lazy,
+  notifications: (async () => ({
+    Component: (await import('../features/notification')).NotificationsPage,
+  })) satisfies Lazy,
+  announcements: (async () => ({
+    Component: (await import('../features/notification')).AnnouncementsPage,
+  })) satisfies Lazy,
+  announcement: (async () => ({
+    Component: (await import('../features/notification')).AnnouncementDetailPage,
+  })) satisfies Lazy,
   shifts: (async () => ({
     Component: (await import('../features/attendance')).ShiftsPage,
   })) satisfies Lazy,
@@ -122,6 +135,12 @@ const page = {
   myProfile: (async () => ({
     Component: (await import('../features/employee')).MyProfilePage,
   })) satisfies Lazy,
+  auditLogs: (async () => ({
+    Component: (await import('../features/reporting')).AuditLogsPage,
+  })) satisfies Lazy,
+  headcountReport: (async () => ({
+    Component: (await import('../features/reporting')).HeadcountReportPage,
+  })) satisfies Lazy,
 };
 
 export const routes: RouteObject[] = [
@@ -135,6 +154,7 @@ export const routes: RouteObject[] = [
           account={<AccountMenu />}
           actions={
             <>
+              <NotificationBell />
               <CompanySwitcher />
               <ColorModeButton />
             </>
@@ -215,6 +235,24 @@ export const routes: RouteObject[] = [
           { path: ':id', lazy: page.request, handle: { crumb: 'layout.crumbs.request' } },
         ],
       },
+      {
+        path: paths.delegations,
+        lazy: page.delegations,
+        handle: { crumb: 'workflow.nav.delegations' },
+      },
+      {
+        path: paths.notifications,
+        lazy: page.notifications,
+        handle: { crumb: 'notification.nav.all' },
+      },
+      {
+        path: paths.announcements,
+        handle: { crumb: 'notification.nav.announcements' },
+        children: [
+          { index: true, lazy: page.announcements },
+          { path: ':id', lazy: page.announcement, handle: { crumb: 'layout.crumbs.announcement' } },
+        ],
+      },
       { path: paths.shifts, lazy: page.shifts, handle: { crumb: 'attendance.nav.shifts' } },
       {
         path: paths.myAttendance,
@@ -273,6 +311,16 @@ export const routes: RouteObject[] = [
           { index: true, lazy: page.advances },
           { path: ':id', lazy: page.advance, handle: { crumb: 'layout.crumbs.advance' } },
         ],
+      },
+      {
+        path: paths.auditLogs,
+        lazy: page.auditLogs,
+        handle: { crumb: 'reporting.nav.auditLogs' },
+      },
+      {
+        path: paths.headcountReport,
+        lazy: page.headcountReport,
+        handle: { crumb: 'reporting.nav.headcount' },
       },
       {
         path: paths.systemStatus,

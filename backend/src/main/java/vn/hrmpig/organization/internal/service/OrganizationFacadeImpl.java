@@ -13,8 +13,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.organization.CompanySummary;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.organization.UnitLink;
+import vn.hrmpig.organization.UnitSummary;
 import vn.hrmpig.organization.internal.entity.Company;
 import vn.hrmpig.organization.internal.entity.CompanySettings;
 import vn.hrmpig.organization.internal.entity.Unit;
@@ -44,6 +46,23 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Transactional(readOnly = true)
   public List<UUID> companyIds() {
     return companies.findAllIds();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<CompanySummary> companies() {
+    return companies.findAllByOrderByNameAsc().stream()
+        .map(c -> new CompanySummary(c.getId(), c.getCode(), c.getName(), c.getStatus()))
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<UnitSummary> units(UUID companyId) {
+    return units.findByCompanyIdOrderByNameAsc(companyId).stream()
+        .map(u ->
+            new UnitSummary(u.getId(), u.getCompanyId(), u.getParentId(), u.getCode(), u.getName()))
+        .toList();
   }
 
   @Override
@@ -171,6 +190,44 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Transactional
   public boolean lockCompany(UUID companyId) {
     return companies.lockById(companyId).isPresent();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Integer> approvalReminderHours(UUID companyId) {
+    return companies.findById(companyId).map(Company::getApprovalReminderHours);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, Integer> approvalReminderHoursByCompany() {
+    return companies.findAll().stream()
+        .collect(Collectors.toUnmodifiableMap(Company::getId, Company::getApprovalReminderHours));
+  }
+
+  @Override
+  @Transactional
+  public int updateApprovalReminderHours(UUID companyId, int hours) {
+    if (hours < 1 || hours > 168) {
+      throw new vn.hrmpig.shared.BusinessException(
+          vn.hrmpig.shared.CommonErrorCode.VALIDATION_FAILED,
+          "Approval reminder hours must be between 1 and 168");
+    }
+    Company company =
+        companies
+            .lockById(companyId)
+            .orElseThrow(() ->
+                new vn.hrmpig.shared.BusinessException(
+                    vn.hrmpig.shared.CommonErrorCode.NOT_FOUND, "Company not found"));
+    company.apply(
+        new CompanySettings(
+            company.getCode(),
+            company.getName(),
+            company.getEmployeeCodePrefix(),
+            company.getWeeklyDaysOff(),
+            hours));
+    companies.saveAndFlush(company);
+    return company.getApprovalReminderHours();
   }
 
   private static List<Integer> toDayList(short[] raw) {

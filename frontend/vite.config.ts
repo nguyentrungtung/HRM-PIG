@@ -14,6 +14,6 @@ export default defineConfig({
     css: { include: [/tailwind\.css/] },
     testTimeout: 15_000,
     hookTimeout: 15_000,
-    maxWorkers: process.env.CI ? 4 : 2,
+    maxWorkers: 2,
   },
 });

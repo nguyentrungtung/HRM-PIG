@@ -25,7 +25,7 @@ updated: 2026-12-14
 | iam_account, iam_role, iam_role_permission, iam_role_assignment, iam_known_device | identity | Account, Role | mọi module qua `CurrentUser`/`AccessPolicy` |
 | doc_file, doc_type, doc_folder, doc_document, doc_version, doc_attachment | document | Document, Folder | employee, correspondence qua `DocumentFacade`; asset qua `AttachmentFacade` |
 | emp_employee, emp_custom_field, emp_assignment, emp_contract | employee | Employee | workflow, leave, attendance, payroll, asset, calendar, reporting |
-| wf_request_type, wf_request_field, wf_route_step, wf_request, wf_approval, wf_delegation | workflow | RequestType, Request | leave, attendance, payroll, calendar, correspondence (sự kiện) |
+| wf_request_type, wf_request_field, wf_route_step, wf_request, wf_request_step, wf_request_approver, wf_delegation | workflow | RequestType, Request, Delegation | leave, attendance, notification |
 | lv_policy, lv_balance, lv_adjustment | leave | LeaveBalance | attendance, reporting |
 | att_shift, att_shift_assignment, att_holiday, att_punch, att_timesheet, att_timesheet_day | attendance | Timesheet | payroll |
 | pay_formula_set, pay_tax_table, pay_employee_salary, pay_run, pay_payslip | payroll | PayrollRun | notification (sự kiện) |
@@ -33,7 +33,7 @@ updated: 2026-12-14
 | onb_template, onb_checklist, onb_item | onboarding | Checklist | — |
 | cal_event, cal_attendee, cal_room, cal_booking | calendar | Event, Booking | notification |
 | cor_register, cor_letter, cor_assignment | correspondence | Letter | notification |
-| ntf_notification, ntf_announcement, ntf_read | notification | Notification | — |
+| ntf_notification, ntf_announcement, ntf_announcement_attachment | notification | Notification, Announcement | — |
 | audit_log | audit | — (append-only) | reporting (tra cứu nhật ký) |
 | event_publication | Spring Modulith (outbox) | — | — |
 
@@ -77,7 +77,7 @@ Tách dữ liệu (ADR-0003): ứng dụng kết nối bằng `hrm_app` (không 
 và `org_unit`; không có ngữ cảnh → không thấy dòng nào. `org_group`, `iam_account` không bật RLS (cấp trên tenant).
 Lớp 1: Hibernate filter `tenantGroup` / `tenantCompany` tự bật cho mọi phiên, áp dụng cả khi tải theo id.
 
-### employee + audit (TASK-017, `V202612101900__audit_log.sql`, `V202612102000__employee.sql`)
+### employee + audit (TASK-017, TASK-025, `V202612101900__audit_log.sql`, `V202612161200__audit_log_ip_and_actions.sql`, `V202612102000__employee.sql`)
 ```mermaid
 erDiagram
     org_company ||--o{ emp_employee : "có"
@@ -175,10 +175,12 @@ erDiagram
     }
     audit_log {
         uuid id PK
-        uuid company_id FK
-        uuid actor_id
+        uuid group_id FK
+        uuid company_id FK "nullable khi cấp tập đoàn"
+        uuid actor_id "nullable khi SYSTEM"
         varchar actor_email
-        varchar action
+        varchar ip_address "TASK-025"
+        varchar action "VIEW_SENSITIVE|CREATE|UPDATE|DELETE|VIEW|EXPORT"
         varchar entity_type
         uuid entity_id
         text_array fields
@@ -187,7 +189,7 @@ erDiagram
 ```
 Trường nhạy cảm (BR-03) mã hoá ở tầng ứng dụng (ADR-0013): `bytea` = `key_version (1 byte) ‖ IV (12) ‖ bản mã + tag`, khoá
 `APP_FIELD_ENC_KEY`; `national_id_hash` = HMAC-SHA256 (khoá `APP_FIELD_HMAC_KEY`) để kiểm trùng CCCD toàn tập đoàn mà không giải mã.
-RLS: `emp_employee`, `emp_code_counter`, `emp_contract`, `emp_import_job`, `emp_custom_field`, `emp_assignment`, `audit_log` theo `app_company_visible`; `emp_dependent`/`emp_education` theo hồ sơ cha.
+RLS: `emp_employee`, `emp_code_counter`, `emp_contract`, `emp_import_job`, `emp_custom_field`, `emp_assignment` theo `app_company_visible`; `audit_log` theo `p_audit_log_tenant` (cho phép `app.all_companies = 'true'` đọc/ghi `company_id IS NULL`); `emp_dependent`/`emp_education` theo hồ sơ cha.
 `emp_contract`: số hợp đồng unique `(company_id, lower(number))`; `end_date` bắt buộc với PROBATION/FIXED_TERM, để trống với INDEFINITE (check); luật không chồng ngày
 kiểm ở ứng dụng (khoá hàng `emp_employee`). `scan_document_id` trỏ giấy tờ module document, không có khoá ngoại (khác module).
 `emp_custom_field` (TASK-018): tên unique `(company_id, lower(name))` giữa các trường `active`; xoá = `active = false`.
@@ -315,3 +317,7 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 
 ### Văn bản định dạng (TASK-062, `V202612141500__formatted_text_columns.sql`)
 - Nới `emp_contract.note`, `ast_asset.note`, `wf_request_type.description`, `wf_request_value.value` lên `varchar(5000)` để chứa HTML đã lọc từ `HtmlSanitizer`. Dữ liệu văn bản thuần cũ giữ nguyên và hiển thị bình thường.
+
+### Uỷ quyền duyệt, nhắc đơn & module thông báo (TASK-030)
+- `V202612161400__workflow_delegation_and_reminder.sql`: thêm `wf_delegation` (`daterange(from_date, to_date, '[]')` + GiST exclusion chống chồng chéo ngày cho cùng `delegator_account_id` khi `status = 'ACTIVE'`, RLS `app_company_visible`), thêm `opened_at`/`reminded_at` trên `wf_request_step`, thêm `delegated_from_account_id`/`delegated_from_name` trên `wf_request_approver`.
+- `V202612161410__notification_module.sql`: tạo `ntf_announcement` (RLS `app_company_visible`), `ntf_announcement_attachment` (`announcement_id, attachment_id`), và `ntf_notification` (kèm `read_at`, `email_sent_at`, index unread & announcement read count, RLS).
