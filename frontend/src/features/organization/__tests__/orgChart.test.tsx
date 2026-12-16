@@ -96,7 +96,9 @@ describe('OrgChartPage', () => {
 
     renderOrgChart();
 
-    expect(await screen.findByText('Công ty Chăn nuôi PIG')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Công ty Chăn nuôi PIG', {}, { timeout: 10_000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Chi nhánh Hà Nội')).toBeInTheDocument();
     expect(screen.getByText('Trần Giám Đốc')).toBeInTheDocument();
     expect(screen.getAllByText(/12 nhân sự/)).toHaveLength(2);

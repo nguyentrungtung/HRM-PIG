@@ -102,16 +102,30 @@ export function DirectoryPage(): ReactElement {
   );
 }
 
+function companyFilterOptions(
+  chart: OrgChartResponse | undefined,
+  allLabel: string,
+): { value: string; label: string }[] {
+  return [
+    { value: '', label: allLabel },
+    ...(chart?.companies ?? []).map((c) => ({ value: c.id, label: c.name })),
+  ];
+}
+
 function unitFilterOptions(
   chart: OrgChartResponse | undefined,
   companyId: string | undefined,
+  allLabel: string,
 ): { value: string; label: string }[] {
   const units = chart?.units ?? [];
   const filtered = companyId ? units.filter((u) => u.companyId === companyId) : units;
-  return filtered.map((u) => ({
-    value: u.id,
-    label: companyId ? u.name : `${u.name} (${u.code})`,
-  }));
+  return [
+    { value: '', label: allLabel },
+    ...filtered.map((u) => ({
+      value: u.id,
+      label: companyId ? u.name : `${u.name} (${u.code})`,
+    })),
+  ];
 }
 
 function DirectoryFilters({
@@ -132,8 +146,8 @@ function DirectoryFilters({
   onClear: () => void;
 }): ReactElement {
   const { t } = useTranslation();
-  const companyOptions = (chart?.companies ?? []).map((c) => ({ value: c.id, label: c.name }));
-  const unitOptions = unitFilterOptions(chart, companyId);
+  const companyOptions = companyFilterOptions(chart, t('organization.directory.allCompanies'));
+  const unitOptions = unitFilterOptions(chart, companyId, t('organization.directory.allUnits'));
 
   return (
     <div className="grid gap-3 rounded-md border border-border bg-surface p-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto]">
@@ -150,24 +164,20 @@ function DirectoryFilters({
         }}
       />
       <Select
-        allowClear
-        value={companyId}
-        placeholder={t('organization.directory.allCompanies')}
+        value={companyId ?? ''}
         aria-label={t('organization.directory.allCompanies')}
         options={companyOptions}
-        onChange={(value: string | undefined) => {
-          onUpdate({ companyId: value, unitId: undefined, page: '0' });
+        onChange={(value: string) => {
+          onUpdate({ companyId: value || undefined, unitId: undefined, page: '0' });
         }}
       />
       <Select
-        allowClear
         showSearch={{ optionFilterProp: 'label' }}
-        value={unitId}
-        placeholder={t('organization.directory.allUnits')}
+        value={unitId ?? ''}
         aria-label={t('organization.directory.allUnits')}
         options={unitOptions}
-        onChange={(value: string | undefined) => {
-          onUpdate({ unitId: value, page: '0' });
+        onChange={(value: string) => {
+          onUpdate({ unitId: value || undefined, page: '0' });
         }}
       />
       {hasFilters && <Button onClick={onClear}>{t('organization.directory.clearFilters')}</Button>}

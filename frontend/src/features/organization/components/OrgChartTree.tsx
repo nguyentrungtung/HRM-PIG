@@ -145,7 +145,7 @@ function UnitNodeCard({
   const { t } = useTranslation();
   return (
     <div
-      className={`flex w-full items-stretch gap-1 rounded-md border p-2.5 transition-colors sm:w-56 ${
+      className={`flex w-full items-stretch gap-1 rounded-md border p-2.5 transition-colors motion-reduce:transition-none sm:w-56 ${
         highlighted
           ? 'border-primary bg-bg ring-2 ring-primary'
           : 'border-border bg-surface hover:border-primary'

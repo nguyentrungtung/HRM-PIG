@@ -66,11 +66,16 @@ export function OrgChartPage(): ReactElement {
       <OrgChartToolbar
         companyId={companyId}
         searchQuery={searchQuery}
-        companyOptions={(allChart.data?.companies ?? []).map((c) => ({
-          value: c.id,
-          label: c.name,
-        }))}
-        onCompanyChange={setCompanyId}
+        companyOptions={[
+          { value: '', label: t('organization.orgChart.allCompanies') },
+          ...(allChart.data?.companies ?? []).map((c) => ({
+            value: c.id,
+            label: c.name,
+          })),
+        ]}
+        onCompanyChange={(value) => {
+          setCompanyId(value || undefined);
+        }}
         onSearchChange={setSearchQuery}
         onExpandAll={expandAll}
         onCollapseAll={collapseAll}
@@ -113,7 +118,7 @@ function OrgChartToolbar({
   companyId: string | undefined;
   searchQuery: string;
   companyOptions: { value: string; label: string }[];
-  onCompanyChange: (value: string | undefined) => void;
+  onCompanyChange: (value: string) => void;
   onSearchChange: (value: string) => void;
   onExpandAll: () => void;
   onCollapseAll: () => void;
@@ -122,9 +127,7 @@ function OrgChartToolbar({
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface p-3">
       <Select
-        allowClear
-        value={companyId}
-        placeholder={t('organization.orgChart.allCompanies')}
+        value={companyId ?? ''}
         aria-label={t('organization.orgChart.allCompanies')}
         options={companyOptions}
         onChange={onCompanyChange}

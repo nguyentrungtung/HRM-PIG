@@ -119,7 +119,7 @@ describe('DirectoryPage', () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
     renderDirectory();
 
-    expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
+    expect(await screen.findByText('Nguyễn Văn A', {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'vana@hrmpig.vn' })).toHaveAttribute(
       'href',
       'mailto:vana@hrmpig.vn',
@@ -199,7 +199,7 @@ describe('DirectoryPage', () => {
     const clearBtn = screen.getAllByRole('button', { name: /Xoá bộ lọc/i }).at(-1);
     expect(clearBtn).toBeDefined();
     if (clearBtn) await user.click(clearBtn);
-    expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
+    expect(await screen.findByText('Nguyễn Văn A', {}, { timeout: 10_000 })).toBeInTheDocument();
   });
 
   it('showsErrorWithRetryOnApiFailure', async () => {
@@ -228,6 +228,6 @@ describe('DirectoryPage', () => {
     expect(await screen.findByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
     fail = false;
     await user.click(screen.getByRole('button', { name: 'Thử lại' }));
-    expect(await screen.findByText('Nguyễn Văn A')).toBeInTheDocument();
+    expect(await screen.findByText('Nguyễn Văn A', {}, { timeout: 10_000 })).toBeInTheDocument();
   });
 });

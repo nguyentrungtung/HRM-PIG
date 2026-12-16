@@ -140,6 +140,7 @@ docs/qa/TASK-042.md
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 12:57 — checkpoint cp-5: Slice 5: Playwright axe e2e and living docs
 - 2026-12-16 12:50 — checkpoint cp-4: Slice 4: frontend directory, org chart, navigation, i18n, and Vitest tests
 - 2026-12-16 12:39 — checkpoint cp-3: Slice 3: backend directory with unaccent, concurrent posts, and BR-25/BR-05 tests
 - 2026-12-16 12:28 — checkpoint cp-2: Slice 2: backend org chart, batch SPIs, unit and IT tests

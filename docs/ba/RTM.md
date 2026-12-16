@@ -51,8 +51,8 @@
 | G7 | FR-36 | US-24 | AC1–AC3 | TASK-038 | [docs/qa/TASK-038.md](../qa/TASK-038.md) | done |
 | G7 | FR-37 | US-26 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |
 | G7 | FR-38 | US-27 | AC1–AC3 | TASK-040 | [docs/qa/TASK-040.md](../qa/TASK-040.md) | done |
-| G9 | FR-39 | US-28 | AC1–AC3 | TASK-042 | — | planned |
-| G9 | FR-39 | US-29 | AC1–AC2 | TASK-042 | — | planned |
+| G9 | FR-39 | US-28 | AC1–AC3 | TASK-042 | [docs/qa/TASK-042.md](../qa/TASK-042.md) TC-01…TC-04, TC-08, TC-09 | done |
+| G9 | FR-39 | US-29 | AC1–AC2 | TASK-042 | [docs/qa/TASK-042.md](../qa/TASK-042.md) TC-04…TC-08, TC-10 | done |
 | G4 | FR-40 | US-30 | AC1–AC3 | — | — | planned |
 | G4 | FR-41 | US-31 | AC1–AC2 | — | — | planned |
 | G4 | FR-42 | US-32 | AC1–AC2 | — | — | planned |
