@@ -354,8 +354,14 @@ describe('visibleMenu', () => {
       '/my-timesheets',
       '/my-assets',
       '/announcements',
+      '/directory',
+      '/org-chart',
     ]);
-    expect(visibleMenu(none, COMPANY_ID).map((entry) => entry.key)).toEqual(['home', 'personal']);
+    expect(visibleMenu(none, COMPANY_ID).map((entry) => entry.key)).toEqual([
+      'home',
+      'personal',
+      'organization',
+    ]);
 
     expect(labels(account({ companies: rights(['USERS:VIEW']) }))).toEqual([
       '/',
@@ -364,6 +370,8 @@ describe('visibleMenu', () => {
       '/my-timesheets',
       '/my-assets',
       '/announcements',
+      '/directory',
+      '/org-chart',
       '/roles',
       '/accounts',
     ]);
@@ -391,6 +399,8 @@ describe('visibleMenu', () => {
       '/leave-balances',
       '/assets',
       '/advances',
+      '/directory',
+      '/org-chart',
       '/units',
       '/companies',
       '/roles',
@@ -408,6 +418,8 @@ describe('visibleMenu', () => {
       '/my-timesheets',
       '/my-assets',
       '/announcements',
+      '/directory',
+      '/org-chart',
     ]);
   });
 
@@ -419,6 +431,8 @@ describe('visibleMenu', () => {
       '/my-timesheets',
       '/my-assets',
       '/announcements',
+      '/directory',
+      '/org-chart',
     ]);
   });
 });

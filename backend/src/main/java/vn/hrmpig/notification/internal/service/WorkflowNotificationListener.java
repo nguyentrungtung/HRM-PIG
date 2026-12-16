@@ -3,6 +3,7 @@ package vn.hrmpig.notification.internal.service;
 import jakarta.persistence.EntityManager;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.notification.internal.entity.Notification;
@@ -45,32 +46,20 @@ class WorkflowNotificationListener {
 
   @ApplicationModuleListener
   void on(RequestSubmitted event) {
-    if (event.approverAccountIds().isEmpty()) {
-      return;
-    }
-    runInCompany(
+    notifyApprovers(
         event.companyId(),
-        groupId ->
-            workflow
-                .notificationRequestInfo(event.requestId())
-                .ifPresent(info ->
-                    notifications.createAndQueueEmails(
-                        groupId,
-                        event.companyId(),
-                        event.approverAccountIds(),
-                        new Notification.Details(
-                            NotificationKind.REQUEST_ASSIGNED,
-                            NotificationService.truncate(
-                                "Đơn mới cần duyệt: " + info.typeName(), 200),
-                            NotificationService.truncate(
-                                info.submitterName()
-                                    + " vừa gửi đơn "
-                                    + info.typeName()
-                                    + " chờ bạn duyệt.",
-                                500),
-                            "/requests/" + info.requestId(),
-                            info.requestId(),
-                            null))));
+        event.requestId(),
+        event.approverAccountIds(),
+        info ->
+            new Notification.Details(
+                NotificationKind.REQUEST_ASSIGNED,
+                NotificationService.truncate("Đơn mới cần duyệt: " + info.typeName(), 200),
+                NotificationService.truncate(
+                    info.submitterName() + " vừa gửi đơn " + info.typeName() + " chờ bạn duyệt.",
+                    500),
+                "/requests/" + info.requestId(),
+                info.requestId(),
+                null));
   }
 
   @ApplicationModuleListener
@@ -89,35 +78,44 @@ class WorkflowNotificationListener {
 
   @ApplicationModuleListener
   void on(RequestStepOverdue event) {
-    if (event.approverAccountIds().isEmpty()) {
+    notifyApprovers(
+        event.companyId(),
+        event.requestId(),
+        event.approverAccountIds(),
+        info ->
+            new Notification.Details(
+                NotificationKind.REQUEST_REMINDER,
+                NotificationService.truncate("Nhắc duyệt đơn quá hạn: " + info.typeName(), 200),
+                NotificationService.truncate(
+                    "Đơn "
+                        + info.typeName()
+                        + " của "
+                        + info.submitterName()
+                        + " đã chờ duyệt "
+                        + event.hoursWaiting()
+                        + " giờ.",
+                    500),
+                "/requests/" + info.requestId(),
+                info.requestId(),
+                null));
+  }
+
+  private void notifyApprovers(
+      UUID companyId,
+      UUID requestId,
+      Set<UUID> approverAccountIds,
+      Function<WorkflowFacade.NotificationRequestInfo, Notification.Details> details) {
+    if (approverAccountIds.isEmpty()) {
       return;
     }
     runInCompany(
-        event.companyId(),
+        companyId,
         groupId ->
             workflow
-                .notificationRequestInfo(event.requestId())
+                .notificationRequestInfo(requestId)
                 .ifPresent(info ->
                     notifications.createAndQueueEmails(
-                        groupId,
-                        event.companyId(),
-                        event.approverAccountIds(),
-                        new Notification.Details(
-                            NotificationKind.REQUEST_REMINDER,
-                            NotificationService.truncate(
-                                "Nhắc duyệt đơn quá hạn: " + info.typeName(), 200),
-                            NotificationService.truncate(
-                                "Đơn "
-                                    + info.typeName()
-                                    + " của "
-                                    + info.submitterName()
-                                    + " đã chờ duyệt "
-                                    + event.hoursWaiting()
-                                    + " giờ.",
-                                500),
-                            "/requests/" + info.requestId(),
-                            info.requestId(),
-                            null))));
+                        groupId, companyId, approverAccountIds, details.apply(info))));
   }
 
   private void handleDecision(

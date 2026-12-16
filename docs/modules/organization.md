@@ -3,7 +3,7 @@ title: Module organization — tập đoàn, công ty và cây đơn vị
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 # Module organization — tập đoàn, công ty và cây đơn vị
 
@@ -12,15 +12,14 @@ updated: 2026-12-11
 
 ## Mục đích và phạm vi hiện có
 Một bản cài đặt = một tập đoàn, nhiều công ty; mỗi công ty là một tenant (ADR-0003) và có cây đơn vị (chi nhánh, phòng
-ban). Đã làm: US-01 AC1–AC7 (TASK-013), khoá lạc quan khi sửa (TASK-049), dữ liệu mẫu dev (TASK-050), trưởng đơn vị (TASK-026).
-Chưa làm: sơ đồ tổ chức trực quan, danh bạ (TASK-042); điều chuyển nhân sự giữa đơn vị (TASK-018).
+ban). Đã làm: US-01 AC1–AC7 (TASK-013), khoá lạc quan khi sửa (TASK-049), dữ liệu mẫu dev (TASK-050), trưởng đơn vị (TASK-026), điều chuyển nhân sự (TASK-018), danh bạ nội bộ & sơ đồ tổ chức trực quan (US-28, US-29 — TASK-042).
 
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/organization/` (API công khai ở gốc package; `internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/organization/` — `/companies`, `/units` (cây đơn vị) |
-| Migration | `V202612100900__organization.sql` |
-| Test | `OrganizationApiIntegrationTest`, `TenantIsolationIntegrationTest`; ca kiểm thử `docs/qa/TASK-013.md` |
+| Frontend | `frontend/src/features/organization/` — `/companies`, `/units` (cây đơn vị), `/directory` (danh bạ nội bộ), `/org-chart` (sơ đồ tổ chức) |
+| Migration | `V202612100900__organization.sql`, `V202612112100__organization_add_unit_head.sql` |
+| Test | `OrganizationApiIntegrationTest`, `TenantIsolationIntegrationTest`, `OrgChartServiceTest`, `DirectoryAndOrgChartIntegrationTest`; ca kiểm thử `docs/qa/TASK-013.md`, `docs/qa/TASK-042.md` |
 
 ## Dữ liệu
 Bảng `org_group`, `org_company`, `org_unit` — chi tiết cột, ERD: [data-model](../architecture/data-model.md).
@@ -57,6 +56,7 @@ Hợp đồng: tag `organization` trong [openapi.yaml](../api/openapi.yaml).
 | `GET /api/v1/companies`, `GET /api/v1/companies/{id}` | đã đăng nhập; chỉ công ty trong ngữ cảnh của người gọi (công ty không thấy → 404) |
 | `POST /api/v1/companies`, `PUT /api/v1/companies/{id}` | quản trị hệ thống |
 | `GET /api/v1/companies/{companyId}/units` | đã đăng nhập; chỉ công ty thấy được |
+| `GET /api/v1/org-chart` (lọc tuỳ chọn `companyId`) | mọi người dùng đã đăng nhập (`OrganizationPermissions.READ`); đọc toàn tập đoàn qua `TenantContext.wholeGroup` trong `REQUIRES_NEW` `readOnly = true` (BR-25, TASK-042): trả nút công ty + cây đơn vị kèm `headName` đang làm (`hireDate <= today`, null → UI hiện "Chưa có trưởng đơn vị"), `directEmployeeCount` và `totalEmployeeCount` cộng dồn không đếm trùng kiêm nhiệm |
 | `POST /api/v1/companies/{companyId}/units`, `PUT /api/v1/units/{id}`, `POST /api/v1/units/{id}/move`, `DELETE /api/v1/units/{id}` | quản trị hệ thống |
 
 Ghi (công ty, đơn vị) hiện **chỉ dành cho quản trị hệ thống** (`OrganizationPermissions.MANAGE`, TASK-013 Q3); quyền
@@ -64,14 +64,12 @@ Ghi (công ty, đơn vị) hiện **chỉ dành cho quản trị hệ thống** 
 ty và đơn vị; RLS giới hạn tới công ty của người gọi.
 
 ## API cho module khác
-- `OrganizationFacade`: `groupId()`, `companyIds()` (công ty người gọi thấy), `companyVisible`, `unitCompanyId`, `unitNames`,
+- `OrganizationFacade`: `groupId()`, `companyIds()` (công ty người gọi thấy), `companyVisible`, `unitNames(ids)`, `companyNames(ids)`, `unitIdsMatchingName(q)`, `unitCompanyId`,
   `employeeCodePrefix`, `approvalReminderHours`, `approvalReminderHoursByCompany`, `updateApprovalReminderHours` (TASK-030),
   `unitSubtree` (đơn vị và mọi đơn vị con — phạm vi UNIT của BR-02), `unitAncestry` (đơn vị → gốc,
-  mỗi cấp kèm trưởng đơn vị, `UnitLink` — workflow dùng để tìm người duyệt). Mọi câu trả lời theo RLS: công ty
-  hay đơn vị không thấy thì trả rỗng.
-- SPI `UnitHeadDirectory`: employee cài; `mayHead(companyId, employeeId)` và `names(ids)` cho trưởng đơn vị.
-- SPI `UnitMembershipCounter`: module có nhân viên thuộc đơn vị cài nó (employee: `EmployeeMembershipCounter`); xoá đơn vị
-  chỉ khi mọi bản cài trả 0.
+  mỗi cấp kèm trưởng đơn vị, `UnitLink` — workflow dùng để tìm người duyệt).
+- SPI `UnitHeadDirectory`: employee cài; `mayHead(companyId, employeeId)`, `names(ids)`, và `activeNames(ids, onDate)` (chỉ trưởng đơn vị `ACTIVE` và `hireDate <= onDate` cho sơ đồ tổ chức).
+- SPI `UnitMembershipCounter`: module có nhân viên thuộc đơn vị cài nó (employee: `EmployeeMembershipCounter`); `countEmployees(unitId)` để chặn xoá đơn vị, `countActiveByUnits(unitIds, onDate)` đếm hàng loạt nhân sự chính `ACTIVE` (`hireDate <= onDate`) theo `GROUP BY unit_id` cho sơ đồ tổ chức.
 - Sự kiện `CompanyCreated(companyId, groupId)`: phát **trong** transaction tạo công ty, listener đồng bộ (identity tạo 4 vai
   trò mẫu) chạy cùng transaction — có cả hai hoặc không có gì.
 - Sự kiện `UnitTreeChanged(companyId)`.

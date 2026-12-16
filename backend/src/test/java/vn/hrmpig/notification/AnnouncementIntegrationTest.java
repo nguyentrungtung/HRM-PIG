@@ -19,8 +19,6 @@ import java.io.InputStream;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,6 +31,8 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -44,12 +44,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.document.internal.service.FileStoragePort;
 import vn.hrmpig.document.internal.service.VirusScannerPort;
-import vn.hrmpig.identity.internal.entity.Account;
-import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
+import vn.hrmpig.support.WorkflowNotificationFixture;
+import vn.hrmpig.support.WorkflowNotificationFixture.Person;
 
 /** US-17 (TASK-030): internal announcements, subtree recipients, read tracking, and attachments. */
 @SpringBootTest(
@@ -63,7 +63,6 @@ import vn.hrmpig.support.IntegrationTestSupport;
 class AnnouncementIntegrationTest extends IntegrationTestSupport {
 
   private static final AtomicLong SEQ = new AtomicLong(994_000_000_000L);
-  private static final String PASSWORD = "announcement-test-password"; // kit:allow-secret
   private static final byte[] PDF_BYTES = "%PDF-1.4 announcement".getBytes(StandardCharsets.UTF_8);
 
   @LocalServerPort private int port;
@@ -77,10 +76,10 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
   @MockitoBean private FileStoragePort storage;
 
   private UUID groupId;
-  private final List<ApiClient> clients = new ArrayList<>();
+  private JdbcTemplate owner;
+  private WorkflowNotificationFixture fx;
   private final Map<String, byte[]> fakeBucket = new ConcurrentHashMap<>();
 
-  private ApiClient admin;
   private String companyId;
   private String hrUnitId;
   private String techUnitId;
@@ -120,31 +119,34 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
             new ByteArrayInputStream(fakeBucket.getOrDefault(inv.getArgument(1), new byte[0])));
 
     groupId = organization.groupId();
-    admin = login(newAccount(true));
-    companyId = newCompany("AN");
-    hrUnitId = newUnit(companyId, "Phòng Nhân sự", null);
-    techUnitId = newUnit(companyId, "Khối Kỹ thuật", null);
-    backendUnitId = newUnit(companyId, "Team Backend", techUnitId);
-    accountingUnitId = newUnit(companyId, "Phòng Kế toán", null);
+    owner =
+        new JdbcTemplate(
+            new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+    fx =
+        new WorkflowNotificationFixture(
+            port, json, accounts, passwordEncoder, groupId, owner, SEQ, "ann");
+    companyId = fx.newCompany("AN");
+    hrUnitId = fx.newUnit(companyId, "Phòng Nhân sự", null);
+    techUnitId = fx.newUnit(companyId, "Khối Kỹ thuật", null);
+    backendUnitId = fx.newUnit(companyId, "Team Backend", techUnitId);
+    accountingUnitId = fx.newUnit(companyId, "Phòng Kế toán", null);
 
-    hr = newPerson(companyId, hrUnitId, "Nguyễn HR", "HR", true);
-    techLead = newPerson(companyId, techUnitId, "Trần Trưởng Khối", "Nhân viên", true);
-    backendDev = newPerson(companyId, backendUnitId, "Lê Lập Trình", "Nhân viên", true);
-    accountant = newPerson(companyId, accountingUnitId, "Phạm Kế Toán", "Nhân viên", true);
-    resignedDev = newPerson(companyId, backendUnitId, "Vũ Đã Nghỉ", "Nhân viên", false);
+    hr = fx.newPerson(companyId, hrUnitId, "Nguyễn HR", "HR", true);
+    techLead = fx.newPerson(companyId, techUnitId, "Trần Trưởng Khối", "Nhân viên", true);
+    backendDev = fx.newPerson(companyId, backendUnitId, "Lê Lập Trình", "Nhân viên", true);
+    accountant = fx.newPerson(companyId, accountingUnitId, "Phạm Kế Toán", "Nhân viên", true);
+    resignedDev = fx.newPerson(companyId, backendUnitId, "Vũ Đã Nghỉ", "Nhân viên", false);
 
-    hrClient = login(hr.email());
-    techLeadClient = login(techLead.email());
-    backendDevClient = login(backendDev.email());
-    accountantClient = login(accountant.email());
+    hrClient = fx.login(hr.email());
+    techLeadClient = fx.login(techLead.email());
+    backendDevClient = fx.login(backendDev.email());
+    accountantClient = fx.login(accountant.email());
   }
 
   @AfterEach
   void tearDown() {
-    for (ApiClient c : clients) {
-      c.close();
-    }
-    clients.clear();
+    fx.close();
   }
 
   @Test
@@ -158,13 +160,13 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
             "application/pdf",
             PDF_BYTES);
     assertThat(uploaded.statusCode()).as(uploaded.body()).isEqualTo(201);
-    String attachmentId = read(uploaded).get("attachmentId").asString();
-    assertThat(read(uploaded).get("sizeBytes").asLong()).isEqualTo(PDF_BYTES.length);
+    String attachmentId = fx.read(uploaded).get("attachmentId").asString();
+    assertThat(fx.read(uploaded).get("sizeBytes").asLong()).isEqualTo(PDF_BYTES.length);
 
     HttpResponse<String> published =
         hrClient.post(
             "/api/v1/companies/" + companyId + "/announcements",
-            write(
+            fx.write(
                 Map.of(
                     "title",
                     "Lịch bảo trì hệ thống",
@@ -177,7 +179,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
                     "attachmentIds",
                     List.of(attachmentId))));
     assertThat(published.statusCode()).as(published.body()).isEqualTo(201);
-    JsonNode pub = read(published);
+    JsonNode pub = fx.read(published);
     String annId = pub.get("id").asString();
     assertThat(pub.get("targetType").asString()).isEqualTo("UNIT");
     assertThat(pub.get("targetUnitName").asString()).isEqualTo("Khối Kỹ thuật");
@@ -190,15 +192,15 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
 
     // Target subtree users see it; accounting user outside subtree sees nothing and gets 403
     assertThat(
-            read(techLeadClient.get("/api/v1/companies/" + companyId + "/announcements"))
+            fx.read(techLeadClient.get("/api/v1/companies/" + companyId + "/announcements"))
                 .get("content"))
         .hasSize(1);
     assertThat(
-            read(backendDevClient.get("/api/v1/companies/" + companyId + "/announcements"))
+            fx.read(backendDevClient.get("/api/v1/companies/" + companyId + "/announcements"))
                 .get("content"))
         .hasSize(1);
     assertThat(
-            read(accountantClient.get("/api/v1/companies/" + companyId + "/announcements"))
+            fx.read(accountantClient.get("/api/v1/companies/" + companyId + "/announcements"))
                 .get("content"))
         .isEmpty();
     assertThat(accountantClient.get("/api/v1/announcements/" + annId).statusCode()).isEqualTo(403);
@@ -211,9 +213,9 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
     // Recipient opens detail -> marks read; HR sees readCount incremented; recipient downloads file
     HttpResponse<String> techDetail = techLeadClient.get("/api/v1/announcements/" + annId);
     assertThat(techDetail.statusCode()).as(techDetail.body()).isEqualTo(200);
-    assertThat(read(techDetail).get("readAt").isNull()).isFalse();
+    assertThat(fx.read(techDetail).get("readAt").isNull()).isFalse();
 
-    JsonNode hrList = read(hrClient.get("/api/v1/companies/" + companyId + "/announcements"));
+    JsonNode hrList = fx.read(hrClient.get("/api/v1/companies/" + companyId + "/announcements"));
     assertThat(hrList.get("content").get(0).get("readCount").asInt()).isEqualTo(1);
 
     HttpResponse<byte[]> download =
@@ -248,7 +250,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
     HttpResponse<String> published =
         hrClient.post(
             "/api/v1/companies/" + companyId + "/announcements",
-            write(
+            fx.write(
                 Map.of(
                     "title",
                     "Thông báo toàn công ty",
@@ -257,16 +259,17 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
                     "targetType",
                     "COMPANY")));
     assertThat(published.statusCode()).as(published.body()).isEqualTo(201);
-    JsonNode pub = read(published);
+    JsonNode pub = fx.read(published);
     // 4 active working employees with accounts: hr, techLead, backendDev, accountant
     assertThat(pub.get("recipientCount").asInt()).isEqualTo(4);
 
     // AC2: immediately visible in notification bell and announcement list despite SMTP outage
-    JsonNode bell = read(accountantClient.get("/api/v1/companies/" + companyId + "/notifications"));
+    JsonNode bell =
+        fx.read(accountantClient.get("/api/v1/companies/" + companyId + "/notifications"));
     assertThat(bell.get("content")).hasSize(1);
     assertThat(bell.get("content").get(0).get("kind").asString()).isEqualTo("ANNOUNCEMENT");
     assertThat(
-            read(accountantClient.get("/api/v1/companies/" + companyId + "/announcements"))
+            fx.read(accountantClient.get("/api/v1/companies/" + companyId + "/announcements"))
                 .get("content"))
         .hasSize(1);
 
@@ -309,7 +312,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
             accountantClient
                 .post(
                     "/api/v1/companies/" + companyId + "/announcements",
-                    write(
+                    fx.write(
                         Map.of(
                             "title", "Blocked",
                             "content", "<p>hi</p>",
@@ -342,7 +345,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
             hrClient
                 .post(
                     "/api/v1/companies/" + companyId + "/announcements",
-                    write(
+                    fx.write(
                         Map.of(
                             "title",
                             "Too many files",
@@ -360,7 +363,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
             hrClient
                 .post(
                     "/api/v1/companies/" + companyId + "/announcements",
-                    write(
+                    fx.write(
                         Map.of(
                             "title",
                             "XSS only",
@@ -372,13 +375,13 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
         .isEqualTo(422);
 
     // Cross-company unit rejected and cross-tenant announcement returns 404
-    String otherCompanyId = newCompany("AO");
-    String otherUnitId = newUnit(otherCompanyId, "Phòng Khác", null);
+    String otherCompanyId = fx.newCompany("AO");
+    String otherUnitId = fx.newUnit(otherCompanyId, "Phòng Khác", null);
     assertThat(
             hrClient
                 .post(
                     "/api/v1/companies/" + companyId + "/announcements",
-                    write(
+                    fx.write(
                         Map.of(
                             "title",
                             "Wrong unit",
@@ -392,26 +395,23 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
         .isEqualTo(422);
 
     String annId =
-        read(hrClient.post(
-                "/api/v1/companies/" + companyId + "/announcements",
-                write(
-                    Map.of(
-                        "title", "Nội bộ A",
-                        "content", "<p>Nội dung</p>",
-                        "targetType", "COMPANY"))))
+        fx.read(
+                hrClient.post(
+                    "/api/v1/companies/" + companyId + "/announcements",
+                    fx.write(
+                        Map.of(
+                            "title", "Nội bộ A",
+                            "content", "<p>Nội dung</p>",
+                            "targetType", "COMPANY"))))
             .get("id")
             .asString();
     ApiClient otherHr =
-        login(newPerson(otherCompanyId, otherUnitId, "HR Khác", "HR", true).email());
+        fx.login(fx.newPerson(otherCompanyId, otherUnitId, "HR Khác", "HR", true).email());
     assertThat(otherHr.get("/api/v1/announcements/" + annId).statusCode()).isEqualTo(404);
     assertThat(otherHr.get("/api/v1/companies/" + companyId + "/announcements").statusCode())
         .isEqualTo(404);
 
     // BLOCKER 1: Attachment from another module ("advance") cannot be linked into an announcement
-    org.springframework.jdbc.core.JdbcTemplate owner =
-        new org.springframework.jdbc.core.JdbcTemplate(
-            new org.springframework.jdbc.datasource.DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
     UUID foreignAttachmentId = UUID.randomUUID();
     owner.update(
         "insert into doc_attachment (id, group_id, company_id, owner_module, storage_bucket,"
@@ -427,7 +427,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
             hrClient
                 .post(
                     "/api/v1/companies/" + companyId + "/announcements",
-                    write(
+                    fx.write(
                         Map.of(
                             "title",
                             "IDOR file",
@@ -443,12 +443,12 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
     // TC-18: UNIT-scoped ANNOUNCEMENTS:CREATE role (scope=UNIT on techUnitId)
     String unitRoleId = createUnitScopedCreateRole(companyId);
     ApiClient unitHr =
-        login(newPersonWithRoleId(companyId, techUnitId, "HR Kỹ Thuật", unitRoleId).email());
+        fx.login(fx.newUnitScopedPerson(companyId, techUnitId, "HR Kỹ Thuật", unitRoleId).email());
     assertThat(
             unitHr
                 .post(
                     "/api/v1/companies/" + companyId + "/announcements",
-                    write(
+                    fx.write(
                         Map.of(
                             "title", "No global", "content", "<p>x</p>", "targetType", "COMPANY")))
                 .statusCode())
@@ -457,7 +457,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
             unitHr
                 .post(
                     "/api/v1/companies/" + companyId + "/announcements",
-                    write(
+                    fx.write(
                         Map.of(
                             "title",
                             "No sibling",
@@ -473,7 +473,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
             unitHr
                 .post(
                     "/api/v1/companies/" + companyId + "/announcements",
-                    write(
+                    fx.write(
                         Map.of(
                             "title",
                             "Tech only",
@@ -489,9 +489,9 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
 
   private String createUnitScopedCreateRole(String compId) {
     HttpResponse<String> created =
-        admin.post(
+        fx.admin.post(
             "/api/v1/companies/" + compId + "/roles",
-            write(
+            fx.write(
                 Map.of(
                     "name",
                     "UnitAnnCreator" + SEQ.incrementAndGet(),
@@ -502,155 +502,6 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
                     "permissions",
                     List.of(Map.of("feature", "ANNOUNCEMENTS", "action", "CREATE")))));
     assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    return read(created).get("id").asString();
-  }
-
-  private Person newPersonWithRoleId(String compId, String unit, String fullName, String roleId) {
-    long n = SEQ.incrementAndGet();
-    String email = "ann-unit-" + n + "@hrm.test";
-    Account account =
-        accounts.saveAndFlush(
-            new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE));
-    org.springframework.jdbc.core.JdbcTemplate owner =
-        new org.springframework.jdbc.core.JdbcTemplate(
-            new org.springframework.jdbc.datasource.DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
-    owner.update(
-        "insert into iam_role_assignment (id, group_id, company_id, account_id, role_id,"
-            + " unit_id, created_at, updated_at, version) values (?::uuid, ?, ?::uuid, ?::uuid,"
-            + " ?::uuid, ?::uuid, now(), now(), 0)",
-        UUID.randomUUID().toString(),
-        groupId,
-        compId,
-        account.getId().toString(),
-        roleId,
-        unit);
-    Map<String, Object> empBody = new LinkedHashMap<>();
-    empBody.put("companyId", compId);
-    empBody.put("unitId", unit);
-    empBody.put("fullName", fullName);
-    empBody.put("dateOfBirth", "1991-04-01");
-    empBody.put("gender", "MALE");
-    empBody.put("nationalId", String.format("%012d", n));
-    empBody.put("phone", "0912345678");
-    empBody.put("email", email);
-    empBody.put("hireDate", "2024-01-01");
-    empBody.put("jobTitle", "HR");
-    HttpResponse<String> created = admin.post("/api/v1/employees", write(empBody));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    return new Person(read(created).get("id").asString(), email);
-  }
-
-  private record Person(String employeeId, String email) {}
-
-  private String newAccount(boolean sysAdmin) {
-    long n = SEQ.incrementAndGet();
-    String email = "ann-" + n + "@hrm.test";
-    Account account = new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE);
-    if (sysAdmin) {
-      account.grantSystemAdmin();
-    }
-    accounts.saveAndFlush(account);
-    return email;
-  }
-
-  private String newCompany(String prefix) {
-    long n = SEQ.incrementAndGet();
-    String code = prefix + (n % 100_000L);
-    HttpResponse<String> created =
-        admin.post(
-            "/api/v1/companies",
-            write(
-                Map.of(
-                    "code", code,
-                    "name", "Công ty " + code,
-                    "employeeCodePrefix", code)));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    return read(created).get("id").asString();
-  }
-
-  private String newUnit(String compId, String name, String parentId) {
-    long n = SEQ.incrementAndGet();
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("code", "U" + (n % 1_000_000L));
-    body.put("name", name);
-    body.put("type", "DEPARTMENT");
-    if (parentId != null) {
-      body.put("parentId", parentId);
-    }
-    HttpResponse<String> created =
-        admin.post("/api/v1/companies/" + compId + "/units", write(body));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    return read(created).get("id").asString();
-  }
-
-  private Person newPerson(
-      String compId, String unit, String fullName, String role, boolean working) {
-    long n = SEQ.incrementAndGet();
-    String email = "ann-emp-" + n + "@hrm.test";
-    Account account =
-        accounts.saveAndFlush(
-            new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE));
-    org.springframework.jdbc.core.JdbcTemplate owner =
-        new org.springframework.jdbc.core.JdbcTemplate(
-            new org.springframework.jdbc.datasource.DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
-    owner.update(
-        "insert into iam_role_assignment (id, group_id, company_id, account_id, role_id,"
-            + " unit_id, created_at, updated_at, version) values (?::uuid, ?, ?::uuid, ?::uuid,"
-            + " ?::uuid, null, now(), now(), 0)",
-        UUID.randomUUID().toString(),
-        groupId,
-        compId,
-        account.getId().toString(),
-        findRoleId(compId, role));
-    Map<String, Object> empBody = new LinkedHashMap<>();
-    empBody.put("companyId", compId);
-    empBody.put("unitId", unit);
-    empBody.put("fullName", fullName);
-    empBody.put("dateOfBirth", "1991-04-01");
-    empBody.put("gender", "MALE");
-    empBody.put("nationalId", String.format("%012d", n));
-    empBody.put("phone", "0912345678");
-    empBody.put("email", email);
-    empBody.put("hireDate", "2024-01-01");
-    empBody.put("jobTitle", role);
-    HttpResponse<String> created = admin.post("/api/v1/employees", write(empBody));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    String empId = read(created).get("id").asString();
-    if (!working) {
-      assertThat(
-              admin
-                  .put(
-                      "/api/v1/employees/" + empId + "/leaving",
-                      write(Map.of("lastDay", "2024-06-01", "reason", "Resigned")))
-                  .statusCode())
-          .isEqualTo(204);
-    }
-    return new Person(empId, email);
-  }
-
-  private String findRoleId(String compId, String name) {
-    JsonNode roles = read(admin.get("/api/v1/companies/" + compId + "/roles"));
-    for (JsonNode r : roles) {
-      if (name.equals(r.get("name").asString())) {
-        return r.get("id").asString();
-      }
-    }
-    throw new IllegalStateException("Role not found: " + name);
-  }
-
-  private ApiClient login(String email) {
-    ApiClient client = new ApiClient(port).login(email, PASSWORD);
-    clients.add(client);
-    return client;
-  }
-
-  private JsonNode read(HttpResponse<String> res) {
-    return json.readTree(res.body());
-  }
-
-  private String write(Object body) {
-    return json.writeValueAsString(body);
+    return fx.read(created).get("id").asString();
   }
 }

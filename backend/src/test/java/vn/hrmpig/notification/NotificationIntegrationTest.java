@@ -11,11 +11,6 @@ import static org.mockito.Mockito.verify;
 
 import java.net.http.HttpResponse;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,12 +30,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import vn.hrmpig.identity.internal.entity.Account;
-import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
+import vn.hrmpig.support.WorkflowNotificationFixture;
+import vn.hrmpig.support.WorkflowNotificationFixture.Person;
 import vn.hrmpig.workflow.internal.service.ApprovalReminderScheduler;
 
 /** US-15/US-16/BR-19 (TASK-030): workflow notifications, read actions, and outbox email retry. */
@@ -55,7 +50,6 @@ import vn.hrmpig.workflow.internal.service.ApprovalReminderScheduler;
 class NotificationIntegrationTest extends IntegrationTestSupport {
 
   private static final AtomicLong SEQ = new AtomicLong(992_000_000_000L);
-  private static final String PASSWORD = "notification-test-password"; // kit:allow-secret
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;
@@ -67,9 +61,7 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
   @MockitoBean private JavaMailSender mail;
 
   private JdbcTemplate owner;
-  private UUID groupId;
-  private final List<ApiClient> clients = new ArrayList<>();
-  private ApiClient admin;
+  private WorkflowNotificationFixture fx;
 
   private String companyId;
   private String unitId;
@@ -88,29 +80,30 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
         new JdbcTemplate(
             new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
-    groupId = organization.groupId();
-    admin = login(newAccount(true));
-    companyId = newCompany("NT");
-    unitId = newUnit(companyId, "Phòng Sản phẩm");
-    manager = newPerson(companyId, unitId, "Trần Quản Lý", "Quản lý", null);
-    director = newPerson(companyId, unitId, "Lê Giám Đốc", "Quản lý", null);
-    staff = newPerson(companyId, unitId, "Phạm Nhân Viên", "Nhân viên", manager.id());
-    managerClient = login(manager.email());
-    directorClient = login(director.email());
-    staffClient = login(staff.email());
+    fx =
+        new WorkflowNotificationFixture(
+            port, json, accounts, passwordEncoder, organization.groupId(), owner, SEQ, "nt");
+    companyId = fx.newCompany("NT");
+    unitId = fx.newUnit(companyId, "Phòng Sản phẩm");
+    manager = fx.newPerson(companyId, unitId, "Trần Quản Lý", "Quản lý", null);
+    director = fx.newPerson(companyId, unitId, "Lê Giám Đốc", "Quản lý", null);
+    staff = fx.newPerson(companyId, unitId, "Phạm Nhân Viên", "Nhân viên", manager.id());
+    managerClient = fx.login(manager.email());
+    directorClient = fx.login(director.email());
+    staffClient = fx.login(staff.email());
   }
 
   @AfterEach
   void tearDown() {
-    clients.forEach(ApiClient::close);
+    fx.close();
   }
 
   @Test
   void workflowEventsCreateInAppAndEmailNotificationsAndMarkReadUpdatesCount() {
-    String twoStepType = createTwoStepType(companyId, manager.id(), director.id());
+    String twoStepType = fx.createTwoStepType(companyId, manager.id(), director.id());
 
     // 1. Submit -> manager receives REQUEST_ASSIGNED
-    String req1 = submitTextRequest(staffClient, companyId, twoStepType).get("id").asString();
+    String req1 = fx.submitTextRequest(staffClient, companyId, twoStepType).get("id").asString();
     await()
         .atMost(Duration.ofSeconds(10))
         .untilAsserted(() -> {
@@ -146,7 +139,7 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
                 }));
 
     // 3. Reject + overdue reminder
-    String req2 = submitTextRequest(staffClient, companyId, twoStepType).get("id").asString();
+    String req2 = fx.submitTextRequest(staffClient, companyId, twoStepType).get("id").asString();
     await()
         .atMost(Duration.ofSeconds(10))
         .untilAsserted(
@@ -195,13 +188,13 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
     HttpResponse<String> readAll =
         staffClient.post("/api/v1/companies/" + companyId + "/notifications/read-all", "{}");
     assertThat(readAll.statusCode()).isEqualTo(200);
-    assertThat(read(readAll).get("updated").asInt()).isGreaterThanOrEqualTo(1);
+    assertThat(fx.read(readAll).get("updated").asInt()).isGreaterThanOrEqualTo(1);
     assertThat(unreadCount(staffClient, companyId)).isZero();
 
-    String otherCompany = newCompany("NTO");
-    String otherUnit = newUnit(otherCompany, "Khác");
-    Person outsider = newPerson(otherCompany, otherUnit, "Ngoài", "Nhân viên", null);
-    ApiClient outsiderClient = login(outsider.email());
+    String otherCompany = fx.newCompany("NTO");
+    String otherUnit = fx.newUnit(otherCompany, "Khác");
+    Person outsider = fx.newPerson(otherCompany, otherUnit, "Ngoài", "Nhân viên", null);
+    ApiClient outsiderClient = fx.login(outsider.email());
     assertThat(outsiderClient.get("/api/v1/companies/" + companyId + "/notifications").statusCode())
         .isEqualTo(404);
     assertThat(outsiderClient.post("/api/v1/notifications/" + notifId + "/read", "{}").statusCode())
@@ -214,8 +207,8 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
         .when(mail)
         .send(any(SimpleMailMessage.class));
 
-    String twoStepType = createTwoStepType(companyId, manager.id(), director.id());
-    String reqId = submitTextRequest(staffClient, companyId, twoStepType).get("id").asString();
+    String twoStepType = fx.createTwoStepType(companyId, manager.id(), director.id());
+    String reqId = fx.submitTextRequest(staffClient, companyId, twoStepType).get("id").asString();
 
     // In-app notification must appear immediately even though SMTP fails
     await()
@@ -267,135 +260,13 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
                 + unreadOnly
                 + "&page=0&size=20");
     assertThat(res.statusCode()).as(res.body()).isEqualTo(200);
-    return read(res);
+    return fx.read(res);
   }
 
   private long unreadCount(ApiClient client, String company) {
     HttpResponse<String> res =
         client.get("/api/v1/companies/" + company + "/notifications/unread-count");
     assertThat(res.statusCode()).as(res.body()).isEqualTo(200);
-    return read(res).get("count").asLong();
+    return fx.read(res).get("count").asLong();
   }
-
-  private JsonNode submitTextRequest(ApiClient client, String company, String typeId) {
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("requestTypeId", typeId);
-    body.put("values", Map.of());
-    HttpResponse<String> res =
-        client.post("/api/v1/companies/" + company + "/requests", write(body));
-    assertThat(res.statusCode()).as(res.body()).isEqualTo(201);
-    return read(res);
-  }
-
-  private String createTwoStepType(String company, String emp1, String emp2) {
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("name", "Thông báo đơn " + UUID.randomUUID().toString().substring(0, 6));
-    body.put("description", "Kiểm thử thông báo");
-    body.put(
-        "fields",
-        List.of(
-            Map.of("label", "Nội dung", "type", "TEXT", "required", false, "options", List.of())));
-    body.put(
-        "steps",
-        List.of(
-            Map.of("approverKind", "EMPLOYEE", "approverEmployeeId", emp1),
-            Map.of("approverKind", "EMPLOYEE", "approverEmployeeId", emp2)));
-    HttpResponse<String> created =
-        admin.post("/api/v1/companies/" + company + "/request-types", write(body));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    String id = read(created).get("id").asString();
-    long version = read(created).get("version").asLong();
-    HttpResponse<String> activated =
-        admin.post("/api/v1/request-types/" + id + "/activate", "{\"version\":" + version + "}");
-    assertThat(activated.statusCode()).as(activated.body()).isEqualTo(200);
-    return id;
-  }
-
-  private String newCompany(String prefix) {
-    long seq = SEQ.incrementAndGet();
-    String code = prefix + (seq % 100000);
-    HttpResponse<String> created =
-        admin.post(
-            "/api/v1/companies",
-            "{\"code\":\"%s\",\"name\":\"Công ty %s\",\"employeeCodePrefix\":\"%s\"}"
-                .formatted(code, code, code));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    return read(created).get("id").asString();
-  }
-
-  private String newUnit(String company, String name) {
-    String code = "U" + (SEQ.incrementAndGet() % 1_000_000L);
-    HttpResponse<String> created =
-        admin.post(
-            "/api/v1/companies/" + company + "/units",
-            "{\"code\":\"%s\",\"name\":\"%s\",\"type\":\"DEPARTMENT\"}".formatted(code, name));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    return read(created).get("id").asString();
-  }
-
-  private Person newPerson(
-      String company, String unit, String fullName, String role, String managerId) {
-    String email = "nt-" + UUID.randomUUID() + "@example.com";
-    Account account =
-        accounts.save(new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE));
-    owner.update(
-        "insert into iam_role_assignment (id, group_id, company_id, account_id, role_id,"
-            + " unit_id, created_at, updated_at, version) values (?::uuid, ?, ?::uuid, ?::uuid,"
-            + " ?::uuid, null, now(), now(), 0)",
-        UUID.randomUUID().toString(),
-        groupId,
-        company,
-        account.getId().toString(),
-        roleId(company, role));
-    Map<String, Object> p = new LinkedHashMap<>();
-    p.put("companyId", company);
-    p.put("unitId", unit);
-    p.put("fullName", fullName);
-    p.put("dateOfBirth", "1991-04-01");
-    p.put("gender", "MALE");
-    p.put("nationalId", String.format("%012d", SEQ.incrementAndGet()));
-    p.put("phone", "0912345678");
-    p.put("email", email);
-    p.put("hireDate", "2024-01-02");
-    p.put("jobTitle", role);
-    p.put("managerId", managerId);
-    HttpResponse<String> created = admin.post("/api/v1/employees", write(p));
-    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
-    return new Person(read(created).get("id").asString(), account.getId().toString(), email);
-  }
-
-  private String roleId(String company, String name) {
-    for (JsonNode role : read(admin.get("/api/v1/companies/" + company + "/roles"))) {
-      if (role.get("name").asString().equals(name)) {
-        return role.get("id").asString();
-      }
-    }
-    throw new AssertionError("Missing role: " + name);
-  }
-
-  private String newAccount(boolean systemAdmin) {
-    String email = "nt-admin-" + UUID.randomUUID() + "@example.com";
-    Account account = new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE);
-    if (systemAdmin) {
-      account.grantSystemAdmin();
-    }
-    accounts.save(account);
-    return email;
-  }
-
-  private ApiClient login(String email) {
-    ApiClient client = new ApiClient(port).login(email, PASSWORD);
-    clients.add(client);
-    return client;
-  }
-
-  private JsonNode read(HttpResponse<String> response) {
-    return json.readTree(response.body());
-  }
-
-  private String write(Object body) {
-    return json.writeValueAsString(body);
-  }
-
-  private record Person(String id, String accountId, String email) {}
 }

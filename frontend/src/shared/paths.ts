@@ -20,6 +20,13 @@ export const paths = {
   employee: (id: string): string => `/employees/${encodeURIComponent(id)}`,
   units: '/units',
   companies: '/companies',
+  directory: '/directory',
+  directoryForUnit: (unitId: string, companyId?: string): string => {
+    const query = new URLSearchParams({ unitId });
+    if (companyId) query.set('companyId', companyId);
+    return `/directory?${query.toString()}`;
+  },
+  orgChart: '/org-chart',
   roles: '/roles',
   accounts: '/accounts',
   requestTypes: '/request-types',
