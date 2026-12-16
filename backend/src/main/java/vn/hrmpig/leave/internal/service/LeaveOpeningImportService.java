@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.employee.EmployeeFacade;
@@ -130,7 +131,10 @@ public class LeaveOpeningImportService {
       throw ExcelImports.rowsInvalid(rows.size(), errors);
     }
     UUID groupId = policies.groupId();
-    parsed.forEach(p -> write(groupId, companyId, p));
+    int totalRows = rows.size();
+    parsed.sort(
+        Comparator.comparing((Parsed p) -> p.employee().id()).thenComparingInt(Parsed::year));
+    parsed.forEach(p -> write(groupId, companyId, p, totalRows));
     return parsed.size();
   }
 
@@ -166,11 +170,14 @@ public class LeaveOpeningImportService {
     if (!daysOk) {
       errors.add(new RowError(row.number(), DAYS, "Số ngày từ 0 đến 366, bước 0,5"));
     }
-    return errors.size() == before ? new Parsed(employee, year.intValue(), days) : null;
+    return errors.size() == before
+        ? new Parsed(row.number(), employee, year.intValue(), days)
+        : null;
   }
 
-  private void write(UUID groupId, UUID companyId, Parsed p) {
+  private void write(UUID groupId, UUID companyId, Parsed p, int totalRows) {
     UUID employeeId = p.employee().id();
+    balances.acquireLedgerLock("lv_balance:" + employeeId + ":" + p.year());
     LeaveBalanceRecord record =
         balances
             .findForUpdateByEmployeeIdAndYear(employeeId, p.year())
@@ -182,13 +189,20 @@ public class LeaveOpeningImportService {
     }
     record.addAdjustment(p.days());
     balances.saveAndFlush(record);
-    adjustments.saveAndFlush(
-        new LeaveAdjustment(groupId, companyId, employeeId, p.year(), p.days(), REASON));
+    try {
+      adjustments.saveAndFlush(
+          new LeaveAdjustment(groupId, companyId, employeeId, p.year(), p.days(), REASON));
+    } catch (DataIntegrityViolationException ex) {
+      throw ExcelImports.rowsInvalid(
+          totalRows,
+          List.of(
+              new RowError(p.rowNumber(), CODE, "Nhân viên đã có số dư đầu kỳ năm " + p.year())));
+    }
   }
 
   private static String key(String text) {
     return text.strip().toLowerCase(Locale.ROOT);
   }
 
-  private record Parsed(EmployeeSummary employee, int year, BigDecimal days) {}
+  private record Parsed(int rowNumber, EmployeeSummary employee, int year, BigDecimal days) {}
 }

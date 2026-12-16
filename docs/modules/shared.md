@@ -3,7 +3,7 @@ title: Module shared — nền dùng chung (tenant, lỗi, mã hoá, cache, dữ
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-11
+updated: 2026-12-16
 ---
 # Module shared — nền dùng chung
 
@@ -71,6 +71,7 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
   không giữ request; sự kiện có listener lỗi nằm lại `event_publication` và được gửi lại theo `app.outbox.*`
   (`OutboxRetryConfig`), ngoài lần gửi lại khi khởi động.
 - Thời gian: tiêm `Clock` (`ClockConfig`), không gọi `now()` trực tiếp.
+- Nhập Excel (`shared/excel/ExcelImports`, `TASK-067`): ô công thức (`CellType.FORMULA`) đọc giá trị đã lưu trong tệp (cached result, không chạy `FormulaEvaluator`); ô công thức lỗi hoặc chưa có giá trị lưu được coi là trống.
 
 ## Dữ liệu mẫu dev (TASK-050)
 - Chỉ tồn tại khi `APP_SEED_DEMO=true` **và** cookie phiên không Secure (`APP_COOKIE_SECURE=false`, tức dev http) —

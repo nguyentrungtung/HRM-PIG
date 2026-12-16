@@ -4,10 +4,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FormulaEvaluator;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
 
 /** Dates and zip sizes of import files are checked, never silently adjusted (TASK-036 review). */
 class ExcelImportsSafetyTest {
@@ -27,6 +36,81 @@ class ExcelImportsSafetyTest {
     assertThat(WorkbookGuard.inflatesWithin(bomb, 1024 * 1024)).isFalse();
     assertThat(WorkbookGuard.inflatesWithin(bomb, 4 * 1024 * 1024)).isTrue();
     assertThat(WorkbookGuard.inflatesWithin("not a zip".getBytes(), 10)).isTrue();
+  }
+
+  @Test
+  void readsCachedValuesOfFormulaCells() throws IOException {
+    byte[] xlsx;
+    try (XSSFWorkbook wb = new XSSFWorkbook();
+        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+      Sheet sheet = wb.createSheet("Import");
+      Row header = sheet.createRow(0);
+      List<String> titles =
+          List.of("Ngày", "Số", "Chuỗi", "Cờ", "Lỗi", "Chưa tính", "Thường ngày", "Thường số");
+      for (int i = 0; i < titles.size(); i++) {
+        header.createCell(i).setCellValue(titles.get(i));
+      }
+
+      CellStyle dateStyle = wb.createCellStyle();
+      dateStyle.setDataFormat(wb.getCreationHelper().createDataFormat().getFormat("yyyy-mm-dd"));
+      FormulaEvaluator eval = wb.getCreationHelper().createFormulaEvaluator();
+
+      Row data = sheet.createRow(1);
+      Cell dateFormula = data.createCell(0);
+      dateFormula.setCellFormula("DATE(2026,1,15)");
+      dateFormula.setCellStyle(dateStyle);
+      eval.evaluateFormulaCell(dateFormula);
+
+      Cell numFormula = data.createCell(1);
+      numFormula.setCellFormula("10+2.5");
+      eval.evaluateFormulaCell(numFormula);
+
+      Cell strFormula = data.createCell(2);
+      strFormula.setCellFormula("\"NV001\"");
+      eval.evaluateFormulaCell(strFormula);
+
+      Cell boolFormula = data.createCell(3);
+      boolFormula.setCellFormula("TRUE()");
+      eval.evaluateFormulaCell(boolFormula);
+
+      Cell errFormula = data.createCell(4);
+      errFormula.setCellFormula("1/0");
+      eval.evaluateFormulaCell(errFormula);
+
+      Cell unevaluatedFormula = data.createCell(5);
+      unevaluatedFormula.setCellFormula("1+1");
+
+      Cell plainDate = data.createCell(6);
+      plainDate.setCellValue(LocalDate.of(2026, 2, 20));
+      plainDate.setCellStyle(dateStyle);
+
+      Cell plainNum = data.createCell(7);
+      plainNum.setCellValue(7.5);
+
+      wb.write(out);
+      xlsx = out.toByteArray();
+    }
+
+    MockMultipartFile file =
+        new MockMultipartFile(
+            "file",
+            "formulas.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            xlsx);
+    List<ExcelRow> rows = ExcelImports.read(file, List.of("Ngày", "Số"));
+
+    assertThat(rows).hasSize(1);
+    ExcelRow row = rows.get(0);
+    assertThat(row.get("Ngày")).isEqualTo("2026-01-15");
+    assertThat(ExcelImports.date(row.get("Ngày"))).isEqualTo(LocalDate.of(2026, 1, 15));
+    assertThat(ExcelImports.number(row.get("Số"))).isEqualByComparingTo(new BigDecimal("12.5"));
+    assertThat(row.get("Chuỗi")).isEqualTo("NV001");
+    assertThat(row.get("Cờ")).isEqualTo("TRUE");
+    assertThat(row.get("Lỗi")).isNull();
+    assertThat(row.get("Chưa tính")).isNull();
+    assertThat(ExcelImports.date(row.get("Thường ngày"))).isEqualTo(LocalDate.of(2026, 2, 20));
+    assertThat(ExcelImports.number(row.get("Thường số")))
+        .isEqualByComparingTo(new BigDecimal("7.5"));
   }
 
   private static byte[] zipOf(int zeros) throws IOException {
