@@ -1,21 +1,213 @@
-# Production overlay — pinned image tags, hardened runtime, resource caps, log rotation
-# Keep secrets and external managed endpoints in compose/.env.prod (never committed).
+# Production overlay — Traefik v3 HTTPS, isolated edge/internal networks, hardened runtime, sizing.md limits
+# Keep secrets in compose/.env.prod on the VPS (chmod 600, never committed).
 services:
+  traefik:
+    image: traefik:v3.3
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "5" }
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - "--providers.docker.network=${COMPOSE_PROJECT_NAME:-hrm-pig-prod}_edge"
+      - '--providers.docker.constraints=Label(`com.docker.compose.project`,`${COMPOSE_PROJECT_NAME:-hrm-pig-prod}`)'
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --providers.file.watch=true
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entryPoint.to=websecure
+      - --entrypoints.web.http.redirections.entryPoint.scheme=https
+      - --entrypoints.web.http.redirections.entryPoint.permanent=true
+      - "--entrypoints.web.forwardedHeaders.trustedIPs=${TRUSTED_PROXY_IPS:-}"
+      - --entrypoints.websecure.address=:443
+      - "--entrypoints.websecure.forwardedHeaders.trustedIPs=${TRUSTED_PROXY_IPS:-}"
+      - --entrypoints.websecure.transport.respondingTimeouts.readTimeout=360s
+      - --entrypoints.websecure.transport.respondingTimeouts.writeTimeout=360s
+      - --entrypoints.websecure.transport.respondingTimeouts.idleTimeout=360s
+      - --entrypoints.traefik.address=:8082
+      - --ping=true
+      - --ping.entryPoint=traefik
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - "--certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:-ops@example.com}"
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+      - --log.level=INFO
+      - --accesslog=true
+      - --accesslog.format=json
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./deploy/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+      - traefik_acme:/letsencrypt
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping", "--entrypoints.traefik.address=:8082"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: "256m" }
+
   backend:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+      options: { max-size: "50m", max-file: "5" }
+    environment:
+      REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-}@redis:6379/0}
+    networks: [edge, internal]
     deploy:
       resources:
-        limits: { cpus: "${APP_CPU_LIMIT:-2.0}", memory: "${APP_MEMORY_LIMIT:-1g}" }
+        limits: { cpus: "${APP_CPU_LIMIT:-2.0}", memory: "${APP_MEMORY_LIMIT:-2g}" }
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.backend.loadbalancer.server.port=8080
+      - traefik.http.services.backend.loadbalancer.serverstransport=backend-transport@file
+      - traefik.http.services.backend.loadbalancer.healthcheck.path=/actuator/health/readiness
+      - traefik.http.services.backend.loadbalancer.healthcheck.interval=5s
+      - traefik.http.services.backend.loadbalancer.healthcheck.timeout=3s
+      # Content preview routes: override X-Frame-Options and allow same-origin iframe (PreviewModal.tsx)
+      - 'traefik.http.routers.backend-content.rule=Host(`${APP_DOMAIN:-localhost}`) && PathRegexp(`^/api/v1/(documents|library-documents)/[^/]+/content$$`)'
+      - traefik.http.routers.backend-content.priority=200
+      - traefik.http.routers.backend-content.entrypoints=websecure
+      - traefik.http.routers.backend-content.tls=true
+      - traefik.http.routers.backend-content.tls.certresolver=letsencrypt
+      - traefik.http.routers.backend-content.middlewares=content-preview-headers@file,rate-limit-files@file
+      - traefik.http.routers.backend-content.service=backend
+      # Auth rate-limited routes (SEC-02)
+      - 'traefik.http.routers.backend-login.rule=Host(`${APP_DOMAIN:-localhost}`) && Path(`/api/v1/auth/login`)'
+      - traefik.http.routers.backend-login.priority=190
+      - traefik.http.routers.backend-login.entrypoints=websecure
+      - traefik.http.routers.backend-login.tls=true
+      - traefik.http.routers.backend-login.tls.certresolver=letsencrypt
+      - traefik.http.routers.backend-login.middlewares=security-headers@file,rate-limit-login@file
+      - traefik.http.routers.backend-login.service=backend
+      - 'traefik.http.routers.backend-activate.rule=Host(`${APP_DOMAIN:-localhost}`) && Path(`/api/v1/auth/activate`)'
+      - traefik.http.routers.backend-activate.priority=190
+      - traefik.http.routers.backend-activate.entrypoints=websecure
+      - traefik.http.routers.backend-activate.tls=true
+      - traefik.http.routers.backend-activate.tls.certresolver=letsencrypt
+      - traefik.http.routers.backend-activate.middlewares=security-headers@file,rate-limit-activate@file
+      - traefik.http.routers.backend-activate.service=backend
+      # Document upload/download routes (SEC-02: 30 req/min/IP)
+      - 'traefik.http.routers.backend-documents.rule=Host(`${APP_DOMAIN:-localhost}`) && (PathPrefix(`/api/v1/documents`) || PathPrefix(`/api/v1/library-documents`) || PathRegexp(`^/api/v1/(employees|document-folders)/[^/]+/documents$$`))'
+      - traefik.http.routers.backend-documents.priority=150
+      - traefik.http.routers.backend-documents.entrypoints=websecure
+      - traefik.http.routers.backend-documents.tls=true
+      - traefik.http.routers.backend-documents.tls.certresolver=letsencrypt
+      - traefik.http.routers.backend-documents.middlewares=security-headers@file,rate-limit-files@file
+      - traefik.http.routers.backend-documents.service=backend
+      # General API routes direct to backend (preserves Traefik X-Forwarded-Proto: https)
+      - 'traefik.http.routers.backend-api.rule=Host(`${APP_DOMAIN:-localhost}`) && PathPrefix(`/api`)'
+      - traefik.http.routers.backend-api.priority=100
+      - traefik.http.routers.backend-api.entrypoints=websecure
+      - traefik.http.routers.backend-api.tls=true
+      - traefik.http.routers.backend-api.tls.certresolver=letsencrypt
+      - traefik.http.routers.backend-api.middlewares=security-headers@file
+      - traefik.http.routers.backend-api.service=backend
+
   frontend:
     restart: unless-stopped
     security_opt: ["no-new-privileges:true"]
     logging:
       driver: json-file
-      options: { max-size: "10m", max-file: "3" }
+      options: { max-size: "50m", max-file: "5" }
+    networks: [edge]
     deploy:
       resources:
-        limits: { cpus: "${APP_CPU_LIMIT:-2.0}", memory: "${APP_MEMORY_LIMIT:-1g}" }
+        limits: { cpus: "0.5", memory: "256m" }
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.frontend.loadbalancer.server.port=8080
+      - traefik.http.services.frontend.loadbalancer.healthcheck.path=/
+      - traefik.http.services.frontend.loadbalancer.healthcheck.interval=5s
+      - traefik.http.services.frontend.loadbalancer.healthcheck.timeout=3s
+      # Block public access to /actuator/** (returns 404 via nginx missing /assets/ path)
+      - 'traefik.http.routers.actuator-block.rule=Host(`${APP_DOMAIN:-localhost}`) && PathPrefix(`/actuator`)'
+      - traefik.http.routers.actuator-block.priority=300
+      - traefik.http.routers.actuator-block.entrypoints=websecure
+      - traefik.http.routers.actuator-block.tls=true
+      - traefik.http.routers.actuator-block.tls.certresolver=letsencrypt
+      - traefik.http.routers.actuator-block.middlewares=security-headers@file,block-actuator@file
+      - traefik.http.routers.actuator-block.service=frontend
+      # SPA static frontend
+      - 'traefik.http.routers.frontend.rule=Host(`${APP_DOMAIN:-localhost}`)'
+      - traefik.http.routers.frontend.priority=10
+      - traefik.http.routers.frontend.entrypoints=websecure
+      - traefik.http.routers.frontend.tls=true
+      - traefik.http.routers.frontend.tls.certresolver=letsencrypt
+      - traefik.http.routers.frontend.middlewares=security-headers@file
+      - traefik.http.routers.frontend.service=frontend
+
+  postgres:
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "5" }
+    networks: [internal]
+    deploy:
+      resources:
+        limits: { cpus: "2.0", memory: "2g" }
+
+  redis:
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "5" }
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
+    command:
+      - sh
+      - -c
+      - |
+        if [ -z "$$REDIS_PASSWORD" ]; then
+          echo "REDIS_PASSWORD is required in prod" >&2
+          exit 1
+        fi
+        exec redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --appendonly yes --requirepass "$$REDIS_PASSWORD"
+    networks: [internal]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: "512m" }
+
+  garage:
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "5" }
+    networks: [internal]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: "512m" }
+
+  clamav:
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "50m", max-file: "5" }
+    networks: [edge]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: "2g" }
+
+  mailpit:
+    profiles: ["disabled"]
+
+networks:
+  edge:
+  internal:
+    internal: true
+
+volumes:
+  traefik_acme:

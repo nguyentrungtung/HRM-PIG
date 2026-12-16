@@ -128,7 +128,7 @@ efe7ac90d2558d1a0f6b491764fd486e1e70deb93e175a834af54f3bafb668fb  .agent/scripts
 c36436a734d8f0a7479592fa520d1e8fcdde23c2184aa7c613e7bade1b41d04b  .agent/scripts/kit-run
 435d5f84e0aeb9c10cc0cd2d22f31878e89352f2dd12c7cc9908d9a70530126c  .agent/scripts/kit-sec-scan
 849586af0d96f9a02ecd65d3f158f2fee8cfa3c56787eebe43a26ea40650c5b5  .agent/scripts/kit-secrets-scan
-d87fcc37b1e3e330a63a3ede8d32907eb885a8078783f8067fbe2de5736451c6  .agent/scripts/kit-task
+6a577c77566bf19291ae631b6863bdd119603f09e55ef43ef7c261a721933462  .agent/scripts/kit-task
 97f6259f40e383ee61ac52817e573d3b6c900f305d8bd00061fbc7fdc85dfc7b  .agent/scripts/kit-tools
 0a7082136cabb971d7e63238c9116b1b4e98138442a68bb43cb0ce36e6867efc  .agent/scripts/kit-trace
 0150844ca0fc2b1d27dcf179dce0b18296cbac3d2adefc19be9528b8040282ba  .agent/scripts/lib-audit.sh
@@ -149,7 +149,7 @@ b3173b0de4377eced711e1e6cb8b463ec903e6b26164b2ac822dd27550d9949f  .agent/skills/
 90d201176d6fd6b79f931b81193c17243c9704e9d4e02af8b8f1989c00f94924  .agent/skills/kit-kb/SKILL.md
 73fcc3bddae230257f30aa7b1c50b394115ce85e83b90189465a1f85e6062d0d  .agent/skills/kit-migrate/SKILL.md
 20a701d7b487725fd4de9524cec61c34d7eb3a317b1afb6a58dbb27a416e2c4e  .agent/skills/kit-onboard/SKILL.md
-686e49d616814f234294f31ce5b979daeb5a77afdac661825d07640bdcaecc4f  .agent/skills/kit-parallel/SKILL.md
+2590af2b02700d3dbc5f6f56b739f1f5fd526af141e72fa3511228fa7b730177  .agent/skills/kit-parallel/SKILL.md
 a3af09ccc49d440949c2bbfc61e86491507288a579cc2280931600f74bb041ee  .agent/skills/kit-plan/SKILL.md
 dbaaa233283d44110ee62a851e773402a90622759cf80e57e97d3288d8a5f06e  .agent/skills/kit-resume/SKILL.md
 14677cdbf142ce4a5daf08c23b6207f0856dc05be3bca5721c43d21fca0026f7  .agent/skills/kit-review/SKILL.md

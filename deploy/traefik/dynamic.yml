@@ -1,0 +1,72 @@
+# Traefik v3 dynamic configuration (SEC-02, SEC-06, ADR-0014, ADR-0023)
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      cipherSuites:
+        - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+        - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256
+        - TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+
+http:
+  serversTransports:
+    backend-transport:
+      forwardingTimeouts:
+        dialTimeout: 30s
+        # ADR-0023: 200 MB streaming upload + up to 120s ClamAV scan before backend headers arrive
+        responseHeaderTimeout: 360s
+        idleConnTimeout: 90s
+
+  middlewares:
+    # SEC-06: global security headers for SPA and API endpoints
+    security-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        forceSTSHeader: true
+        contentTypeNosniff: true
+        frameDeny: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        contentSecurityPolicy: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=(self)"
+
+    # PDF/document preview inside PreviewModal.tsx iframe: strip Spring's X-Frame-Options: DENY
+    # and allow same-origin framing only (frame-ancestors 'self').
+    content-preview-headers:
+      headers:
+        stsSeconds: 31536000
+        stsIncludeSubdomains: true
+        forceSTSHeader: true
+        contentTypeNosniff: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        contentSecurityPolicy: "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'self'; frame-ancestors 'self'"
+        customResponseHeaders:
+          X-Frame-Options: ""
+
+    # SEC-02: rate limits per client IP
+    rate-limit-login:
+      rateLimit:
+        average: 10
+        period: 1m
+        burst: 10
+
+    rate-limit-activate:
+      rateLimit:
+        average: 5
+        period: 1m
+        burst: 5
+
+    rate-limit-files:
+      rateLimit:
+        average: 30
+        period: 1m
+        burst: 30
+
+    # Rewrite blocked /actuator/** requests to a non-existent nginx /assets/ path so nginx returns 404
+    block-actuator:
+      replacePathRegex:
+        regex: "^/actuator.*"
+        replacement: "/assets/__actuator_blocked__"
