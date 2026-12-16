@@ -167,6 +167,7 @@ docs/qa/TASK-067.md
 - Rollback chỉ mục duy nhất: `drop index if exists uq_lv_adjustment_opening;`. Các thay đổi Java còn lại chỉ sửa hành vi nội bộ và tương thích ngược dữ liệu hiện có.
 
 ## Progress log
+- 2026-12-16 11:31 — Review: BLOCKER 0 · MAJOR 1 fixed · MINOR 3 fixed — by code-reviewer [code c0de7cc299bd]
 - 2026-12-16 11:29 — checkpoint cp-6: Fix review findings: ledger advisory lock and test clock withZone
 - 2026-12-16 11:15 — checkpoint cp-5: Slice 5: inject Clock bean and align ContractIntegrationTest (AC7-8)
 - 2026-12-16 11:07 — checkpoint cp-4: Slice 4: advisory lock on first timesheet and preserve closed rows (AC4-5)
