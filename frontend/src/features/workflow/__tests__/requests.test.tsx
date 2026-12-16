@@ -344,7 +344,7 @@ describe('workflow requests', () => {
           'f-note': '<p>Bàn giao cho chị Lan</p>',
         },
       });
-      expect(await screen.findByText('Tiến trình phê duyệt')).toBeInTheDocument();
+      expect(await screen.findByText('Tiến trình phê duyệt', {}, FIRST_LOAD)).toBeInTheDocument();
     },
     FLOW_TIMEOUT,
   );
