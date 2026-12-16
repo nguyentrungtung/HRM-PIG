@@ -197,6 +197,7 @@ Xem kế hoạch kiểm thử chi tiết tại [docs/qa/TASK-073.md](../../docs/
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 23:10 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after develop merge (TASK-077), EmployeeScopeLookupImpl conflict resolution and EmployeeIntegrationTest suffix fix — self-review [code 46cbf6e14769]
 - 2026-12-16 22:15 — finished, PR to develop
 - 2026-12-16 22:01 — checkpoint cp-8: Record self-review in TASK-073
 - 2026-12-16 22:01 — Review: BLOCKER 0 · MAJOR 2 fixed · MINOR 0 — self-review [code ccd154c56abf]
