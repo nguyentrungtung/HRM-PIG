@@ -70,9 +70,9 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 | Q3 | Đổi giờ/huỷ (UC-24 A2)? | Người đặt sửa giờ/phòng/người mời và huỷ; phòng cần duyệt đổi giờ/phòng thì đi duyệt lại; `CALENDAR:DELETE` huỷ mọi lượt | Tùng Nguyễn, 2026-12-16 |
 | Q4 | Lượt chờ duyệt có hiện trên lịch người được mời? | Không — chỉ khi đã xác nhận; lúc chờ chỉ người đặt thấy, lưới phòng tô "giữ chỗ" | Tùng Nguyễn, 2026-12-16 |
 
-- ASSUMPTION: lưới phòng hiện tiêu đề + tên người đặt của mọi lượt `PENDING`/`CONFIRMED` cho mọi người trong công ty (lịch phòng là thông tin chung).
-- ASSUMPTION: người đặt phải có hồ sơ nhân viên trong công ty (luồng duyệt cần người gửi là nhân viên; tài khoản không gắn hồ sơ như `admin@hrm.local` không đặt được).
-- ASSUMPTION: một lượt đặt nằm trong một ngày; gợi ý giờ trống tìm trong khung 07:00–20:00 của ngày đó.
+- CONFIRMED: lưới phòng hiện tiêu đề + tên người đặt của mọi lượt `PENDING`/`CONFIRMED` cho mọi người trong công ty (lịch phòng là thông tin chung). (Tùng Nguyễn, 2026-12-17)
+- CONFIRMED: người đặt phải có hồ sơ nhân viên trong công ty (luồng duyệt cần người gửi là nhân viên; tài khoản không gắn hồ sơ như `admin@hrm.local` không đặt được). (Tùng Nguyễn, 2026-12-17)
+- CONFIRMED: một lượt đặt nằm trong một ngày; gợi ý giờ trống tìm trong khung 07:00–20:00 của ngày đó. (Tùng Nguyễn, 2026-12-17)
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
