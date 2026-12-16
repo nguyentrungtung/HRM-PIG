@@ -503,6 +503,77 @@ class PayrollIntegrationTest extends IntegrationTestSupport {
     return json.readTree(r.body()).get("id").asString();
   }
 
+  @Test
+  void payrollEmployeesLookupScopedToCallerWithoutEmployeesView() throws Exception {
+    String payrollOnlyRoleId =
+        createCustomRole(
+            companyId,
+            "Payroll Unit Viewer",
+            "UNIT",
+            List.of(Map.of("feature", "PAYROLL", "action", "VIEW")));
+    String noPayrollRoleId =
+        createCustomRole(
+            companyId,
+            "Employee Viewer Only",
+            "COMPANY",
+            List.of(Map.of("feature", "EMPLOYEES", "action", "VIEW")));
+
+    String payrollViewerEmail = assignCustomAccount(companyId, unitId, payrollOnlyRoleId);
+    String noPayrollEmail = assignCustomAccount(companyId, null, noPayrollRoleId);
+
+    ApiClient payrollViewer = track(new ApiClient(port).login(payrollViewerEmail, PASSWORD));
+    ApiClient noPayrollViewer = track(new ApiClient(port).login(noPayrollEmail, PASSWORD));
+
+    HttpResponse<String> directEmployees =
+        payrollViewer.get("/api/v1/employees?companyId=" + companyId);
+    assertThat(directEmployees.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(directEmployees.body()).get("content")).isEmpty();
+
+    HttpResponse<String> scopedLookup =
+        payrollViewer.get("/api/v1/companies/" + companyId + "/payroll-employees?q=NV");
+    assertThat(scopedLookup.statusCode()).as(scopedLookup.body()).isEqualTo(200);
+    JsonNode items = json.readTree(scopedLookup.body());
+    assertThat(items).hasSize(1);
+    assertThat(items.get(0).get("id").asString()).isEqualTo(empInUnitId);
+    assertThat(items.get(0).get("fullName").asString()).isEqualTo("NV A");
+
+    HttpResponse<String> forbiddenLookup =
+        noPayrollViewer.get("/api/v1/companies/" + companyId + "/payroll-employees");
+    assertThat(forbiddenLookup.statusCode()).isEqualTo(403);
+  }
+
+  private String createCustomRole(
+      String cid, String name, String scope, List<Map<String, String>> perms) throws Exception {
+    Map<String, Object> body = new java.util.LinkedHashMap<>();
+    body.put("name", name + " " + SEQ.incrementAndGet());
+    body.put("scope", scope);
+    body.put("viewSensitive", false);
+    body.put("permissions", perms);
+    HttpResponse<String> r =
+        admin.post("/api/v1/companies/" + cid + "/roles", json.writeValueAsString(body));
+    assertThat(r.statusCode()).as(r.body()).isEqualTo(201);
+    return json.readTree(r.body()).get("id").asString();
+  }
+
+  private String assignCustomAccount(String cid, String uid, String roleId) throws Exception {
+    long n = SEQ.incrementAndGet();
+    String email = "acc-" + n + "@example.com";
+    Account acc =
+        accounts.saveAndFlush(
+            new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE));
+    Map<String, Object> body = new java.util.LinkedHashMap<>();
+    body.put("roleId", roleId);
+    if (uid != null) {
+      body.put("unitId", uid);
+    }
+    HttpResponse<String> assigned =
+        admin.put(
+            "/api/v1/accounts/" + acc.getId() + "/companies/" + cid + "/role",
+            json.writeValueAsString(body));
+    assertThat(assigned.statusCode()).isIn(200, 201, 204);
+    return email;
+  }
+
   private String createUnit(String cid, String code, String name) throws Exception {
     HttpResponse<String> r =
         admin.post(

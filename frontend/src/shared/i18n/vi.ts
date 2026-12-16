@@ -2147,6 +2147,7 @@ export const vi = {
       emptySet: 'Bảng công thức cần ít nhất một khoản lương',
       tooLarge: 'Bảng công thức vượt quá giới hạn 100 khoản',
       divisionByZero: 'Lỗi chia cho 0 khi tính khoản "{{itemCode}}"',
+      overflow: 'Kết quả tính toán vượt quá giới hạn cho phép tại khoản "{{itemCode}}"',
       formulaNotFound: 'Chưa có bảng công thức lương đang dùng',
       bracketOverlap: 'Các bậc thuế TNCN bị chồng khoảng thu nhập — vui lòng điều chỉnh lại',
       bracketGap: 'Các bậc thuế TNCN có khoảng hở thu nhập — bậc sau phải nối tiếp bậc trước',

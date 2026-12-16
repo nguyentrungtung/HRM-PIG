@@ -10,6 +10,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   PAYROLL_FORMULA_SET_EMPTY: 'payroll.errors.emptySet',
   PAYROLL_FORMULA_SET_TOO_LARGE: 'payroll.errors.tooLarge',
   PAYROLL_DIVISION_BY_ZERO: 'payroll.errors.divisionByZero',
+  PAYROLL_FORMULA_OVERFLOW: 'payroll.errors.overflow',
   PAYROLL_FORMULA_SET_NOT_FOUND: 'payroll.errors.formulaNotFound',
   PAYROLL_TAX_BRACKET_OVERLAP: 'payroll.errors.bracketOverlap',
   PAYROLL_TAX_BRACKET_GAP: 'payroll.errors.bracketGap',

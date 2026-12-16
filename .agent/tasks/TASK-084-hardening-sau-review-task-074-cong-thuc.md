@@ -160,6 +160,7 @@ Viết test fail (red) trước cho từng lát cắt rồi mới triển khai m
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 23:23 — checkpoint cp-4: Slice 3+4: payroll-employees API, frontend cache isolation, UI fixes and docs
 - 2026-12-16 22:18 — checkpoint cp-3: Slice 2: AST overflow guard, offsets, validation and DryRun BHYT/missing-table
 - 2026-12-16 22:13 — checkpoint cp-2: Slice 1: TimesheetSummaryReader snapshot and MonthTotals guard
 - 2026-12-16 22:01 — Plan approved by Tùng Nguyễn

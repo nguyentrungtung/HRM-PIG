@@ -2133,6 +2133,7 @@ export const en: Messages = {
       emptySet: 'Formula set needs at least one item',
       tooLarge: 'Formula set cannot exceed 100 items',
       divisionByZero: 'Division by zero in item "{{itemCode}}"',
+      overflow: 'Arithmetic overflow while evaluating item "{{itemCode}}"',
       formulaNotFound: 'No active payroll formula set found',
       bracketOverlap: 'PIT brackets overlap — please adjust income ranges',
       bracketGap: 'PIT brackets have a gap — each bracket must start where the previous ends',

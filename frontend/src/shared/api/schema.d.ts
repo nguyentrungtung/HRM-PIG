@@ -3371,6 +3371,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/payroll-employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search active employees within caller payroll scope
+         * @description Requires PAYROLL:VIEW. Returns at most 20 matching active employees filtered by caller scope.
+         */
+        get: operations["listPayrollEmployees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/payroll-variables": {
         parameters: {
             query?: never;
@@ -6391,6 +6411,12 @@ export interface components {
             holidayRate: number;
             /** Format: int64 */
             version?: number | null;
+        };
+        PayrollEmployeeOption: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            fullName: string;
         };
         /** @enum {string} */
         CalendarEventScope: "COMPANY" | "PERSONAL";
@@ -12483,6 +12509,33 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    listPayrollEmployees: {
+        parameters: {
+            query?: {
+                /** @description Part of the employee code or full name, case ignored */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching active employees in scope */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollEmployeeOption"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
         };
     };
     listPayrollVariables: {

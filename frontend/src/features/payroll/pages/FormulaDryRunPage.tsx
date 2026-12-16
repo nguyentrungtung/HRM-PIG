@@ -8,6 +8,7 @@ import {
   Empty,
   Form,
   InputNumber,
+  Skeleton,
   Space,
   Table,
   Tag,
@@ -18,9 +19,9 @@ import type { TFunction } from 'i18next';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EmployeeSelect } from '../../../shared/ui/EmployeeSelect';
 import { MoneyInput } from '../../../shared/ui/MoneyInput';
 import { formatVnd } from '../../../shared/ui/money';
+import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import {
   useDryRunFormula,
@@ -29,6 +30,7 @@ import {
   type DryRunResponse,
   type PayrollVariable,
 } from '../api/usePayroll';
+import { PayrollEmployeeSelect } from '../components/PayrollEmployeeSelect';
 import { PayrollErrorAlert } from '../components/PayrollErrorAlert';
 
 function dryRunColumns(t: TFunction): ColumnsType<DryRunItem> {
@@ -192,7 +194,7 @@ function DryRunControlsCard({
             help={empError}
             className="mb-0"
           >
-            <EmployeeSelect
+            <PayrollEmployeeSelect
               id="dry-run-employee"
               companyId={companyId}
               value={employeeId}
@@ -224,19 +226,15 @@ function DryRunControlsCard({
   );
 }
 
-/** Read-only dry-run evaluator for one employee and month (US-31, AC4, AC5). */
-export function FormulaDryRunPage(): ReactElement | null {
+function FormulaDryRunContent({ companyId }: { companyId: string }): ReactElement {
   const { t } = useTranslation();
-  const { companyId } = useWorkingCompany();
   const variablesQuery = usePayrollVariables(companyId);
-  const dryRunMutation = useDryRunFormula(companyId ?? '');
+  const dryRunMutation = useDryRunFormula(companyId);
   const [employeeId, setEmployeeId] = useState<string | null>(null);
   const [month, setMonth] = useState<Dayjs>(() => dayjs());
   const [overrides, setOverrides] = useState<Record<string, number | null>>({});
   const [empError, setEmpError] = useState<string | null>(null);
   const [result, setResult] = useState<DryRunResponse | null>(null);
-
-  if (!companyId) return null;
 
   const handleRun = (): void => {
     if (!employeeId) {
@@ -286,4 +284,17 @@ export function FormulaDryRunPage(): ReactElement | null {
       <DryRunResultCard result={result} />
     </div>
   );
+}
+
+/** Read-only dry-run evaluator for one employee and month (US-31, AC4, AC5). */
+export function FormulaDryRunPage(): ReactElement | null {
+  const { t } = useTranslation();
+  const { companyId } = useWorkingCompany();
+  const me = useMe();
+  if (!companyId) return null;
+  if (me.isLoading) return <Skeleton active paragraph={{ rows: 3 }} />;
+  if (!can(me.data, companyId, 'PAYROLL:VIEW')) {
+    return <Alert type="error" showIcon title={t('payroll.errors.forbidden')} />;
+  }
+  return <FormulaDryRunContent key={companyId} companyId={companyId} />;
 }
