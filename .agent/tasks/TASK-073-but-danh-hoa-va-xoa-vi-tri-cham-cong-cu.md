@@ -197,6 +197,8 @@ Xem kế hoạch kiểm thử chi tiết tại [docs/qa/TASK-073.md](../../docs/
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 22:01 — checkpoint cp-8: Record self-review in TASK-073
+- 2026-12-16 22:01 — Review: BLOCKER 0 · MAJOR 2 fixed · MINOR 0 — self-review [code ccd154c56abf]
 - 2026-12-16 22:01 — checkpoint cp-7: Fix test company codes and finalize TASK-073 QA & docs
 - 2026-12-16 21:39 — checkpoint cp-6: Slice 5: Reidentify UI, privacy settings, and living docs
 - 2026-12-16 21:25 — checkpoint cp-5: Slice 4: document 2y retention and punch location purge
