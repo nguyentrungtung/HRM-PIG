@@ -1,7 +1,7 @@
 ---
 id: TASK-042
 title: Danh bạ nội bộ và sơ đồ tổ chức trực quan
-status: review
+status: done
 type: feature
 priority: P2
 tags: [ui]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn 2026-12-16 11:38
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-042 — Danh bạ nội bộ và sơ đồ tổ chức trực quan
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

@@ -1,7 +1,7 @@
 ---
 id: TASK-074
 title: Lương: công thức AST, chạy thử và BH thuế
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G4
 change: 
 depends_on: []
 assignee:
-branch:
-worktree:
+branch: feature/TASK-074-luong-cong-thuc-ast-chay-thu-va-bh-thue
+worktree: ../HRM-TASK-074
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-074 — Lương: công thức AST, chạy thử và BH thuế
@@ -121,6 +121,7 @@ Source: US-30 (`docs/ba/stories/US-30-cau-hinh-khoan-luong-va-cong-thuc.md`), US
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 15:47 — started in worktree ../HRM-TASK-074 on feature/TASK-074-luong-cong-thuc-ast-chay-thu-va-bh-thue (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
