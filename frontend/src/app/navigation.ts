@@ -120,6 +120,8 @@ const MENU: readonly MenuEntry[] = [
     label: 'layout.groups.organization',
     icon: ApartmentOutlined,
     items: [
+      { to: paths.directory, label: 'organization.nav.directory' },
+      { to: paths.orgChart, label: 'organization.nav.orgChart' },
       { to: paths.units, label: 'organization.nav.tree', authority: 'ROLE_SYSTEM_ADMIN' },
       {
         to: paths.companies,
