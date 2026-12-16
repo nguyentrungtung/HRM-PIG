@@ -1,7 +1,7 @@
 ---
 id: TASK-077
 title: Bảng tổng quan HR
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G9
 change: 
 depends_on: [TASK-025]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-077-bang-tong-quan-hr
+worktree: ../HRM-TASK-077
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-077 — Bảng tổng quan HR
@@ -116,6 +116,7 @@ Source: US-48 (`docs/ba/stories/US-48-bang-tong-quan-hr.md`), UC-29 (`docs/ba/us
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 20:32 — started in worktree ../HRM-TASK-077 on feature/TASK-077-bang-tong-quan-hr (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
