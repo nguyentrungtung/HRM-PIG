@@ -54,7 +54,7 @@ class OnboardingTemplateIntegrationTest extends IntegrationTestSupport {
   void setUp() {
     fx = new HrFixture(port, accounts, passwordEncoder, json, organization);
     String suffix = String.valueOf(SEQ.incrementAndGet());
-    company = fx.newCompany("OB" + suffix.substring(suffix.length() - 4));
+    company = fx.newCompany("T1" + suffix.substring(suffix.length() - 4));
     unit = fx.newUnit(company, "U" + suffix.substring(suffix.length() - 4), "Phòng IT");
     hr = fx.userWithRole(company, "HR");
     JsonNode assignees = fx.read(hr.get("/api/v1/companies/" + company + "/onboarding-assignees"));
@@ -422,7 +422,7 @@ class OnboardingTemplateIntegrationTest extends IntegrationTestSupport {
     assertThat(staffCreate.statusCode()).isEqualTo(403);
 
     String suffixB = String.valueOf(SEQ.incrementAndGet());
-    String companyB = fx.newCompany("OC" + suffixB.substring(suffixB.length() - 4));
+    String companyB = fx.newCompany("T2" + suffixB.substring(suffixB.length() - 4));
     ApiClient hrB = fx.userWithRole(companyB, "HR");
 
     assertThat(hrB.get("/api/v1/onboarding-templates/" + templateId).statusCode()).isEqualTo(404);

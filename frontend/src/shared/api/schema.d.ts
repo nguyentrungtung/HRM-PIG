@@ -3371,6 +3371,254 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/onboarding-assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Roles and active employees selectable as checklist item assignees
+         * @description Needs ONBOARDING:VIEW in the company.
+         */
+        get: operations["getOnboardingAssignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/onboarding-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List company onboarding/offboarding checklist templates
+         * @description Needs ONBOARDING:VIEW in the company.
+         */
+        get: operations["listOnboardingTemplates"];
+        put?: never;
+        /**
+         * Create an onboarding/offboarding checklist template
+         * @description Needs ONBOARDING:CREATE in the company. Every item must name an assignee (AC2).
+         */
+        post: operations["createOnboardingTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/onboarding-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an onboarding/offboarding template
+         * @description Needs ONBOARDING:VIEW in the template's company.
+         */
+        get: operations["getOnboardingTemplate"];
+        /**
+         * Update an onboarding/offboarding template
+         * @description Needs ONBOARDING:UPDATE in the template's company; checks optimistic lock version.
+         */
+        put: operations["updateOnboardingTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/checklists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List company onboarding/offboarding checklists
+         * @description Needs ONBOARDING:VIEW. Filtered by data scope or items assigned to the caller.
+         */
+        get: operations["listChecklists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/onboarding-items/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pending checklist items assigned to the caller (directly or via role)
+         * @description Needs ONBOARDING:VIEW in the company.
+         */
+        get: operations["listMyPendingChecklistItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/employees/{employeeId}/checklists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active and closed checklists for an employee
+         * @description Readable by HR, users in data scope with ONBOARDING:VIEW, or assignees of an item.
+         */
+        get: operations["listEmployeeChecklists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklists/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one onboarding/offboarding checklist with its items
+         * @description Readable by HR, users in data scope with ONBOARDING:VIEW, or assignees of an item.
+         */
+        get: operations["getChecklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklists/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an ad-hoc item to an open checklist
+         * @description Needs ONBOARDING:UPDATE.
+         */
+        post: operations["addChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklists/{id}/sync-assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync newly assigned held assets into an open offboarding checklist
+         * @description Needs ONBOARDING:UPDATE.
+         */
+        post: operations["syncChecklistAssets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklists/{id}/items/{itemId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a checklist item completed (and reclaim the asset for ASSET_RETURN items)
+         * @description Allowed for ONBOARDING:UPDATE or the item assignee (by employee id or role).
+         */
+        post: operations["completeChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklists/{id}/items/{itemId}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip a checklist item with a mandatory reason
+         * @description Needs ONBOARDING:UPDATE (BR-37, AC5).
+         */
+        post: operations["skipChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checklists/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a checklist once all items are completed or skipped with a reason
+         * @description Needs ONBOARDING:UPDATE. Rejects with 422 ONBOARDING_INCOMPLETE_ITEMS if any item is still PENDING (AC4).
+         */
+        post: operations["closeChecklist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3489,7 +3737,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES" | "ONBOARDING";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**
@@ -5699,6 +5947,202 @@ export interface components {
         OrgChartResponse: {
             companies: components["schemas"]["OrgChartCompany"][];
             units: components["schemas"]["OrgChartUnit"][];
+        };
+        /** @enum {string} */
+        ChecklistKind: "ONBOARDING" | "OFFBOARDING";
+        /** @enum {string} */
+        ChecklistStatus: "OPEN" | "CLOSED" | "CANCELLED";
+        /** @enum {string} */
+        AssigneeKind: "ROLE" | "EMPLOYEE";
+        /** @enum {string} */
+        ItemSourceKind: "TEMPLATE" | "ASSET_RETURN" | "MANUAL";
+        /** @enum {string} */
+        ChecklistItemStatus: "PENDING" | "DONE" | "SKIPPED";
+        /** @enum {string} */
+        ReturnCondition: "GOOD" | "BROKEN" | "LOST";
+        AssigneeRoleItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            templateCode?: string | null;
+        };
+        AssigneeEmployeeItem: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            fullName: string;
+        };
+        AssigneeOptionsResponse: {
+            roles: components["schemas"]["AssigneeRoleItem"][];
+            employees: components["schemas"]["AssigneeEmployeeItem"][];
+        };
+        TemplateItemRequest: {
+            /** Format: uuid */
+            id?: string | null;
+            title: string;
+            description?: string | null;
+            assigneeKind?: components["schemas"]["AssigneeKind"] | null;
+            /** Format: uuid */
+            assigneeRoleId?: string | null;
+            /** Format: uuid */
+            assigneeEmployeeId?: string | null;
+            dueOffsetDays: number;
+        };
+        TemplateItemResponse: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description?: string | null;
+            assigneeKind: components["schemas"]["AssigneeKind"];
+            /** Format: uuid */
+            assigneeRoleId?: string | null;
+            /** Format: uuid */
+            assigneeEmployeeId?: string | null;
+            assigneeName: string;
+            dueOffsetDays: number;
+        };
+        TemplateRequest: {
+            kind: components["schemas"]["ChecklistKind"];
+            name: string;
+            description?: string | null;
+            active: boolean;
+            isDefault: boolean;
+            /** Format: uuid */
+            assetReturnRoleId?: string | null;
+            items: components["schemas"]["TemplateItemRequest"][];
+            /** Format: int64 */
+            version?: number | null;
+        };
+        TemplateResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            kind: components["schemas"]["ChecklistKind"];
+            name: string;
+            description?: string | null;
+            active: boolean;
+            isDefault: boolean;
+            /** Format: uuid */
+            assetReturnRoleId?: string | null;
+            assetReturnRoleName?: string | null;
+            items: components["schemas"]["TemplateItemResponse"][];
+            /** Format: int64 */
+            version: number;
+        };
+        ChecklistItemResponse: {
+            /** Format: uuid */
+            id: string;
+            position: number;
+            sourceKind: components["schemas"]["ItemSourceKind"];
+            title: string;
+            description?: string | null;
+            assigneeKind: components["schemas"]["AssigneeKind"];
+            /** Format: uuid */
+            assigneeRoleId?: string | null;
+            /** Format: uuid */
+            assigneeEmployeeId?: string | null;
+            assigneeName: string;
+            /** Format: uuid */
+            assetId?: string | null;
+            assetCode?: string | null;
+            /** Format: date */
+            dueDate: string;
+            status: components["schemas"]["ChecklistItemStatus"];
+            /** Format: date-time */
+            completedAt?: string | null;
+            completedByEmail?: string | null;
+            note?: string | null;
+            skipReason?: string | null;
+            canComplete: boolean;
+            canSkip: boolean;
+        };
+        ChecklistDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            /** Format: uuid */
+            templateId?: string | null;
+            kind: components["schemas"]["ChecklistKind"];
+            /** Format: date */
+            referenceDate: string;
+            status: components["schemas"]["ChecklistStatus"];
+            totalItems: number;
+            resolvedItems: number;
+            canManage: boolean;
+            canClose: boolean;
+            /** Format: date-time */
+            closedAt?: string | null;
+            closedByEmail?: string | null;
+            items: components["schemas"]["ChecklistItemResponse"][];
+        };
+        ChecklistSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            kind: components["schemas"]["ChecklistKind"];
+            /** Format: date */
+            referenceDate: string;
+            status: components["schemas"]["ChecklistStatus"];
+            totalItems: number;
+            resolvedItems: number;
+        };
+        ChecklistPage: {
+            content: components["schemas"]["ChecklistSummaryResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        AssignedItemResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            checklistId: string;
+            checklistKind: components["schemas"]["ChecklistKind"];
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            sourceKind: components["schemas"]["ItemSourceKind"];
+            title: string;
+            /** Format: uuid */
+            assetId?: string | null;
+            assetCode?: string | null;
+            /** Format: date */
+            dueDate: string;
+            assigneeName: string;
+        };
+        AddChecklistItemRequest: {
+            title: string;
+            description?: string | null;
+            assigneeKind?: components["schemas"]["AssigneeKind"] | null;
+            /** Format: uuid */
+            assigneeRoleId?: string | null;
+            /** Format: uuid */
+            assigneeEmployeeId?: string | null;
+            /** Format: date */
+            dueDate: string;
+        };
+        CompleteChecklistItemRequest: {
+            returnCondition?: components["schemas"]["ReturnCondition"] | null;
+            /** Format: date */
+            date?: string | null;
+            note?: string | null;
+        };
+        SkipChecklistItemRequest: {
+            reason: string;
         };
     };
     responses: {
@@ -11516,6 +11960,410 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    getOnboardingAssignees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Selectable roles and active employees */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssigneeOptionsResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listOnboardingTemplates: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["ChecklistKind"];
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createOnboardingTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Template created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getOnboardingTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Template details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateOnboardingTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Template updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listChecklists: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["ChecklistKind"];
+                status?: components["schemas"]["ChecklistStatus"];
+                employeeId?: string;
+                mine?: boolean;
+                q?: string;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paged checklist summaries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistPage"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listMyPendingChecklistItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Assigned pending items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignedItemResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listEmployeeChecklists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Employee checklists */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDetailResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Checklist details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    addChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddChecklistItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Item added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    syncChecklistAssets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Updated checklist */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    completeChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CompleteChecklistItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Item completed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    skipChecklistItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipChecklistItemRequest"];
+            };
+        };
+        responses: {
+            /** @description Item skipped */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    closeChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Checklist closed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChecklistDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
 }
