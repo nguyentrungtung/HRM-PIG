@@ -34,6 +34,8 @@ tags:
     description: Asset types, assets with generated codes and QR labels, holder/location and history (US-37, US-39, BR-31)
   - name: advance
     description: Purchasing advances, disbursements, settlements with receipts, and asset creation (US-54, US-55, BR-45)
+  - name: onboarding
+    description: Onboarding & offboarding checklist templates and checklists (US-46, US-47, BR-37)
   - name: reporting
     description: Access audit log lookup/export and consolidated HR headcount reports (US-51, US-23)
   - name: notification
@@ -5543,6 +5545,324 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/onboarding-assignees:
+    get:
+      tags: [onboarding]
+      operationId: getOnboardingAssignees
+      summary: Roles and active employees selectable as checklist item assignees
+      description: Needs ONBOARDING:VIEW in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Selectable roles and active employees
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssigneeOptionsResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/onboarding-templates:
+    get:
+      tags: [onboarding]
+      operationId: listOnboardingTemplates
+      summary: List company onboarding/offboarding checklist templates
+      description: Needs ONBOARDING:VIEW in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/ChecklistKind" } }
+        - { name: includeInactive, in: query, required: false, schema: { type: boolean, default: false } }
+      responses:
+        "200":
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TemplateResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [onboarding]
+      operationId: createOnboardingTemplate
+      summary: Create an onboarding/offboarding checklist template
+      description: Needs ONBOARDING:CREATE in the company. Every item must name an assignee (AC2).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateRequest" }
+      responses:
+        "201":
+          description: Template created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /onboarding-templates/{id}:
+    get:
+      tags: [onboarding]
+      operationId: getOnboardingTemplate
+      summary: Get an onboarding/offboarding template
+      description: Needs ONBOARDING:VIEW in the template's company.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Template details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [onboarding]
+      operationId: updateOnboardingTemplate
+      summary: Update an onboarding/offboarding template
+      description: Needs ONBOARDING:UPDATE in the template's company; checks optimistic lock version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TemplateRequest" }
+      responses:
+        "200":
+          description: Template updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/checklists:
+    get:
+      tags: [onboarding]
+      operationId: listChecklists
+      summary: List company onboarding/offboarding checklists
+      description: Needs ONBOARDING:VIEW. Filtered by data scope or items assigned to the caller.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/ChecklistKind" } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/ChecklistStatus" } }
+        - { name: employeeId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: mine, in: query, required: false, schema: { type: boolean, default: false } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Size" }
+      responses:
+        "200":
+          description: Paged checklist summaries
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChecklistPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/onboarding-items/mine:
+    get:
+      tags: [onboarding]
+      operationId: listMyPendingChecklistItems
+      summary: Pending checklist items assigned to the caller (directly or via role)
+      description: Needs ONBOARDING:VIEW in the company.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Assigned pending items
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AssignedItemResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /employees/{employeeId}/checklists:
+    get:
+      tags: [onboarding]
+      operationId: listEmployeeChecklists
+      summary: Active and closed checklists for an employee
+      description: Readable by HR, users in data scope with ONBOARDING:VIEW, or assignees of an item.
+      parameters:
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Employee checklists
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ChecklistDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /checklists/{id}:
+    get:
+      tags: [onboarding]
+      operationId: getChecklist
+      summary: Get one onboarding/offboarding checklist with its items
+      description: Readable by HR, users in data scope with ONBOARDING:VIEW, or assignees of an item.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Checklist details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChecklistDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /checklists/{id}/items:
+    post:
+      tags: [onboarding]
+      operationId: addChecklistItem
+      summary: Add an ad-hoc item to an open checklist
+      description: Needs ONBOARDING:UPDATE.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddChecklistItemRequest" }
+      responses:
+        "201":
+          description: Item added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChecklistDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /checklists/{id}/sync-assets:
+    post:
+      tags: [onboarding]
+      operationId: syncChecklistAssets
+      summary: Sync newly assigned held assets into an open offboarding checklist
+      description: Needs ONBOARDING:UPDATE.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: Updated checklist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChecklistDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /checklists/{id}/items/{itemId}/complete:
+    post:
+      tags: [onboarding]
+      operationId: completeChecklistItem
+      summary: Mark a checklist item completed (and reclaim the asset for ASSET_RETURN items)
+      description: Allowed for ONBOARDING:UPDATE or the item assignee (by employee id or role).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompleteChecklistItemRequest" }
+      responses:
+        "200":
+          description: Item completed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChecklistDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /checklists/{id}/items/{itemId}/skip:
+    post:
+      tags: [onboarding]
+      operationId: skipChecklistItem
+      summary: Skip a checklist item with a mandatory reason
+      description: Needs ONBOARDING:UPDATE (BR-37, AC5).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SkipChecklistItemRequest" }
+      responses:
+        "200":
+          description: Item skipped
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChecklistDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /checklists/{id}/close:
+    post:
+      tags: [onboarding]
+      operationId: closeChecklist
+      summary: Close a checklist once all items are completed or skipped with a reason
+      description: Needs ONBOARDING:UPDATE. Rejects with 422 ONBOARDING_INCOMPLETE_ITEMS if any item is still PENDING (AC4).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "200":
+          description: Checklist closed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChecklistDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
 components:
   responses:
     Problem:
@@ -5691,7 +6011,7 @@ components:
     Feature:
       type: string
       description: Function group (BR-02)
-      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES, CALENDAR]
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES, CALENDAR, ONBOARDING]
     PermissionAction:
       type: string
       enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
@@ -7940,5 +8260,219 @@ components:
         recurrenceRule: { $ref: "#/components/schemas/RecurrenceRule" }
         remindMinutesBefore: { type: [integer, "null"] }
         editable: { type: boolean }
+    ChecklistKind:
+      type: string
+      enum: [ONBOARDING, OFFBOARDING]
+    ChecklistStatus:
+      type: string
+      enum: [OPEN, CLOSED, CANCELLED]
+    AssigneeKind:
+      type: string
+      enum: [ROLE, EMPLOYEE]
+    ItemSourceKind:
+      type: string
+      enum: [TEMPLATE, ASSET_RETURN, MANUAL]
+    ChecklistItemStatus:
+      type: string
+      enum: [PENDING, DONE, SKIPPED]
+    ReturnCondition:
+      type: string
+      enum: [GOOD, BROKEN, LOST]
+    AssigneeRoleItem:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        templateCode: { type: [string, "null"] }
+    AssigneeEmployeeItem:
+      type: object
+      required: [id, code, fullName]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        fullName: { type: string }
+    AssigneeOptionsResponse:
+      type: object
+      required: [roles, employees]
+      properties:
+        roles:
+          type: array
+          items: { $ref: "#/components/schemas/AssigneeRoleItem" }
+        employees:
+          type: array
+          items: { $ref: "#/components/schemas/AssigneeEmployeeItem" }
+    TemplateItemRequest:
+      type: object
+      required: [title, dueOffsetDays]
+      properties:
+        id: { type: [string, "null"], format: uuid }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: [string, "null"], maxLength: 500 }
+        assigneeKind:
+          oneOf:
+            - $ref: "#/components/schemas/AssigneeKind"
+            - type: "null"
+        assigneeRoleId: { type: [string, "null"], format: uuid }
+        assigneeEmployeeId: { type: [string, "null"], format: uuid }
+        dueOffsetDays: { type: integer, minimum: -365, maximum: 365 }
+    TemplateItemResponse:
+      type: object
+      required: [id, title, assigneeKind, assigneeName, dueOffsetDays]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        assigneeKind: { $ref: "#/components/schemas/AssigneeKind" }
+        assigneeRoleId: { type: [string, "null"], format: uuid }
+        assigneeEmployeeId: { type: [string, "null"], format: uuid }
+        assigneeName: { type: string }
+        dueOffsetDays: { type: integer }
+    TemplateRequest:
+      type: object
+      required: [kind, name, active, isDefault, items]
+      properties:
+        kind: { $ref: "#/components/schemas/ChecklistKind" }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: [string, "null"], maxLength: 500 }
+        active: { type: boolean }
+        isDefault: { type: boolean }
+        assetReturnRoleId: { type: [string, "null"], format: uuid }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: "#/components/schemas/TemplateItemRequest" }
+        version: { type: [integer, "null"], format: int64 }
+    TemplateResponse:
+      type: object
+      required: [id, companyId, kind, name, active, isDefault, items, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/ChecklistKind" }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        active: { type: boolean }
+        isDefault: { type: boolean }
+        assetReturnRoleId: { type: [string, "null"], format: uuid }
+        assetReturnRoleName: { type: [string, "null"] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/TemplateItemResponse" }
+        version: { type: integer, format: int64 }
+    ChecklistItemResponse:
+      type: object
+      required: [id, position, sourceKind, title, assigneeKind, assigneeName, dueDate, status, canComplete, canSkip]
+      properties:
+        id: { type: string, format: uuid }
+        position: { type: integer }
+        sourceKind: { $ref: "#/components/schemas/ItemSourceKind" }
+        title: { type: string }
+        description: { type: [string, "null"] }
+        assigneeKind: { $ref: "#/components/schemas/AssigneeKind" }
+        assigneeRoleId: { type: [string, "null"], format: uuid }
+        assigneeEmployeeId: { type: [string, "null"], format: uuid }
+        assigneeName: { type: string }
+        assetId: { type: [string, "null"], format: uuid }
+        assetCode: { type: [string, "null"] }
+        dueDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/ChecklistItemStatus" }
+        completedAt: { type: [string, "null"], format: date-time }
+        completedByEmail: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        skipReason: { type: [string, "null"] }
+        canComplete: { type: boolean }
+        canSkip: { type: boolean }
+    ChecklistDetailResponse:
+      type: object
+      required: [id, companyId, employeeId, employeeCode, employeeName, kind, referenceDate, status, totalItems, resolvedItems, canManage, canClose, items]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        templateId: { type: [string, "null"], format: uuid }
+        kind: { $ref: "#/components/schemas/ChecklistKind" }
+        referenceDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/ChecklistStatus" }
+        totalItems: { type: integer }
+        resolvedItems: { type: integer }
+        canManage: { type: boolean }
+        canClose: { type: boolean }
+        closedAt: { type: [string, "null"], format: date-time }
+        closedByEmail: { type: [string, "null"] }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ChecklistItemResponse" }
+    ChecklistSummaryResponse:
+      type: object
+      required: [id, companyId, employeeId, employeeCode, employeeName, kind, referenceDate, status, totalItems, resolvedItems]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        kind: { $ref: "#/components/schemas/ChecklistKind" }
+        referenceDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/ChecklistStatus" }
+        totalItems: { type: integer }
+        resolvedItems: { type: integer }
+    ChecklistPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: "#/components/schemas/ChecklistSummaryResponse" }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    AssignedItemResponse:
+      type: object
+      required: [id, checklistId, checklistKind, employeeId, employeeCode, employeeName, sourceKind, title, dueDate, assigneeName]
+      properties:
+        id: { type: string, format: uuid }
+        checklistId: { type: string, format: uuid }
+        checklistKind: { $ref: "#/components/schemas/ChecklistKind" }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        sourceKind: { $ref: "#/components/schemas/ItemSourceKind" }
+        title: { type: string }
+        assetId: { type: [string, "null"], format: uuid }
+        assetCode: { type: [string, "null"] }
+        dueDate: { type: string, format: date }
+        assigneeName: { type: string }
+    AddChecklistItemRequest:
+      type: object
+      required: [title, dueDate]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        description: { type: [string, "null"], maxLength: 500 }
+        assigneeKind:
+          oneOf:
+            - $ref: "#/components/schemas/AssigneeKind"
+            - type: "null"
+        assigneeRoleId: { type: [string, "null"], format: uuid }
+        assigneeEmployeeId: { type: [string, "null"], format: uuid }
+        dueDate: { type: string, format: date }
+    CompleteChecklistItemRequest:
+      type: object
+      properties:
+        returnCondition:
+          oneOf:
+            - $ref: "#/components/schemas/ReturnCondition"
+            - type: "null"
+        date: { type: [string, "null"], format: date }
+        note: { type: [string, "null"], maxLength: 500 }
+    SkipChecklistItemRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }
 security:
   - sessionCookie: []

@@ -326,3 +326,51 @@ Theo từng module, điền cùng migration. Cột chung mọi bảng nghiệp v
 - `V202612161600__calendar_module.sql`: tạo `cal_event` (`scope`: `COMPANY|PERSONAL`, `audience_type`: `COMPANY|TARGETED|SELF`, `recurrence_rule`, `recurrence_until`, `remind_minutes_before`, `last_reminded_occurrence_at`, `@Version`, RLS `app_company_visible` + index theo công ty/thời gian/nhắc nhở) và `cal_attendee` (`event_id` cascade, `target_type`: `UNIT|EMPLOYEE`, `target_id`, RLS qua `cal_event`).
 - `V202612161610__iam_add_calendar_permission.sql`: bổ sung quyền `CALENDAR` cho các vai trò mẫu đã có.
 - `V202612161620__notification_add_event_reminder_kind.sql`: thêm giá trị `EVENT_REMINDER` vào `ntf_notification.kind`.
+
+### onboarding — mẫu và checklist tiếp nhận, nghỉ việc (`TASK-072`, `V202612161510__onboarding_module.sql`)
+```mermaid
+erDiagram
+    onb_template ||--o{ onb_checklist : "sinh từ (tuỳ chọn)"
+    onb_checklist ||--|{ onb_item : "chứa"
+    onb_template {
+        uuid id PK
+        uuid company_id
+        varchar kind "ONBOARDING | OFFBOARDING"
+        varchar name
+        boolean active
+        boolean is_default
+        uuid asset_return_role_id
+        jsonb items
+        bigint version
+    }
+    onb_checklist {
+        uuid id PK
+        uuid company_id
+        uuid employee_id FK
+        uuid template_id FK
+        varchar kind "ONBOARDING | OFFBOARDING"
+        date reference_date
+        varchar status "OPEN | CLOSED | CANCELLED"
+        timestamptz closed_at
+        uuid closed_by_account_id
+    }
+    onb_item {
+        uuid id PK
+        uuid checklist_id FK
+        int position
+        varchar source_kind "TEMPLATE | ASSET_RETURN | MANUAL"
+        varchar title
+        varchar assignee_kind "ROLE | EMPLOYEE"
+        uuid assignee_role_id
+        uuid assignee_employee_id
+        uuid asset_id
+        varchar asset_code
+        date due_date
+        varchar status "PENDING | DONE | SKIPPED"
+        varchar skip_reason
+    }
+```
+- `uq_onb_template_name` `(company_id, kind, lower(name))`; `uq_onb_template_default` `(company_id, kind) where is_default and active`.
+- `uq_onb_checklist_active` `(employee_id, kind) where status <> 'CANCELLED'`; `uq_onb_item_checklist_asset` `(checklist_id, asset_id) where asset_id is not null`.
+- Ràng buộc kiểm tra trên `onb_item`: `ck_onb_item_assignee`, `ck_onb_item_skip_reason` (bắt buộc có `skip_reason` khi `SKIPPED`), `ck_onb_item_asset`. Cả 3 bảng bật RLS `app_company_visible`.
+- Quyền: `V202612161500__iam_add_onboarding_permission.sql` thêm `ONBOARDING` cho các vai trò mẫu hiện có.
