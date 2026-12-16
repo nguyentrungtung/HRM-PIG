@@ -1,7 +1,7 @@
 ---
 id: TASK-068
 title: Plan M2: lịch, công văn, checklist, lương
-status: in-progress
+status: review
 type: docs
 priority: P1
 tags: []
@@ -126,6 +126,7 @@ n/a — task tài liệu; kiểm bằng `kit-trace` (0 lỗi), `kit-trace assump
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 14:01 — finished, PR to develop
 - 2026-12-16 11:58 — checkpoint cp-1: kit-plan M2: tao TASK-069..079, cap nhat ROADMAP, RTM, US-47, modules.md
 - 2026-12-16 11:50 — started in worktree ../HRM-TASK-068 on docs/TASK-068-plan-m2-lich-cong-van-checklist-luong (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
