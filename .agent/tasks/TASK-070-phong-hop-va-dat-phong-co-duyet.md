@@ -201,4 +201,5 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 
 
 ## Progress log
+- 2026-12-17 00:39 — checkpoint cp-5: đạt checkstyle/PMD/prettier: tách validate, applyRouting, đổi tên biến test
 - 2026-12-17 00:28 — Review: BLOCKER 0 · MAJOR 2 fixed (system-only type leak, OpenAPI enum drift) · MINOR 7 fixed, 3 accepted (see §7) · NIT 1 fixed; re-checked after develop sync (TASK-073 merge, no conflicts) [code f06d699ad472]

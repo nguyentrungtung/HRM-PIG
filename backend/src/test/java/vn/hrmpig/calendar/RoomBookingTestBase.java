@@ -65,8 +65,8 @@ abstract class RoomBookingTestBase extends IntegrationTestSupport {
   Person staffB;
   ApiClient hrClient;
   ApiClient managerClient;
-  ApiClient staffAClient;
-  ApiClient staffBClient;
+  ApiClient firstStaffClient;
+  ApiClient secondStaffClient;
   ApiClient otherHrClient;
   LocalDate day;
 
@@ -85,16 +85,16 @@ abstract class RoomBookingTestBase extends IntegrationTestSupport {
     companyId = fx.newCompany("ROOMA");
     otherCompanyId = fx.newCompany("ROOMB");
     String unit = fx.newUnit(companyId, "Phòng Hành chính");
-    String otherUnit = fx.newUnit(otherCompanyId, "Phòng B");
+    final String otherUnit = fx.newUnit(otherCompanyId, "Phòng B");
     hr = fx.newPerson(companyId, unit, "Nguyễn HR", "HR", true);
     manager = fx.newPerson(companyId, unit, "Phạm Quản Lý", "Quản lý", true);
     staffA = fx.newPerson(companyId, unit, "Trần Nhân Viên A", "Nhân viên", manager.id());
     staffB = fx.newPerson(companyId, unit, "Lê Nhân Viên B", "Nhân viên", manager.id());
-    Person otherHr = fx.newPerson(otherCompanyId, otherUnit, "HR Công ty B", "HR", true);
+    final Person otherHr = fx.newPerson(otherCompanyId, otherUnit, "HR Công ty B", "HR", true);
     hrClient = fx.login(hr.email());
     managerClient = fx.login(manager.email());
-    staffAClient = fx.login(staffA.email());
-    staffBClient = fx.login(staffB.email());
+    firstStaffClient = fx.login(staffA.email());
+    secondStaffClient = fx.login(staffB.email());
     otherHrClient = fx.login(otherHr.email());
     day = LocalDate.now(VN).plusDays(1);
   }

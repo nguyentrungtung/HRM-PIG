@@ -31,13 +31,20 @@ final class BookingSlotRules {
     }
     ZonedDateTime from = start.atZone(RecurrenceExpander.VN_ZONE);
     ZonedDateTime to = end.atZone(RecurrenceExpander.VN_ZONE);
+    checkShape(from, to);
+    checkWindow(start, from.toLocalDate(), now);
+  }
+
+  private static void checkShape(ZonedDateTime from, ZonedDateTime to) {
     if (!onStep(from) || !onStep(to)) {
       throw invalid("Times must be on " + STEP_MINUTES + "-minute steps");
     }
-    LocalDate day = from.toLocalDate();
-    if (to.isAfter(day.plusDays(1).atStartOfDay(RecurrenceExpander.VN_ZONE))) {
+    if (to.isAfter(from.toLocalDate().plusDays(1).atStartOfDay(RecurrenceExpander.VN_ZONE))) {
       throw invalid("A booking must stay within one day");
     }
+  }
+
+  private static void checkWindow(Instant start, LocalDate day, Instant now) {
     if (start.isBefore(now)) {
       throw invalid("A booking cannot start in the past");
     }

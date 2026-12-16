@@ -2374,7 +2374,8 @@ export const en: Messages = {
     suggestions: 'Free slots:',
     overCapacity: 'More attendees than the room seats',
     cancelConfirm: 'Cancel booking "{{title}}"?',
-    deleteConfirm: 'Delete room "{{name}}"? A room with bookings is set to not in use and its upcoming bookings are cancelled.',
+    deleteConfirm:
+      'Delete room "{{name}}"? A room with bookings is set to not in use and its upcoming bookings are cancelled.',
     emptyMine: 'You have no upcoming bookings',
     emptyRooms: 'The company has no meeting rooms yet',
     emptyRoomsManager: 'No meeting rooms yet — add one in the "Rooms" tab',

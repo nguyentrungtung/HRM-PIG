@@ -38,7 +38,7 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
     assertThat(booking.get("status").asString()).isEqualTo("CONFIRMED");
     assertThat(booking.get("roomName").asString()).isEqualTo("Họp 1");
     assertThat(booking.get("attendees")).hasSize(2);
-    for (var client : List.of(staffAClient, staffBClient, hrClient)) {
+    for (var client : List.of(firstStaffClient, secondStaffClient, hrClient)) {
       JsonNode items = meetingsOn(client);
       assertThat(items).hasSize(1);
       assertThat(items.get(0).get("sourceType").asString()).isEqualTo("MEETING");
@@ -53,10 +53,10 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   @Test
   void rejectsOverlapWithSuggestion() {
     String roomId = createRoom("Họp 1", false);
-    assertThat(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of()).statusCode())
+    assertThat(book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of()).statusCode())
         .isEqualTo(201);
 
-    HttpResponse<String> clash = book(staffBClient, roomId, at(9, 30), at(10, 30), List.of());
+    HttpResponse<String> clash = book(secondStaffClient, roomId, at(9, 30), at(10, 30), List.of());
 
     assertThat(clash.statusCode()).as(clash.body()).isEqualTo(409);
     JsonNode problem = fx.read(clash);
@@ -65,7 +65,7 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
         .isEqualTo(at(10, 0).toString());
     assertThat(problem.get("suggestions").get(0).get("endAt").asString())
         .isEqualTo(at(11, 0).toString());
-    assertThat(book(staffBClient, roomId, at(10, 0), at(11, 0), List.of()).statusCode())
+    assertThat(book(secondStaffClient, roomId, at(10, 0), at(11, 0), List.of()).statusCode())
         .as("back-to-back is not an overlap")
         .isEqualTo(201);
   }
@@ -74,7 +74,7 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   void rejectsNonQuarterSlot() {
     String roomId = createRoom("Họp 1", false);
 
-    HttpResponse<String> odd = book(staffAClient, roomId, at(9, 10), at(9, 40), List.of());
+    HttpResponse<String> odd = book(firstStaffClient, roomId, at(9, 10), at(9, 40), List.of());
 
     assertThat(odd.statusCode()).isEqualTo(400);
     assertThat(fx.read(odd).get("code").asString()).isEqualTo("CAL_BOOKING_INVALID_SLOT");
@@ -85,29 +85,30 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
     String roomId = createRoom("Họp 1", false);
     day = java.time.LocalDate.now(VN).minusDays(1);
 
-    HttpResponse<String> past = book(staffAClient, roomId, at(9, 0), at(10, 0), List.of());
+    HttpResponse<String> past = book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of());
 
     assertThat(past.statusCode()).isEqualTo(400);
     assertThat(fx.read(past).get("code").asString()).isEqualTo("CAL_BOOKING_INVALID_SLOT");
   }
 
   @Test
-  void otherStaffCannotChangeOrCancelABooking() {
+  void otherStaffCannotChangeOrCancelBooking() {
     String roomId = createRoom("Họp 1", false);
-    JsonNode booking = fx.read(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of()));
+    JsonNode booking = fx.read(book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of()));
     String id = booking.get("id").asString();
     long version = booking.get("version").asLong();
 
     HttpResponse<String> changed =
-        staffBClient.put(
+        secondStaffClient.put(
             "/api/v1/room-bookings/" + id,
             fx.write(booking(roomId, "Chiếm phòng", at(9, 0), at(10, 0), List.of(), version)));
     HttpResponse<String> cancelled =
-        staffBClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}");
+        secondStaffClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}");
 
     assertThat(changed.statusCode()).as(changed.body()).isEqualTo(403);
     assertThat(cancelled.statusCode()).as(cancelled.body()).isEqualTo(403);
-    assertThat(fx.read(staffAClient.get("/api/v1/room-bookings/" + id)).get("status").asString())
+    assertThat(
+            fx.read(firstStaffClient.get("/api/v1/room-bookings/" + id)).get("status").asString())
         .isEqualTo("CONFIRMED");
   }
 
@@ -116,7 +117,7 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
     String roomId = createRoom("Họp 1", false);
     day = java.time.LocalDate.now(VN).plusDays(91);
 
-    HttpResponse<String> far = book(staffAClient, roomId, at(9, 0), at(10, 0), List.of());
+    HttpResponse<String> far = book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of());
 
     assertThat(far.statusCode()).isEqualTo(400);
     assertThat(fx.read(far).get("code").asString()).isEqualTo("CAL_BOOKING_INVALID_SLOT");
@@ -129,7 +130,7 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
         fx.newPerson(otherCompanyId, fx.newUnit(otherCompanyId, "X"), "Người lạ", "Nhân viên", true)
             .id();
 
-    assertThat(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of(stranger)).statusCode())
+    assertThat(book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of(stranger)).statusCode())
         .isEqualTo(422);
   }
 
@@ -137,11 +138,11 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   void rescheduleAndCancelUpdateCalendar() {
     String roomId = createRoom("Họp 1", false);
     JsonNode booking =
-        fx.read(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of(staffB.id())));
+        fx.read(book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of(staffB.id())));
     String id = booking.get("id").asString();
 
     HttpResponse<String> moved =
-        staffAClient.put(
+        firstStaffClient.put(
             "/api/v1/room-bookings/" + id,
             fx.write(
                 booking(
@@ -153,24 +154,24 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
                     booking.get("version").asLong())));
     assertThat(moved.statusCode()).as(moved.body()).isEqualTo(200);
     assertThat(fx.read(moved).get("status").asString()).isEqualTo("CONFIRMED");
-    JsonNode bItems = meetingsOn(staffBClient);
-    assertThat(bItems).hasSize(1);
-    assertThat(bItems.get(0).get("startAt").asString()).isEqualTo(at(11, 0).toString());
-    assertThat(bItems.get(0).get("title").asString()).isEqualTo("Họp dự án (dời)");
+    JsonNode otherItems = meetingsOn(secondStaffClient);
+    assertThat(otherItems).hasSize(1);
+    assertThat(otherItems.get(0).get("startAt").asString()).isEqualTo(at(11, 0).toString());
+    assertThat(otherItems.get(0).get("title").asString()).isEqualTo("Họp dự án (dời)");
     assertThat(book(hrClient, roomId, at(9, 0), at(10, 0), List.of()).statusCode())
         .as("old slot is free again")
         .isEqualTo(201);
 
-    assertThat(staffBClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
+    assertThat(secondStaffClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
         .as("an attendee cannot cancel")
         .isEqualTo(403);
     HttpResponse<String> cancelled =
-        staffAClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}");
+        firstStaffClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}");
     assertThat(cancelled.statusCode()).as(cancelled.body()).isEqualTo(200);
     assertThat(fx.read(cancelled).get("status").asString()).isEqualTo("CANCELLED");
-    assertThat(meetingsOn(staffBClient)).isEmpty();
+    assertThat(meetingsOn(secondStaffClient)).isEmpty();
     assertThat(book(hrClient, roomId, at(11, 0), at(12, 0), List.of()).statusCode()).isEqualTo(201);
-    assertThat(staffAClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
+    assertThat(firstStaffClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
         .isEqualTo(409);
   }
 
@@ -178,7 +179,9 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   void hrMayCancelAnyBooking() {
     String roomId = createRoom("Họp 1", false);
     String id =
-        fx.read(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of())).get("id").asString();
+        fx.read(book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of()))
+            .get("id")
+            .asString();
 
     assertThat(hrClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
         .isEqualTo(200);
@@ -187,7 +190,7 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   @Test
   void linkedEventNotEditableDirectly() {
     String roomId = createRoom("Họp 1", false);
-    book(staffAClient, roomId, at(9, 0), at(10, 0), List.of(staffB.id()));
+    book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of(staffB.id()));
     String eventId = meetingsOn(hrClient).get(0).get("eventId").asString();
 
     HttpResponse<String> deleted = hrClient.delete("/api/v1/calendar/events/" + eventId);
@@ -199,11 +202,11 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   @Test
   void scheduleShowsLiveBookingsOfTheDay() {
     String roomId = createRoom("Họp 1", false);
-    book(staffAClient, roomId, at(9, 0), at(10, 0), List.of());
+    book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of());
 
     JsonNode schedule =
         fx.read(
-            staffBClient.get(
+            secondStaffClient.get(
                 "/api/v1/companies/" + companyId + "/meeting-rooms/schedule?date=" + day));
 
     assertThat(schedule.get("rooms")).hasSize(1);
@@ -212,7 +215,7 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
     assertThat(b.get("bookerName").asString()).isEqualTo("Trần Nhân Viên A");
     assertThat(b.get("mine").asBoolean()).isFalse();
     JsonNode mine =
-        fx.read(staffAClient.get("/api/v1/companies/" + companyId + "/room-bookings/mine"));
+        fx.read(firstStaffClient.get("/api/v1/companies/" + companyId + "/room-bookings/mine"));
     assertThat(mine).hasSize(1);
   }
 
@@ -220,7 +223,9 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   void otherCompanyCannotReadBooking() {
     String roomId = createRoom("Họp 1", false);
     String id =
-        fx.read(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of())).get("id").asString();
+        fx.read(book(firstStaffClient, roomId, at(9, 0), at(10, 0), List.of()))
+            .get("id")
+            .asString();
 
     assertThat(otherHrClient.get("/api/v1/room-bookings/" + id).statusCode()).isEqualTo(404);
     assertThat(otherHrClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
@@ -238,13 +243,13 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
       List<Callable<Integer>> calls = new ArrayList<>();
       calls.add(() -> {
         go.await();
-        return staffAClient
+        return firstStaffClient
             .post("/api/v1/companies/" + companyId + "/room-bookings", fx.write(first))
             .statusCode();
       });
       calls.add(() -> {
         go.await();
-        return staffBClient
+        return secondStaffClient
             .post("/api/v1/companies/" + companyId + "/room-bookings", fx.write(second))
             .statusCode();
       });

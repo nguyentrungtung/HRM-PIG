@@ -50,7 +50,7 @@ import vn.hrmpig.workflow.WorkflowFacade;
  * request type.
  */
 @Service
-@SuppressWarnings("PMD.GodClass")
+@SuppressWarnings({"PMD.GodClass", "PMD.CyclomaticComplexity"})
 public class RoomBookingService {
 
   static final String TEMPLATE = "MEETING_ROOM_BOOKING";
@@ -139,18 +139,26 @@ public class RoomBookingService {
         roomChanged
             ? bookableRoom(booking.getCompanyId(), request.roomId())
             : loadRoom(booking.getRoomId());
-    boolean timeChanged =
+    final boolean timeChanged =
         !booking.getStartAt().equals(request.startAt())
             || !booking.getEndAt().equals(request.endAt());
     BookingSlotRules.validate(request.startAt(), request.endAt(), clock.instant());
-    List<UUID> invitees = checkInvitees(booking.getCompanyId(), request.attendeeEmployeeIds());
+    final List<UUID> invitees =
+        checkInvitees(booking.getCompanyId(), request.attendeeEmployeeIds());
     ensureFree(room.getId(), request.startAt(), request.endAt(), booking.getId());
     booking.apply(details(request));
     flushGuarded(booking);
     attendees.deleteByBookingId(booking.getId());
     attendees.flush();
     saveInvitees(booking, invitees);
-    if (room.isRequiresApproval() && (roomChanged || timeChanged)) {
+    applyRouting(booking, room, invitees, roomChanged || timeChanged);
+    return toResponse(bookings.saveAndFlush(booking), room, invitees, caller);
+  }
+
+  /** Re-routes, confirms or re-syncs a changed booking depending on its room and move. */
+  private void applyRouting(
+      RoomBooking booking, MeetingRoom room, List<UUID> invitees, boolean moved) {
+    if (room.isRequiresApproval() && moved) {
       cancelOpenRequest(booking);
       calendar.remove(booking);
       route(booking, room, invitees);
@@ -161,7 +169,6 @@ public class RoomBookingService {
     } else if (booking.getStatus() == RoomBookingStatus.CONFIRMED) {
       calendar.sync(booking, room, eventEmployees(booking, invitees));
     }
-    return toResponse(bookings.saveAndFlush(booking), room, invitees, caller);
   }
 
   /** Cancels a live booking (booker, or CALENDAR:DELETE) and frees its slot. */
