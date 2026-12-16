@@ -3,6 +3,7 @@ package vn.hrmpig.attendance.internal.service.punch;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -104,11 +105,13 @@ record WiseEyeLayout(
   private static WiseEyeLayout layoutOf(
       LocalDate[] period, Row header, Row sub, DataFormatter fmt) {
     List<Integer> dayCols = new ArrayList<>();
+    List<Integer> dayNumbers = new ArrayList<>();
     Map<String, Integer> labelStart = new LinkedHashMap<>();
     for (int c = KIND_COL + 1; c < header.getLastCellNum(); c++) {
       Cell cell = header.getCell(c);
       if (cell != null && cell.getCellType() == CellType.NUMERIC) {
         dayCols.add(c);
+        dayNumbers.add(dayNumberOf(cell, period));
       } else {
         String label = text(header, c, fmt).toLowerCase(Locale.ROOT);
         if (!label.isEmpty()) {
@@ -119,12 +122,37 @@ record WiseEyeLayout(
     if (dayCols.isEmpty()) {
       throw notWiseEye("No day columns next to \"Mã nhân viên\"");
     }
+    checkDayColumns(period[0], period[1], dayNumbers);
     return new WiseEyeLayout(
         period[0],
         period[1],
         header.getRowNum(),
         List.copyOf(dayCols),
         totalColumns(labelStart, sub, fmt));
+  }
+
+  private static int dayNumberOf(Cell cell, LocalDate[] period) {
+    double raw = cell.getNumericCellValue();
+    if (!Double.isFinite(raw) || raw != Math.rint(raw) || raw < 1 || raw > 31) {
+      throw notWiseEye("Cột ngày không khớp kỳ " + periodRange(period[0], period[1]));
+    }
+    return (int) raw;
+  }
+
+  private static void checkDayColumns(LocalDate from, LocalDate to, List<Integer> dayNumbers) {
+    long expectedCount = ChronoUnit.DAYS.between(from, to) + 1;
+    if (dayNumbers.size() != expectedCount) {
+      throw notWiseEye("Cột ngày không khớp kỳ " + periodRange(from, to));
+    }
+    for (int i = 0; i < dayNumbers.size(); i++) {
+      if (dayNumbers.get(i) != from.plusDays(i).getDayOfMonth()) {
+        throw notWiseEye("Cột ngày không khớp kỳ " + periodRange(from, to));
+      }
+    }
+  }
+
+  private static String periodRange(LocalDate from, LocalDate to) {
+    return from.format(DMY) + "–" + to.format(DMY);
   }
 
   private static Map<String, Integer> totalColumns(

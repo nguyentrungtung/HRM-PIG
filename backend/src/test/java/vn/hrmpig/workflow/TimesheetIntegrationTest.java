@@ -1,6 +1,9 @@
 package vn.hrmpig.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -9,15 +12,20 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -66,6 +74,7 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
   @Autowired private JsonMapper json;
   @Autowired private OrganizationFacade organization;
   @MockitoBean private JavaMailSender mail;
+  @MockitoBean private Clock clock;
 
   private WorkflowFixture fx;
   private RequestWorld world;
@@ -73,6 +82,7 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
 
   @BeforeEach
   void world() {
+    stubDefaultClock();
     owner =
         new JdbcTemplate(
             new DriverManagerDataSource(
@@ -80,6 +90,12 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
     fx = new WorkflowFixture(port, json, accounts, passwordEncoder, organization.groupId(), owner);
     world = new RequestWorld(fx, owner, organization.groupId());
     officeHours();
+  }
+
+  private void stubDefaultClock() {
+    doAnswer(inv -> Instant.now()).when(clock).instant();
+    doReturn(ZoneOffset.UTC).when(clock).getZone();
+    doAnswer(inv -> Clock.fixed(clock.instant(), inv.getArgument(0))).when(clock).withZone(any());
   }
 
   @AfterEach
@@ -528,6 +544,156 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
     JsonNode staff = row(recompute(NOVEMBER), world.staff.id());
     assertThat(day(staff, 10).get("lateMinutes").asInt()).isZero();
     assertThat(day(staff, 17).get("lateMinutes").asInt()).isEqualTo(30);
+  }
+
+  @Test
+  void concurrentFirstRecomputesCreateOneTimesheet() throws Exception {
+    ApiClient hr2 = fx.userWithRole(world.company, "HR");
+    String october = "2026-10";
+    String url = monthUrl(october) + "/recompute";
+    CyclicBarrier barrier = new CyclicBarrier(2);
+    CompletableFuture<HttpResponse<String>> first =
+        CompletableFuture.supplyAsync(() -> {
+          try {
+            barrier.await(5, TimeUnit.SECONDS);
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+          return world.hr.post(url, "{}");
+        });
+    CompletableFuture<HttpResponse<String>> second =
+        CompletableFuture.supplyAsync(() -> {
+          try {
+            barrier.await(5, TimeUnit.SECONDS);
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+          return hr2.post(url, "{}");
+        });
+
+    HttpResponse<String> r1 = first.get(15, TimeUnit.SECONDS);
+    HttpResponse<String> r2 = second.get(15, TimeUnit.SECONDS);
+    assertThat(r1.statusCode()).as(r1.body()).isEqualTo(200);
+    assertThat(r2.statusCode()).as(r2.body()).isEqualTo(200);
+    assertThat(
+            owner.queryForObject(
+                "select count(*) from att_timesheet where company_id = ?::uuid"
+                    + " and month = date '2026-10-01'",
+                Integer.class,
+                world.company))
+        .isEqualTo(1);
+  }
+
+  @Test
+  void closedTimesheetKeepsRowsAfterEmploymentDatesChange() throws IOException {
+    WorkflowFixture.Person movedHire =
+        fx.newPerson(world.company, world.unit, "Trần Đổi Ngày Vào", "Nhân viên", null);
+    WorkflowFixture.Person decNewcomer =
+        fx.newPerson(world.company, world.unit, "Lê Vào Tháng 12", "Nhân viên", null);
+    owner.update(
+        "update emp_employee set hire_date = date '2026-12-05' where id = ?::uuid",
+        decNewcomer.id());
+    punch(world.staff.id(), "2026-11-02T08:30", "2026-11-02T17:30");
+
+    JsonNode beforeClose = recompute(NOVEMBER);
+    assertThat(employees(beforeClose))
+        .contains(world.staff.id(), movedHire.id())
+        .doesNotContain(decNewcomer.id());
+    HttpResponse<String> closed = close(NOVEMBER, "{}");
+    assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
+
+    owner.update(
+        "update emp_employee set leaving_on = date '2026-10-15', status = 'TERMINATED'"
+            + " where id = ?::uuid",
+        world.staff.id());
+    owner.update(
+        "update emp_employee set hire_date = date '2026-12-10' where id = ?::uuid", movedHire.id());
+
+    HttpResponse<String> viewed = timesheet(world.hr, NOVEMBER);
+    assertThat(viewed.statusCode()).as(viewed.body()).isEqualTo(200);
+    assertThat(employees(read(viewed)))
+        .contains(world.staff.id(), movedHire.id())
+        .doesNotContain(decNewcomer.id());
+
+    HttpResponse<byte[]> exported = world.hr.getBytes(monthUrl(NOVEMBER) + "/export");
+    assertThat(exported.statusCode()).isEqualTo(200);
+    List<String> exportedCodes = new ArrayList<>();
+    try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(exported.body()))) {
+      DataFormatter fmt = new DataFormatter();
+      for (Row r : wb.getSheetAt(0)) {
+        String cell = fmt.formatCellValue(r.getCell(1));
+        if (!cell.isBlank()) {
+          exportedCodes.add(cell.strip());
+        }
+      }
+    }
+    assertThat(exportedCodes)
+        .contains(employeeCode(world.staff.id()), employeeCode(movedHire.id()))
+        .doesNotContain(employeeCode(decNewcomer.id()));
+
+    HttpResponse<String> v1 = world.hr.get(monthUrl(NOVEMBER) + "/versions/1");
+    assertThat(v1.statusCode()).as(v1.body()).isEqualTo(200);
+    assertThat(employees(read(v1).get("sheet")))
+        .contains(world.staff.id(), movedHire.id())
+        .doesNotContain(decNewcomer.id());
+
+    HttpResponse<String> mine =
+        world.staffClient.get("/api/v1/attendance/my-timesheets/" + NOVEMBER);
+    assertThat(mine.statusCode()).as(mine.body()).isEqualTo(200);
+    assertThat(employees(read(mine))).containsExactly(world.staff.id());
+  }
+
+  private String employeeCode(String employeeId) {
+    return owner.queryForObject(
+        "select code from emp_employee where id = ?::uuid", String.class, employeeId);
+  }
+
+  @Test
+  void recomputeStampsTheInjectedClock() {
+    Instant fixed1 = Instant.parse("2026-11-20T03:45:00Z");
+    Instant fixed2 = Instant.parse("2026-11-21T04:15:00Z");
+    try {
+      doReturn(fixed1).when(clock).instant();
+      JsonNode sheet = recompute(NOVEMBER);
+      assertThat(Instant.parse(sheet.get("computedAt").asString())).isEqualTo(fixed1);
+
+      String dayUrl = monthUrl(NOVEMBER) + "/days/" + world.staff.id() + "/2026-11-06";
+      HttpResponse<String> edited =
+          world.hr.put(dayUrl, "{\"codes\":[\"ANNUAL\"],\"reason\":\"Nghỉ phép\"}");
+      assertThat(edited.statusCode()).as(edited.body()).isEqualTo(200);
+      JsonNode manual = day(read(edited), 6).get("manual");
+      assertThat(Instant.parse(manual.get("at").asString())).isEqualTo(fixed1);
+
+      String typeId = fx.typeId(world.hr, world.company, "Giải trình chấm công");
+      Map<String, Object> values = new LinkedHashMap<>();
+      values.put(world.fieldId(typeId, "Ngày"), "2026-11-05");
+      values.put(world.fieldId(typeId, "Nội dung giải trình"), "Quên chấm");
+      HttpResponse<String> submitted = world.submit(world.staffClient, world.body(typeId, values));
+      assertThat(submitted.statusCode()).as(submitted.body()).isEqualTo(201);
+      JsonNode submittedBody = read(submitted);
+      assertThat(Instant.parse(submittedBody.get("submittedAt").asString())).isEqualTo(fixed1);
+      String reqId = submittedBody.get("id").asString();
+
+      HttpResponse<String> approved =
+          world.managerClient.post("/api/v1/requests/" + reqId + "/approve", "{}");
+      assertThat(approved.statusCode()).as(approved.body()).isEqualTo(200);
+      JsonNode approvedBody = read(approved);
+      assertThat(Instant.parse(approvedBody.get("decidedAt").asString())).isEqualTo(fixed1);
+      assertThat(Instant.parse(approvedBody.get("steps").get(0).get("decidedAt").asString()))
+          .isEqualTo(fixed1);
+
+      doReturn(fixed2).when(clock).instant();
+      HttpResponse<String> revoked =
+          world.hr.post("/api/v1/requests/" + reqId + "/revoke", "{\"reason\":\"Thu hồi\"}");
+      assertThat(revoked.statusCode()).as(revoked.body()).isEqualTo(200);
+      assertThat(Instant.parse(read(revoked).get("decidedAt").asString())).isEqualTo(fixed2);
+
+      HttpResponse<String> closed = close(NOVEMBER, "{}");
+      assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
+      assertThat(Instant.parse(read(closed).get("closedAt").asString())).isEqualTo(fixed2);
+    } finally {
+      stubDefaultClock();
+    }
   }
 
   // --------------------------------------------------------------------------- helpers

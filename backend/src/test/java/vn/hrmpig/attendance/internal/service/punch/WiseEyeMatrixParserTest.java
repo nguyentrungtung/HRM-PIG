@@ -4,11 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.function.Consumer;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import vn.hrmpig.attendance.internal.service.AttendanceErrorCode;
 import vn.hrmpig.attendance.internal.service.punch.WiseEyeMatrixParser.MachineTotals;
 import vn.hrmpig.attendance.internal.service.punch.WiseEyeMatrixParser.WiseEyeSheet;
 import vn.hrmpig.shared.BusinessException;
@@ -160,5 +167,119 @@ class WiseEyeMatrixParserTest {
     byte[] broken = java.util.Arrays.copyOf(other, 10);
 
     assertThatThrownBy(() -> parse(broken)).isInstanceOf(BusinessException.class);
+  }
+
+  @Test
+  void rejectsDayColumnsThatDoNotMatchThePeriod() throws IOException {
+    byte[] base =
+        new WiseEyeWorkbook(YearMonth.of(2026, 11))
+            .employee(1, "00901", "Nhân viên A", new String[] {"08:00"}, new String[] {"17:00"})
+            .bytes();
+
+    // Missing 1 day column (29 day columns instead of 30)
+    byte[] missingDay =
+        mutateSheet(
+            base,
+            sheet -> {
+              Row header = sheet.getRow(5);
+              header.removeCell(header.getCell(4 + 29));
+            });
+
+    // Extra 1 day column (31 day columns instead of 30)
+    byte[] extraDay =
+        mutateSheet(
+            base,
+            sheet -> {
+              Row header = sheet.getRow(5);
+              int last = header.getLastCellNum();
+              header.createCell(last).setCellValue(31);
+            });
+
+    // Wrong day order / wrong day number
+    byte[] wrongOrder =
+        mutateSheet(
+            base,
+            sheet -> {
+              Row header = sheet.getRow(5);
+              header.getCell(4 + 14).setCellValue(16);
+              header.getCell(4 + 15).setCellValue(15);
+            });
+
+    // Fractional day number
+    byte[] fractionalDay =
+        mutateSheet(
+            base,
+            sheet -> {
+              Row header = sheet.getRow(5);
+              header.getCell(4).setCellValue(1.5);
+            });
+
+    for (byte[] bad : java.util.List.of(missingDay, extraDay, wrongOrder, fractionalDay)) {
+      assertThatThrownBy(() -> parse(bad))
+          .isInstanceOf(BusinessException.class)
+          .satisfies(ex -> {
+            BusinessException be = (BusinessException) ex;
+            assertThat(be.getErrorCode()).isEqualTo(AttendanceErrorCode.INVALID_IMPORT_FILE);
+            assertThat(be.getMessage()).contains("Cột ngày không khớp kỳ");
+          });
+    }
+  }
+
+  @Test
+  void placesTimesOnTheDayNamedInTheHeader() throws IOException {
+    String[] in = new String[30];
+    String[] out = new String[30];
+    in[0] = "08:05";
+    out[0] = "17:30";
+    in[29] = "08:15";
+    out[29] = "17:45";
+    byte[] base =
+        new WiseEyeWorkbook(YearMonth.of(2026, 11))
+            .employee(1, "00901", "Nhân viên A", in, out)
+            .bytes();
+    // Cross-month period 26/11/2026..02/12/2026 (7 days: 26..30, 1..2)
+    byte[] crossMonth =
+        mutateSheet(
+            base,
+            sheet -> {
+              sheet.getRow(3).getCell(0).setCellValue("Từ ngày 26/11/2026 đến ngày 02/12/2026");
+              Row header = sheet.getRow(5);
+              for (int c = 4; c < 4 + 30; c++) {
+                header.removeCell(header.getCell(c));
+              }
+              int[] days = {26, 27, 28, 29, 30, 1, 2};
+              for (int i = 0; i < days.length; i++) {
+                header.createCell(4 + i).setCellValue(days[i]);
+              }
+              Row vao = sheet.getRow(7);
+              Row ra = sheet.getRow(8);
+              for (int c = 4; c < 4 + 30; c++) {
+                if (vao.getCell(c) != null) {
+                  vao.removeCell(vao.getCell(c));
+                }
+                if (ra.getCell(c) != null) {
+                  ra.removeCell(ra.getCell(c));
+                }
+              }
+              vao.createCell(4).setCellValue("08:00");
+              ra.createCell(4 + 6).setCellValue("17:10");
+            });
+
+    WiseEyeSheet sheet = parse(crossMonth);
+    assertThat(sheet.from()).isEqualTo(LocalDate.of(2026, 11, 26));
+    assertThat(sheet.to()).isEqualTo(LocalDate.of(2026, 12, 2));
+    assertThat(sheet.punches())
+        .extracting(TimekeeperFileParser.ParsedRow::timestamp)
+        .containsExactly(
+            LocalDateTime.of(2026, 11, 26, 8, 0), LocalDateTime.of(2026, 12, 2, 17, 10));
+  }
+
+  private static byte[] mutateSheet(byte[] bytes, Consumer<Sheet> mutator) throws IOException {
+    try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(bytes));
+        ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+      mutator.accept(wb.getSheetAt(0));
+      wb.write(out);
+      return out.toByteArray();
+    }
   }
 }

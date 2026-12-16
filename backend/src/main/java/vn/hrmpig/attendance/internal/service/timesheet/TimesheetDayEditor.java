@@ -45,7 +45,7 @@ public class TimesheetDayEditor {
   private final AttendanceGuard guard;
   private final AuditFacade audit;
   private final LeaveBalancePort balances;
-  private final Clock clock = Clock.systemUTC();
+  private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   TimesheetDayEditor(
@@ -57,7 +57,8 @@ public class TimesheetDayEditor {
       TimesheetViews views,
       AttendanceGuard guard,
       AuditFacade audit,
-      LeaveBalancePort balances) {
+      LeaveBalancePort balances,
+      Clock clock) {
     this.timesheets = timesheets;
     this.service = service;
     this.store = store;
@@ -67,6 +68,7 @@ public class TimesheetDayEditor {
     this.guard = guard;
     this.audit = audit;
     this.balances = balances;
+    this.clock = clock;
   }
 
   /** Sets {@code date} of {@code employeeId} by hand; kept through later recomputes. */

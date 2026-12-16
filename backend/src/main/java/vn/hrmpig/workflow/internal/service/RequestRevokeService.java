@@ -38,21 +38,24 @@ public class RequestRevokeService {
   private final PeriodLockPort periodLock;
   private final WorkflowGuard guard;
   private final ApplicationEventPublisher events;
-  private final Clock clock = Clock.systemUTC();
+  private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   RequestRevokeService(
       RequestRepository requests,
       EmployeeFacade employees,
       LeaveBalancePort leaveBalance,
       PeriodLockPort periodLock,
       WorkflowGuard guard,
-      ApplicationEventPublisher events) {
+      ApplicationEventPublisher events,
+      Clock clock) {
     this.requests = requests;
     this.employees = employees;
     this.leaveBalance = leaveBalance;
     this.periodLock = periodLock;
     this.guard = guard;
     this.events = events;
+    this.clock = clock;
   }
 
   /** Revokes the approved request {@code id}; the reason is kept on the request. */

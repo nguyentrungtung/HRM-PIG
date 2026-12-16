@@ -221,6 +221,7 @@ public class LeaveBalanceService {
   }
 
   private LeaveBalanceRecord lockOrCreate(UUID groupId, UUID companyId, UUID employeeId, int year) {
+    balances.acquireLedgerLock("lv_balance:" + employeeId + ":" + year);
     return balances
         .findForUpdateByEmployeeIdAndYear(employeeId, year)
         .orElseGet(() ->
