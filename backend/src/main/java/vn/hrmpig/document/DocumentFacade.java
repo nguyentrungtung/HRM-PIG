@@ -34,4 +34,13 @@ public interface DocumentFacade {
    * @return expiring documents sorted by expiry date
    */
   List<ExpiringDocumentItem> documentsExpiringBetween(UUID companyId, LocalDate from, LocalDate to);
+
+  /**
+   * Read-only summary of expiring documents across companies within caller permissions and data
+   * scope, masking sensitive file names when {@code SENSITIVE:VIEW} is missing (US-48, BR-23).
+   *
+   * @param query company ids, optional unit subtree filter, date range and list cap
+   * @return accessibility flag, total matching count and capped items
+   */
+  ExpiringDocumentsSummary expiringSummary(ExpiringDocumentsSummary.Query query);
 }

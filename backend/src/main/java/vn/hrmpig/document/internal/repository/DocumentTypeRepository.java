@@ -1,5 +1,6 @@
 package vn.hrmpig.document.internal.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,6 +12,9 @@ public interface DocumentTypeRepository extends JpaRepository<DocumentType, UUID
 
   /** Lists all document types for a company ordered by name. */
   List<DocumentType> findByCompanyIdOrderByNameAsc(UUID companyId);
+
+  /** Lists all document types across multiple companies. */
+  List<DocumentType> findByCompanyIdIn(Collection<UUID> companyIds);
 
   /** Lists active document types for a company ordered by name. */
   List<DocumentType> findByCompanyIdAndActiveTrueOrderByNameAsc(UUID companyId);

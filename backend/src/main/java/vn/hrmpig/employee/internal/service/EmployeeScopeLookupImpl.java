@@ -47,7 +47,7 @@ class EmployeeScopeLookupImpl implements EmployeeScopeLookup {
     return employees.activeEmployees(companyId).stream()
         .map(s ->
             new EmployeeScope(
-                s.id(), groupId, s.companyId(), s.unitId(), null, s.code(), s.fullName()))
+                s.id(), groupId, s.companyId(), s.unitId(), s.accountId(), s.code(), s.fullName()))
         .collect(Collectors.toMap(EmployeeScope::id, Function.identity(), (a, b) -> a));
   }
 

@@ -131,4 +131,13 @@ public interface EmployeeRepository
           + " from Employee e where e.companyId in :companyIds")
   List<HeadcountRows.EmployeeRow> findHeadcountRows(
       @Param("companyIds") Collection<UUID> companyIds);
+
+  /** Minimal non-PII employee rows across companies for HR dashboard aggregation (US-48). */
+  @Query(
+      "select new vn.hrmpig.employee.internal.dto.HeadcountRows$DashboardEmployeeRow("
+          + "e.companyId, e.id, e.unitId, e.accountId, e.code, e.fullName, e.gender,"
+          + " e.dateOfBirth, e.hireDate, e.leavingOn, e.status)"
+          + " from Employee e where e.companyId in :companyIds")
+  List<HeadcountRows.DashboardEmployeeRow> findDashboardRows(
+      @Param("companyIds") Collection<UUID> companyIds);
 }
