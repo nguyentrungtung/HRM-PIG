@@ -96,6 +96,7 @@ public class CalendarEventService {
   public CalendarEventDetailResponse update(UUID eventId, CalendarEventRequest request) {
     CalendarEvent event = loadEvent(eventId);
     CallerAccess caller = authorizeWrite(event.getCompanyId(), event.getScope(), Action.UPDATE);
+    ensureNotBookingEvent(event);
     ensureOwnerIfPersonal(event, caller);
     if (request.scope() != event.getScope()) {
       throw new BusinessException(
@@ -120,6 +121,7 @@ public class CalendarEventService {
   public void delete(UUID eventId) {
     CalendarEvent event = loadEvent(eventId);
     CallerAccess caller = authorizeWrite(event.getCompanyId(), event.getScope(), Action.DELETE);
+    ensureNotBookingEvent(event);
     ensureOwnerIfPersonal(event, caller);
     events.delete(event);
     events.flush();
@@ -141,7 +143,17 @@ public class CalendarEventService {
     }
   }
 
+  private static void ensureNotBookingEvent(CalendarEvent event) {
+    if (event.getBookingId() != null) {
+      throw new BusinessException(
+          CalendarErrorCode.EVENT_MANAGED_BY_BOOKING, "Change the room booking instead");
+    }
+  }
+
   private static boolean canEdit(CalendarEvent event, CallerAccess caller) {
+    if (event.getBookingId() != null) {
+      return false;
+    }
     if (event.getScope() == CalendarEventScope.PERSONAL) {
       return event.getOwnerAccountId().equals(caller.accountId());
     }

@@ -194,6 +194,7 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 23:40 — checkpoint cp-2: backend phòng họp: danh mục, đặt phòng, chống trùng, gợi ý, duyệt qua workflow, lớp MEETING
 - 2026-12-16 23:33 — checkpoint cp-1: contract OpenAPI, migrations, quy tắc bước 15 phút và gợi ý giờ trống
 - 2026-12-16 23:29 — Plan approved by Tùng Nguyễn
 - 2026-12-16 23:17 — started in worktree ../HRM-TASK-070 on feature/TASK-070-phong-hop-va-dat-phong-co-duyet (base: origin/develop)

@@ -78,7 +78,8 @@ public class CalendarFeedService {
 
     List<CalendarOccurrenceResponse> results = new ArrayList<>();
     if (activeLayers.contains(EventSourceType.COMPANY_EVENT)
-        || activeLayers.contains(EventSourceType.PERSONAL_EVENT)) {
+        || activeLayers.contains(EventSourceType.PERSONAL_EVENT)
+        || activeLayers.contains(EventSourceType.MEETING)) {
       appendPersistedEvents(results, companyId, caller, activeLayers, windowStart, windowEnd);
     }
     autoEvents.append(results, companyId, caller, from, to, activeLayers);
@@ -109,10 +110,7 @@ public class CalendarFeedService {
     Map<UUID, Set<UUID>> subtreeCache = new HashMap<>();
 
     for (CalendarEvent event : candidates) {
-      EventSourceType source =
-          event.getScope() == CalendarEventScope.COMPANY
-              ? EventSourceType.COMPANY_EVENT
-              : EventSourceType.PERSONAL_EVENT;
+      EventSourceType source = sourceOf(event);
       if (!layers.contains(source)) {
         continue;
       }
@@ -121,9 +119,10 @@ public class CalendarFeedService {
         continue;
       }
       boolean editable =
-          event.getScope() == CalendarEventScope.PERSONAL
-              ? event.getOwnerAccountId().equals(caller.accountId())
-              : canEditCompany;
+          event.getBookingId() == null
+              && (event.getScope() == CalendarEventScope.PERSONAL
+                  ? event.getOwnerAccountId().equals(caller.accountId())
+                  : canEditCompany);
       for (Occurrence occ :
           RecurrenceExpander.expand(
               event.getStartAt(),
@@ -135,6 +134,15 @@ public class CalendarFeedService {
         out.add(toOccurrenceResponse(event, source, occ, editable));
       }
     }
+  }
+
+  private static EventSourceType sourceOf(CalendarEvent event) {
+    if (event.getBookingId() != null) {
+      return EventSourceType.MEETING;
+    }
+    return event.getScope() == CalendarEventScope.COMPANY
+        ? EventSourceType.COMPANY_EVENT
+        : EventSourceType.PERSONAL_EVENT;
   }
 
   private boolean isVisibleInFeed(
@@ -176,7 +184,7 @@ public class CalendarFeedService {
     return new CalendarOccurrenceResponse(
         event.getId() + ":" + occ.startAt().toEpochMilli(),
         event.getId(),
-        event.getId(),
+        event.getBookingId() == null ? event.getId() : event.getBookingId(),
         source,
         event.getTitle(),
         event.getDescription(),

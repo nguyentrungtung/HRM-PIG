@@ -1,0 +1,234 @@
+package vn.hrmpig.calendar;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+import tools.jackson.databind.JsonNode;
+
+/** TASK-070 AC1–AC3, AC7–AC9 (US-40, UC-24, BR-33): booking rooms without approval. */
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {
+      "app.crypto.argon2.memory-kib=1024",
+      "app.crypto.argon2.iterations=1",
+      "server.servlet.session.cookie.secure=false",
+      "management.health.mail.enabled=false"
+    })
+class RoomBookingIntegrationTest extends RoomBookingTestBase {
+
+  @Test
+  void confirmsFreeSlotAndShowsOnAttendeeCalendars() {
+    String roomId = createRoom("Họp 1", false);
+
+    HttpResponse<String> created =
+        book(hrClient, roomId, at(9, 0), at(10, 0), List.of(staffA.id(), staffB.id()));
+
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    JsonNode booking = fx.read(created);
+    assertThat(booking.get("status").asString()).isEqualTo("CONFIRMED");
+    assertThat(booking.get("roomName").asString()).isEqualTo("Họp 1");
+    assertThat(booking.get("attendees")).hasSize(2);
+    for (var client : List.of(staffAClient, staffBClient, hrClient)) {
+      JsonNode items = meetingsOn(client);
+      assertThat(items).hasSize(1);
+      assertThat(items.get(0).get("sourceType").asString()).isEqualTo("MEETING");
+      assertThat(items.get(0).get("startAt").asString()).isEqualTo(at(9, 0).toString());
+      assertThat(items.get(0).get("location").asString()).isEqualTo("Họp 1");
+      assertThat(items.get(0).get("referenceId").asString())
+          .isEqualTo(booking.get("id").asString());
+    }
+    assertThat(meetingsOn(managerClient)).isEmpty();
+  }
+
+  @Test
+  void rejectsOverlapWithSuggestion() {
+    String roomId = createRoom("Họp 1", false);
+    assertThat(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of()).statusCode())
+        .isEqualTo(201);
+
+    HttpResponse<String> clash = book(staffBClient, roomId, at(9, 30), at(10, 30), List.of());
+
+    assertThat(clash.statusCode()).as(clash.body()).isEqualTo(409);
+    JsonNode problem = fx.read(clash);
+    assertThat(problem.get("code").asString()).isEqualTo("CAL_BOOKING_CONFLICT");
+    assertThat(problem.get("suggestions").get(0).get("startAt").asString())
+        .isEqualTo(at(10, 0).toString());
+    assertThat(problem.get("suggestions").get(0).get("endAt").asString())
+        .isEqualTo(at(11, 0).toString());
+    assertThat(book(staffBClient, roomId, at(10, 0), at(11, 0), List.of()).statusCode())
+        .as("back-to-back is not an overlap")
+        .isEqualTo(201);
+  }
+
+  @Test
+  void rejectsNonQuarterSlot() {
+    String roomId = createRoom("Họp 1", false);
+
+    HttpResponse<String> odd = book(staffAClient, roomId, at(9, 10), at(9, 40), List.of());
+
+    assertThat(odd.statusCode()).isEqualTo(400);
+    assertThat(fx.read(odd).get("code").asString()).isEqualTo("CAL_BOOKING_INVALID_SLOT");
+  }
+
+  @Test
+  void rejectsMoreThanNinetyDaysAhead() {
+    String roomId = createRoom("Họp 1", false);
+    day = java.time.LocalDate.now(VN).plusDays(91);
+
+    HttpResponse<String> far = book(staffAClient, roomId, at(9, 0), at(10, 0), List.of());
+
+    assertThat(far.statusCode()).isEqualTo(400);
+    assertThat(fx.read(far).get("code").asString()).isEqualTo("CAL_BOOKING_INVALID_SLOT");
+  }
+
+  @Test
+  void rejectsAttendeeFromAnotherCompany() {
+    String roomId = createRoom("Họp 1", false);
+    String stranger =
+        fx.newPerson(otherCompanyId, fx.newUnit(otherCompanyId, "X"), "Người lạ", "Nhân viên", true)
+            .id();
+
+    assertThat(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of(stranger)).statusCode())
+        .isEqualTo(422);
+  }
+
+  @Test
+  void rescheduleAndCancelUpdateCalendar() {
+    String roomId = createRoom("Họp 1", false);
+    JsonNode booking =
+        fx.read(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of(staffB.id())));
+    String id = booking.get("id").asString();
+
+    HttpResponse<String> moved =
+        staffAClient.put(
+            "/api/v1/room-bookings/" + id,
+            fx.write(
+                booking(
+                    roomId,
+                    "Họp dự án (dời)",
+                    at(11, 0),
+                    at(12, 0),
+                    List.of(staffB.id()),
+                    booking.get("version").asLong())));
+    assertThat(moved.statusCode()).as(moved.body()).isEqualTo(200);
+    assertThat(fx.read(moved).get("status").asString()).isEqualTo("CONFIRMED");
+    JsonNode bItems = meetingsOn(staffBClient);
+    assertThat(bItems).hasSize(1);
+    assertThat(bItems.get(0).get("startAt").asString()).isEqualTo(at(11, 0).toString());
+    assertThat(bItems.get(0).get("title").asString()).isEqualTo("Họp dự án (dời)");
+    assertThat(book(hrClient, roomId, at(9, 0), at(10, 0), List.of()).statusCode())
+        .as("old slot is free again")
+        .isEqualTo(201);
+
+    assertThat(staffBClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
+        .as("an attendee cannot cancel")
+        .isEqualTo(403);
+    HttpResponse<String> cancelled =
+        staffAClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}");
+    assertThat(cancelled.statusCode()).as(cancelled.body()).isEqualTo(200);
+    assertThat(fx.read(cancelled).get("status").asString()).isEqualTo("CANCELLED");
+    assertThat(meetingsOn(staffBClient)).isEmpty();
+    assertThat(book(hrClient, roomId, at(11, 0), at(12, 0), List.of()).statusCode()).isEqualTo(201);
+    assertThat(staffAClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
+        .isEqualTo(409);
+  }
+
+  @Test
+  void hrMayCancelAnyBooking() {
+    String roomId = createRoom("Họp 1", false);
+    String id =
+        fx.read(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of())).get("id").asString();
+
+    assertThat(hrClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
+        .isEqualTo(200);
+  }
+
+  @Test
+  void linkedEventNotEditableDirectly() {
+    String roomId = createRoom("Họp 1", false);
+    book(staffAClient, roomId, at(9, 0), at(10, 0), List.of(staffB.id()));
+    String eventId = meetingsOn(hrClient).get(0).get("eventId").asString();
+
+    HttpResponse<String> deleted = hrClient.delete("/api/v1/calendar/events/" + eventId);
+
+    assertThat(deleted.statusCode()).isEqualTo(409);
+    assertThat(fx.read(deleted).get("code").asString()).isEqualTo("CAL_EVENT_MANAGED_BY_BOOKING");
+  }
+
+  @Test
+  void scheduleShowsLiveBookingsOfTheDay() {
+    String roomId = createRoom("Họp 1", false);
+    book(staffAClient, roomId, at(9, 0), at(10, 0), List.of());
+
+    JsonNode schedule =
+        fx.read(
+            staffBClient.get(
+                "/api/v1/companies/" + companyId + "/meeting-rooms/schedule?date=" + day));
+
+    assertThat(schedule.get("rooms")).hasSize(1);
+    assertThat(schedule.get("bookings")).hasSize(1);
+    JsonNode b = schedule.get("bookings").get(0);
+    assertThat(b.get("bookerName").asString()).isEqualTo("Trần Nhân Viên A");
+    assertThat(b.get("mine").asBoolean()).isFalse();
+    JsonNode mine =
+        fx.read(staffAClient.get("/api/v1/companies/" + companyId + "/room-bookings/mine"));
+    assertThat(mine).hasSize(1);
+  }
+
+  @Test
+  void otherCompanyCannotReadBooking() {
+    String roomId = createRoom("Họp 1", false);
+    String id =
+        fx.read(book(staffAClient, roomId, at(9, 0), at(10, 0), List.of())).get("id").asString();
+
+    assertThat(otherHrClient.get("/api/v1/room-bookings/" + id).statusCode()).isEqualTo(404);
+    assertThat(otherHrClient.post("/api/v1/room-bookings/" + id + "/cancel", "{}").statusCode())
+        .isEqualTo(404);
+  }
+
+  @Test
+  void concurrentOverlapOnlyOneWins() throws Exception {
+    String roomId = createRoom("Họp 1", false);
+    Map<String, Object> first = booking(roomId, "A", at(14, 0), at(15, 0), List.of(), null);
+    Map<String, Object> second = booking(roomId, "B", at(14, 30), at(15, 30), List.of(), null);
+    CountDownLatch go = new CountDownLatch(1);
+    ExecutorService pool = Executors.newFixedThreadPool(2);
+    try {
+      List<Callable<Integer>> calls = new ArrayList<>();
+      calls.add(() -> {
+        go.await();
+        return staffAClient
+            .post("/api/v1/companies/" + companyId + "/room-bookings", fx.write(first))
+            .statusCode();
+      });
+      calls.add(() -> {
+        go.await();
+        return staffBClient
+            .post("/api/v1/companies/" + companyId + "/room-bookings", fx.write(second))
+            .statusCode();
+      });
+      List<Future<Integer>> futures = new ArrayList<>();
+      for (Callable<Integer> c : calls) {
+        futures.add(pool.submit(c));
+      }
+      go.countDown();
+      List<Integer> codes = new ArrayList<>();
+      for (Future<Integer> f : futures) {
+        codes.add(f.get());
+      }
+      assertThat(codes).containsExactlyInAnyOrder(201, 409);
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+}

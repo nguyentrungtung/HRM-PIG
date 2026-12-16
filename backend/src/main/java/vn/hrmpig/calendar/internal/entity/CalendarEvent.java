@@ -57,6 +57,9 @@ public class CalendarEvent extends CompanyScopedEntity {
   @Column(name = "last_reminded_occurrence_at")
   private Instant lastRemindedOccurrenceAt;
 
+  @Column(name = "booking_id", updatable = false)
+  private UUID bookingId;
+
   /** For JPA only. */
   protected CalendarEvent() {}
 
@@ -98,6 +101,11 @@ public class CalendarEvent extends CompanyScopedEntity {
     this.recurrenceUntil = details.recurrenceUntil();
     this.remindMinutesBefore = details.remindMinutesBefore();
     this.audienceType = details.audienceType();
+  }
+
+  /** Marks this event as the attendees' view of room booking {@code id} (TASK-070). */
+  public void linkBooking(UUID id) {
+    this.bookingId = id;
   }
 
   /** Records the latest occurrence start for which a reminder has been published. */
@@ -156,6 +164,10 @@ public class CalendarEvent extends CompanyScopedEntity {
 
   public CalendarAudienceType getAudienceType() {
     return audienceType;
+  }
+
+  public UUID getBookingId() {
+    return bookingId;
   }
 
   public Instant getLastRemindedOccurrenceAt() {
