@@ -37,20 +37,39 @@ public class RequestStep {
   @Column(name = "reason")
   private String reason;
 
+  @Column(name = "opened_at")
+  private Instant openedAt;
+
+  @Column(name = "reminded_at")
+  private Instant remindedAt;
+
   /** For JPA only. */
   protected RequestStep() {}
 
   /** Creates a step of the frozen route. */
   public RequestStep(ApproverKind kind, StepState state, String note, boolean companyHr) {
+    this(kind, state, note, companyHr, null);
+  }
+
+  /** Creates a step of the frozen route with an optional initial {@code openedAt}. */
+  public RequestStep(
+      ApproverKind kind, StepState state, String note, boolean companyHr, Instant openedAt) {
     this.kind = kind;
     this.state = state;
     this.note = note;
     this.companyHr = companyHr;
+    this.openedAt = openedAt;
   }
 
   /** The step waits for a decision now. */
-  public void open() {
+  public void open(Instant at) {
     this.state = StepState.PENDING;
+    this.openedAt = at;
+  }
+
+  /** Records when an overdue reminder was emitted for this step. */
+  public void markReminded(Instant at) {
+    this.remindedAt = at;
   }
 
   /** Records the decision of {@code accountId}. */
@@ -93,5 +112,13 @@ public class RequestStep {
 
   public String getReason() {
     return reason;
+  }
+
+  public Instant getOpenedAt() {
+    return openedAt;
+  }
+
+  public Instant getRemindedAt() {
+    return remindedAt;
   }
 }

@@ -1,5 +1,6 @@
 package vn.hrmpig.advance.internal.service;
 
+import jakarta.persistence.EntityManager;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
@@ -11,15 +12,13 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.advance.internal.entity.Advance;
 import vn.hrmpig.advance.internal.repository.AdvanceRepository;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
+import vn.hrmpig.shared.tenant.TenantSessions;
 
 /**
  * Sends advance notification e-mails after commit (CONFIRMED 2026-12-13: need disbursement,
@@ -35,7 +34,7 @@ class AdvanceMailer {
   private final OrganizationFacade orgs;
   private final CurrentTenant tenant;
   private final ObjectProvider<JavaMailSender> mailSender;
-  private final TransactionTemplate tx;
+  private final EntityManager entityManager;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   AdvanceMailer(
@@ -44,20 +43,25 @@ class AdvanceMailer {
       OrganizationFacade orgs,
       CurrentTenant tenant,
       ObjectProvider<JavaMailSender> mailSender,
-      PlatformTransactionManager txManager) {
+      EntityManager entityManager) {
     this.advances = advances;
     this.identity = identity;
     this.orgs = orgs;
     this.tenant = tenant;
     this.mailSender = mailSender;
-    this.tx = new TransactionTemplate(txManager);
-    this.tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    this.entityManager = entityManager;
   }
 
   @ApplicationModuleListener
   void on(AdvanceNotificationEvent event) {
     TenantContext context = TenantContext.companies(orgs.groupId(), Set.of(event.companyId()));
-    EmailPayload payload = tenant.callAs(context, () -> tx.execute(s -> buildPayload(event)));
+    EmailPayload payload =
+        tenant.callAs(
+            context,
+            () -> {
+              TenantSessions.apply(entityManager, context);
+              return buildPayload(event);
+            });
     if (payload == null || payload.to().isEmpty()) {
       return;
     }

@@ -35,6 +35,10 @@ export const paths = {
   newRequest: '/requests/new',
   request: (id: string): string => `/requests/${encodeURIComponent(id)}`,
   approvals: '/requests/pending-approval',
+  delegations: '/delegations',
+  notifications: '/notifications',
+  announcements: '/announcements',
+  announcement: (id: string): string => `/announcements/${encodeURIComponent(id)}`,
   myAttendance: '/my-attendance',
   shifts: '/shifts',
   attendanceImports: '/attendance-imports',
@@ -54,5 +58,7 @@ export const paths = {
   myAssets: '/my-assets',
   advances: '/advances',
   advance: (id: string): string => `/advances/${encodeURIComponent(id)}`,
+  auditLogs: '/audit-logs',
+  headcountReport: '/reports/headcount',
   systemStatus: '/system-status',
 } as const;

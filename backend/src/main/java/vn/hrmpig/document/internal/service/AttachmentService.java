@@ -101,6 +101,18 @@ class AttachmentService implements AttachmentFacade {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public Optional<StoredAttachment> metadata(
+      UUID companyId, String ownerModule, UUID attachmentId) {
+    return attachments
+        .findById(attachmentId)
+        .filter(a -> companyId.equals(a.getCompanyId()) && ownerModule.equals(a.getOwnerModule()))
+        .map(a ->
+            new StoredAttachment(
+                a.getId(), a.getOriginalName(), a.getContentType(), a.getSizeBytes()));
+  }
+
+  @Override
   @Transactional
   public void delete(UUID attachmentId) {
     attachments

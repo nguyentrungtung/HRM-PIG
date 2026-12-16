@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import vn.hrmpig.employee.EmployeeStatus;
+import vn.hrmpig.employee.internal.dto.HeadcountRows;
 import vn.hrmpig.employee.internal.entity.Employee;
 
 /** Employee records; RLS limits every query to the caller's companies. */
@@ -122,4 +123,12 @@ public interface EmployeeRepository
               + " emp_code_counter.last_value + 1 returning last_value",
       nativeQuery = true)
   long nextNumber(@Param("companyId") UUID companyId, @Param("groupId") UUID groupId);
+
+  /** Minimal employee rows across companies for headcount reporting without decrypting PII. */
+  @Query(
+      "select new vn.hrmpig.employee.internal.dto.HeadcountRows$EmployeeRow("
+          + "e.companyId, e.id, e.unitId, e.accountId, e.hireDate, e.leavingOn)"
+          + " from Employee e where e.companyId in :companyIds")
+  List<HeadcountRows.EmployeeRow> findHeadcountRows(
+      @Param("companyIds") Collection<UUID> companyIds);
 }

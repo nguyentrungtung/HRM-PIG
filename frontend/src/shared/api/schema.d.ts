@@ -3039,6 +3039,338 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/delegations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approval delegations created by or assigned to the caller
+         * @description Needs an active employee record in the company.
+         */
+        get: operations["listDelegations"];
+        put?: never;
+        /**
+         * Create an approval delegation for a colleague in the same company
+         * @description Needs REQUESTS:APPROVE and an active employee record. Rejects overlapping dates (409) and chained delegations (422).
+         */
+        post: operations["createDelegation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/delegations/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an active approval delegation
+         * @description Delegator only. Subsequent newly opened steps return to the original approver.
+         */
+        post: operations["revokeDelegation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/workflow-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read company approval reminder settings
+         * @description Needs REQUEST_TYPES:VIEW in the company.
+         */
+        get: operations["getWorkflowSettings"];
+        /**
+         * Update company approval reminder hours (1-168)
+         * @description Needs REQUEST_TYPES:UPDATE in the company.
+         */
+        put: operations["updateWorkflowSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notifications of the current account in the company
+         * @description Any signed-in user in the company sees only their own notifications, newest first.
+         */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/notifications/unread-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count unread notifications for the current account in the company
+         * @description Returns the number of unread notifications belonging to the caller in the company.
+         */
+        get: operations["getUnreadNotificationCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a notification as read
+         * @description Recipient only. Idempotent when already marked read.
+         */
+        post: operations["markNotificationRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark all notifications of the current account in the company as read
+         * @description Marks every unread notification of the caller in the company as read.
+         */
+        post: operations["markAllNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/announcements/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload an attachment for an internal announcement
+         * @description Needs ANNOUNCEMENTS:CREATE. Up to 20 MB per file, virus-scanned fail-closed.
+         */
+        post: operations["uploadAnnouncementAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List announcements visible to the caller in the company
+         * @description Callers with ANNOUNCEMENTS:CREATE see all company announcements with read counts; others see only announcements sent to them.
+         */
+        get: operations["listAnnouncements"];
+        put?: never;
+        /**
+         * Publish an internal announcement to the whole company or a unit subtree
+         * @description Needs ANNOUNCEMENTS:CREATE. Saves in-app notifications immediately and queues e-mail delivery via outbox.
+         */
+        post: operations["publishAnnouncement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View an announcement detail and mark it as read for recipients
+         * @description Readable only by recipients or users with ANNOUNCEMENTS:CREATE in the company.
+         */
+        get: operations["getAnnouncement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/announcements/{id}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an attachment of an announcement
+         * @description Readable only by recipients or users with ANNOUNCEMENTS:CREATE in the company.
+         */
+        get: operations["downloadAnnouncementAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search access and change audit logs
+         * @description Needs AUDIT_LOGS:VIEW (BR-42). Filter bounds are interpreted in Asia/Ho_Chi_Minh and capped at 12 months. Records a VIEW entry after reading.
+         */
+        get: operations["searchAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit-logs/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export filtered audit logs to Excel (.xlsx)
+         * @description Needs AUDIT_LOGS:VIEW (BR-42). Capped at 10,000 rows (422 REPORTING_EXPORT_TOO_LARGE). Formula-safe (SEC-14) and records an EXPORT audit entry.
+         */
+        get: operations["exportAuditLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/headcount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consolidated monthly headcount and contract breakdown report
+         * @description Needs REPORTS:VIEW. Group-scoped callers see all companies and groupTotal; company/unit-scoped callers see only their scope with groupTotal = null.
+         */
+        get: operations["getHeadcountReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/headcount/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export consolidated headcount report as 2-sheet Excel (.xlsx)
+         * @description Needs REPORTS:VIEW. Sheet 1 summarizes companies (and group total if authorized); Sheet 2 lists unit breakdown. Formula-safe (SEC-14) and records an EXPORT audit entry.
+         */
+        get: operations["exportHeadcountReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/headcount/companies/{companyId}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unit-level headcount breakdown for a company in a month
+         * @description Needs REPORTS:VIEW on the company. Assigns each employee to their PRIMARY assignment unit at month end (fallback emp_employee.unit_id).
+         */
+        get: operations["getCompanyUnitHeadcount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3157,7 +3489,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "USERS" | "ASSETS" | "ADVANCES";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**
@@ -3467,6 +3799,9 @@ export interface components {
             employeeId?: string | null;
             /** @description Full name from the employee record */
             name?: string | null;
+            /** Format: uuid */
+            delegatedFromAccountId?: string | null;
+            delegatedFromName?: string | null;
         };
         PreviewStep: {
             /** @description Position of the configured step */
@@ -5071,6 +5406,176 @@ export interface components {
             lines: components["schemas"]["SettlementLineResponse"][];
             steps: components["schemas"]["AdvanceStepResponse"][];
         };
+        /** @enum {string} */
+        AuditAction: "VIEW_SENSITIVE" | "CREATE" | "UPDATE" | "DELETE" | "VIEW" | "EXPORT";
+        /** @enum {string} */
+        AuditEntityType: "EMPLOYEE" | "CONTRACT" | "ASSIGNMENT" | "DOCUMENT" | "TIMESHEET" | "TIMESHEET_DAY" | "ROLE" | "ACCOUNT" | "AUDIT_LOG" | "HEADCOUNT_REPORT";
+        AuditLogItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId?: string | null;
+            companyName: string;
+            /** Format: uuid */
+            actorId?: string | null;
+            actorEmail?: string | null;
+            actorDisplay: string;
+            action: components["schemas"]["AuditAction"];
+            entityType: string;
+            /** Format: uuid */
+            entityId: string;
+            entityLabel?: string | null;
+            fields: string[];
+            fieldLabels: string[];
+            /** Format: date-time */
+            occurredAt: string;
+            occurredAtDisplay: string;
+            ipAddress?: string | null;
+        };
+        AuditLogPageResponse: {
+            content: components["schemas"]["AuditLogItem"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        CreateDelegationRequest: {
+            /** Format: uuid */
+            delegateEmployeeId: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+        };
+        /** @enum {string} */
+        DelegationStatus: "ACTIVE" | "REVOKED";
+        DelegationResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            delegatorAccountId: string;
+            /** Format: uuid */
+            delegatorEmployeeId: string;
+            delegatorName: string;
+            /** Format: uuid */
+            delegateAccountId: string;
+            /** Format: uuid */
+            delegateEmployeeId: string;
+            delegateName: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            status: components["schemas"]["DelegationStatus"];
+            /** Format: date-time */
+            revokedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DelegationListResponse: {
+            given: components["schemas"]["DelegationResponse"][];
+            received: components["schemas"]["DelegationResponse"][];
+        };
+        WorkflowSettingsResponse: {
+            approvalReminderHours: number;
+        };
+        UpdateWorkflowSettingsRequest: {
+            approvalReminderHours: number;
+        };
+        /** @enum {string} */
+        NotificationKind: "REQUEST_ASSIGNED" | "REQUEST_REMINDER" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "ANNOUNCEMENT";
+        NotificationResponse: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["NotificationKind"];
+            title: string;
+            body: string;
+            link: string;
+            /** Format: uuid */
+            referenceId?: string | null;
+            /** Format: uuid */
+            announcementId?: string | null;
+            /** Format: date-time */
+            readAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        NotificationPageResponse: {
+            content: components["schemas"]["NotificationResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        UnreadCountResponse: {
+            /** Format: int64 */
+            count: number;
+        };
+        ReadAllResponse: {
+            updated: number;
+        };
+        /** @enum {string} */
+        AnnouncementTargetType: "COMPANY" | "UNIT";
+        AnnouncementAttachmentResponse: {
+            /** Format: uuid */
+            attachmentId: string;
+            originalName: string;
+            contentType: string;
+            /** Format: int64 */
+            sizeBytes: number;
+        };
+        CreateAnnouncementRequest: {
+            title: string;
+            content: string;
+            targetType: components["schemas"]["AnnouncementTargetType"];
+            /** Format: uuid */
+            targetUnitId?: string | null;
+            attachmentIds?: string[];
+        };
+        AnnouncementResponse: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            targetType: components["schemas"]["AnnouncementTargetType"];
+            /** Format: uuid */
+            targetUnitId?: string | null;
+            targetUnitName?: string | null;
+            authorName: string;
+            /** Format: date-time */
+            publishedAt: string;
+            recipientCount: number;
+            readCount: number;
+            /** Format: date-time */
+            readAt?: string | null;
+        };
+        AnnouncementPageResponse: {
+            content: components["schemas"]["AnnouncementResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        AnnouncementDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            content: string;
+            targetType: components["schemas"]["AnnouncementTargetType"];
+            /** Format: uuid */
+            targetUnitId?: string | null;
+            targetUnitName?: string | null;
+            authorName: string;
+            /** Format: date-time */
+            publishedAt: string;
+            recipientCount: number;
+            readCount: number;
+            /** Format: date-time */
+            readAt?: string | null;
+            attachments: components["schemas"]["AnnouncementAttachmentResponse"][];
+        };
         DirectoryConcurrentPost: {
             /** Format: uuid */
             unitId: string;
@@ -5099,6 +5604,71 @@ export interface components {
             /** Format: int64 */
             totalElements: number;
             totalPages: number;
+        };
+        ContractBreakdown: {
+            /** Format: int64 */
+            probation: number;
+            /** Format: int64 */
+            fixedTerm: number;
+            /** Format: int64 */
+            indefinite: number;
+            /** Format: int64 */
+            noContract: number;
+        };
+        CompanyHeadcountItem: {
+            /** Format: uuid */
+            companyId?: string | null;
+            companyCode?: string | null;
+            companyName: string;
+            companyStatus?: string | null;
+            /** Format: int64 */
+            opening: number;
+            /** Format: int64 */
+            joined: number;
+            /** Format: int64 */
+            left: number;
+            /** Format: int64 */
+            closing: number;
+            /** Format: double */
+            turnoverRatePct: number;
+            /** Format: int64 */
+            expiringContracts: number;
+            contracts: components["schemas"]["ContractBreakdown"];
+        };
+        UnitHeadcountItem: {
+            /** Format: uuid */
+            unitId: string;
+            unitCode: string;
+            unitName: string;
+            /** Format: uuid */
+            parentId?: string | null;
+            /** Format: int64 */
+            opening: number;
+            /** Format: int64 */
+            joined: number;
+            /** Format: int64 */
+            left: number;
+            /** Format: int64 */
+            closing: number;
+            /** Format: double */
+            turnoverRatePct: number;
+            /** Format: int64 */
+            expiringContracts: number;
+            contracts: components["schemas"]["ContractBreakdown"];
+        };
+        /** @enum {string} */
+        HeadcountReportScope: "GROUP" | "COMPANY" | "UNIT";
+        HeadcountReportResponse: {
+            month: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            /** Format: date */
+            asOf: string;
+            scope: components["schemas"]["HeadcountReportScope"];
+            companies: components["schemas"]["CompanyHeadcountItem"][];
+            groupTotal?: components["schemas"]["CompanyHeadcountItem"] | null;
         };
         OrgChartCompany: {
             /** Format: uuid */
@@ -10405,6 +10975,547 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    listDelegations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Given and received delegations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationListResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateDelegationRequest"];
+            };
+        };
+        responses: {
+            /** @description Delegation created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    revokeDelegation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Delegation revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DelegationResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getWorkflowSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current workflow settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSettingsResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateWorkflowSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWorkflowSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated workflow settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkflowSettingsResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                unreadOnly?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of notifications */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPageResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getUnreadNotificationCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unread notification count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCountResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    markNotificationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked as read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    markAllNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Count of notifications marked as read */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadAllResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    uploadAnnouncementAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Attachment stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementAttachmentResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
+    listAnnouncements: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of announcements */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementPageResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    publishAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAnnouncementRequest"];
+            };
+        };
+        responses: {
+            /** @description Announcement published */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getAnnouncement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Announcement detail */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    downloadAnnouncementAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                attachmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Attachment bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    searchAuditLogs: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                actorId?: string;
+                systemOnly?: boolean;
+                entityType?: components["schemas"]["AuditEntityType"];
+                entityId?: string;
+                /** @description Employee id; matches EMPLOYEE, CONTRACT and ASSIGNMENT entries for that employee */
+                employeeId?: string;
+                action?: components["schemas"]["AuditAction"];
+                /** @description Start date YYYY-MM-DD (Asia/Ho_Chi_Minh) */
+                from?: string;
+                /** @description End date YYYY-MM-DD (Asia/Ho_Chi_Minh) */
+                to?: string;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching audit log page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPageResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    exportAuditLogs: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                actorId?: string;
+                systemOnly?: boolean;
+                entityType?: components["schemas"]["AuditEntityType"];
+                entityId?: string;
+                employeeId?: string;
+                action?: components["schemas"]["AuditAction"];
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formula-safe Excel export */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getHeadcountReport: {
+        parameters: {
+            query?: {
+                /** @description Month as YYYY-MM (defaults to current month in Asia/Ho_Chi_Minh) */
+                month?: string;
+                companyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Consolidated headcount report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeadcountReportResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    exportHeadcountReport: {
+        parameters: {
+            query?: {
+                month?: string;
+                companyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Formula-safe 2-sheet Excel workbook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getCompanyUnitHeadcount: {
+        parameters: {
+            query?: {
+                month?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unit headcount breakdown */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitHeadcountItem"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
         };
     };
 }
