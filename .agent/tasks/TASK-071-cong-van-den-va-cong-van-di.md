@@ -231,6 +231,7 @@ Hoàn thành trọn gói module `correspondence` (`US-42`, `US-43`, `UC-25`, `UC
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 23:08 — Review: BLOCKER 0 · MAJOR 0 — refreshed review after develop sync (TASK-074/#69) [code 83b36391cdcd]
 - 2026-12-16 22:47 — finished, PR to develop
 - 2026-12-16 22:40 — checkpoint cp-9: Slice 7: record self-review for TASK-071
 - 2026-12-16 22:39 — Review: BLOCKER 0 · MAJOR 1 fixed · MINOR 0 — self-review [code d1611c32a24b]
