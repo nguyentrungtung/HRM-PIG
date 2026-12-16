@@ -103,6 +103,10 @@ app:
       enc-key: ${APP_FIELD_ENC_KEY:}
       hmac-key: ${APP_FIELD_HMAC_KEY:}
       key-version: 1
+    reid: # AES-256-GCM independent key for emp_reidentification (ADR-0015, SEC-18)
+      key: ${APP_REID_KEY:}
+      key-version: ${APP_REID_KEY_VERSION:1}
+      previous-keys: ${APP_REID_PREVIOUS_KEYS:}
   cache:
     enabled: ${APP_CACHE_ENABLED:true}
     default-ttl: 10m

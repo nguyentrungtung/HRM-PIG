@@ -587,6 +587,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/employees/reidentify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Re-identify a pseudonymized employee record (Data Admin only)
+         * @description Decrypts the original identity for 5 minutes (Cache-Control: no-store) when requested by a non-SYSTEM_ADMIN account holding PRIVACY:VIEW in the record's company, with a reason of 10..500 characters (US-52, BR-43).
+         */
+        post: operations["reidentifyEmployee"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/directory": {
         parameters: {
             query?: never;
@@ -2815,6 +2835,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/privacy-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company pseudonymization retention settings
+         * @description Returns pseudonymizeAfterYears (1..100, default 10) for the company (US-52, ADR-0015).
+         */
+        get: operations["getPrivacySettings"];
+        /**
+         * Update company pseudonymization retention years
+         * @description Updates pseudonymizeAfterYears (1..100) with optimistic locking (US-52, ADR-0015).
+         */
+        put: operations["updatePrivacySettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/advances/unsettled-summary": {
         parameters: {
             query?: never;
@@ -4177,7 +4221,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES" | "CALENDAR" | "ONBOARDING";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES" | "CALENDAR" | "ONBOARDING" | "PRIVACY";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**
@@ -4747,6 +4791,13 @@ export interface components {
              */
             leavingOn?: string | null;
             leavingReason?: string | null;
+            /** @description PSN code once pseudonymized (US-52) */
+            pseudonym?: string | null;
+            /**
+             * Format: date-time
+             * @description Timestamp when pseudonymized (US-52)
+             */
+            pseudonymizedAt?: string | null;
         };
         EmployeeListItem: {
             /** Format: uuid */
@@ -4769,6 +4820,55 @@ export interface components {
              * @description Last working day once leaving is recorded (TASK-058)
              */
             leavingOn?: string | null;
+            /** @description PSN code once pseudonymized (US-52) */
+            pseudonym?: string | null;
+            /**
+             * Format: date-time
+             * @description Timestamp when pseudonymized (US-52)
+             */
+            pseudonymizedAt?: string | null;
+        };
+        ReidentifyRequest: {
+            pseudonym: string;
+            reason: string;
+        };
+        ReidentifyResponse: {
+            /** Format: uuid */
+            employeeId: string;
+            code: string;
+            pseudonym: string;
+            /** Format: uuid */
+            companyId: string;
+            fullName: string;
+            /** Format: date */
+            dateOfBirth?: string | null;
+            nationalId: string;
+            phone: string;
+            email: string;
+            address?: string | null;
+            taxCode?: string | null;
+            socialInsuranceNo?: string | null;
+            bankAccount?: string | null;
+            bankName?: string | null;
+            emergencyContact?: components["schemas"]["EmergencyContact"] | null;
+            dependents: components["schemas"]["Dependent"][];
+            /** Format: date-time */
+            pseudonymizedAt?: string | null;
+            /** Format: date-time */
+            expiresAt: string;
+            ttlSeconds: number;
+        };
+        PrivacySettingsRequest: {
+            pseudonymizeAfterYears: number;
+            /** Format: int64 */
+            version: number;
+        };
+        PrivacySettingsResponse: {
+            /** Format: uuid */
+            companyId: string;
+            pseudonymizeAfterYears: number;
+            /** Format: int64 */
+            version: number;
         };
         EmployeePage: {
             content: components["schemas"]["EmployeeListItem"][];
@@ -5398,6 +5498,7 @@ export interface components {
             name: string;
             sensitive?: boolean;
             requiresExpiry?: boolean;
+            mandatory?: boolean;
             active?: boolean;
         };
         DocumentTypeResponse: {
@@ -5409,6 +5510,7 @@ export interface components {
             name: string;
             sensitive: boolean;
             requiresExpiry: boolean;
+            mandatory?: boolean;
             active: boolean;
         };
         EmployeeDocumentResponse: {
@@ -8073,6 +8175,36 @@ export interface operations {
                 };
             };
             401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    reidentifyEmployee: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReidentifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Decrypted identity payload (valid 300 seconds, no export) */
+            200: {
+                headers: {
+                    /** @description no-store */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReidentifyResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
         };
     };
@@ -11962,6 +12094,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdvanceSettingsResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    getPrivacySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Company privacy retention settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySettingsResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updatePrivacySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacySettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacySettingsResponse"];
                 };
             };
             400: components["responses"]["Problem"];

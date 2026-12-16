@@ -11,10 +11,12 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -46,7 +48,7 @@ public class Employee extends CompanyScopedEntity {
   @Column(name = "full_name", nullable = false)
   private String fullName;
 
-  @Column(name = "date_of_birth", nullable = false)
+  @Column(name = "date_of_birth")
   private LocalDate dateOfBirth;
 
   @Enumerated(EnumType.STRING)
@@ -118,6 +120,12 @@ public class Employee extends CompanyScopedEntity {
 
   @Column(name = "leaving_reason", length = 500)
   private String leavingReason;
+
+  @Column(name = "pseudonym", length = 40)
+  private String pseudonym;
+
+  @Column(name = "pseudonymized_at")
+  private Instant pseudonymizedAt;
 
   /** Values of the company's custom fields by field id (US-03); hidden fields keep theirs. */
   @Convert(converter = JsonText.StringMap.class)
@@ -386,5 +394,40 @@ public class Employee extends CompanyScopedEntity {
   /** The last working day has passed: the employee has left (BR-41). */
   public void leave() {
     this.status = EmployeeStatus.TERMINATED;
+  }
+
+  public String getPseudonym() {
+    return pseudonym;
+  }
+
+  public Instant getPseudonymizedAt() {
+    return pseudonymizedAt;
+  }
+
+  public boolean isPseudonymized() {
+    return pseudonymizedAt != null;
+  }
+
+  /**
+   * Replaces personally identifying fields with {@code psn} while preserving employment,
+   * work-history, contract, and attendance facts (US-52, ADR-0015).
+   */
+  public void pseudonymize(String psn, Instant at) {
+    this.pseudonym = psn;
+    this.pseudonymizedAt = at;
+    this.fullName = psn;
+    this.dateOfBirth = null;
+    this.nationalId = psn;
+    this.nationalIdHash = psn;
+    this.phone = psn;
+    this.email = psn.toLowerCase(Locale.ROOT) + "@pseudonym.local";
+    this.address = psn;
+    this.taxCode = psn;
+    this.socialInsuranceNo = psn;
+    this.bankAccount = psn;
+    this.bankName = null;
+    this.emergencyContact = null;
+    this.accountId = null;
+    this.dependents.clear();
   }
 }

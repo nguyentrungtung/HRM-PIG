@@ -124,6 +124,10 @@ public class EmployeeService {
             .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "No such record"));
     guard.check(
         Action.UPDATE, employee.getCompanyId(), employee.getUnitId(), employee.getAccountId());
+    if (employee.isPseudonymized()) {
+      throw new BusinessException(
+          EmployeeErrorCode.PSEUDONYMIZED, "Pseudonymized employee record cannot be modified");
+    }
     if (employee.getStatus() != EmployeeStatus.ACTIVE) {
       throw new BusinessException(
           EmployeeErrorCode.LEAVING_NOT_CANCELLABLE, "The employee has already left");
@@ -199,6 +203,10 @@ public class EmployeeService {
             .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "No such record"));
     guard.check(
         Action.UPDATE, employee.getCompanyId(), employee.getUnitId(), employee.getAccountId());
+    if (employee.isPseudonymized()) {
+      throw new BusinessException(
+          EmployeeErrorCode.PSEUDONYMIZED, "Pseudonymized employee record cannot be modified");
+    }
     if (!employee.getCompanyId().equals(request.companyId())) {
       throw new BusinessException(
           EmployeeErrorCode.COMPANY_CHANGE, "Moving to another company is a transfer");

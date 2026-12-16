@@ -12,10 +12,13 @@ import org.springframework.stereotype.Component;
 import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.Feature;
 import vn.hrmpig.identity.internal.dto.AssignmentDto;
+import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.Role;
 import vn.hrmpig.identity.internal.entity.RoleAssignment;
 import vn.hrmpig.identity.internal.entity.RoleScope;
+import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.identity.internal.repository.RoleAssignmentRepository;
 import vn.hrmpig.identity.internal.repository.RoleRepository;
 import vn.hrmpig.organization.OrganizationFacade;
@@ -27,6 +30,7 @@ class RoleAssigner {
 
   private final RoleRepository roles;
   private final RoleAssignmentRepository assignments;
+  private final AccountRepository accounts;
   private final OrganizationFacade organization;
   private final AccessService access;
   private final AuditFacade audit;
@@ -34,11 +38,13 @@ class RoleAssigner {
   RoleAssigner(
       RoleRepository roles,
       RoleAssignmentRepository assignments,
+      AccountRepository accounts,
       OrganizationFacade organization,
       AccessService access,
       AuditFacade audit) {
     this.roles = roles;
     this.assignments = assignments;
+    this.accounts = accounts;
     this.organization = organization;
     this.access = access;
     this.audit = audit;
@@ -60,6 +66,8 @@ class RoleAssigner {
    */
   List<RoleAssignment> assign(UUID accountId, List<AssignmentDto> requested, Action action) {
     UUID groupId = organization.groupId();
+    boolean targetSystemAdmin =
+        accounts.findById(accountId).map(Account::isSystemAdmin).orElse(false);
     Set<UUID> seenCompanies = new HashSet<>();
     List<RoleAssignment> created = new ArrayList<>();
     for (AssignmentDto wanted : Set.copyOf(requested)) {
@@ -67,6 +75,7 @@ class RoleAssigner {
           roles
               .findById(wanted.roleId())
               .orElseThrow(() -> invalid("Role not found in a visible company"));
+      checkPrivacySeparation(targetSystemAdmin, role);
       if (!seenCompanies.add(role.getCompanyId())) {
         throw invalid("At most one role per company");
       }
@@ -110,6 +119,15 @@ class RoleAssigner {
   private boolean unitOf(UUID unitId, UUID companyId) {
     return unitId != null
         && organization.unitCompanyId(unitId).map(companyId::equals).orElse(false);
+  }
+
+  private static void checkPrivacySeparation(boolean targetSystemAdmin, Role role) {
+    if (targetSystemAdmin
+        && role.getPermissions().stream().anyMatch(p -> p.feature() == Feature.PRIVACY)) {
+      throw new BusinessException(
+          IdentityErrorCode.PRIVILEGE_ESCALATION,
+          "System administrator cannot hold privacy re-identification permission");
+    }
   }
 
   private static BusinessException invalid(String detail) {

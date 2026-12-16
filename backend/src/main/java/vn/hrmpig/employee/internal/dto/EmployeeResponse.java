@@ -1,5 +1,6 @@
 package vn.hrmpig.employee.internal.dto;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,8 @@ import vn.hrmpig.employee.Gender;
  * @param leavingOn last working day once leaving is recorded, else null (TASK-023)
  * @param leavingReason why the employee leaves, else null
  * @param customValues custom field values by field id (US-03), hidden fields included
+ * @param pseudonym PSN code once pseudonymized, else null (US-52)
+ * @param pseudonymizedAt timestamp when pseudonymized, else null (US-52)
  */
 public record EmployeeResponse(
     UUID id,
@@ -72,4 +75,6 @@ public record EmployeeResponse(
     long version,
     Map<String, String> customValues,
     LocalDate leavingOn,
-    String leavingReason) {}
+    String leavingReason,
+    String pseudonym,
+    Instant pseudonymizedAt) {}

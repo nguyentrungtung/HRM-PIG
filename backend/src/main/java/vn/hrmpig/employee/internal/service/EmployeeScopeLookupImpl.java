@@ -38,7 +38,9 @@ class EmployeeScopeLookupImpl implements EmployeeScopeLookup {
                         profile.unitId(),
                         profile.accountId(),
                         summary.code(),
-                        summary.fullName())));
+                        summary.fullName(),
+                        !summary.working(),
+                        summary.leavingOn())));
   }
 
   @Override
@@ -47,7 +49,15 @@ class EmployeeScopeLookupImpl implements EmployeeScopeLookup {
     return employees.activeEmployees(companyId).stream()
         .map(s ->
             new EmployeeScope(
-                s.id(), groupId, s.companyId(), s.unitId(), s.accountId(), s.code(), s.fullName()))
+                s.id(),
+                groupId,
+                s.companyId(),
+                s.unitId(),
+                s.accountId(),
+                s.code(),
+                s.fullName(),
+                !s.working(),
+                s.leavingOn()))
         .collect(Collectors.toMap(EmployeeScope::id, Function.identity(), (a, b) -> a));
   }
 

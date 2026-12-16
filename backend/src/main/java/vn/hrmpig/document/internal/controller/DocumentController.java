@@ -63,8 +63,14 @@ class DocumentController {
   @ResponseStatus(HttpStatus.CREATED)
   DocumentTypeResponse createType(
       @RequestParam UUID companyId, @Valid @RequestBody DocumentTypeRequest request) {
+    boolean mandatory = Boolean.TRUE.equals(request.mandatory());
     return typeService.create(
-        companyId, request.code(), request.name(), request.sensitive(), request.requiresExpiry());
+        companyId,
+        request.code(),
+        request.name(),
+        request.sensitive(),
+        request.requiresExpiry(),
+        mandatory);
   }
 
   @PutMapping("/document-types/{id}")
@@ -72,7 +78,12 @@ class DocumentController {
       @PathVariable UUID id, @Valid @RequestBody DocumentTypeRequest request) {
     boolean active = request.active() == null || request.active();
     return typeService.update(
-        id, request.name(), request.sensitive(), request.requiresExpiry(), active);
+        id,
+        request.name(),
+        request.sensitive(),
+        request.requiresExpiry(),
+        active,
+        request.mandatory());
   }
 
   @DeleteMapping("/document-types/{id}")

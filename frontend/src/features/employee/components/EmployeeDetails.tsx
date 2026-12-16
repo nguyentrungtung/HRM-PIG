@@ -1,4 +1,4 @@
-import { Descriptions, Table, Tabs, Tag, type DescriptionsProps } from 'antd';
+import { Alert, Descriptions, Table, Tabs, Tag, type DescriptionsProps } from 'antd';
 import dayjs from 'dayjs';
 import type { TFunction } from 'i18next';
 import type { ReactElement } from 'react';
@@ -37,7 +37,7 @@ function generalItems(t: TFunction, e: Employee, names: { company: string; unit:
     item('unit', names.unit),
     item('jobTitle', e.jobTitle),
     item('hireDate', date(e.hireDate)),
-    item('dateOfBirth', date(e.dateOfBirth)),
+    item('dateOfBirth', e.pseudonymizedAt ? '—' : date(e.dateOfBirth)),
     item('gender', t(`employee.genders.${e.gender}`)),
     item('nationalId', e.nationalId),
     item('phone', e.phone),
@@ -136,6 +136,21 @@ export function EmployeeDetails({
   const names = useNames(employee);
   const general = (
     <>
+      {employee.pseudonymizedAt && (
+        <>
+          <Tag color="#531dab" className="mb-3">
+            {t('employee.statuses.PSEUDONYMIZED')}
+          </Tag>
+          <Alert
+            className="mb-3"
+            type="info"
+            showIcon
+            title={t('employee.view.pseudonymized', {
+              date: dayjs(employee.pseudonymizedAt).format(DATE_FORMAT),
+            })}
+          />
+        </>
+      )}
       {employee.sensitiveMasked && <Tag className="mb-3">{t('employee.view.masked')}</Tag>}
       <Descriptions bordered column={{ xs: 1, md: 2 }} items={generalItems(t, employee, names)} />
       <CustomDetails employee={employee} mine={mine} />

@@ -92,7 +92,7 @@ export function can(
     return false;
   }
   if (me.systemAdmin) {
-    return true;
+    return !authority.startsWith('PRIVACY:');
   }
   const held = me.companies.find((company) => company.companyId === companyId);
   return held?.permissions.includes(authority) ?? false;

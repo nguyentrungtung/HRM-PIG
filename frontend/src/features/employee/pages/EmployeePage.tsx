@@ -118,7 +118,8 @@ export function EmployeePage(): ReactElement {
   }
   const record = employee.data;
   const canEdit = can(me.data, record.companyId, 'EMPLOYEES:UPDATE');
-  const editable = canEdit && !record.sensitiveMasked;
+  const isPseudonymized = Boolean(record.pseudonymizedAt);
+  const editable = canEdit && !record.sensitiveMasked && !isPseudonymized;
   const canViewDocs = can(me.data, record.companyId, 'DOCUMENTS:VIEW');
 
   return (
@@ -138,7 +139,7 @@ export function EmployeePage(): ReactElement {
           </Button>
         )}
       </div>
-      {!editing && <LeavingPanel employee={record} canEdit={canEdit} />}
+      {!editing && !isPseudonymized && <LeavingPanel employee={record} canEdit={canEdit} />}
       {renderBody({
         record,
         editing,
