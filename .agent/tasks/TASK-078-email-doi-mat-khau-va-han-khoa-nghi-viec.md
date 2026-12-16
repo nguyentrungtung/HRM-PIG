@@ -1,7 +1,7 @@
 ---
 id: TASK-078
 title: Email đổi mật khẩu và hạn khoá nghỉ việc
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G6
 change: 
 depends_on: []
 assignee:
-branch:
-worktree:
+branch: feature/TASK-078-email-doi-mat-khau-va-han-khoa-nghi-viec
+worktree: ../HRM-TASK-078
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-078 — Email đổi mật khẩu và hạn khoá nghỉ việc
@@ -120,6 +120,7 @@ Source: `STATE.md` ("Lập task sau TASK-023", 2026-12-15); SEC-20 (`docs/securi
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 16:45 — started in worktree ../HRM-TASK-078 on feature/TASK-078-email-doi-mat-khau-va-han-khoa-nghi-viec (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
