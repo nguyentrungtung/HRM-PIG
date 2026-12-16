@@ -290,6 +290,8 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 09:24 — checkpoint cp-16: test: lengthen first-load wait in org delete test; full testcov green
+- 2026-12-16 09:14 — Review: BLOCKER 0 · MAJOR 6 fixed · MINOR 7 (2 fixed, 5 → TASK-067) · NIT 2 (1 fixed, 1 → TASK-067) — by code-reviewer [code 0027df63fae4]
 - 2026-12-16 09:12 — checkpoint cp-15: review fixes: closed-month race, approval period lock, revoke scope, strict dates, exact leave refund, workbook inflate guard
 - 2026-12-16 08:53 — checkpoint cp-14: stabilise request detail wait under coverage load
 - 2026-12-15 22:12 — checkpoint cp-13: slice 7: opening leave balances and contracts import

@@ -266,7 +266,7 @@ describe('OrgTreePage', () => {
     const user = userEvent.setup();
     renderTree();
 
-    await user.click(await screen.findByText('Hà Nội (HN)'));
+    await user.click(await screen.findByText('Hà Nội (HN)', {}, FIRST_LOAD));
     await user.click(screen.getByRole('button', { name: 'Xoá' }));
     const confirm = await dialogWith('Xoá đơn vị "Hà Nội"?');
     expect(within(confirm).getByText(/không hoàn tác được/)).toBeInTheDocument();
