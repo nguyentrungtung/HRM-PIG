@@ -1,7 +1,7 @@
 ---
 id: TASK-042
 title: Danh bạ nội bộ và sơ đồ tổ chức trực quan
-status: todo
+status: in-progress
 type: feature
 priority: P2
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G9
 change: 
 depends_on: [TASK-013, TASK-017]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-042-danh-ba-noi-bo-va-so-do-to-chuc-truc-qua
+worktree: ../HRM-TASK-042
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-042 — Danh bạ nội bộ và sơ đồ tổ chức trực quan
@@ -103,6 +103,7 @@ Source: US-28 (Danh bạ nội bộ, `docs/ba/stories/US-28-danh-ba-noi-bo.md`),
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 11:04 — started in worktree ../HRM-TASK-042 on feature/TASK-042-danh-ba-noi-bo-va-so-do-to-chuc-truc-qua (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
