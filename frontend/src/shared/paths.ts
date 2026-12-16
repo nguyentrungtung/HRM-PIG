@@ -65,5 +65,8 @@ export const paths = {
   auditLogs: '/audit-logs',
   dashboard: '/reports/dashboard',
   headcountReport: '/reports/headcount',
+  payrollFormulas: '/payroll-formula-sets',
+  payrollDryRun: '/payroll-formula-sets/dry-run',
+  payrollTaxTables: '/payroll-tax-tables',
   systemStatus: '/system-status',
 } as const;

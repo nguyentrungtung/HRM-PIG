@@ -26,6 +26,13 @@ public interface AttendanceFacade {
   /** Computes the monthly standard workdays of a company (BR-15). */
   int standardWorkdays(UUID companyId, YearMonth month);
 
+  /**
+   * Returns one employee's computed monthly attendance summary when a timesheet exists for {@code
+   * month}.
+   */
+  Optional<EmployeeTimesheetSummary> employeeMonthSummary(
+      UUID companyId, UUID employeeId, YearMonth month);
+
   /** Lists company holidays falling inside {@code [from, to]} chronologically (BR-36). */
   List<HolidayItem> holidays(UUID companyId, LocalDate from, LocalDate to);
 }

@@ -101,5 +101,5 @@ Ant dùng `theme.darkAlgorithm` + `darkTokens`. Thuật toán tối dịch màu 
 | ApprovalTimeline (dòng thời gian duyệt) | — | planned | features/workflow |
 | SensitiveField (che/hiện, ghi nhật ký khi hiện) | — | planned | shared/ui |
 | PunchButton (chấm công) | — | planned | features/attendance |
-| FormulaEditor (gợi ý biến, báo lỗi vị trí) | — | planned | features/payroll |
+| FormulaEditor (gợi ý biến, báo lỗi vị trí) | — | built (TASK-074) | features/payroll/components/FormulaEditor.tsx |
 | EmptyState / Skeleton / ErrorAlert (RFC 9457) | — | planned | shared/ui |
