@@ -5,7 +5,7 @@ status: in-progress
 type: fix
 priority: P1
 tags: []
-size: M
+size: S
 template: 4
 goal_ref: G?
 change: 
@@ -36,6 +36,12 @@ done:
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
 
+Source: người dùng yêu cầu 2026-12-16 sau khi rebuild stack dev từ `develop` (a96da20) — `deploy/dev-rebuild.sh` lỗi ở `frontend build: npm ci` "Missing: @floating-ui/dom@1.8.0 from lock file".
+
+- Đọc được: image frontend dùng `node:22-alpine` (npm 10); máy dev dùng npm 11.6.2. Checkpoint 3 của TASK-036 (`158b502`) commit `package-lock.json` bị npm 11 ghi lại, mất mục `node_modules/@floating-ui/dom` (phụ thuộc optional của `@tiptap/extension-bubble-menu`) — đúng lỗi TASK-064 đã sửa.
+- Nguyên nhân lặp lại: `cmd_install` trong `.agent/project.yaml` chạy `npm install`, lệnh này ghi lại lock theo npm của máy; checkpoint commit luôn file đó. CI không thấy vì CI cài bằng npm 11.
+- `package.json` không đổi từ `158b502^` → lock của `158b502^` là bản đúng; `npm ci --dry-run` trong `node:22-alpine` với bản này: thành công.
+
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
      then tick it too and add "n/a: <why>" after it (e.g. "- [x] Integrations — n/a: no external calls"). An unticked box blocks verify. Add task-specific items as needed;
@@ -43,14 +49,14 @@ done:
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — n/a: chỉ đổi file lock, lệnh cài đặt và một test; không đụng quyền.
+- [x] Data & validation — lock phải có mục cho mọi `dependencies`/`optionalDependencies` của mọi gói đã khoá (điều npm 10 kiểm khi `npm ci`).
+- [x] Edge cases — gói lồng (`a/node_modules/b`) tìm ngược lên thư mục cha như npm; `peerDependencies` không bắt buộc có mục.
+- [x] Errors — test đỏ liệt kê "gói → phụ thuộc thiếu"; `npm ci` báo lock lệch thay vì tự ghi lại.
+- [x] Numbers — n/a.
+- [x] State — n/a.
+- [x] Integrations — n/a: không gọi hệ thống ngoài (npm registry chỉ khi cài).
+- [x] Scope — xem "Out of scope".
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -58,14 +64,21 @@ done:
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [x] AC1 — Cho `package-lock.json` trên nhánh, Khi chạy `npm ci` bằng npm 10 (image `node:22-alpine`) và build image frontend, Thì cài đặt thành công và `deploy/dev-rebuild.sh` dựng xong stack (frontend healthy).
+- [x] AC2 — Cho một file lock thiếu mục của một phụ thuộc (như `@tiptap/extension-bubble-menu → @floating-ui/dom`), Khi chạy test frontend, Thì test `package-lock.json` đỏ và nêu đúng gói và phụ thuộc thiếu.
+- [x] AC3 — Cho người phát triển chạy `kit-run install` (cũng là bước cài của CI), Khi máy dùng npm 11, Thì frontend cài bằng `npm ci` và `package-lock.json` không bị ghi lại.
 
 ## Out of scope
+- Ép phiên bản npm trên máy dev (`packageManager`, `.nvmrc`) — test AC2 đã bắt được lock lệch bất kể npm nào.
+- Thêm gói mới vẫn dùng `npm install <gói>` như thường; test AC2 chặn nếu lock sinh ra thiếu mục.
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
+1. `frontend/package-lock.json` ← bản của `158b502^` (sau TASK-064); `package.json` giữ nguyên.
+2. `frontend/src/app/__tests__/package-lock.test.ts`: đọc lock (`?raw`), với mỗi gói kiểm mọi `dependencies`/`optionalDependencies` có mục `node_modules/<tên>` ở thư mục của gói hoặc thư mục cha (cách npm tìm).
+3. `.agent/project.yaml` `cmd_install`: frontend `npm install` → `npm ci` (không ghi lại lock; CI và máy dev cùng dùng).
 <!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
 
 ### Alternatives considered
@@ -83,33 +96,40 @@ done:
 ## 4. Test plan
 <!-- Link docs/qa/TASK-081.md (create: .agent/scripts/kit-new testplan TASK-081) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+docs/qa/TASK-081.md
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Test lock (đỏ với lock `158b502`, xanh với lock đã khôi phục) + khôi phục lock + `cmd_install` dùng `npm ci`.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- `frontend/package-lock.json` về bản sau TASK-064 (có lại `node_modules/@floating-ui/dom`); `package.json` không đổi.
+- Test mới `frontend/src/app/__tests__/package-lock.test.ts`: mọi phụ thuộc của mọi gói đã khoá phải có mục trong lock (đỏ với lock hỏng: `@tiptap/extension-bubble-menu → @floating-ui/dom`; xanh với lock đã sửa).
+- `.agent/project.yaml` `cmd_install`: frontend `npm ci` thay `npm install` → `kit-run install` (máy dev và CI) không ghi lại lock nữa.
+- Kiểm: `npm ci --dry-run` trong `node:22-alpine` (npm 10.9.9) thành công; `deploy/dev-rebuild.sh` với lock này dựng đủ 8 container healthy (2026-12-16); `kit-run install` xong `package-lock.json` không đổi (`cmp`).
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) |n/a — không đổi hành vi module |
+| Data model (migrations → data-model doc) |n/a — không có migration |
+| API contract |n/a — không đổi API |
+| Security / personal data |n/a — không đụng dữ liệu cá nhân |
+| Glossary (`docs/GLOSSARY.md`) |n/a — không có thuật ngữ mới |
+| Architecture / module boundaries |n/a — không đổi ranh giới module |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) |n/a — sửa hạ tầng build, không có FR/US |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) |.agent/memory/LESSONS.md |
+| ADR |n/a — không có quyết định kiến trúc mới |
 
 ## Risks / rollback notes
+- Thêm gói mới bằng npm 11 vẫn có thể sinh lock thiếu mục; test `package-lock.test.ts` sẽ đỏ trong `kit-run check`/CI. Rollback: revert PR.
 
 ## Progress log
+- 2026-12-16 17:21 — checkpoint cp-1: fix: restore npm 10 lockfile, lock completeness test, install via npm ci
 - 2026-12-16 17:13 — started in worktree ../HRM-TASK-081 on fix/TASK-081-khoi-phuc-package-lock-frontend-de-docke (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
