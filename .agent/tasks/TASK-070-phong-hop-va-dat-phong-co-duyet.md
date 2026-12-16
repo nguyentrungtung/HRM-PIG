@@ -1,7 +1,7 @@
 ---
 id: TASK-070
 title: Phòng họp và đặt phòng có duyệt
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G5
 change: 
 depends_on: [TASK-069]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-070-phong-hop-va-dat-phong-co-duyet
+worktree: ../HRM-TASK-070
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-16
 done:
 ---
 # TASK-070 — Phòng họp và đặt phòng có duyệt
@@ -120,6 +120,7 @@ Source: US-40 (`docs/ba/stories/US-40-dat-phong-hop.md`), US-41 (`docs/ba/storie
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 23:17 — started in worktree ../HRM-TASK-070 on feature/TASK-070-phong-hop-va-dat-phong-co-duyet (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
