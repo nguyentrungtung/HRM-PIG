@@ -3,3 +3,6 @@ docs/daily/** merge=union
 .agent/memory/LESSONS.md merge=union
 .agent/memory/DECISIONS.md merge=union
 # <<< agent-kit
+
+# Generated OpenAPI TypeScript types (kit-run apigen) — excluded from task LOC budget
+frontend/src/shared/api/schema.d.ts linguist-generated=true

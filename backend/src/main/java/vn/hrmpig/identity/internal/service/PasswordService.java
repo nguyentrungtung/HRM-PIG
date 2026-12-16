@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,17 +22,20 @@ public class PasswordService {
   private final AccountRepository accounts;
   private final PasswordEncoder passwordEncoder;
   private final PasswordPolicy policy;
+  private final ApplicationEventPublisher events;
   private final Clock clock;
 
-  /** Wires the repository, encoder, policy and clock. */
+  /** Wires the repository, encoder, policy, event publisher and clock. */
   public PasswordService(
       AccountRepository accounts,
       PasswordEncoder passwordEncoder,
       PasswordPolicy policy,
+      ApplicationEventPublisher events,
       Clock clock) {
     this.accounts = accounts;
     this.passwordEncoder = passwordEncoder;
     this.policy = policy;
+    this.events = events;
     this.clock = clock;
   }
 
@@ -60,6 +64,7 @@ public class PasswordService {
       throw PasswordPolicy.weak("SAME_AS_CURRENT");
     }
     account.changePassword(passwordEncoder.encode(newPassword));
+    events.publishEvent(new PasswordChanged(accountId, clock.instant()));
     log.info("account {} changed its password", accountId);
   }
 }

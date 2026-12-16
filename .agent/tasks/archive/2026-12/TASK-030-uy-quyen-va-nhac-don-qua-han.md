@@ -1,7 +1,7 @@
 ---
 id: TASK-030
 title: Uỷ quyền duyệt và nhắc đơn quá hạn + Đăng và nhận thông báo nội bộ
-status: review
+status: done
 type: feature
 priority: P2
 tags: [ui]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-09
 plan_approved: Tùng Nguyễn 2026-12-16 12:10
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-030 — Uỷ quyền duyệt và nhắc đơn quá hạn + Đăng và nhận thông báo nội bộ
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
