@@ -85,6 +85,9 @@ public class ReducedHoursService {
             .findById(id)
             .orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "Not found"));
     guard.checkTimesheetUpdate(entry.getCompanyId());
+    if (!reachable(entry.getCompanyId(), guard.caller()).containsKey(entry.getEmployeeId())) {
+      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Not found");
+    }
     entries.delete(entry);
   }
 

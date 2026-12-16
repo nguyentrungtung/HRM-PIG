@@ -210,13 +210,7 @@ public class TimesheetCloser {
       if (days == null) {
         continue;
       }
-      Map<UUID, BigDecimal> units = new HashMap<>();
-      for (DayInput day : m.days()) {
-        StoredDay stored = days.get(day.date());
-        if (stored != null) {
-          units.put(stored.id(), MonthCalculator.leaveUnits(day, rule));
-        }
-      }
+      Map<UUID, BigDecimal> units = tickedUnits(m, days, rule);
       BigDecimal total = units.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
       if (total.signum() == 0) {
         continue;
@@ -228,9 +222,36 @@ public class TimesheetCloser {
             m.employee().fullName() + " không đủ ngày phép năm cho các ngày \"Áp dụng phép\"",
             Map.of("employeeId", m.employee().id(), "remaining", remaining, "wanted", total));
       }
-      balances.deduct(
-          timesheet.getGroupId(), timesheet.getCompanyId(), m.employee().id(), year, total);
-      units.forEach(store::markLeaveApplied);
+      BigDecimal fromCarry =
+          balances.deduct(
+              timesheet.getGroupId(), timesheet.getCompanyId(), m.employee().id(), year, total);
+      markApplied(units, fromCarry == null ? BigDecimal.ZERO : fromCarry);
+    }
+  }
+
+  /** Leave units of each ticked day of one employee, by stored day id. */
+  private static Map<UUID, BigDecimal> tickedUnits(
+      EmployeeMonth m, Map<LocalDate, StoredDay> days, TimesheetRule rule) {
+    Map<UUID, BigDecimal> units = new HashMap<>();
+    for (DayInput day : m.days()) {
+      StoredDay stored = days.get(day.date());
+      if (stored != null) {
+        units.put(stored.id(), MonthCalculator.leaveUnits(day, rule));
+      }
+    }
+    return units;
+  }
+
+  /**
+   * Records the days taken on each ticked day, spreading the carry-over part over them so reopening
+   * gives back the same split.
+   */
+  private void markApplied(Map<UUID, BigDecimal> units, BigDecimal fromCarry) {
+    BigDecimal carryLeft = fromCarry;
+    for (Map.Entry<UUID, BigDecimal> day : units.entrySet()) {
+      BigDecimal carry = carryLeft.min(day.getValue());
+      store.markLeaveApplied(day.getKey(), day.getValue(), carry);
+      carryLeft = carryLeft.subtract(carry);
     }
   }
 
@@ -241,11 +262,18 @@ public class TimesheetCloser {
         store.days(timesheet.getId()).stream()
             .filter(d -> d.leaveApplied() != null && d.leaveApplied().signum() > 0)
             .collect(Collectors.groupingBy(StoredDay::employeeId));
+    Map<UUID, BigDecimal> carry = store.carryApplied(timesheet.getId());
     applied.forEach((employeeId, days) -> {
       BigDecimal total =
           days.stream().map(StoredDay::leaveApplied).reduce(BigDecimal.ZERO, BigDecimal::add);
-      balances.refund(timesheet.getGroupId(), timesheet.getCompanyId(), employeeId, year, total);
-      days.forEach(d -> store.markLeaveApplied(d.id(), BigDecimal.ZERO));
+      balances.refund(
+          timesheet.getGroupId(),
+          timesheet.getCompanyId(),
+          employeeId,
+          year,
+          total,
+          carry.getOrDefault(employeeId, BigDecimal.ZERO));
+      days.forEach(d -> store.markLeaveApplied(d.id(), BigDecimal.ZERO, BigDecimal.ZERO));
     });
   }
 

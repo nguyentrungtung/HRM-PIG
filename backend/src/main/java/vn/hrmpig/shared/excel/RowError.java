@@ -1,5 +1,7 @@
 package vn.hrmpig.shared.excel;
 
+import jakarta.validation.constraints.Size;
+
 /**
  * An invalid cell or row of an import file (BR-08 error report).
  *
@@ -7,4 +9,4 @@ package vn.hrmpig.shared.excel;
  * @param column column title, empty for the whole row
  * @param message why it is refused, in Vietnamese
  */
-public record RowError(int row, String column, String message) {}
+public record RowError(int row, @Size(max = 200) String column, @Size(max = 1000) String message) {}

@@ -290,6 +290,7 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 09:12 — checkpoint cp-15: review fixes: closed-month race, approval period lock, revoke scope, strict dates, exact leave refund, workbook inflate guard
 - 2026-12-16 08:53 — checkpoint cp-14: stabilise request detail wait under coverage load
 - 2026-12-15 22:12 — checkpoint cp-13: slice 7: opening leave balances and contracts import
 - 2026-12-15 21:53 — checkpoint cp-12: slice 6: timesheet UI, rule form, my timesheet, legend, Excel export, reduced hours, holiday kind

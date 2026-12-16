@@ -1,11 +1,12 @@
 package vn.hrmpig.shared.excel;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -35,7 +36,8 @@ public final class ExcelImports {
   /** Most data rows of one file. */
   public static final int MAX_ROWS = 5_000;
 
-  private static final DateTimeFormatter VN_DATE = DateTimeFormatter.ofPattern("d/M/uuuu");
+  private static final DateTimeFormatter VN_DATE =
+      DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
   private ExcelImports() {}
 
@@ -46,8 +48,7 @@ public final class ExcelImports {
    */
   public static List<ExcelRow> read(MultipartFile file, List<String> required) {
     checkSize(file);
-    try (InputStream in = file.getInputStream();
-        Workbook wb = new XSSFWorkbook(in)) {
+    try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(checkedBytes(file)))) {
       return rows(wb.getSheetAt(0), required);
     } catch (IOException | RuntimeException e) {
       if (e instanceof BusinessException business) {
@@ -55,6 +56,14 @@ public final class ExcelImports {
       }
       throw fileError("Không đọc được tệp: cần tệp Excel .xlsx theo mẫu");
     }
+  }
+
+  private static byte[] checkedBytes(MultipartFile file) throws IOException {
+    byte[] bytes = file.getBytes();
+    if (!WorkbookGuard.inflatesWithin(bytes, WorkbookGuard.MAX_INFLATED_BYTES)) {
+      throw fileError("Tệp Excel giải nén quá lớn");
+    }
+    return bytes;
   }
 
   private static void checkSize(MultipartFile file) {

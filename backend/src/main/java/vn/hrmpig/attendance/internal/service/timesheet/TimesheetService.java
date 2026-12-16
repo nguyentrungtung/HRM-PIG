@@ -170,6 +170,9 @@ public class TimesheetService {
         timesheets.findByCompanyIdAndStatusOrderByMonthAsc(companyId, Timesheet.Status.DRAFT)) {
       Timesheet locked =
           timesheets.lockByCompanyIdAndMonth(companyId, draft.getMonth().atDay(1)).orElseThrow();
+      if (locked.getStatus() != Timesheet.Status.DRAFT) {
+        continue; // closed while we waited for the lock: a closed month is never rewritten
+      }
       inputs
           .loadOne(companyId, locked.getMonth(), employeeId)
           .ifPresent(m ->

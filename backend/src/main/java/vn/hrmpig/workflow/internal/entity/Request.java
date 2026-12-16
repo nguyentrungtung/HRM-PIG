@@ -83,6 +83,10 @@ public class Request extends CompanyScopedEntity {
   @Column(name = "revoked_by_name")
   private String revokedByName;
 
+  /** Annual-leave days the approval took from carry-over; null when unknown. */
+  @Column(name = "leave_from_carry_over")
+  private BigDecimal leaveFromCarryOver;
+
   @ElementCollection
   @CollectionTable(name = "wf_request_value", joinColumns = @JoinColumn(name = "request_id"))
   @OrderColumn(name = "position")
@@ -162,6 +166,15 @@ public class Request extends CompanyScopedEntity {
 
   public String getRevokedByName() {
     return revokedByName;
+  }
+
+  public BigDecimal getLeaveFromCarryOver() {
+    return leaveFromCarryOver;
+  }
+
+  /** Remembers the carry-over part of the leave taken on approval, for an exact refund. */
+  public void tookLeave(BigDecimal fromCarryOver) {
+    this.leaveFromCarryOver = fromCarryOver;
   }
 
   /** Freezes the route. */

@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -197,9 +198,29 @@ class TimesheetDayStore {
         Date.valueOf(date));
   }
 
-  /** Records the leave days taken from the balance for one day at close (0 when reopened). */
-  void markLeaveApplied(UUID dayId, BigDecimal days) {
-    jdbc.update("update att_timesheet_day set leave_applied = ? where id = ?", days, dayId);
+  /**
+   * Records the leave days taken from the balance for one day at close, and the part of them that
+   * came from carry-over (both 0 when reopened).
+   */
+  void markLeaveApplied(UUID dayId, BigDecimal days, BigDecimal fromCarryOver) {
+    jdbc.update(
+        "update att_timesheet_day set leave_applied = ?, leave_applied_carry = ? where id = ?",
+        days,
+        fromCarryOver,
+        dayId);
+  }
+
+  /** Carry-over days closing took, by employee, for an exact refund on reopen. */
+  Map<UUID, BigDecimal> carryApplied(UUID timesheetId) {
+    Map<UUID, BigDecimal> carry = new HashMap<>();
+    jdbc.query(
+        "select employee_id, sum(leave_applied_carry) from att_timesheet_day"
+            + " where timesheet_id = ? group by employee_id",
+        rs -> {
+          carry.put(rs.getObject(1, UUID.class), rs.getBigDecimal(2));
+        },
+        timesheetId);
+    return carry;
   }
 
   private Object[] upsertArgs(Timesheet timesheet, DayRow row) {

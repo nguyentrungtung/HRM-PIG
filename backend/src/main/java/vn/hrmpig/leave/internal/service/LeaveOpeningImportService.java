@@ -152,8 +152,8 @@ public class LeaveOpeningImportService {
     boolean yearOk =
         year != null
             && year.stripTrailingZeros().scale() <= 0
-            && year.intValue() >= FIRST_YEAR
-            && year.intValue() <= lastYear;
+            && year.compareTo(BigDecimal.valueOf(FIRST_YEAR)) >= 0
+            && year.compareTo(BigDecimal.valueOf(lastYear)) <= 0;
     if (!yearOk) {
       errors.add(new RowError(row.number(), YEAR, "Năm từ " + FIRST_YEAR + " đến " + lastYear));
     }

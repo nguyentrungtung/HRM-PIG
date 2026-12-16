@@ -1298,7 +1298,7 @@ export interface paths {
         put?: never;
         /**
          * Approve the current waiting step
-         * @description Only an approver of the current waiting step may call this (else 403). Deducts annual leave on the last step.
+         * @description Only an approver of the current waiting step may call this (else 403). Deducts annual leave on the last step. 422 `WORKFLOW_PERIOD_LOCKED` when the last step would approve a request whose days fall in a closed timesheet month (TASK-036 AC34): HR reopens the month first; earlier steps and rejecting stay allowed.
          */
         post: operations["approveRequest"];
         delete?: never;
@@ -1338,7 +1338,7 @@ export interface paths {
         put?: never;
         /**
          * Revoke an approved request (HR)
-         * @description TASK-036 AC36. Needs TIMESHEETS:UPDATE in the request's company. The request becomes REVOKED with the reason; approved annual leave comes back to the balance and the timesheet no longer counts it. 409 `WORKFLOW_REQUEST_NOT_APPROVED` unless APPROVED; 422 `WORKFLOW_PERIOD_LOCKED` once its period is closed; 422 `WORKFLOW_SYSTEM_MANAGED_TYPE` for requests another module owns (advances).
+         * @description TASK-036 AC36. Needs TIMESHEETS:UPDATE in the request's company and a data scope that reaches the submitter (else 403). The request becomes REVOKED with the reason; approved annual leave comes back to the balance and the timesheet no longer counts it. 409 `WORKFLOW_REQUEST_NOT_APPROVED` unless APPROVED; 422 `WORKFLOW_PERIOD_LOCKED` once its period is closed; 422 `WORKFLOW_SYSTEM_MANAGED_TYPE` for requests another module owns (advances).
          */
         post: operations["revokeRequest"];
         delete?: never;
@@ -7195,6 +7195,7 @@ export interface operations {
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     rejectRequest: {

@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,6 +116,31 @@ class RequestQuotaRevokeIntegrationTest extends IntegrationTestSupport {
 
     assertThat(world.managerClient.post(url, "{\"reason\":\"Sai ngày\"}").statusCode())
         .isEqualTo(403);
+    // a timesheet editor whose data scope is another unit cannot revoke this unit's request
+    String elsewhere = fx.newUnit(world.company, "Chi nhánh khác", null);
+    WorkflowFixture.Person unitHr =
+        fx.newPerson(world.company, elsewhere, "Lê Nhân Sự", "Nhân viên", null);
+    String unitRole = UUID.randomUUID().toString();
+    JdbcTemplate db = owner();
+    db.update(
+        "insert into iam_role (id, group_id, company_id, name, scope, created_at, updated_at)"
+            + " values (?::uuid, ?, ?::uuid, 'HR chi nhánh', 'UNIT', now(), now())",
+        unitRole,
+        organization.groupId(),
+        world.company);
+    db.update(
+        "insert into iam_role_permission (role_id, feature, action)"
+            + " values (?::uuid, 'TIMESHEETS', 'UPDATE')",
+        unitRole);
+    db.update(
+        "update iam_role_assignment set role_id = ?::uuid, unit_id = ?::uuid where account_id ="
+            + " (select id from iam_account where email = ?)",
+        unitRole,
+        elsewhere,
+        unitHr.email());
+    assertThat(fx.login(unitHr.email()).post(url, "{\"reason\":\"Sai ngày\"}").statusCode())
+        .isEqualTo(403);
+    assertThat(world.used(world.staff.id(), 2026)).isEqualTo(2.0);
     assertThat(world.hr.post(url, "{\"reason\":\"  \"}").statusCode()).isEqualTo(400);
     HttpResponse<String> revoked = world.hr.post(url, "{\"reason\":\"Nhân viên vẫn đi làm\"}");
 

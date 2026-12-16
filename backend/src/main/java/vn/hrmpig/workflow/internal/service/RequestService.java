@@ -127,9 +127,7 @@ public class RequestService {
     entity.route(frozen.steps(), frozen.approvers());
     if (frozen.firstOpenStep() == null) {
       entity.moveTo(RequestStatus.APPROVED, now);
-      remaining =
-          policies.deductIfAnnualLeave(
-              type, companyId, submitter.id(), parsed, leaveYear, remaining);
+      remaining = policies.deductIfAnnualLeave(entity, parsed, leaveYear, remaining);
     } else {
       entity.waitAt(frozen.firstOpenStep());
     }

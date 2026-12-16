@@ -1,5 +1,6 @@
 package vn.hrmpig.attendance.internal.service.punch;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
@@ -18,6 +19,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import vn.hrmpig.attendance.internal.service.punch.TimekeeperFileParser.ParsedRow;
 import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.excel.WorkbookGuard;
 
 /**
  * Reads the Wise Eye On 39 "BẢNG THỐNG KÊ CHẤM CÔNG" export (TASK-036 AC7, AC8): a period line "Từ
@@ -57,7 +59,7 @@ final class WiseEyeMatrixParser {
       String attendanceCode, String employeeName, String unit, Map<String, BigDecimal> values) {}
 
   static WiseEyeSheet parse(InputStream input) {
-    try (Workbook wb = new XSSFWorkbook(input)) {
+    try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(checkedBytes(input)))) {
       Sheet sheet = wb.getSheetAt(0);
       DataFormatter fmt = new DataFormatter();
       return readBody(sheet, fmt, WiseEyeLayout.find(sheet, fmt));
@@ -66,6 +68,15 @@ final class WiseEyeMatrixParser {
     } catch (IOException | RuntimeException ex) {
       throw WiseEyeLayout.notWiseEye("Could not read the Wise Eye .xlsx file");
     }
+  }
+
+  /** The whole upload, refused when it would inflate beyond {@link WorkbookGuard}'s bound. */
+  private static byte[] checkedBytes(InputStream input) throws IOException {
+    byte[] bytes = input.readAllBytes();
+    if (!WorkbookGuard.inflatesWithin(bytes, WorkbookGuard.MAX_INFLATED_BYTES)) {
+      throw WiseEyeLayout.notWiseEye("The Wise Eye .xlsx file expands beyond the allowed size");
+    }
+    return bytes;
   }
 
   private static WiseEyeSheet readBody(Sheet sheet, DataFormatter fmt, WiseEyeLayout layout) {

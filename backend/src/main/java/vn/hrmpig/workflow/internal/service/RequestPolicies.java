@@ -11,6 +11,7 @@ import vn.hrmpig.workflow.LeaveBalancePort;
 import vn.hrmpig.workflow.PeriodLockPort;
 import vn.hrmpig.workflow.WorkdayCalendarPort;
 import vn.hrmpig.workflow.WorkdayCalendarPort.Half;
+import vn.hrmpig.workflow.internal.entity.Request;
 import vn.hrmpig.workflow.internal.entity.RequestType;
 import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
 
@@ -91,15 +92,17 @@ class RequestPolicies {
     return remaining;
   }
 
+  /** Takes an approved-on-submit annual leave off the balance and remembers the split. */
   BigDecimal deductIfAnnualLeave(
-      RequestType type,
-      UUID companyId,
-      UUID employeeId,
-      RequestRules.Parsed parsed,
-      int leaveYear,
-      BigDecimal remaining) {
-    if (type.getTemplateCode() == RequestTypeTemplate.ANNUAL_LEAVE && parsed.days() != null) {
-      leaveBalance.deduct(type.getGroupId(), companyId, employeeId, leaveYear, parsed.days());
+      Request request, RequestRules.Parsed parsed, int leaveYear, BigDecimal remaining) {
+    if (request.getTemplateCode() == RequestTypeTemplate.ANNUAL_LEAVE && parsed.days() != null) {
+      request.tookLeave(
+          leaveBalance.deduct(
+              request.getGroupId(),
+              request.getCompanyId(),
+              request.getSubmitterEmployeeId(),
+              leaveYear,
+              parsed.days()));
       return remaining.subtract(parsed.days());
     }
     return remaining;

@@ -186,22 +186,37 @@ public class LeaveBalanceService {
     return LeaveCalculator.compute(policy, hireDate, year, today, ledger, accrual).remaining();
   }
 
-  /** Deducts approved annual leave, consuming unexpired carry-over first (TASK-032 Q2). */
+  /**
+   * Deducts approved annual leave, consuming unexpired carry-over first (TASK-032 Q2).
+   *
+   * @return the days taken from carry-over
+   */
   @Transactional
-  public void deduct(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
+  public BigDecimal deduct(
+      UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
     PolicySpec policy = policies.specFor(companyId);
     LeaveBalanceRecord record = lockOrCreate(groupId, companyId, employeeId, year);
     DeductionSplit split =
         LeaveCalculator.splitDeduction(policy, year, today(), toLedger(record), days);
     record.recordDeduction(split.fromCarryOver(), split.fromCurrentYear());
     balances.saveAndFlush(record);
+    return split.fromCarryOver();
   }
 
-  /** Gives back the days of a revoked approved leave (TASK-036 AC36). */
+  /**
+   * Gives back the days of a revoked approved leave or a reopened month (TASK-036 AC18, AC36),
+   * reversing the deduction's split when {@code fromCarryOver} is known.
+   */
   @Transactional
-  public void refund(UUID groupId, UUID companyId, UUID employeeId, int year, BigDecimal days) {
+  public void refund(
+      UUID groupId,
+      UUID companyId,
+      UUID employeeId,
+      int year,
+      BigDecimal days,
+      BigDecimal fromCarryOver) {
     LeaveBalanceRecord record = lockOrCreate(groupId, companyId, employeeId, year);
-    record.recordRefund(days);
+    record.recordRefund(days, fromCarryOver);
     balances.saveAndFlush(record);
   }
 

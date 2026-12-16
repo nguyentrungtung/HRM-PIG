@@ -51,10 +51,17 @@ public class LeaveBalanceRecord extends CompanyScopedEntity {
   }
 
   /**
-   * Gives back leave of a revoked request (TASK-036 AC36): current-year days first, then the
-   * carry-over, never below zero.
+   * Gives back leave of a revoked request or a reopened month (TASK-036 AC18, AC36), never below
+   * zero. With {@code fromCarryOver} known it reverses the deduction exactly; without it (a request
+   * approved before the split was stored) current-year days come back first.
    */
-  public void recordRefund(BigDecimal days) {
+  public void recordRefund(BigDecimal days, BigDecimal fromCarryOver) {
+    if (fromCarryOver != null) {
+      BigDecimal carry = fromCarryOver.min(days);
+      this.carriedOverUsed = carriedOverUsed.subtract(carry).max(BigDecimal.ZERO);
+      this.used = used.subtract(days.subtract(carry)).max(BigDecimal.ZERO);
+      return;
+    }
     BigDecimal fromCurrentYear = days.min(used);
     this.used = used.subtract(fromCurrentYear);
     this.carriedOverUsed =

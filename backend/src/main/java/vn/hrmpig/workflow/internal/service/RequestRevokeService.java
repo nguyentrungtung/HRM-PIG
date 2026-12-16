@@ -65,6 +65,10 @@ public class RequestRevokeService {
             .orElseThrow(
                 () -> new BusinessException(CommonErrorCode.NOT_FOUND, "Request not found"));
     guard.checkRevoke(request.getCompanyId());
+    if (!caller.reaches(
+        request.getCompanyId(), request.getSubmitterUnitId(), request.getSubmitterAccountId())) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "Request is outside your data scope");
+    }
     checkRevocable(request, body.version());
     request.revoke(body.reason().strip(), deciderName(caller), clock.instant());
     BigDecimal remaining = refundLeave(request);
@@ -93,7 +97,8 @@ public class RequestRevokeService {
         request.getCompanyId(),
         request.getSubmitterEmployeeId(),
         year,
-        request.getDays());
+        request.getDays(),
+        request.getLeaveFromCarryOver());
     return leaveBalance.remaining(request.getCompanyId(), request.getSubmitterEmployeeId(), year);
   }
 

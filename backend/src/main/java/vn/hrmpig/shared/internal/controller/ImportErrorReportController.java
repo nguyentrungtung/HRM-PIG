@@ -26,5 +26,5 @@ class ImportErrorReportController {
   }
 
   /** The rows to list; at most one per cell of the largest accepted file. */
-  record ErrorReportRequest(@NotNull @Size(max = 50_000) List<@NotNull RowError> errors) {}
+  record ErrorReportRequest(@NotNull @Size(max = 50_000) List<@NotNull @Valid RowError> errors) {}
 }

@@ -620,13 +620,28 @@ class TimesheetIntegrationTest extends IntegrationTestSupport {
     }
     assertThat(symbol).isEqualTo("V");
 
-    String second = approvedLeave("2026-11-10/2026-11-10");
-    HttpResponse<String> closed = close(NOVEMBER, "{}");
+    final String second = approvedLeave("2026-11-10/2026-11-10");
+    Map<String, Object> values = new LinkedHashMap<>();
+    values.put(world.fieldId(world.annualId, RequestWorld.PERIOD), "2026-11-12/2026-11-12");
+    values.put(world.fieldId(world.annualId, RequestWorld.DAYS), "1");
+    HttpResponse<String> sent = world.submit(world.staffClient, world.body(world.annualId, values));
+    assertThat(sent.statusCode()).as(sent.body()).isEqualTo(201);
+    String waiting = read(sent).get("id").asString();
+    HttpResponse<String> closed =
+        close(NOVEMBER, "{\"force\":true,\"reason\":\"Đơn ngày 12 duyệt sau\"}");
     assertThat(closed.statusCode()).as(closed.body()).isEqualTo(200);
     HttpResponse<String> locked =
         world.hr.post("/api/v1/requests/" + second + "/revoke", "{\"reason\":\"Muộn\"}");
     assertThat(locked.statusCode()).isEqualTo(422);
     assertThat(read(locked).get("code").asString()).isEqualTo("WORKFLOW_PERIOD_LOCKED");
+
+    // the final approval of a request in a closed month waits until HR reopens it
+    double usedBefore = world.used(world.staff.id(), 2026);
+    HttpResponse<String> lateApproval =
+        world.managerClient.post("/api/v1/requests/" + waiting + "/approve", "{}");
+    assertThat(lateApproval.statusCode()).as(lateApproval.body()).isEqualTo(422);
+    assertThat(read(lateApproval).get("code").asString()).isEqualTo("WORKFLOW_PERIOD_LOCKED");
+    assertThat(world.used(world.staff.id(), 2026)).isEqualTo(usedBefore);
   }
 
   /** A one-day annual leave of the staff member, approved by the manager; returns its id. */
