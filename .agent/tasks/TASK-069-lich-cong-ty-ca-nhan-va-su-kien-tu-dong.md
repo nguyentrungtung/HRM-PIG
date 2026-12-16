@@ -195,6 +195,7 @@ Xem đầy đủ bộ test case TDD tại [docs/qa/TASK-069.md](docs/qa/TASK-069
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:51 — checkpoint cp-6: slice 5: OpenAPI calendar, apigen client va ha tang route/i18n/api frontend
 - 2026-12-16 17:46 — checkpoint cp-5: slice 4: ShedLock, CalendarReminderScheduler, notification EVENT_REMINDER va CalendarDevSeed
 - 2026-12-16 17:43 — checkpoint cp-4: slice 3: su kien tu dong lien module va CalendarFeedService
 - 2026-12-16 17:32 — checkpoint cp-3: slice 2: CRUD su kien cong ty/ca nhan, RecurrenceExpander va phan quyen

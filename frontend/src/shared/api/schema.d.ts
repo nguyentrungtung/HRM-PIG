@@ -3371,6 +3371,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/calendar/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar occurrences and BR-36 auto-events in a date range
+         * @description Needs CALENDAR:VIEW in the company. Expands recurring events in Asia/Ho_Chi_Minh and merges visible auto-events (approved leaves, holidays, birthdays without birth year, and HR-only contract/document expiries).
+         */
+        get: operations["listCalendarEvents"];
+        put?: never;
+        /**
+         * Create a company or personal calendar event
+         * @description Company events require CALENDAR:CREATE. Personal events require CALENDAR:VIEW and are visible only to the creator.
+         */
+        post: operations["createCalendarEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detailed metadata and invitees of a calendar event
+         * @description Personal events return 404 to everyone except their creator.
+         */
+        get: operations["getCalendarEvent"];
+        /**
+         * Update a company or personal calendar event
+         * @description Requires CALENDAR:UPDATE for company events or ownership for personal events; enforces optimistic lock version.
+         */
+        put: operations["updateCalendarEvent"];
+        post?: never;
+        /**
+         * Delete a company or personal calendar event
+         * @description Requires CALENDAR:DELETE for company events or ownership for personal events.
+         */
+        delete: operations["deleteCalendarEvent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3489,7 +3541,7 @@ export interface components {
          * @description Function group (BR-02)
          * @enum {string}
          */
-        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES";
+        Feature: "ORGANIZATION" | "EMPLOYEES" | "REQUESTS" | "REQUEST_TYPES" | "ATTENDANCE" | "TIMESHEETS" | "PAYROLL" | "DOCUMENTS" | "ANNOUNCEMENTS" | "REPORTS" | "AUDIT_LOGS" | "USERS" | "ASSETS" | "ADVANCES" | "CALENDAR";
         /** @enum {string} */
         PermissionAction: "VIEW" | "CREATE" | "UPDATE" | "DELETE" | "APPROVE";
         /**
@@ -5484,7 +5536,7 @@ export interface components {
             approvalReminderHours: number;
         };
         /** @enum {string} */
-        NotificationKind: "REQUEST_ASSIGNED" | "REQUEST_REMINDER" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "ANNOUNCEMENT";
+        NotificationKind: "REQUEST_ASSIGNED" | "REQUEST_REMINDER" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "ANNOUNCEMENT" | "EVENT_REMINDER";
         NotificationResponse: {
             /** Format: uuid */
             id: string;
@@ -5699,6 +5751,85 @@ export interface components {
         OrgChartResponse: {
             companies: components["schemas"]["OrgChartCompany"][];
             units: components["schemas"]["OrgChartUnit"][];
+        };
+        /** @enum {string} */
+        CalendarEventScope: "COMPANY" | "PERSONAL";
+        /** @enum {string} */
+        CalendarAudienceType: "SELF" | "COMPANY" | "TARGETED";
+        /** @enum {string} */
+        RecurrenceRule: "NONE" | "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
+        /** @enum {string} */
+        EventSourceType: "COMPANY_EVENT" | "PERSONAL_EVENT" | "LEAVE" | "HOLIDAY" | "BIRTHDAY" | "CONTRACT_EXPIRY" | "DOCUMENT_EXPIRY";
+        AttendeeLabel: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CalendarEventRequest: {
+            scope: components["schemas"]["CalendarEventScope"];
+            title: string;
+            description?: string | null;
+            location?: string | null;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            allDay?: boolean;
+            recurrenceRule?: components["schemas"]["RecurrenceRule"];
+            /** Format: date */
+            recurrenceUntil?: string | null;
+            remindMinutesBefore?: number | null;
+            audienceType?: components["schemas"]["CalendarAudienceType"];
+            unitIds?: string[];
+            employeeIds?: string[];
+            /** Format: int64 */
+            version?: number | null;
+        };
+        CalendarEventDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            scope: components["schemas"]["CalendarEventScope"];
+            /** Format: uuid */
+            ownerAccountId: string;
+            title: string;
+            description?: string | null;
+            location?: string | null;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            allDay: boolean;
+            recurrenceRule: components["schemas"]["RecurrenceRule"];
+            /** Format: date */
+            recurrenceUntil?: string | null;
+            remindMinutesBefore?: number | null;
+            audienceType: components["schemas"]["CalendarAudienceType"];
+            units: components["schemas"]["AttendeeLabel"][];
+            employees: components["schemas"]["AttendeeLabel"][];
+            editable: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CalendarOccurrenceResponse: {
+            occurrenceKey: string;
+            /** Format: uuid */
+            eventId?: string | null;
+            /** Format: uuid */
+            referenceId?: string | null;
+            sourceType: components["schemas"]["EventSourceType"];
+            title: string;
+            description?: string | null;
+            location?: string | null;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            allDay: boolean;
+            recurrenceRule: components["schemas"]["RecurrenceRule"];
+            remindMinutesBefore?: number | null;
+            editable: boolean;
         };
     };
     responses: {
@@ -11513,6 +11644,147 @@ export interface operations {
                 };
             };
             400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listCalendarEvents: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                layers?: components["schemas"]["EventSourceType"][];
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Calendar occurrences ordered by startAt */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOccurrenceResponse"][];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createCalendarEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Created calendar event */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEventDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getCalendarEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Calendar event details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEventDetailResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateCalendarEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarEventRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated calendar event */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarEventDetailResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteCalendarEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];

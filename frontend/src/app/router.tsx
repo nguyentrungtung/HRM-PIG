@@ -126,6 +126,9 @@ const page = {
   advance: (async () => ({
     Component: (await import('../features/advance')).AdvanceDetailPage,
   })) satisfies Lazy,
+  calendar: (async () => ({
+    Component: (await import('../features/calendar')).CalendarPage,
+  })) satisfies Lazy,
   documentLibrary: (async () => ({
     Component: (await import('../features/document')).DocumentLibraryPage,
   })) satisfies Lazy,
@@ -311,6 +314,11 @@ export const routes: RouteObject[] = [
           { index: true, lazy: page.advances },
           { path: ':id', lazy: page.advance, handle: { crumb: 'layout.crumbs.advance' } },
         ],
+      },
+      {
+        path: paths.calendar,
+        lazy: page.calendar,
+        handle: { crumb: 'calendar.nav.title' },
       },
       {
         path: paths.auditLogs,
