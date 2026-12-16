@@ -1,7 +1,7 @@
 ---
 id: TASK-036
 title: Lập, chốt và mở khoá bảng công tháng + Nhập dữ liệu đầu kỳ: hợp đồng và quỹ phép
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -290,6 +290,7 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 09:40 — finished, PR to develop
 - 2026-12-16 09:35 — checkpoint cp-19: docs: record review of final delta
 - 2026-12-16 09:35 — Review: BLOCKER 0 · MAJOR 6 fixed · MINOR 7 (2 fixed, 5 → TASK-067) · NIT 2 (1 fixed, 1 → TASK-067) — by code-reviewer; delta after cp-15 (org test wait, MSW onUnhandledFrame option) reviewed, no findings [code cdd409a7e668]
 - 2026-12-16 09:34 — checkpoint cp-18: test: use MSW onUnhandledFrame option so tsc passes
