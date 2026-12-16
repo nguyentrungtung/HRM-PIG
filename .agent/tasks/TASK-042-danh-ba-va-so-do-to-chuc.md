@@ -61,15 +61,15 @@ CONFIRMED: Nút gốc cấp Công ty trên Sơ đồ tổ chức hiển thị `T
 CONFIRMED: Cập nhật `docs/security/PII-REGISTER.md` (dòng 14–15) cho khớp thực tế BR-25 xem danh bạ toàn tập đoàn và M1 chưa lưu ảnh chân dung. (Tùng Nguyễn, 2026-12-16)
 
 ## Acceptance criteria
-- [ ] AC28.1 — Given đồng nghiệp Nguyễn Văn A đang làm việc When tôi tìm "Văn A" Then thấy thẻ có chức danh, đơn vị, email, số điện thoại công việc và liên kết/sao chép nhanh email, SĐT
-- [ ] AC28.2 — Given thẻ danh bạ của A When tôi xem Then không thấy CCCD, địa chỉ nhà, lương hay ngày dự kiến nghỉ việc (negative)
-- [ ] AC28.3 — Given B đã nghỉ việc When tôi tìm B Then B không xuất hiện (negative)
-- [ ] AC28.4 — Given tôi là nhân viên chỉ thuộc công ty A (phạm vi SELF) When tôi mở Danh bạ hoặc Sơ đồ tổ chức Then tôi vẫn thấy đồng nghiệp đang làm việc và cây đơn vị của công ty B trong cùng tập đoàn mà không thấy bất kỳ trường nhạy cảm nào (BR-25)
-- [ ] AC28.5 — Given nhân viên A có vị trí kiêm nhiệm hiệu lực ở đơn vị B, nhân viên C có `hire_date` ở tương lai, và nhân viên D tên "Nguyễn Văn Ánh" When tôi tìm "van anh" hoặc lọc theo đơn vị B Then thấy D (tìm không dấu), thấy A kèm nhãn "Kiêm nhiệm" ở đơn vị B (số nhân sự sơ đồ không đếm trùng A), và không thấy C
-- [ ] AC29.1 — Given cây tổ chức đã dựng When tôi mở Sơ đồ tổ chức Then thấy nút gốc công ty cùng các đơn vị dạng cây, mỗi nút có tên đơn vị, trưởng đơn vị và số nhân sự
-- [ ] AC29.2 — Given đơn vị chưa có trưởng đơn vị When hiển thị Then nút ghi "Chưa có trưởng đơn vị" (negative)
-- [ ] AC29.3 — Given tôi đang xem Sơ đồ tổ chức When tôi bấm vào một nút đơn vị Then mở danh sách thành viên đang làm việc (gồm cả kiêm nhiệm tại đơn vị đó) kèm liên kết sang Danh bạ đã lọc sẵn đơn vị
-- [ ] AC29.4 — Given sơ đồ tổ chức có nhiều cấp đơn vị When tôi tìm tên một đơn vị trên thanh tìm kiếm hoặc mở ở màn hình rộng 360 px Then nhánh cha tự mở và làm nổi bật đơn vị khớp, và ở màn hình hẹp `< 640 px` sơ đồ chuyển sang cây dọc thụt lề (NFR-05)
+- [x] AC28.1 — Given đồng nghiệp Nguyễn Văn A đang làm việc When tôi tìm "Văn A" Then thấy thẻ có chức danh, đơn vị, email, số điện thoại công việc và liên kết/sao chép nhanh email, SĐT
+- [x] AC28.2 — Given thẻ danh bạ của A When tôi xem Then không thấy CCCD, địa chỉ nhà, lương hay ngày dự kiến nghỉ việc (negative)
+- [x] AC28.3 — Given B đã nghỉ việc When tôi tìm B Then B không xuất hiện (negative)
+- [x] AC28.4 — Given tôi là nhân viên chỉ thuộc công ty A (phạm vi SELF) When tôi mở Danh bạ hoặc Sơ đồ tổ chức Then tôi vẫn thấy đồng nghiệp đang làm việc và cây đơn vị của công ty B trong cùng tập đoàn mà không thấy bất kỳ trường nhạy cảm nào (BR-25)
+- [x] AC28.5 — Given nhân viên A có vị trí kiêm nhiệm hiệu lực ở đơn vị B, nhân viên C có `hire_date` ở tương lai, và nhân viên D tên "Nguyễn Văn Ánh" When tôi tìm "van anh" hoặc lọc theo đơn vị B Then thấy D (tìm không dấu), thấy A kèm nhãn "Kiêm nhiệm" ở đơn vị B (số nhân sự sơ đồ không đếm trùng A), và không thấy C
+- [x] AC29.1 — Given cây tổ chức đã dựng When tôi mở Sơ đồ tổ chức Then thấy nút gốc công ty cùng các đơn vị dạng cây, mỗi nút có tên đơn vị, trưởng đơn vị và số nhân sự
+- [x] AC29.2 — Given đơn vị chưa có trưởng đơn vị When hiển thị Then nút ghi "Chưa có trưởng đơn vị" (negative)
+- [x] AC29.3 — Given tôi đang xem Sơ đồ tổ chức When tôi bấm vào một nút đơn vị Then mở danh sách thành viên đang làm việc (gồm cả kiêm nhiệm tại đơn vị đó) kèm liên kết sang Danh bạ đã lọc sẵn đơn vị
+- [x] AC29.4 — Given sơ đồ tổ chức có nhiều cấp đơn vị When tôi tìm tên một đơn vị trên thanh tìm kiếm hoặc mở ở màn hình rộng 360 px Then nhánh cha tự mở và làm nổi bật đơn vị khớp, và ở màn hình hẹp `< 640 px` sơ đồ chuyển sang cây dọc thụt lề (NFR-05)
 
 ## Out of scope
 - Tải lên/lưu trữ ảnh đại diện nhân viên (`avatar_attachment_id`).
@@ -130,16 +130,29 @@ docs/qa/TASK-042.md
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Slice 1: Migration `V202612161100__enable_unaccent.sql`, OpenAPI `/directory` & `/org-chart`, `kit-run api`, `kit-run apigen` → `kit/TASK-042/cp-1`.
+2. Slice 2: Backend `organization` (`OrgChartController`, `OrgChartService`, `OrgChartResponse`, `UnitRepository.findAllByOrderByNameAsc()`) + batch SPIs (`UnitHeadDirectory.activeNames`, `UnitMembershipCounter.countActiveByUnits`) + `OrgChartServiceTest` & `DirectoryAndOrgChartIntegrationTest` → `kit/TASK-042/cp-2`.
+3. Slice 3: Backend `employee` (`DirectoryController`, `DirectoryService`, `DirectoryEntry`, `DirectoryFilter`, `OrganizationFacade.companyNames` & `unitIdsMatchingName`) + `DirectoryServiceTest` & full integration tests (AC28.1–AC28.5, AC29.1–AC29.2) → `kit/TASK-042/cp-3`.
+4. Slice 4: Frontend `features/organization/` (`DirectoryPage`, `OrgChartPage`, `OrgChartTree`, `UnitMembersDrawer`, `DirectoryCard`, `useDirectory`, `useOrgChart`), `paths.ts`, `router.tsx`, `navigation.ts`, `i18n/{vi,en}.ts`, Vitest suites (`directory.test.tsx`, `orgChart.test.tsx`, `layout.test.tsx`, `router.test.tsx`) → `kit/TASK-042/cp-4`.
+5. Slice 5: Playwright e2e + axe light/dark & 360px (`frontend/e2e/directory-org-chart.spec.ts`) + living docs (`modules.md`, `docs/modules/{organization,employee}.md`, `ui-design-system.md`, `PII-REGISTER.md`, `RTM.md`) → `kit/TASK-042/cp-5`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+- **Backend:**
+  - Migration `backend/src/main/resources/db/migration/V202612161100__enable_unaccent.sql` bật extension PostgreSQL `unaccent`.
+  - Module `organization`: thêm `GET /api/v1/org-chart` (`OrgChartController`, `OrgChartService`, `OrgChartResponse`), đọc toàn tập đoàn qua `CurrentTenant.callAs(TenantContext.wholeGroup(...))` bên ngoài `@Transactional` với `PROPAGATION_REQUIRES_NEW` + `readOnly = true`, lấy hàng loạt tên trưởng đơn vị đang làm (`UnitHeadDirectory.activeNames`) và số nhân sự chính đang làm (`UnitMembershipCounter.countActiveByUnits`, lọc `status = ACTIVE` và `hireDate <= today` theo `Asia/Ho_Chi_Minh`), cộng dồn cây con trên bộ nhớ không đếm trùng kiêm nhiệm. Bổ sung `OrganizationFacade.companyNames` và `OrganizationFacade.unitIdsMatchingName`.
+  - Module `employee`: thêm `GET /api/v1/directory` (`DirectoryController`, `DirectoryService`, `DirectoryEntry`, `DirectoryFilter`), đọc toàn tập đoàn với `TenantContext.wholeGroup`, lọc `ACTIVE` + `hireDate <= today`, hỗ trợ tìm tiếng Việt không dấu (`unaccent`, escape `\`, `%`, `_`) trên tên, chức danh, email, SĐT, tên đơn vị và chức danh kiêm nhiệm hiệu lực; hỗ trợ lọc `unitId` gồm cả `AssignmentKind.CONCURRENT` đang hiệu lực bằng `EXISTS` không trùng dòng khi phân trang; không trả về `leavingOn` hay bất kỳ trường nhạy cảm nào.
+- **Frontend:**
+  - `frontend/src/features/organization/`: thêm `DirectoryPage` (`/directory`), `OrgChartPage` (`/org-chart`), `DirectoryCard`, `OrgChartTree`, `UnitMembersDrawer`, `useDirectory`, `useOrgChart`; cập nhật `paths.ts`, `router.tsx`, `navigation.ts` (2 mục công khai cho mọi người dùng đã đăng nhập trong nhóm `Tổ chức`), `shared/i18n/{vi,en}.ts`.
+- **Verification:**
+  - Backend unit + modularity + architecture tests (`DirectoryServiceTest`, `OrgChartServiceTest`, `ModularityTest`, `ArchitectureTest`) và integration tests (`DirectoryAndOrgChartIntegrationTest`: 7/7 tests trên PostgreSQL 16 RLS + `unaccent` + Redis 7).
+  - Frontend Vitest (`directory.test.tsx`, `orgChart.test.tsx`, `layout.test.tsx`, `router.test.tsx`, `paths.test.ts`, toàn bộ 44 file / 236 tests) và Playwright + axe-core (`directory-org-chart.spec.ts`: 2/2 pass ở desktop light/dark và 360px mobile).
+- **Docs:** `docs/api/openapi.yaml`, `frontend/src/shared/api/schema.d.ts`, `.agent/rules/project/modules.md`, `docs/modules/organization.md`, `docs/modules/employee.md`, `docs/architecture/ui-design-system.md`, `docs/security/PII-REGISTER.md`, `docs/ba/RTM.md`, `docs/qa/TASK-042.md`.
 
 ## Risks / rollback notes
+- Migration `V202612161100__enable_unaccent.sql` chỉ chạy `create extension if not exists unaccent;` (idempotent, không sửa bảng dữ liệu). Nếu rollback toàn bộ task, dùng `.agent/scripts/kit-task rollback` hoặc xoá extension khi không còn module nào dùng (`drop extension if exists unaccent;`).
 
 ## Progress log
+- 2026-12-16 13:00 — checkpoint cp-6: Slice 6: update QA matrix, task ACs, and result
 - 2026-12-16 12:57 — checkpoint cp-5: Slice 5: Playwright axe e2e and living docs
 - 2026-12-16 12:50 — checkpoint cp-4: Slice 4: frontend directory, org chart, navigation, i18n, and Vitest tests
 - 2026-12-16 12:39 — checkpoint cp-3: Slice 3: backend directory with unaccent, concurrent posts, and BR-25/BR-05 tests
