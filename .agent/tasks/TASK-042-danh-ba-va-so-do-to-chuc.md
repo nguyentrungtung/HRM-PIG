@@ -152,6 +152,8 @@ docs/qa/TASK-042.md
 - Migration `V202612161100__enable_unaccent.sql` chỉ chạy `create extension if not exists unaccent;` (idempotent, không sửa bảng dữ liệu). Nếu rollback toàn bộ task, dùng `.agent/scripts/kit-task rollback` hoặc xoá extension khi không còn module nào dùng (`drop extension if exists unaccent;`).
 
 ## Progress log
+- 2026-12-16 13:32 — checkpoint cp-7: Slice 6: resolve QA test refs and verify testcov
+- 2026-12-16 13:03 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — code & security review against kit/TASK-042/base [code 778da1af3053]
 - 2026-12-16 13:00 — checkpoint cp-6: Slice 6: update QA matrix, task ACs, and result
 - 2026-12-16 12:57 — checkpoint cp-5: Slice 5: Playwright axe e2e and living docs
 - 2026-12-16 12:50 — checkpoint cp-4: Slice 4: frontend directory, org chart, navigation, i18n, and Vitest tests
