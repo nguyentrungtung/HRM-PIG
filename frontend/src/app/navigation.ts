@@ -81,6 +81,11 @@ const MENU: readonly MenuEntry[] = [
         label: 'document.nav.expiring',
         authority: 'DOCUMENTS:VIEW',
       },
+      {
+        to: paths.onboardingTemplates,
+        label: 'onboarding.nav.templates',
+        authority: 'ONBOARDING:CREATE',
+      },
     ],
   },
   {

@@ -207,6 +207,7 @@ Xem chi tiết bộ ca kiểm thử (bao gồm AC1–AC5, boundary, negative, st
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:53 — checkpoint cp-5: Slice 4: frontend onboarding templates UI
 - 2026-12-16 17:44 — checkpoint cp-4: Slice 3: lifecycle listeners, checklist actions, AssetFacade return, OpenAPI + apigen
 - 2026-12-16 17:33 — checkpoint cp-3: Slice 2: onboarding domain, template CRUD & validation tests
 - 2026-12-16 17:26 — checkpoint cp-2: Slice 1: Feature.ONBOARDING, employee events, AssetFacade return, Flyway migrations

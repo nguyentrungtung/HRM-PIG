@@ -389,6 +389,7 @@ describe('visibleMenu', () => {
       '/contracts/expiring',
       '/library-documents',
       '/documents/expiring',
+      '/onboarding-templates',
       '/requests',
       '/requests/pending-approval',
       '/delegations',
