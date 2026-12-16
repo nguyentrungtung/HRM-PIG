@@ -129,6 +129,8 @@ docs/qa/TASK-081.md
 - Thêm gói mới bằng npm 11 vẫn có thể sinh lock thiếu mục; test `package-lock.test.ts` sẽ đỏ trong `kit-run check`/CI. Rollback: revert PR.
 
 ## Progress log
+- 2026-12-16 17:41 — checkpoint cp-4: refresh review after develop sync
+- 2026-12-16 17:41 — Review: TASK-081 BLOCKER 0 · MAJOR 0 · MINOR 0 — by agent self-review after develop sync (task diff unchanged; daily report taken from develop) [code aeec72f2ca20]
 - 2026-12-16 17:28 — finished, PR to develop
 - 2026-12-16 17:23 — checkpoint cp-3: docs: mark manual test cases
 - 2026-12-16 17:21 — checkpoint cp-2: docs: record review
