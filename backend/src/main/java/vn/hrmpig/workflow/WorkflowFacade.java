@@ -47,6 +47,14 @@ public interface WorkflowFacade {
   Optional<SystemRequestInfo> requestInfo(UUID requestId);
 
   /**
+   * Reads summary fields needed by notification e-mails/messages (TASK-030).
+   *
+   * @param requestId workflow request id
+   * @return request summary when visible to the current tenant, else empty
+   */
+  Optional<NotificationRequestInfo> notificationRequestInfo(UUID requestId);
+
+  /**
    * Approved leave, statutory leave, business trips, late/early and explanation requests and
    * overtime with a day in {@code [from, to]}, for the timesheet (TASK-036 §3 C). Revoked requests
    * are not approved any more, so they drop out.
@@ -112,6 +120,16 @@ public interface WorkflowFacade {
       Integer currentStep,
       String rejectionReason,
       List<StepInfo> steps) {}
+
+  /** Summary of a workflow request for notifications (TASK-030). */
+  record NotificationRequestInfo(
+      UUID requestId,
+      UUID companyId,
+      String typeName,
+      String submitterName,
+      String status,
+      Integer currentStep,
+      String rejectionReason) {}
 
   /** One step in the frozen approval timeline. */
   record StepInfo(

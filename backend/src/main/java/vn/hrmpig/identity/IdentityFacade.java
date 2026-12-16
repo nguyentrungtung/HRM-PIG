@@ -1,7 +1,9 @@
 package vn.hrmpig.identity;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -60,6 +62,14 @@ public interface IdentityFacade {
    * @return e-mail address, or empty
    */
   Optional<String> emailByAccountId(UUID accountId);
+
+  /**
+   * Active e-mail addresses keyed by account id for bulk notifications (TASK-030).
+   *
+   * @param accountIds account ids
+   * @return map of active account id to e-mail
+   */
+  Map<UUID, String> emailsByAccountIds(Collection<UUID> accountIds);
 
   /** Role ids assigned to {@code accountId} inside {@code companyId} (TASK-040). */
   Set<UUID> callerRoleIds(UUID accountId, UUID companyId);

@@ -148,6 +148,44 @@ class OrganizationFacadeImpl implements OrganizationFacade {
     return companies.lockById(companyId).isPresent();
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Integer> approvalReminderHours(UUID companyId) {
+    return companies.findById(companyId).map(Company::getApprovalReminderHours);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Map<UUID, Integer> approvalReminderHoursByCompany() {
+    return companies.findAll().stream()
+        .collect(Collectors.toUnmodifiableMap(Company::getId, Company::getApprovalReminderHours));
+  }
+
+  @Override
+  @Transactional
+  public int updateApprovalReminderHours(UUID companyId, int hours) {
+    if (hours < 1 || hours > 168) {
+      throw new vn.hrmpig.shared.BusinessException(
+          vn.hrmpig.shared.CommonErrorCode.VALIDATION_FAILED,
+          "Approval reminder hours must be between 1 and 168");
+    }
+    Company company =
+        companies
+            .lockById(companyId)
+            .orElseThrow(() ->
+                new vn.hrmpig.shared.BusinessException(
+                    vn.hrmpig.shared.CommonErrorCode.NOT_FOUND, "Company not found"));
+    company.apply(
+        new CompanySettings(
+            company.getCode(),
+            company.getName(),
+            company.getEmployeeCodePrefix(),
+            company.getWeeklyDaysOff(),
+            hours));
+    companies.saveAndFlush(company);
+    return company.getApprovalReminderHours();
+  }
+
   private static List<Integer> toDayList(short[] raw) {
     List<Integer> list = new ArrayList<>(raw.length);
     for (short d : raw) {
