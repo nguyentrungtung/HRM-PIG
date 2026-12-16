@@ -290,6 +290,7 @@ API: thêm vào `docs/api/openapi.yaml` trước khi code (kit-api), `kit-run ap
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 09:34 — checkpoint cp-18: test: use MSW onUnhandledFrame option so tsc passes
 - 2026-12-16 09:27 — checkpoint cp-17: docs: record review of final delta
 - 2026-12-16 09:27 — Review: BLOCKER 0 · MAJOR 6 fixed · MINOR 7 (2 fixed, 5 → TASK-067) · NIT 2 (1 fixed, 1 → TASK-067) — by code-reviewer; delta after cp-15 (org test first-load wait) reviewed, no findings [code 3a3ad58392c0]
 - 2026-12-16 09:24 — checkpoint cp-16: test: lengthen first-load wait in org delete test; full testcov green
