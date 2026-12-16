@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { EmployeeDocumentsTab } from '../../document';
+import { EmployeeChecklistsTab } from '../../onboarding';
 import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import { errorKey } from '../api/errors';
@@ -47,8 +48,15 @@ function renderBody(params: {
   record: NonNullable<ReturnType<typeof useEmployee>['data']>;
   editing: boolean;
   canViewDocs: boolean;
+  canViewOnboarding: boolean;
   canEditContracts: boolean;
-  labels: { profile: string; history: string; contracts: string; documents: string };
+  labels: {
+    profile: string;
+    history: string;
+    contracts: string;
+    documents: string;
+    checklists: string;
+  };
   onSaved: () => void;
   onCancel: () => void;
 }): ReactElement {
@@ -57,23 +65,20 @@ function renderBody(params: {
       <EmployeeForm employee={params.record} onSaved={params.onSaved} onCancel={params.onCancel} />
     );
   }
+  const { record, labels } = params;
   const tabs = [
-    {
-      key: 'profile',
-      label: params.labels.profile,
-      children: <EmployeeDetails employee={params.record} />,
-    },
+    { key: 'profile', label: labels.profile, children: <EmployeeDetails employee={record} /> },
     {
       key: 'history',
-      label: params.labels.history,
-      children: <AssignmentsTab employee={params.record} canEdit={params.canEditContracts} />,
+      label: labels.history,
+      children: <AssignmentsTab employee={record} canEdit={params.canEditContracts} />,
     },
     {
       key: 'contracts',
-      label: params.labels.contracts,
+      label: labels.contracts,
       children: (
         <ContractsTab
-          employeeId={params.record.id}
+          employeeId={record.id}
           canEdit={params.canEditContracts}
           canViewDocs={params.canViewDocs}
         />
@@ -83,10 +88,15 @@ function renderBody(params: {
   if (params.canViewDocs) {
     tabs.push({
       key: 'documents',
-      label: params.labels.documents,
-      children: (
-        <EmployeeDocumentsTab employeeId={params.record.id} companyId={params.record.companyId} />
-      ),
+      label: labels.documents,
+      children: <EmployeeDocumentsTab employeeId={record.id} companyId={record.companyId} />,
+    });
+  }
+  if (params.canViewOnboarding) {
+    tabs.push({
+      key: 'checklists',
+      label: labels.checklists,
+      children: <EmployeeChecklistsTab employeeId={record.id} />,
     });
   }
   return <Tabs items={tabs} />;
@@ -133,12 +143,14 @@ export function EmployeePage(): ReactElement {
         record,
         editing,
         canViewDocs,
+        canViewOnboarding: can(me.data, record.companyId, 'ONBOARDING:VIEW'),
         canEditContracts: canEdit,
         labels: {
           profile: t('document.tabs.profile'),
           history: t('employee.assignments.tab'),
           contracts: t('employee.contracts.tab'),
           documents: t('document.tabs.documents'),
+          checklists: t('onboarding.checklists.tab'),
         },
         onSaved: () => {
           notify.success('employee.form.saved');

@@ -152,6 +152,7 @@ Quản trị hệ thống thấy mọi hồ sơ.
   (`EmployeeLeavingLookupImpl`, `AccountLinker`), nếu hồ sơ đã nghỉ (`TERMINATED` hoặc quá `leaving_on`) thì từ chối
   (422 `IDENTITY_EMPLOYEE_LEFT` / 409 `EMPLOYEE_LEAVING_NOT_CANCELLABLE`, hoặc `deactivateForLeaving` nếu có race bất đồng bộ);
   nếu có `leaving_on` dự kiến thì tự đồng bộ đặt `deactivate_after` (`TASK-078`).
+- Tạo/nhập hồ sơ (`createRecord`) phát sự kiện `EmployeeHired`; ghi nhận/đổi nghỉ việc (`recordLeaving`) phát `EmployeeLeavingRecorded`; huỷ nghỉ (`cancelLeaving`) phát `EmployeeLeavingCancelled`; job `LeavingScheduler` khi chuyển `TERMINATED` phát `EmployeeTerminated` qua `ApplicationEventPublisher` để module `onboarding` tự sinh/cập nhật/huỷ checklist đồng bộ trong cùng transaction (AC1, AC3 `TASK-072`), trong khi `LeavingScheduler` vẫn khoá trạng thái & tài khoản đúng hạn theo BR-41.
 - Danh sách và chi tiết hồ sơ trả `leavingOn` (chi tiết thêm `leavingReason`); UI: khối "Nghỉ việc sau ngày …" / "Đã nghỉ việc
   từ sau ngày …" ở đầu chi tiết hồ sơ, cột "Ngày nghỉ việc" ở danh sách.
 
@@ -184,6 +185,7 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
   `unitNames(ids)` lấy tên đơn vị cho quá trình công tác.
 - document: `DocumentFacade.belongsTo(documentId, employeeId)` kiểm file scan hợp đồng.
 - attendance: `EmployeeFacade.attendanceCodeMap(companyId)` trả về map `lower(code) -> employeeId` (ưu tiên `attendance_code`, fallback `code`) để ghép lượt chấm từ máy chấm công ([attendance](attendance.md)).
+- onboarding: nghe các sự kiện `EmployeeHired`, `EmployeeLeavingRecorded`, `EmployeeLeavingCancelled`, `EmployeeTerminated` và đọc `EmployeeFacade` (`employee` không phụ thuộc `onboarding`, xem [onboarding](onboarding.md)).
 
 ## Điểm dễ sai
 - Kiểm quyền theo công ty của **hồ sơ**, không theo công ty "đang chọn" của người dùng (LESSONS 2026-12-10).

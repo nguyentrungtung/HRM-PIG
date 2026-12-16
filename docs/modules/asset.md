@@ -17,7 +17,10 @@ Quản lý tài sản, máy móc của công ty theo luồng đơn giản (`US-3
 - Quyền `ASSETS` (`V202612131520__iam_add_assets_permission.sql`): mẫu ADMIN đủ quyền, HR mọi quyền trừ APPROVE.
 
 ## 3. Public API & Phụ thuộc
-- **Public API**: `AssetFacade.heldBy(employeeId)` → `HeldAsset(id, code, name, since)` — để checklist nghỉ việc (US-47) và `advance` (TASK-061) dùng.
+- **Public API**:
+  - `AssetFacade.heldBy(employeeId)` → `HeldAsset(id, code, name, since)` — để checklist nghỉ việc (US-47) và `advance` (TASK-061) dùng.
+  - `AssetFacade.createFromSource(companyId, NewAsset)` → `CreatedAsset(id, code)` — tạo tài sản từ dòng quyết toán tạm ứng (TASK-061).
+  - `AssetFacade.returnFromChecklist(ChecklistReturn)` → `ReturnOutcome(assetCode, released)` — cài bởi `AssetFacadeImpl` và `ChecklistAssetReturner` (`TASK-072`) để thu hồi tài sản (`GOOD|BROKEN|LOST`) từ checklist nghỉ việc (idempotent nếu tài sản không còn do nhân viên đó giữ).
 - **Phụ thuộc**: `shared`, `audit`, `organization`, `identity`, `employee`, `document` (`AttachmentFacade` lưu ảnh qua kho file + quét virus).
 
 ## 4. API & Quyền (`docs/api/openapi.yaml`, tag `asset`)
@@ -40,3 +43,4 @@ Quản lý tài sản, máy móc của công ty theo luồng đơn giản (`US-3
 - Ảnh chỉ JPEG/PNG vì `MagicBytesDetector` chỉ nhận diện hai định dạng ảnh này.
 - Dữ liệu mẫu: `AssetDevSeed` (thứ tự 55) tạo 3 loại LT/MH/MC và 4 tài sản mỗi công ty, sự kiện ghi dưới tài khoản HR demo.
 - Tích hợp từ module `advance` (TASK-061): `AssetFacade.createFromSource(companyId, NewAsset)` tạo tài sản từ dòng quyết toán với `sourceRef = "advance-line:" + lineId` và trả về `CreatedAsset(id, code)`.
+- Tích hợp từ module `onboarding` (`TASK-072`): `AssetFacade.returnFromChecklist(ChecklistReturn)` kiểm tra tài sản còn `IN_USE` bởi đúng `employeeId` trước khi chuyển trạng thái và ghi `ast_asset_event` `RETURNED`.

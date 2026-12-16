@@ -129,6 +129,12 @@ const page = {
   onboardingTemplates: (async () => ({
     Component: (await import('../features/onboarding')).ChecklistTemplatesPage,
   })) satisfies Lazy,
+  checklists: (async () => ({
+    Component: (await import('../features/onboarding')).ChecklistsPage,
+  })) satisfies Lazy,
+  checklist: (async () => ({
+    Component: (await import('../features/onboarding')).ChecklistDetailPage,
+  })) satisfies Lazy,
   documentLibrary: (async () => ({
     Component: (await import('../features/document')).DocumentLibraryPage,
   })) satisfies Lazy,
@@ -319,6 +325,14 @@ export const routes: RouteObject[] = [
         path: paths.onboardingTemplates,
         lazy: page.onboardingTemplates,
         handle: { crumb: 'onboarding.nav.templates' },
+      },
+      {
+        path: paths.checklists,
+        handle: { crumb: 'onboarding.nav.checklists' },
+        children: [
+          { index: true, lazy: page.checklists },
+          { path: ':id', lazy: page.checklist, handle: { crumb: 'layout.crumbs.checklist' } },
+        ],
       },
       {
         path: paths.auditLogs,

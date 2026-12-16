@@ -82,6 +82,11 @@ const MENU: readonly MenuEntry[] = [
         authority: 'DOCUMENTS:VIEW',
       },
       {
+        to: paths.checklists,
+        label: 'onboarding.nav.checklists',
+        authority: 'ONBOARDING:VIEW',
+      },
+      {
         to: paths.onboardingTemplates,
         label: 'onboarding.nav.templates',
         authority: 'ONBOARDING:CREATE',
