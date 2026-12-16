@@ -186,6 +186,7 @@ Xem kế hoạch kiểm thử chi tiết tại [docs/qa/TASK-073.md](../../docs/
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 21:07 — checkpoint cp-2: Slice 1: migrations, ReidCipher, and privacy role separation
 - 2026-12-16 20:59 — checkpoint cp-1: plan approved and test plan ready
 - 2026-12-16 20:59 — Plan approved by Tùng Nguyễn
 - 2026-12-16 20:32 — started in worktree ../HRM-TASK-073 on feature/TASK-073-but-danh-hoa-va-xoa-vi-tri-cham-cong-cu (base: origin/develop)

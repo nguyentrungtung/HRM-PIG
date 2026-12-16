@@ -17,6 +17,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
+import vn.hrmpig.identity.Feature;
 import vn.hrmpig.identity.IdentityPermissions;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.Role;
@@ -119,17 +120,9 @@ public class AccessService {
         continue;
       }
       Set<String> inCompany = perCompany.computeIfAbsent(role.getCompanyId(), c -> new HashSet<>());
-      role.getPermissions().stream().map(RolePermission::authority).forEach(inCompany::add);
-      if (role.isViewSensitive()) {
-        inCompany.add(IdentityPermissions.SENSITIVE_VIEW);
-      }
+      addRolePermissions(role, account.isSystemAdmin(), inCompany);
       if (role.getScope() == RoleScope.GROUP) {
-        role.getPermissions().stream()
-            .map(RolePermission::authority)
-            .forEach(groupAuthorities::add);
-        if (role.isViewSensitive()) {
-          groupAuthorities.add(IdentityPermissions.SENSITIVE_VIEW);
-        }
+        addRolePermissions(role, account.isSystemAdmin(), groupAuthorities);
       }
       Set<UUID> units =
           role.getScope() == RoleScope.UNIT && assignment.getUnitId() != null
@@ -147,5 +140,15 @@ public class AccessService {
         perCompany,
         groupAuthorities,
         DataScopes.union(grants));
+  }
+
+  private static void addRolePermissions(Role role, boolean systemAdmin, Set<String> target) {
+    role.getPermissions().stream()
+        .filter(p -> !systemAdmin || p.feature() != Feature.PRIVACY)
+        .map(RolePermission::authority)
+        .forEach(target::add);
+    if (role.isViewSensitive()) {
+      target.add(IdentityPermissions.SENSITIVE_VIEW);
+    }
   }
 }

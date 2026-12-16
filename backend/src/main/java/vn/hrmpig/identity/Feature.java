@@ -33,5 +33,7 @@ public enum Feature {
   /** Company and personal calendars, auto-events and reminders (US-44, US-45; TASK-069). */
   CALENDAR,
   /** Onboarding and offboarding checklist templates and checklists (US-46, US-47; TASK-072). */
-  ONBOARDING
+  ONBOARDING,
+  /** Re-identification of pseudonymized records and privacy retention rules (US-52, BR-43). */
+  PRIVACY
 }
