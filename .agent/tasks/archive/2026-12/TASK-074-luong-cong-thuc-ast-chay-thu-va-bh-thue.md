@@ -1,7 +1,7 @@
 ---
 id: TASK-074
 title: Lương: công thức AST, chạy thử và BH thuế
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 17:20
 started: 2026-12-16
-done:
+done: 2026-12-16
 ---
 # TASK-074 — Lương: công thức AST, chạy thử và BH thuế
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
