@@ -78,6 +78,7 @@ class CalendarReminderIntegrationTest extends IntegrationTestSupport {
   @MockitoBean private FileStoragePort storage;
 
   private WorkflowNotificationFixture fx;
+  private JdbcTemplate owner;
   private String companyId;
   private String warehouseUnitId;
   private String accountingUnitId;
@@ -98,10 +99,11 @@ class CalendarReminderIntegrationTest extends IntegrationTestSupport {
     when(storage.defaultBucket()).thenReturn("test-bucket");
     doNothing().when(mail).send(any(SimpleMailMessage.class));
 
-    JdbcTemplate owner =
+    owner =
         new JdbcTemplate(
             new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+    owner.update("delete from cal_event");
     fx =
         new WorkflowNotificationFixture(
             port, json, accounts, passwordEncoder, organization.groupId(), owner, SEQ, "calrem");
@@ -124,6 +126,9 @@ class CalendarReminderIntegrationTest extends IntegrationTestSupport {
 
   @AfterEach
   void tearDown() {
+    if (owner != null) {
+      owner.update("delete from cal_event");
+    }
     fx.close();
   }
 
