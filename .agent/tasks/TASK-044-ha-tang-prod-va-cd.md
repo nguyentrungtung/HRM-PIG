@@ -153,6 +153,7 @@ docs/qa/TASK-044.md
 - **Rollback:** `deploy/deploy.sh` tự giữ container cũ khi container mới fail healthcheck. Sau khi đã swap, rollback bằng `workflow_dispatch` trên `.github/workflows/cd.yml` (`image_tag=<tag_cu>`) hoặc `IMAGE_TAG=<tag_cu> bash deploy/deploy.sh prod` trên VPS.
 
 ## Progress log
+- 2026-12-16 12:35 — Review: BLOCKER 0 · MAJOR 1 fixed (added packages: read permission & ACME smoke retry on cd.yml deploy jobs) — by code-reviewer [code 5381b15cdb0d]
 - 2026-12-16 12:27 — checkpoint cp-5: add prod runbook, update platform and threat model docs
 - 2026-12-16 12:16 — checkpoint cp-4: complete CD workflow with SHA-pinned actions, trivy scan, staging/prod deploy
 - 2026-12-16 12:12 — checkpoint cp-3: add rolling deploy script and automated prod stack verification
