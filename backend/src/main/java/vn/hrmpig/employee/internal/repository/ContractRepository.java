@@ -1,11 +1,13 @@
 package vn.hrmpig.employee.internal.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import vn.hrmpig.employee.internal.dto.HeadcountRows;
 import vn.hrmpig.employee.internal.entity.EmploymentContract;
 
 /** Labour contracts; RLS limits every query to the caller's companies. */
@@ -33,4 +35,12 @@ public interface ContractRepository extends JpaRepository<EmploymentContract, UU
           + " null and c.endDate between :from and :to order by c.endDate asc")
   List<EmploymentContract> findEndingBetween(
       @Param("companyId") UUID companyId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+  /** Minimal contract rows across companies for headcount reporting. */
+  @Query(
+      "select new vn.hrmpig.employee.internal.dto.HeadcountRows$ContractRow("
+          + "c.companyId, c.employeeId, c.type, c.startDate, c.endDate, c.terminatedOn)"
+          + " from EmploymentContract c where c.companyId in :companyIds")
+  List<HeadcountRows.ContractRow> findContractRows(
+      @Param("companyIds") Collection<UUID> companyIds);
 }

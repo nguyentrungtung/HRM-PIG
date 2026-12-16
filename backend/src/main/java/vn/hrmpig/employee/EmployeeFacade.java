@@ -1,9 +1,11 @@
 package vn.hrmpig.employee;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** What other modules may ask the employee module; answers respect RLS. */
@@ -70,4 +72,47 @@ public interface EmployeeFacade {
    *     of the company has it
    */
   void linkAttendanceCode(UUID companyId, UUID employeeId, String attendanceCode);
+
+  /**
+   * Computes monthly headcount and contract breakdown per company (US-23, TASK-025).
+   *
+   * @param companyIds companies to include
+   * @param start first day of the reporting month
+   * @param end last day of the reporting month
+   * @param asOf reference date for contract structure and 30-day expiry counts
+   * @return stats per requested company
+   */
+  List<CompanyHeadcountStats> headcountStats(
+      Collection<UUID> companyIds, LocalDate start, LocalDate end, LocalDate asOf);
+
+  /**
+   * Computes monthly headcount and contract breakdown per unit of {@code companyId}, assigning each
+   * employee to their primary assignment unit at {@code end} (fallback {@code
+   * emp_employee.unit_id}).
+   *
+   * @param companyId company id
+   * @param start first day of the reporting month
+   * @param end last day of the reporting month
+   * @param asOf reference date for contract structure and 30-day expiry counts
+   * @return stats per visible unit of the company
+   */
+  List<UnitHeadcountStats> unitHeadcountStats(
+      UUID companyId, LocalDate start, LocalDate end, LocalDate asOf);
+
+  /**
+   * Employee display labels ({@code code}, {@code fullName}) for audit log rendering (TASK-025).
+   *
+   * @param employeeIds employee ids
+   * @return map of employee id to label
+   */
+  Map<UUID, EmployeeLabel> employeeLabels(Collection<UUID> employeeIds);
+
+  /**
+   * Target entity ids ({@code EMPLOYEE} + its {@code CONTRACT} and {@code ASSIGNMENT} ids) linked
+   * to {@code employeeId} for audit log filtering (US-51).
+   *
+   * @param employeeId employee id
+   * @return set containing {@code employeeId} and all related contract/assignment ids
+   */
+  Set<UUID> employeeRelatedTargets(UUID employeeId);
 }

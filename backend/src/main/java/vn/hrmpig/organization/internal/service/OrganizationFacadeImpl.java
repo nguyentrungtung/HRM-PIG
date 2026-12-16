@@ -13,8 +13,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.organization.CompanySummary;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.organization.UnitLink;
+import vn.hrmpig.organization.UnitSummary;
 import vn.hrmpig.organization.internal.entity.Company;
 import vn.hrmpig.organization.internal.entity.CompanySettings;
 import vn.hrmpig.organization.internal.entity.Unit;
@@ -44,6 +46,23 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Transactional(readOnly = true)
   public List<UUID> companyIds() {
     return companies.findAllIds();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<CompanySummary> companies() {
+    return companies.findAllByOrderByNameAsc().stream()
+        .map(c -> new CompanySummary(c.getId(), c.getCode(), c.getName(), c.getStatus()))
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<UnitSummary> units(UUID companyId) {
+    return units.findByCompanyIdOrderByNameAsc(companyId).stream()
+        .map(u ->
+            new UnitSummary(u.getId(), u.getCompanyId(), u.getParentId(), u.getCode(), u.getName()))
+        .toList();
   }
 
   @Override

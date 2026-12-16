@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.AccountCreated;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.internal.dto.AccountRequest;
@@ -39,21 +41,27 @@ public class AccountService {
   private final Invitations invitations;
   private final ApplicationEventPublisher events;
   private final AccountSessions sessions;
+  private final AuditFacade audit;
 
-  /** Wires the repositories, the assignment rules, invitations, events and the session store. */
+  /**
+   * Wires the repositories, the assignment rules, invitations, events, sessions and the audit log.
+   */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   public AccountService(
       AccountRepository accounts,
       RoleAssignmentRepository assignments,
       RoleAssigner assigner,
       Invitations invitations,
       ApplicationEventPublisher events,
-      AccountSessions sessions) {
+      AccountSessions sessions,
+      AuditFacade audit) {
     this.accounts = accounts;
     this.assignments = assignments;
     this.assigner = assigner;
     this.invitations = invitations;
     this.events = events;
     this.sessions = sessions;
+    this.audit = audit;
   }
 
   /**
@@ -108,7 +116,11 @@ public class AccountService {
   public void removeRole(UUID id, UUID companyId) {
     loadManaged(id, Action.UPDATE);
     RoleGuard.checkManages(companyId, Action.UPDATE);
-    assignments.deleteAll(assignments.findByAccountIdAndCompanyId(id, companyId));
+    List<RoleAssignment> removed = assignments.findByAccountIdAndCompanyId(id, companyId);
+    assignments.deleteAll(removed);
+    if (!removed.isEmpty()) {
+      IdentityAudit.recordAccount(audit, companyId, AuditAction.DELETE, id, List.of("roleId"));
+    }
     events.publishEvent(new AccessChanged());
   }
 
@@ -159,20 +171,38 @@ public class AccountService {
   @Transactional
   public void lock(UUID id) {
     loadManaged(id, Action.UPDATE).disable();
+    IdentityAudit.recordAccount(
+        audit,
+        IdentityAudit.singleCompanyOrNull(assignments.findByAccountId(id)),
+        AuditAction.UPDATE,
+        id,
+        List.of("status"));
     events.publishEvent(new AccessChanged());
   }
 
   /** Ends every session of the account (US-49 AC5); same right as locking it. */
-  @Transactional(readOnly = true)
+  @Transactional
   public void revokeSessions(UUID id) {
     loadManaged(id, Action.UPDATE);
     sessions.endAll(id);
+    IdentityAudit.recordAccount(
+        audit,
+        IdentityAudit.singleCompanyOrNull(assignments.findByAccountId(id)),
+        AuditAction.DELETE,
+        id,
+        List.of("sessions"));
   }
 
   /** Unlocks the account (back to pending if it was never activated). */
   @Transactional
   public void unlock(UUID id) {
     loadManaged(id, Action.UPDATE).enable();
+    IdentityAudit.recordAccount(
+        audit,
+        IdentityAudit.singleCompanyOrNull(assignments.findByAccountId(id)),
+        AuditAction.UPDATE,
+        id,
+        List.of("status"));
     events.publishEvent(new AccessChanged());
   }
 
