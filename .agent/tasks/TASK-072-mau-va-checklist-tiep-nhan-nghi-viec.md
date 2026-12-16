@@ -15,7 +15,7 @@ branch: feature/TASK-072-mau-va-checklist-tiep-nhan-nghi-viec
 worktree: ../HRM-TASK-072
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-16 17:19
 started: 2026-12-16
 done:
 ---
@@ -73,6 +73,9 @@ Source: US-46 (`docs/ba/stories/US-46-mau-checklist-tiep-nhan-va-nghi-viec.md`),
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| 1 | Cơ chế đóng hồ sơ nghỉ việc (AC4/AC5) vs `LeavingScheduler` | CONFIRMED: đóng hồ sơ nghỉ việc (AC4/AC5) áp dụng cho checklist `OFFBOARDING` (`OPEN → CLOSED`), còn `LeavingScheduler` vẫn tự chuyển `Employee.status = TERMINATED` sau ngày nghỉ cuối để khoá đăng nhập đúng hạn theo BR-41. | Tùng Nguyễn, 2026-12-16 |
+| 2 | Người phụ trách mặc định cho mục tự động `Thu hồi <tài sản>` | CONFIRMED: mặc định giao cho vai trò `HR` của công ty (cho phép chọn vai trò khác trên mẫu `OFFBOARDING`). | Tùng Nguyễn, 2026-12-16 |
+| 3 | Thông báo / nhắc hạn checklist qua `notification` | CONFIRMED: để ngoài phạm vi `TASK-072` (tách task sau nếu cần). | Tùng Nguyễn, 2026-12-16 |
 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
@@ -204,6 +207,8 @@ Xem chi tiết bộ ca kiểm thử (bao gồm AC1–AC5, boundary, negative, st
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-16 17:26 — checkpoint cp-2: Slice 1: Feature.ONBOARDING, employee events, AssetFacade return, Flyway migrations
+- 2026-12-16 17:19 — Plan approved by Tùng Nguyễn
 - 2026-12-16 16:51 — checkpoint cp-1: plan §1-§4 va docs/qa/TASK-072.md
 - 2026-12-16 15:47 — started in worktree ../HRM-TASK-072 on feature/TASK-072-mau-va-checklist-tiep-nhan-nghi-viec (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->

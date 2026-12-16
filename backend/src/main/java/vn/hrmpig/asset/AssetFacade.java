@@ -26,6 +26,55 @@ public interface AssetFacade {
   CreatedAsset createFromSource(UUID companyId, NewAsset asset);
 
   /**
+   * Returns an asset held by {@code command.employeeId()} from an offboarding checklist item
+   * (US-47, BR-31). If the asset is currently {@code IN_USE} by that employee, releases it
+   * according to {@code command.condition()} and appends a {@code RETURNED} history row; if it was
+   * already returned or moved to another holder/location, does nothing and reports {@code released
+   * = false}.
+   *
+   * @param command checklist return details
+   * @return outcome with asset code and whether the asset was released
+   */
+  ReturnOutcome returnFromChecklist(ChecklistReturn command);
+
+  /** Return condition when reclaiming an asset via an offboarding checklist (BR-31). */
+  enum ReturnCondition {
+    GOOD,
+    BROKEN,
+    LOST
+  }
+
+  /**
+   * Input to return an employee's asset from an offboarding checklist item (TASK-072).
+   *
+   * @param companyId company id
+   * @param employeeId expected current holder
+   * @param assetId asset id
+   * @param condition return condition
+   * @param date return date
+   * @param note optional note
+   * @param actorAccountId acting user account id
+   * @param actorEmail acting user email
+   */
+  record ChecklistReturn(
+      UUID companyId,
+      UUID employeeId,
+      UUID assetId,
+      ReturnCondition condition,
+      LocalDate date,
+      String note,
+      UUID actorAccountId,
+      String actorEmail) {}
+
+  /**
+   * Result of returning an asset from an offboarding checklist item (TASK-072).
+   *
+   * @param released {@code true} if the asset was held by the employee and released now
+   * @param assetCode asset code
+   */
+  record ReturnOutcome(boolean released, String assetCode) {}
+
+  /**
    * An asset an employee holds.
    *
    * @param id the asset

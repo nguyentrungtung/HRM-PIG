@@ -26,7 +26,6 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import vn.hrmpig.asset.AssetFacade;
 import vn.hrmpig.asset.internal.dto.AssetAssignRequest;
 import vn.hrmpig.asset.internal.dto.AssetEventResponse;
 import vn.hrmpig.asset.internal.dto.AssetFilter;
@@ -58,7 +57,7 @@ import vn.hrmpig.shared.text.HtmlSanitizer;
 
 /** Assets: catalogue, generated codes, holder or location, history and photo (BR-31). */
 @Service
-public class AssetService implements AssetFacade {
+public class AssetService {
 
   /** Largest page: one page holds a whole label print (10 A4 sheets of 24). */
   static final int MAX_PAGE_SIZE = 240;
@@ -295,34 +294,7 @@ public class AssetService implements AssetFacade {
             () -> new BusinessException(AssetErrorCode.ASSET_NO_PHOTO, "Asset has no photo"));
   }
 
-  @Override
-  @Transactional(readOnly = true)
-  public List<HeldAsset> heldBy(UUID employeeId) {
-    return assets.findByHolderEmployeeIdOrderByCodeAsc(employeeId).stream()
-        .map(a -> new HeldAsset(a.getId(), a.getCode(), a.getName(), a.getSince()))
-        .toList();
-  }
-
-  @Override
-  @Transactional
-  public CreatedAsset createFromSource(UUID companyId, NewAsset asset) {
-    AssetResponse created =
-        create(
-            companyId,
-            new AssetRequest(
-                asset.typeId(),
-                asset.code(),
-                asset.name(),
-                asset.serial(),
-                asset.value(),
-                asset.purchaseDate(),
-                asset.supplier(),
-                asset.note(),
-                asset.sourceRef(),
-                null));
-    return new CreatedAsset(created.id(), created.code());
-  }
-
+  /** Creates an asset In stock; generates the code when none is given. */
   private boolean heldByCaller(Asset asset) {
     if (asset.getHolderEmployeeId() == null) {
       return false;
