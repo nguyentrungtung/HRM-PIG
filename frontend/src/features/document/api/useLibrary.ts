@@ -5,8 +5,10 @@ import {
   type UseMutationResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { ApiError, api, ensureCsrf, withCsrf } from '../../../shared/api/client';
+import { api, ApiError, ensureCsrf, withCsrf } from '../../../shared/api/client';
 import type { components } from '../../../shared/api/schema';
+import { rolesQueryOptions, type Role } from '../../access';
+import { buildTree, unitsQueryOptions, type Unit } from '../../organization';
 import type { DownloadUrl } from './useDocuments';
 
 export type FolderTree = components['schemas']['FolderTreeResponse'];
@@ -38,8 +40,6 @@ export const libraryKeys = {
   trash: (companyId: string | undefined) => ['document', 'library', 'trash', companyId] as const,
   versions: (documentId: string | undefined) =>
     ['document', 'library', 'versions', documentId] as const,
-  roles: (companyId: string | undefined) => ['document', 'library', 'roles', companyId] as const,
-  units: (companyId: string | undefined) => ['document', 'library', 'units', companyId] as const,
 };
 
 function fail(response: Response, error: Problem | undefined): never {
@@ -139,22 +139,18 @@ export function useDocumentVersions(
   });
 }
 
+function toRoleOptions(roles: readonly Role[]): RoleOption[] {
+  return roles.map((r) => ({ id: r.id, name: r.name }));
+}
+
 export function useCompanyRolesForAcl(
   companyId: string | undefined,
   enabled: boolean,
 ): UseQueryResult<RoleOption[]> {
   return useQuery({
-    queryKey: libraryKeys.roles(companyId),
+    ...rolesQueryOptions(companyId),
     enabled: Boolean(companyId) && enabled,
-    queryFn: async () => {
-      const { data, error, response } = await api.GET('/companies/{companyId}/roles', {
-        params: { path: { companyId: companyId ?? '' } },
-      });
-      if (!data) {
-        fail(response, error);
-      }
-      return data.map((r) => ({ id: r.id, name: r.name }));
-    },
+    select: toRoleOptions,
   });
 }
 
@@ -164,16 +160,35 @@ interface OrgTreeNode {
   children?: readonly OrgTreeNode[];
 }
 
-function flattenUnits(nodes: readonly OrgTreeNode[], prefix = ''): UnitOption[] {
+function flattenNestedUnits(nodes: readonly OrgTreeNode[], prefix = ''): UnitOption[] {
   const result: UnitOption[] = [];
   for (const n of nodes) {
     const label = prefix ? `${prefix} / ${n.name}` : n.name;
     result.push({ id: n.id, name: label });
     if (n.children && n.children.length > 0) {
-      result.push(...flattenUnits(n.children, label));
+      result.push(...flattenNestedUnits(n.children, label));
     }
   }
   return result;
+}
+
+function toAclUnitOptions(units: readonly Unit[]): UnitOption[] {
+  const maybeNested = units as readonly OrgTreeNode[];
+  if (maybeNested.some((node) => Array.isArray(node.children) && node.children.length > 0)) {
+    return flattenNestedUnits(maybeNested);
+  }
+  const flattenTree = (nodes: ReturnType<typeof buildTree>, prefix = ''): UnitOption[] => {
+    const out: UnitOption[] = [];
+    for (const node of nodes) {
+      const label = prefix ? `${prefix} / ${node.unit.name}` : node.unit.name;
+      out.push({ id: node.unit.id, name: label });
+      if (node.children.length > 0) {
+        out.push(...flattenTree(node.children, label));
+      }
+    }
+    return out;
+  };
+  return flattenTree(buildTree(units));
 }
 
 export function useCompanyUnitsForAcl(
@@ -181,17 +196,9 @@ export function useCompanyUnitsForAcl(
   enabled: boolean,
 ): UseQueryResult<UnitOption[]> {
   return useQuery({
-    queryKey: libraryKeys.units(companyId),
+    ...unitsQueryOptions(companyId),
     enabled: Boolean(companyId) && enabled,
-    queryFn: async () => {
-      const { data, error, response } = await api.GET('/companies/{companyId}/units', {
-        params: { path: { companyId: companyId ?? '' } },
-      });
-      if (!data) {
-        fail(response, error);
-      }
-      return flattenUnits(data);
-    },
+    select: toAclUnitOptions,
   });
 }
 

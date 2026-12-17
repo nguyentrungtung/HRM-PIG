@@ -136,6 +136,7 @@ Xem chi tiết ca kiểm thử (TC-01…TC-08) trong [docs/qa/TASK-089.md](../..
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 11:58 — checkpoint cp-2: Slice 2: shell entrypoints, Vite 8 vendor chunking, depcruise, shared queryOptions
 - 2026-12-17 11:55 — checkpoint cp-1: Slice 1: QueryClient defaults, lazy i18n, memoized workingCompany, HomePage prefetch
 - 2026-12-17 11:50 — Plan approved by Tùng Nguyễn
 - 2026-12-17 11:41 — started in worktree ../HRM-TASK-089 on perf/TASK-089-toi-uu-hieu-nang-frontend-queryclient-de (base: origin/develop)

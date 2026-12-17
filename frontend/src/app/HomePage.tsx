@@ -2,7 +2,7 @@ import { Skeleton } from 'antd';
 import { lazy, Suspense, useEffect, type ComponentType, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { can, useMe, type CurrentAccount } from '../features/identity';
+import { can, useMe, type CurrentAccount } from '../features/identity/shell';
 import { useWorkingCompany } from '../features/workspace';
 import { paths } from '../shared/paths';
 

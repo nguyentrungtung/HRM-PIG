@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { useMe } from '../../identity';
+import { useMe } from '../../identity/shell';
 import { useCompanies, type Company } from './companies';
 
 const KEY_PREFIX = 'workspace:company:';

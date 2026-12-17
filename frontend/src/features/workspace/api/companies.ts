@@ -1,5 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { api, ApiError } from '../../../shared/api/client';
+import { REFERENCE_STALE_TIME } from '../../../shared/api/queryDefaults';
 import type { components } from '../../../shared/api/schema';
 
 export type Company = components['schemas']['Company'];
@@ -17,6 +18,7 @@ function fail(response: Response, error: Problem | undefined): never {
 export function useCompanies(): UseQueryResult<Company[]> {
   return useQuery({
     queryKey: companiesKey,
+    staleTime: REFERENCE_STALE_TIME,
     queryFn: async () => {
       const { data, error, response } = await api.GET('/companies');
       return data ?? fail(response, error);

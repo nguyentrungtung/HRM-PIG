@@ -101,4 +101,32 @@ describe('frontend performance safeguards', () => {
       expect(prefetchSpy).toHaveBeenCalledTimes(1);
     });
   });
+
+  it('shell entrypoints expose only lightweight shell symbols without lazy pages', async () => {
+    const notificationShell = (await import('../../features/notification/shell')) as Record<
+      string,
+      unknown
+    >;
+    const identityShell = (await import('../../features/identity/shell')) as Record<
+      string,
+      unknown
+    >;
+    const identityIndex = (await import('../../features/identity')) as Record<string, unknown>;
+
+    expect(Object.keys(notificationShell).sort()).toEqual(['NotificationBell']);
+    expect(notificationShell).not.toHaveProperty('NotificationsPage');
+    expect(notificationShell).not.toHaveProperty('AnnouncementsPage');
+    expect(notificationShell).not.toHaveProperty('AnnouncementDetailPage');
+
+    expect(Object.keys(identityShell).sort()).toEqual([
+      'AccountMenu',
+      'ActivatePage',
+      'LoginPage',
+      'RequireAuth',
+      'can',
+      'useMe',
+    ]);
+    expect(identityShell).not.toHaveProperty('SecurityPage');
+    expect(identityIndex).not.toHaveProperty('SecurityPage');
+  });
 });
