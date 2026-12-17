@@ -147,6 +147,9 @@ const page = {
   outgoingLetter: (async () => ({
     Component: (await import('../features/correspondence')).OutgoingLetterDetailPage,
   })) satisfies Lazy,
+  meetingRooms: (async () => ({
+    Component: (await import('../features/calendar')).MeetingRoomsPage,
+  })) satisfies Lazy,
   onboardingTemplates: (async () => ({
     Component: (await import('../features/onboarding')).ChecklistTemplatesPage,
   })) satisfies Lazy,
@@ -392,6 +395,11 @@ export const routes: RouteObject[] = [
             handle: { crumb: 'layout.crumbs.outgoingLetter' },
           },
         ],
+      },
+      {
+        path: paths.meetingRooms,
+        lazy: page.meetingRooms,
+        handle: { crumb: 'meetingRoom.nav.title' },
       },
       {
         path: paths.onboardingTemplates,

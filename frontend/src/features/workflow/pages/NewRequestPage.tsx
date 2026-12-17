@@ -28,6 +28,8 @@ import { ErrorAlert } from '../components/ErrorAlert';
 
 /** Most visible characters of a TEXT field (its HTML is cleaned and stored by the server, TASK-062). */
 const TEXT_MAX = 1000;
+/** Loại đơn chỉ do hệ thống gửi (tạm ứng, đặt phòng họp) — không cho tạo tay. */
+const SYSTEM_ONLY_TEMPLATES = new Set<string>(['ADVANCE_PURCHASE', 'MEETING_ROOM_BOOKING']);
 
 type FieldValue = string | number | Dayjs | [Dayjs | null, Dayjs | null] | null | undefined;
 type FieldValues = Record<string, FieldValue>;
@@ -185,7 +187,7 @@ export function NewRequestPage(): ReactElement {
   const submit = useSubmitRequest(companyId);
 
   const activeTypes = (types.data ?? []).filter(
-    (item) => item.status === 'ACTIVE' && item.templateCode !== 'ADVANCE_PURCHASE',
+    (item) => item.status === 'ACTIVE' && !SYSTEM_ONLY_TEMPLATES.has(item.templateCode ?? ''),
   );
   const selectedType = activeTypes.find((item) => item.id === selectedTypeId);
 

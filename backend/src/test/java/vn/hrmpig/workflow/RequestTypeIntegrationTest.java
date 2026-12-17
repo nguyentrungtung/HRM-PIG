@@ -49,7 +49,8 @@ class RequestTypeIntegrationTest extends IntegrationTestSupport {
           "Làm thêm giờ",
           "Công tác",
           "Tạm ứng mua sắm",
-          "Công văn đi");
+          "Công văn đi",
+          "Đặt phòng họp");
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;

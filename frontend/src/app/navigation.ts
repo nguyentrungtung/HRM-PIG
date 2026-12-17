@@ -158,6 +158,7 @@ const MENU: readonly MenuEntry[] = [
         label: 'correspondence.nav.registers',
         authority: 'CORRESPONDENCE:VIEW',
       },
+      { to: paths.meetingRooms, label: 'meetingRoom.nav.title', authority: 'CALENDAR:VIEW' },
     ],
   },
   {

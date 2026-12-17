@@ -3723,6 +3723,158 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/meeting-rooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Meeting rooms of a company (US-40)
+         * @description Any account with CALENDAR:VIEW in the company. Inactive rooms are listed only with includeInactive=true.
+         */
+        get: operations["listMeetingRooms"];
+        put?: never;
+        /**
+         * Add a meeting room
+         * @description Requires CALENDAR:CREATE. Name is unique in the company (case-insensitive) → 409 CAL_ROOM_NAME_TAKEN.
+         */
+        post: operations["createMeetingRoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/meeting-rooms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a meeting room
+         * @description Requires CALENDAR:UPDATE; optimistic lock version.
+         */
+        put: operations["updateMeetingRoom"];
+        post?: never;
+        /**
+         * Delete a meeting room, or deactivate it when it already has bookings
+         * @description Requires CALENDAR:DELETE.
+         */
+        delete: operations["deleteMeetingRoom"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/meeting-rooms/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active rooms and the bookings holding them on one day (US-40 grid)
+         * @description Any account with CALENDAR:VIEW. Lists PENDING (held) and CONFIRMED bookings of the day in Asia/Ho_Chi_Minh.
+         */
+        get: operations["meetingRoomSchedule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/room-bookings/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bookings made by the caller from a day on (default today)
+         * @description Needs CALENDAR:VIEW. Includes every status so the booker sees pending, rejected (with reason) and cancelled bookings.
+         */
+        get: operations["myRoomBookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/room-bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book a meeting room and invite attendees (US-40, US-41, BR-33)
+         * @description The caller needs CALENDAR:VIEW and an employee record in the company. Times are on 15-minute steps (Asia/Ho_Chi_Minh), on one day, not in the past, at most 90 days ahead (400 CAL_BOOKING_INVALID_SLOT). A room flagged requiresApproval creates a PENDING booking that holds the slot and is routed through the MEETING_ROOM_BOOKING request type; other rooms are CONFIRMED at once and appear on the attendees' calendars. Overlap with a PENDING or CONFIRMED booking of the room → 409 CAL_BOOKING_CONFLICT whose problem body carries `suggestions` (array of BookingSlotSuggestion, at most 3).
+         */
+        post: operations["createRoomBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/room-bookings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One booking (booker, attendees or CALENDAR:DELETE holders)
+         * @description Others get 404.
+         */
+        get: operations["getRoomBooking"];
+        /**
+         * Change a booking (booker only)
+         * @description Same rules as create. Moving the time or room of a booking in a room that needs approval cancels the open request and routes a new one (status back to PENDING). 409 CAL_BOOKING_NOT_EDITABLE once cancelled, rejected or started.
+         */
+        put: operations["updateRoomBooking"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/room-bookings/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a booking (booker, or CALENDAR:DELETE) and free the slot
+         * @description Cancels the open approval request, removes the attendees' calendar event. 409 CAL_BOOKING_NOT_EDITABLE when already cancelled or rejected.
+         */
+        post: operations["cancelRoomBooking"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/companies/{companyId}/onboarding-assignees": {
         parameters: {
             query?: never;
@@ -4576,7 +4728,7 @@ export interface components {
          * @description BR-09 template
          * @enum {string}
          */
-        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE" | "OUTGOING_LETTER";
+        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE" | "OUTGOING_LETTER" | "MEETING_ROOM_BOOKING";
         /** @enum {string} */
         FieldType: "TEXT" | "NUMBER" | "DATE" | "DATE_RANGE" | "SELECT" | "FILE";
         /**
@@ -6957,7 +7109,7 @@ export interface components {
         /** @enum {string} */
         RecurrenceRule: "NONE" | "DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY";
         /** @enum {string} */
-        EventSourceType: "COMPANY_EVENT" | "PERSONAL_EVENT" | "LEAVE" | "HOLIDAY" | "BIRTHDAY" | "CONTRACT_EXPIRY" | "DOCUMENT_EXPIRY";
+        EventSourceType: "COMPANY_EVENT" | "PERSONAL_EVENT" | "MEETING" | "LEAVE" | "HOLIDAY" | "BIRTHDAY" | "CONTRACT_EXPIRY" | "DOCUMENT_EXPIRY";
         AttendeeLabel: {
             /** Format: uuid */
             id: string;
@@ -7028,6 +7180,101 @@ export interface components {
             recurrenceRule: components["schemas"]["RecurrenceRule"];
             remindMinutesBefore?: number | null;
             editable: boolean;
+        };
+        MeetingRoomRequest: {
+            name: string;
+            capacity: number;
+            equipment?: string | null;
+            location?: string | null;
+            requiresApproval: boolean;
+            active: boolean;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        MeetingRoomResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            name: string;
+            capacity: number;
+            equipment?: string | null;
+            location?: string | null;
+            requiresApproval: boolean;
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        /** @enum {string} */
+        RoomBookingStatus: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED";
+        RoomBookingRequest: {
+            /** Format: uuid */
+            roomId: string;
+            title: string;
+            description?: string | null;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            attendeeEmployeeIds?: string[];
+            /** Format: int64 */
+            version?: number | null;
+        };
+        RoomBookingResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            roomId: string;
+            roomName: string;
+            title: string;
+            description?: string | null;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            status: components["schemas"]["RoomBookingStatus"];
+            /** Format: uuid */
+            bookerAccountId: string;
+            bookerName: string;
+            attendees: components["schemas"]["AttendeeLabel"][];
+            /** Format: uuid */
+            requestId?: string | null;
+            rejectionReason?: string | null;
+            editable: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        RoomScheduleBooking: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            roomId: string;
+            title: string;
+            bookerName: string;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            status: components["schemas"]["RoomBookingStatus"];
+            mine: boolean;
+        };
+        RoomScheduleResponse: {
+            /** Format: date */
+            date: string;
+            rooms: components["schemas"]["MeetingRoomResponse"][];
+            bookings: components["schemas"]["RoomScheduleBooking"][];
+        };
+        BookingConflictProblem: components["schemas"]["Problem"] & {
+            suggestions?: components["schemas"]["BookingSlotSuggestion"][];
+        };
+        /** @description A free slot of the same length offered in the `suggestions` of a CAL_BOOKING_CONFLICT problem */
+        BookingSlotSuggestion: {
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
         };
         /** @enum {string} */
         ChecklistKind: "ONBOARDING" | "OFFBOARDING";
@@ -13998,6 +14245,304 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    listMeetingRooms: {
+        parameters: {
+            query?: {
+                includeInactive?: boolean;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rooms ordered by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingRoomResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createMeetingRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingRoomRequest"];
+            };
+        };
+        responses: {
+            /** @description Created room */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingRoomResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    updateMeetingRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingRoomRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated room */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingRoomResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+        };
+    };
+    deleteMeetingRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted or deactivated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    meetingRoomSchedule: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rooms and bookings of the day */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomScheduleResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    myRoomBookings: {
+        parameters: {
+            query?: {
+                from?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bookings ordered by start */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomBookingResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createRoomBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Created booking */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomBookingResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            /** @description CAL_BOOKING_CONFLICT with free-slot suggestions, or another conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["BookingConflictProblem"];
+                };
+            };
+            422: components["responses"]["Problem"];
+        };
+    };
+    getRoomBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomBookingResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updateRoomBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoomBookingRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomBookingResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            /** @description CAL_BOOKING_CONFLICT with free-slot suggestions, or another conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["BookingConflictProblem"];
+                };
+            };
+            422: components["responses"]["Problem"];
+        };
+    };
+    cancelRoomBooking: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled booking */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomBookingResponse"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
         };
     };
     getOnboardingAssignees: {

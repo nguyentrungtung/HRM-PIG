@@ -66,6 +66,7 @@ export const paths = {
   incomingLetter: (id: string): string => `/correspondence/incoming/${encodeURIComponent(id)}`,
   outgoingLetters: '/correspondence/outgoing',
   outgoingLetter: (id: string): string => `/correspondence/outgoing/${encodeURIComponent(id)}`,
+  meetingRooms: '/meeting-rooms',
   onboardingTemplates: '/onboarding-templates',
   checklists: '/checklists',
   checklist: (id: string): string => `/checklists/${encodeURIComponent(id)}`,

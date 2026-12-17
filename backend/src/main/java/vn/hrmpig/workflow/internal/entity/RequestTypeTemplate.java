@@ -73,7 +73,13 @@ public enum RequestTypeTemplate {
       List.of(
           system("register_name", "Sổ công văn", FieldType.TEXT, List.of()),
           system("subject", "Trích yếu", FieldType.TEXT, List.of()),
-          system("recipient", "Nơi nhận", FieldType.TEXT, List.of())));
+          system("recipient", "Nơi nhận", FieldType.TEXT, List.of()))),
+  MEETING_ROOM_BOOKING(
+      "Đặt phòng họp",
+      List.of(
+          system("room", "Phòng họp", FieldType.TEXT, List.of()),
+          system("title", "Tiêu đề cuộc họp", FieldType.TEXT, List.of()),
+          system("slot", "Thời gian", FieldType.TEXT, List.of())));
 
   private final String displayName;
   private final List<FieldSpec> fields;
@@ -93,9 +99,9 @@ public enum RequestTypeTemplate {
     return fields;
   }
 
-  /** Whether this template may only be submitted via its owning module (TASK-061, TASK-071). */
+  /** Whether this template may only be submitted via its owning module (TASK-061/070/071). */
   public boolean systemOnly() {
-    return this == ADVANCE_PURCHASE || this == OUTGOING_LETTER;
+    return this == ADVANCE_PURCHASE || this == OUTGOING_LETTER || this == MEETING_ROOM_BOOKING;
   }
 
   /** Every template starts with one step: the direct manager (TASK-026). */

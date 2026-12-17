@@ -15,9 +15,11 @@ import vn.hrmpig.calendar.internal.entity.CalendarAttendee;
 import vn.hrmpig.calendar.internal.entity.CalendarAudienceType;
 import vn.hrmpig.calendar.internal.entity.CalendarEvent;
 import vn.hrmpig.calendar.internal.entity.CalendarEventScope;
+import vn.hrmpig.calendar.internal.entity.MeetingRoom;
 import vn.hrmpig.calendar.internal.entity.RecurrenceRule;
 import vn.hrmpig.calendar.internal.repository.CalendarAttendeeRepository;
 import vn.hrmpig.calendar.internal.repository.CalendarEventRepository;
+import vn.hrmpig.calendar.internal.repository.MeetingRoomRepository;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.organization.OrganizationFacade;
@@ -27,7 +29,7 @@ import vn.hrmpig.shared.devseed.DevSeedStep;
 
 /**
  * Seeds sample company events (weekly standup + unit training) and a personal reminder for each
- * demo company (TASK-050, TASK-069).
+ * demo company (TASK-050, TASK-069), plus two meeting rooms, one needing approval (TASK-070).
  */
 @Component
 @DevSeedOnly
@@ -37,6 +39,7 @@ class CalendarDevSeed implements DevSeedStep {
 
   private final CalendarEventRepository events;
   private final CalendarAttendeeRepository attendees;
+  private final MeetingRoomRepository rooms;
   private final OrganizationFacade organization;
   private final EmployeeFacade employees;
   private final Clock clock;
@@ -44,11 +47,13 @@ class CalendarDevSeed implements DevSeedStep {
   CalendarDevSeed(
       CalendarEventRepository events,
       CalendarAttendeeRepository attendees,
+      MeetingRoomRepository rooms,
       OrganizationFacade organization,
       EmployeeFacade employees,
       Clock clock) {
     this.events = events;
     this.attendees = attendees;
+    this.rooms = rooms;
     this.organization = organization;
     this.employees = employees;
     this.clock = clock;
@@ -65,6 +70,7 @@ class CalendarDevSeed implements DevSeedStep {
     LocalDate today = LocalDate.now(clock.withZone(RecurrenceExpander.VN_ZONE));
     for (String companyCode : context.companyCodes()) {
       UUID companyId = context.company(companyCode);
+      seedRooms(groupId, companyId);
       UUID hrAccount = accountOf(context.accountHolder(companyCode, "hr"));
       UUID staffAccount =
           accountOf(context.accountHolder(companyCode, DevSeedContext.STAFF_PREFIX));
@@ -143,6 +149,20 @@ class CalendarDevSeed implements DevSeedStep {
                 null,
                 15,
                 CalendarAudienceType.SELF)));
+  }
+
+  private void seedRooms(UUID groupId, UUID companyId) {
+    List<MeetingRoom.Details> samples =
+        List.of(
+            new MeetingRoom.Details(
+                "Phòng họp 1", 8, "Máy chiếu, bảng trắng", "Tầng 2", false, true),
+            new MeetingRoom.Details(
+                "Phòng VIP", 12, "Màn hình 75\", hội nghị trực tuyến", "Tầng 5", true, true));
+    for (MeetingRoom.Details details : samples) {
+      if (!rooms.existsByCompanyIdAndNameIgnoreCase(companyId, details.name())) {
+        rooms.save(new MeetingRoom(groupId, companyId, details));
+      }
+    }
   }
 
   private UUID accountOf(UUID employeeId) {

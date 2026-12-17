@@ -25,6 +25,7 @@ export interface LayerMeta {
 export const LAYER_META: Record<EventSourceType, LayerMeta> = {
   COMPANY_EVENT: { color: '#1d4ed8', tagLabel: 'CT' },
   PERSONAL_EVENT: { color: '#6d28d9', tagLabel: 'CN' },
+  MEETING: { color: '#0e7490', tagLabel: 'Họp' },
   LEAVE: { color: '#9a3412', tagLabel: 'Phép' },
   HOLIDAY: { color: '#b91c1c', tagLabel: 'Lễ' },
   BIRTHDAY: { color: '#9d174d', tagLabel: 'SN' },
@@ -35,6 +36,7 @@ export const LAYER_META: Record<EventSourceType, LayerMeta> = {
 export const BASE_LAYERS: readonly EventSourceType[] = [
   'COMPANY_EVENT',
   'PERSONAL_EVENT',
+  'MEETING',
   'LEAVE',
   'HOLIDAY',
   'BIRTHDAY',

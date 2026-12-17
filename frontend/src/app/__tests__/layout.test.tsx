@@ -408,6 +408,7 @@ describe('visibleMenu', () => {
       '/correspondence/incoming',
       '/correspondence/outgoing',
       '/correspondence/registers',
+      '/meeting-rooms',
       '/directory',
       '/org-chart',
       '/units',

@@ -1,28 +1,32 @@
 ---
-title: Module calendar — lịch công ty, cá nhân và sự kiện tự động
+title: Module calendar — lịch, phòng họp và đặt phòng
 category: reference
 status: active
 owner: backend
 updated: 2026-12-16
 ---
-# Module calendar — lịch công ty, cá nhân và sự kiện tự động
+# Module calendar — lịch, phòng họp và đặt phòng
 
 > [!NOTE]
 > Mô tả hệ thống **như hiện tại**. Sửa trong cùng PR với code đổi hành vi (`.agent/rules/project/documentation.md`).
 
 ## Mục đích và phạm vi hiện có
-Lịch hợp nhất theo công ty gồm sự kiện công ty (`COMPANY`), sự kiện cá nhân (`PERSONAL`), lặp lại (`NONE|DAILY|WEEKLY|MONTHLY|YEARLY`), nhắc sự kiện qua thông báo trong ứng dụng + email qua outbox Spring Modulith + ShedLock trên Redis, và 5 nguồn sự kiện tự động (`LEAVE`, `HOLIDAY`, `BIRTHDAY`, `CONTRACT_EXPIRY`, `DOCUMENT_EXPIRY` — US-44, US-45, UC-27, BR-36, TASK-069). Chưa làm: ngoại lệ một buổi đơn lẻ trong chuỗi lặp (`recurrence exception`), xuất/nhúng ICS bên ngoài.
+Lịch hợp nhất theo công ty gồm sự kiện công ty (`COMPANY`), sự kiện cá nhân (`PERSONAL`), lặp lại (`NONE|DAILY|WEEKLY|MONTHLY|YEARLY`), nhắc sự kiện qua thông báo trong ứng dụng + email qua outbox Spring Modulith + ShedLock trên Redis, và 5 nguồn sự kiện tự động (`LEAVE`, `HOLIDAY`, `BIRTHDAY`, `CONTRACT_EXPIRY`, `DOCUMENT_EXPIRY` — US-44, US-45, UC-27, BR-36, TASK-069). Phòng họp và đặt phòng có duyệt (US-40, US-41, UC-24, BR-33, TASK-070): danh mục phòng, lưới phòng theo ngày bước 15 phút, chống đặt trùng bằng exclusion constraint, gợi ý giờ trống, mời người tham dự (hiện trên lịch + nhắc khi đã xác nhận), phòng cần duyệt đi luồng loại đơn hệ thống `MEETING_ROOM_BOOKING`. Chưa làm: ngoại lệ một buổi đơn lẻ trong chuỗi lặp (`recurrence exception`), xuất/nhúng ICS bên ngoài.
 
 | Thành phần | Vị trí |
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/calendar/` (`CalendarFacade`, `EventReminderDue`, `internal/{controller,service,repository,entity,dto}`) |
-| Frontend | `frontend/src/features/calendar/` (`/calendar`) |
-| Migration | `V202612161600__calendar_module.sql`, `V202612161610__iam_add_calendar_permission.sql`, `V202612161620__notification_add_event_reminder_kind.sql` |
-| Tests | `RecurrenceExpanderTest`, `BirthdayMatcherTest`, `CalendarRepositoryIntegrationTest`, `CalendarEventIntegrationTest`, `CalendarFeedIntegrationTest`, `CalendarReminderIntegrationTest`, `calendar.test.tsx`, `e2e/calendar.spec.ts`; ca kiểm thử [TASK-069](../qa/TASK-069.md) |
+| Frontend | `frontend/src/features/calendar/` (`/calendar`, `/meeting-rooms`: `MeetingRoomsPage`, `RoomScheduleGrid`, `RoomBookingModal`, `MyRoomBookings`, `MeetingRoomCatalog`) |
+| Migration | `V202612161600__calendar_module.sql`, `V202612161610__iam_add_calendar_permission.sql`, `V202612161620__notification_add_event_reminder_kind.sql`, `V202612162300__calendar_meeting_rooms.sql`, `V202612162310__workflow_add_meeting_room_template.sql` |
+| Tests | `RecurrenceExpanderTest`, `BirthdayMatcherTest`, `CalendarRepositoryIntegrationTest`, `CalendarEventIntegrationTest`, `CalendarFeedIntegrationTest`, `CalendarReminderIntegrationTest`, `calendar.test.tsx`, `e2e/calendar.spec.ts`; phòng họp: `BookingSlotRulesTest`, `FreeSlotFinderTest`, `MeetingRoomIntegrationTest`, `RoomBookingIntegrationTest`, `RoomBookingApprovalIntegrationTest`, `meetingRooms.test.tsx`, `e2e/meeting-rooms.spec.ts`; ca kiểm thử [TASK-069](../qa/TASK-069.md), [TASK-070](../qa/TASK-070.md) |
 
 ## Dữ liệu
 - `cal_event`: sự kiện theo công ty (`scope`: `COMPANY|PERSONAL`, `owner_account_id`, `audience_type`: `COMPANY|TARGETED|SELF`, `recurrence_rule`, `recurrence_until`, `remind_minutes_before`, `last_reminded_occurrence_at`, `@Version`) + RLS `app_company_visible`.
 - `cal_attendee`: đối tượng mời khi `audience_type = TARGETED` (`target_type`: `UNIT|EMPLOYEE`, `target_id`), RLS qua `cal_event` cha.
+- `cal_event.booking_id`: sự kiện là bản hiển thị của một lượt đặt phòng (lớp `MEETING`), chỉ sửa/xoá qua lượt đặt.
+- `cal_room`: phòng họp theo công ty (tên duy nhất không phân biệt hoa thường, sức chứa, thiết bị, vị trí, `requires_approval`, `active`).
+- `cal_booking`: lượt đặt (`PENDING` giữ chỗ khi chờ duyệt, `CONFIRMED`, `REJECTED` + `rejection_reason`, `CANCELLED`; `request_id` của luồng duyệt; `event_id` sự kiện lịch) + **exclusion constraint** `ex_cal_booking_room_overlap` trên `[start_at, end_at)` của lượt `PENDING|CONFIRMED` cùng phòng.
+- `cal_booking_attendee`: nhân viên được mời.
 - Chi tiết cột: [data-model](../architecture/data-model.md).
 
 ## API & Quyền (`docs/api/openapi.yaml`)
@@ -35,6 +39,15 @@ Lịch hợp nhất theo công ty gồm sự kiện công ty (`COMPANY`), sự k
   - `CONTRACT_EXPIRY`, `DOCUMENT_EXPIRY`: chỉ tài khoản có `EMPLOYEES:UPDATE` (hợp đồng) hoặc `DOCUMENTS:UPDATE` (giấy tờ) mới thấy.
 - `POST /api/v1/companies/{companyId}/calendar/events`, `GET/PUT/DELETE /api/v1/calendar/events/{id}`: tạo/sửa/xoá sự kiện `COMPANY` yêu cầu `CALENDAR:CREATE/UPDATE/DELETE`; sự kiện `PERSONAL` chỉ chính chủ sở hữu được thao tác; khoá lạc quan qua `version`.
 
+### Phòng họp & đặt phòng (TASK-070)
+- `GET/POST /api/v1/companies/{companyId}/meeting-rooms` (xem: `CALENDAR:VIEW`; thêm: `CALENDAR:CREATE`), `PUT/DELETE /api/v1/meeting-rooms/{id}` (`CALENDAR:UPDATE/DELETE`; xoá phòng đã có lượt đặt = ngừng dùng).
+- `GET /api/v1/companies/{companyId}/meeting-rooms/schedule?date=`: phòng đang dùng + lượt `PENDING|CONFIRMED` trong ngày (tiêu đề + tên người đặt hiện cho mọi người trong công ty).
+- `POST /api/v1/companies/{companyId}/room-bookings`, `GET/PUT /api/v1/room-bookings/{id}`, `POST /api/v1/room-bookings/{id}/cancel`, `GET …/room-bookings/mine`. Người đặt phải có hồ sơ nhân viên trong công ty; sửa: chỉ người đặt; huỷ: người đặt hoặc `CALENDAR:DELETE`; xem: người đặt, người được mời, `CALENDAR:DELETE`.
+- Quy tắc giờ (`BookingSlotRules`): bước 15 phút theo giờ VN, trong một ngày, chưa bắt đầu, ngày bắt đầu ≤ hôm nay + 90 → ngược lại `400 CAL_BOOKING_INVALID_SLOT`.
+- Trùng giờ: kiểm trước bằng truy vấn → `409 CAL_BOOKING_CONFLICT` kèm `suggestions` (≤ 3 khung trống cùng thời lượng trong 07:00–20:00, gần giờ yêu cầu nhất — `FreeSlotFinder`); hai yêu cầu đồng thời lọt qua bước kiểm trước thì exclusion constraint (`23P01`) chặn → `409` không kèm gợi ý.
+- Phòng thường → `CONFIRMED` ngay và `RoomBookingEventSync` tạo sự kiện `COMPANY`/`TARGETED` (người mời + người đặt, `location` = tên phòng, nhắc 15 phút). Phòng `requires_approval` → `PENDING`, gọi `WorkflowFacade.submitSystemRequest(…, "MEETING_ROOM_BOOKING", {room, title, slot})`; `RoomBookingWorkflowListener` nghe `RequestDecided`: `APPROVED` → xác nhận + tạo sự kiện, `REJECTED` → giải phóng chỗ + lưu lý do, `CANCELLED/REVOKED` → huỷ. Thông báo người duyệt / lý do từ chối do `notification` sẵn có.
+- Đổi giờ/phòng của lượt ở phòng cần duyệt → huỷ yêu cầu đang mở (bằng tài khoản người đặt) và gửi duyệt lại; chuyển sang phòng thường → xác nhận luôn.
+
 ## Nhắc sự kiện & Liên quan module khác
 - `CalendarReminderScheduler` chạy mỗi phút theo `app.calendar.reminder-cron` (bảo vệ bằng `@SchedulerLock` trên Redis qua `SchedulerLockConfig`), tính các lần xuất hiện đến hạn nhắc `[start - remindMinutesBefore, start]` chưa gửi và cập nhật `last_reminded_occurrence_at` rồi phát `EventReminderDue`.
 - `notification` (`CalendarNotificationListener`) lắng nghe `EventReminderDue`, lưu thông báo `NotificationKind.EVENT_REMINDER` và đẩy email qua outbox Spring Modulith.
@@ -43,8 +56,10 @@ Lịch hợp nhất theo công ty gồm sự kiện công ty (`COMPANY`), sự k
 
 ## Điểm dễ sai
 - Mọi tính toán ngày/tháng, ranh giới 29/02 (`BirthdayMatcher`) và chuỗi lặp `MONTHLY`/`YEARLY` cuối tháng (`RecurrenceExpander`) chạy theo múi giờ `Asia/Ho_Chi_Minh`.
+- Lỗi exclusion constraint làm hỏng transaction: không truy vấn tiếp sau `saveAndFlush` lỗi — gợi ý giờ trống được tính ở bước kiểm trước.
+- Ràng buộc CHECK `wf_request_type.template_code` liệt kê cứng mọi mẫu: thêm mẫu mới phải giữ đủ các giá trị của nhánh khác (vd. `OUTGOING_LETTER`).
 - Với sự kiện `PERSONAL`, không dùng `CallerAccess.reaches(...)` vì HR/Admin có `DataScope.COMPANY` vẫn không được xem lịch cá nhân của nhân viên khác.
 - Truyền `Boolean allDay` dạng boxed trên DTO Jackson 3 để tránh lỗi `400` khi thiếu trường hoặc `null`.
 
 ## Nguồn
-US-44, US-45, UC-27, FR-54, FR-55, BR-36 (`docs/ba/`) · TASK-069.
+US-44, US-45, UC-27, FR-54, FR-55, BR-36 · US-40, US-41, UC-24, FR-50, FR-51, BR-33 (`docs/ba/`) · TASK-069, TASK-070.

@@ -4,6 +4,7 @@ package vn.hrmpig.calendar.internal.dto;
 public enum EventSourceType {
   COMPANY_EVENT,
   PERSONAL_EVENT,
+  MEETING,
   LEAVE,
   HOLIDAY,
   BIRTHDAY,
