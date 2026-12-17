@@ -3,7 +3,7 @@ title: Module workflow — loại đơn và luồng phê duyệt
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 # Module workflow — loại đơn và luồng phê duyệt
 
@@ -18,7 +18,7 @@ Danh mục loại đơn của từng công ty (BR-09), luồng phê duyệt tu�
 | Backend | `backend/src/main/java/vn/hrmpig/workflow/` (`WorkflowFacade`, `internal/{controller,service,repository,entity,dto}`) + cổng `LeaveBalancePort`, `PeriodLockPort`, sự kiện `RequestSubmitted`, `RequestDecided`, `RequestStepOverdue` |
 | Frontend | `frontend/src/features/workflow/` — `/request-types`, `/request-types/:id`, `/requests`, `/requests/new`, `/requests/:id`, `/requests/pending-approval`, `/delegations` |
 | Migration | `V202612112120`..`V202612112300`, `V202612161400__workflow_delegation_and_reminder.sql` |
-| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `RequestSubmitIntegrationTest`, `RequestDecisionIntegrationTest`, `RequestQueryIntegrationTest`, `DelegationResolverTest`, `DelegationIntegrationTest`, `ApprovalReminderIntegrationTest`, `workflow.test.tsx`, `requests.test.tsx`, `delegations.test.tsx`; ca kiểm thử [TASK-030](../qa/TASK-030.md) |
+| Test | `RequestTypeIntegrationTest`, `RoutePreviewIntegrationTest`, `ApproverResolverTest`, `RequestDevSeedTest`, `RequestSubmitIntegrationTest`, `RequestDecisionIntegrationTest`, `RequestQueryIntegrationTest`, `DelegationResolverTest`, `DelegationIntegrationTest`, `ApprovalReminderIntegrationTest`, `DevSeedIntegrationTest`, `workflow.test.tsx`, `requests.test.tsx`, `delegations.test.tsx`; ca kiểm thử [TASK-030](../qa/TASK-030.md), [TASK-082](../qa/TASK-082.md) |
 
 ## Dữ liệu
 Bảng `wf_request_type` (loại đơn), `wf_request_field` (trường, theo `position`), `wf_route_step` (bước, theo `position`) —
@@ -94,6 +94,7 @@ Vai trò mẫu: Quản trị có đủ `REQUEST_TYPES:*`; HR có VIEW/CREATE/UPD
 - `V202612161400__workflow_delegation_and_reminder.sql`: thêm `wf_delegation` (ràng buộc GiST `ex_wf_delegation_overlap` chống trùng khoảng ngày còn hiệu lực), thêm `opened_at`/`reminded_at` trên `wf_request_step`, thêm `delegated_from_account_id`/`delegated_from_name` trên `wf_request_approver`.
 - Tạo / thu hồi uỷ quyền: `POST/GET /api/v1/companies/{companyId}/delegations` (`REQUESTS:APPROVE` để tạo; bất kỳ ai nhận đều xem được), `POST /api/v1/delegations/{id}/revoke` (ngừng áp dụng cho các bước mở mới sau thời điểm thu hồi; đơn đang chờ sẵn ở bước cũ giữ nguyên người đã giao). Chống bắc cầu A→B→C (422 `WORKFLOW_DELEGATION_CHAIN`), tự uỷ quyền (`WORKFLOW_DELEGATION_SELF`), trùng ngày (409 `WORKFLOW_DELEGATION_OVERLAP`).
 - Nhắc duyệt quá hạn (`ApprovalReminderScheduler`, `@Scheduled` mỗi 15 phút): bước `PENDING` mở lâu hơn `approvalReminderHours` giờ (1–168h, cấu hình qua `GET/PUT /api/v1/companies/{companyId}/workflow-settings` quyền `REQUEST_TYPES:VIEW`/`UPDATE`) và chưa nhắc (`reminded_at is null`) được phát sự kiện `RequestStepOverdue` một lần duy nhất.
+- Dữ liệu mẫu dev (`RequestDevSeed`, `@DevSeedOnly`, `order = 60`, dùng `Clock` múi giờ `Asia/Ho_Chi_Minh`, `TASK-062`, `TASK-082`): tạo 4 đơn `ANNUAL_LEAVE` đủ 4 trạng thái (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`) và 1 uỷ quyền duyệt sắp tới (`wf_delegation`, `ACTIVE`, `today + 14`..`today + 17`, `quanly` → `hr`) để màn hình `/delegations` có dữ liệu mà không chuyển hướng các đơn `PENDING` hiện tại; bỏ qua an toàn khi thiếu tài khoản demo hoặc đã trùng khoảng ngày.
 
 ## Điểm dễ sai
 - Điều kiện trỏ tới **id** trường: trường mới chưa có id tới khi lưu, nên chỉ đặt điều kiện trên trường đã lưu.

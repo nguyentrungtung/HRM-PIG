@@ -3,7 +3,7 @@ title: Module notification — thông báo, email outbox và thông báo nội b
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 # Module notification — thông báo, email outbox và thông báo nội bộ
 
@@ -18,7 +18,7 @@ Chuông thông báo trong ứng dụng, theo dõi trạng thái gửi email đ�
 | Backend | `backend/src/main/java/vn/hrmpig/notification/` (`NotificationFacade` + `internal/{controller,service,repository,entity,dto}`) |
 | Frontend | `frontend/src/features/notification/` — `NotificationBell` (trên header), `/notifications`, `/announcements`, `/announcements/:id` |
 | Migration | `V202612161410__notification_module.sql` (`ntf_announcement`, `ntf_announcement_attachment`, `ntf_notification`) |
-| Test | `NotificationIntegrationTest`, `AnnouncementIntegrationTest`, `notification.test.tsx`; ca kiểm thử [TASK-030](../qa/TASK-030.md) |
+| Test | `NotificationDevSeedTest`, `NotificationIntegrationTest`, `AnnouncementIntegrationTest`, `DevSeedIntegrationTest`, `notification.test.tsx`; ca kiểm thử [TASK-030](../qa/TASK-030.md), [TASK-082](../qa/TASK-082.md) |
 
 ## Dữ liệu
 Bảng `ntf_announcement` (thông báo nội bộ), `ntf_announcement_attachment` (tệp đính kèm `announcement_id + attachment_id`), `ntf_notification` (thông báo cá nhân, `kind`, `read_at`, `email_sent_at`). Chi tiết: [data-model](../architecture/data-model.md). Cả ba bảng đều bật RLS theo `app_company_visible(group_id, company_id)`.
@@ -49,3 +49,9 @@ Hợp đồng: tag `notification` trong [openapi.yaml](../api/openapi.yaml).
 - employee: `activeEmployees`, `profileByAccount`.
 - identity: `emailsByAccountIds`.
 - document: `AttachmentFacade` (lưu, đọc, quét virus fail-closed).
+
+## Dữ liệu mẫu dev (`NotificationDevSeed`, TASK-082)
+- `NotificationDevSeed` (`@DevSeedOnly`, `order = 90`, cuối chuỗi `DevSeedStep`) tạo cho mỗi công ty demo (`PIG`, `FEED`) 2 `ntf_announcement` đã lọc qua `HtmlSanitizer.clean`:
+  1. Thông báo toàn công ty (`COMPANY`, tác giả `hr`, `publishedAt = now - 2d`) gửi tới toàn bộ tài khoản đang làm hợp lệ (4 người; đánh dấu đã đọc `now - 1d` cho `hr` và `quanly`, để `admin` và `nhanvien` chưa đọc).
+  2. Thông báo đơn vị (`UNIT`, nhắm `managedUnit`, tác giả `quanly`, `publishedAt = now - 1d`) gửi tới các tài khoản đang làm thuộc `organization.unitSubtree(managedUnit)` (3 người `hr`, `quanly`, `nhanvien`, loại `admin` ở đơn vị cha; đánh dấu đã đọc `publishedAt` cho `quanly`).
+- Lưu trực tiếp `Announcement` và `Notification` (`kind = ANNOUNCEMENT`, `emailSentAt = publishedAt`) nên không phát sự kiện outbox email lúc dựng dev và không phụ thuộc S3/ClamAV. Idempotent theo công ty và bỏ qua an toàn khi thiếu tài khoản demo (`APP_SEED_PASSWORD` rỗng).
