@@ -118,6 +118,51 @@ public final class HrFixture implements AutoCloseable {
     return read(created).get("id").asString();
   }
 
+  /** Reads the generated employee code of an employee created in this fixture. */
+  public String employeeCode(String employeeId) {
+    HttpResponse<String> res = admin.get("/api/v1/employees/" + employeeId);
+    assertThat(res.statusCode()).as(res.body()).isEqualTo(200);
+    return read(res).get("code").asString();
+  }
+
+  /** Creates a custom role in {@code companyId}, assigns a fresh account to it, and logs in. */
+  public ApiClient userWithCustomRole(
+      String companyId,
+      String scope,
+      String unitId,
+      boolean viewSensitive,
+      List<Map<String, String>> permissions) {
+    HttpResponse<String> roleRes =
+        admin.post(
+            "/api/v1/companies/" + companyId + "/roles",
+            write(
+                Map.of(
+                    "name",
+                    "Custom " + suffix(),
+                    "scope",
+                    scope,
+                    "viewSensitive",
+                    viewSensitive,
+                    "permissions",
+                    permissions)));
+    assertThat(roleRes.statusCode()).as(roleRes.body()).isEqualTo(201);
+    String roleId = read(roleRes).get("id").asString();
+    String email = accountWithEmail("custom-" + suffix().toLowerCase() + "@test.vn");
+    String accId =
+        owner()
+            .queryForObject(
+                "select id::text from iam_account where email = ?", String.class, email);
+    Map<String, Object> body = new LinkedHashMap<>();
+    body.put("roleId", roleId);
+    if (unitId != null) {
+      body.put("unitId", unitId);
+    }
+    HttpResponse<String> assign =
+        admin.put("/api/v1/accounts/" + accId + "/companies/" + companyId + "/role", write(body));
+    assertThat(assign.statusCode()).as(assign.body()).isIn(200, 201, 204);
+    return login(email);
+  }
+
   /** A valid create body with the required fields only. */
   public static Map<String, Object> profile(
       String companyId, String unitId, String nationalId, String email) {

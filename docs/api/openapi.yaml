@@ -4353,6 +4353,54 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /asset-opening-import-template:
+    get:
+      tags: [asset]
+      operationId: downloadAssetOpeningImportTemplate
+      summary: Excel template for opening assets
+      description: >-
+        The .xlsx template with header columns and sheet "Hướng dẫn" describing each column (US-53, BR-44).
+        Requires an authenticated caller.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/assets/opening-imports:
+    post:
+      tags: [asset]
+      operationId: importOpeningAssets
+      summary: Import opening assets from Excel (idempotent upsert)
+      description: >-
+        US-53, BR-44. Requires ASSETS:CREATE in the company (403); assigned employees must lie inside caller data scope.
+        File <= 10 MB, <= 5 000 rows, strict dd/MM/yyyy dates. All-or-nothing: any invalid row aborts with 422
+        COMMON_IMPORT_ROWS_INVALID and writes zero rows. Re-importing updates idempotently by (company_id, upper(code))
+        and appends AssetEvent only when holder/placement actually changes.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Every row was upserted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
   /asset-types:
     get:
       tags: [asset]
@@ -5836,6 +5884,149 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/employees/{employeeId}/salaries:
+    get:
+      tags: [payroll]
+      operationId: listEmployeeSalaries
+      summary: List effective-dated salary history and current effective salary of an employee
+      description: Requires PAYROLL:VIEW and SENSITIVE:VIEW in the company, with the employee inside caller data scope (BR-03). Logs VIEW_SENSITIVE in audit_log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: asOf, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Employee salary overview and history ordered newest effectiveFrom first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeSalaryOverviewResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [payroll]
+      operationId: createEmployeeSalary
+      summary: Create an effective-dated salary record for an employee
+      description: Requires PAYROLL:CREATE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Encrypts sensitive fields and logs CREATE in audit_log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeSalaryRequest" }
+      responses:
+        "201":
+          description: Created employee salary record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeSalaryResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/employees/{employeeId}/salaries/{salaryId}:
+    put:
+      tags: [payroll]
+      operationId: updateEmployeeSalary
+      summary: Update an effective-dated salary record for an employee
+      description: Requires PAYROLL:UPDATE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Uses optimistic locking and logs UPDATE in audit_log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: salaryId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeSalaryRequest" }
+      responses:
+        "200":
+          description: Updated employee salary record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeSalaryResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [payroll]
+      operationId: deleteEmployeeSalary
+      summary: Delete an effective-dated salary record for an employee
+      description: Requires PAYROLL:DELETE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Logs DELETE in audit_log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: salaryId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+  /salary-opening-import-template:
+    get:
+      tags: [payroll]
+      operationId: downloadSalaryOpeningImportTemplate
+      summary: Excel template for opening employee salary profiles
+      description: >-
+        The .xlsx template with header columns and sheet "Hướng dẫn" describing each column (US-53, BR-44).
+        Requires an authenticated caller.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/employee-salaries/opening-imports:
+    post:
+      tags: [payroll]
+      operationId: importOpeningEmployeeSalaries
+      summary: Import opening employee salary profiles from Excel (idempotent upsert)
+      description: >-
+        US-53, BR-44. Requires PAYROLL:CREATE and SENSITIVE:VIEW in the company (403); employees must lie inside caller
+        data scope. File <= 10 MB, <= 5 000 rows, strict dd/MM/yyyy dates. All-or-nothing: any invalid row aborts with
+        422 COMMON_IMPORT_ROWS_INVALID and writes zero rows. Re-importing updates idempotently by
+        (company_id, employee_id, effective_from) and records audit_log entries without values.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Every row was upserted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
   /companies/{companyId}/calendar/events:
     get:
       tags: [calendar]
@@ -9698,6 +9889,68 @@ components:
         id: { type: string, format: uuid }
         code: { type: string }
         fullName: { type: string }
+    EmployeeSalaryRequest:
+      type: object
+      required: [effectiveFrom, baseSalary, insuranceSalary]
+      properties:
+        effectiveFrom: { type: string, format: date }
+        baseSalary: { type: integer, format: int64, minimum: 0, maximum: 999999999999 }
+        insuranceSalary: { type: integer, format: int64, minimum: 0, maximum: 999999999999 }
+        taxableAllowance: { type: [integer, "null"], format: int64, minimum: 0, maximum: 999999999999 }
+        nonTaxableAllowance: { type: [integer, "null"], format: int64, minimum: 0, maximum: 999999999999 }
+        allowanceDetail: { type: [string, "null"], maxLength: 500 }
+        dependentsCount: { type: [integer, "null"], minimum: 0, maximum: 50 }
+        bankAccount: { type: [string, "null"], maxLength: 50 }
+        bankName: { type: [string, "null"], maxLength: 120 }
+        bankBranch: { type: [string, "null"], maxLength: 120 }
+        note: { type: [string, "null"], maxLength: 500 }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    EmployeeSalaryResponse:
+      type: object
+      required:
+        - id
+        - companyId
+        - employeeId
+        - effectiveFrom
+        - baseSalary
+        - insuranceSalary
+        - taxableAllowance
+        - nonTaxableAllowance
+        - dependentsCount
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        effectiveFrom: { type: string, format: date }
+        baseSalary: { type: integer, format: int64 }
+        insuranceSalary: { type: integer, format: int64 }
+        taxableAllowance: { type: integer, format: int64 }
+        nonTaxableAllowance: { type: integer, format: int64 }
+        allowanceDetail: { type: [string, "null"] }
+        dependentsCount: { type: integer }
+        bankAccount: { type: [string, "null"] }
+        bankName: { type: [string, "null"] }
+        bankBranch: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        version: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    EmployeeSalaryOverviewResponse:
+      type: object
+      required: [employeeId, asOf, history]
+      properties:
+        employeeId: { type: string, format: uuid }
+        asOf: { type: string, format: date }
+        effective:
+          oneOf:
+            - { $ref: "#/components/schemas/EmployeeSalaryResponse" }
+            - { type: "null" }
+        history:
+          type: array
+          items: { $ref: "#/components/schemas/EmployeeSalaryResponse" }
     CalendarEventScope:
       type: string
       enum: [COMPANY, PERSONAL]
