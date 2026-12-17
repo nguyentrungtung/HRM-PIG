@@ -179,10 +179,11 @@ public class AccountService {
     return toLegacyResponse(account, held, assigner.rolesById(held));
   }
 
-  /** Locks the account; its sessions end on their next request (AC5). */
+  /** Locks the account and ends all its active sessions immediately (AC5, ADR-0004). */
   @Transactional
   public void lock(UUID id) {
     loadManaged(id, Action.UPDATE).disable();
+    sessions.endAll(id);
     IdentityAudit.recordAccount(
         audit,
         IdentityAudit.singleCompanyOrNull(assignments.findByAccountId(id)),

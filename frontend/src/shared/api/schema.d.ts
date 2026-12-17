@@ -2595,6 +2595,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/asset-opening-import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Excel template for opening assets
+         * @description The .xlsx template with header columns and sheet "Hướng dẫn" describing each column (US-53, BR-44). Requires an authenticated caller.
+         */
+        get: operations["downloadAssetOpeningImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/assets/opening-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import opening assets from Excel (idempotent upsert)
+         * @description US-53, BR-44. Requires ASSETS:CREATE in the company (403); assigned employees must lie inside caller data scope. File <= 10 MB, <= 5 000 rows, strict dd/MM/yyyy dates. All-or-nothing: any invalid row aborts with 422 COMMON_IMPORT_ROWS_INVALID and writes zero rows. Re-importing updates idempotently by (company_id, upper(code)) and appends AssetEvent only when holder/placement actually changes.
+         */
+        post: operations["importOpeningAssets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/asset-types": {
         parameters: {
             query?: never;
@@ -3191,6 +3231,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Real-time Server-Sent Events stream for the current account's notifications in the company
+         * @description Opens a long-lived text/event-stream connection (ADR-0024) delivering named SSE events (`connected`, `notification` with JSON `NotificationStreamEvent` carrying no PII, and periodic heartbeat comments). Rotates cleanly after 4 minutes and closes immediately on logout, session expiry, revocation, or account lock.
+         */
+        get: operations["streamNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -3665,6 +3725,94 @@ export interface paths {
          */
         put: operations["updatePayrollOvertimeRates"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/employees/{employeeId}/salaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List effective-dated salary history and current effective salary of an employee
+         * @description Requires PAYROLL:VIEW and SENSITIVE:VIEW in the company, with the employee inside caller data scope (BR-03). Logs VIEW_SENSITIVE in audit_log.
+         */
+        get: operations["listEmployeeSalaries"];
+        put?: never;
+        /**
+         * Create an effective-dated salary record for an employee
+         * @description Requires PAYROLL:CREATE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Encrypts sensitive fields and logs CREATE in audit_log.
+         */
+        post: operations["createEmployeeSalary"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/employees/{employeeId}/salaries/{salaryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update an effective-dated salary record for an employee
+         * @description Requires PAYROLL:UPDATE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Uses optimistic locking and logs UPDATE in audit_log.
+         */
+        put: operations["updateEmployeeSalary"];
+        post?: never;
+        /**
+         * Delete an effective-dated salary record for an employee
+         * @description Requires PAYROLL:DELETE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Logs DELETE in audit_log.
+         */
+        delete: operations["deleteEmployeeSalary"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/salary-opening-import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Excel template for opening employee salary profiles
+         * @description The .xlsx template with header columns and sheet "Hướng dẫn" describing each column (US-53, BR-44). Requires an authenticated caller.
+         */
+        get: operations["downloadSalaryOpeningImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/employee-salaries/opening-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import opening employee salary profiles from Excel (idempotent upsert)
+         * @description US-53, BR-44. Requires PAYROLL:CREATE and SENSITIVE:VIEW in the company (403); employees must lie inside caller data scope. File <= 10 MB, <= 5 000 rows, strict dd/MM/yyyy dates. All-or-nothing: any invalid row aborts with 422 COMMON_IMPORT_ROWS_INVALID and writes zero rows. Re-importing updates idempotently by (company_id, employee_id, effective_from) and records audit_log entries without values.
+         */
+        post: operations["importOpeningEmployeeSalaries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6607,6 +6755,16 @@ export interface components {
             updated: number;
         };
         /** @enum {string} */
+        NotificationStreamReason: "CREATED" | "READ";
+        NotificationStreamEvent: {
+            reason: components["schemas"]["NotificationStreamReason"];
+            kind?: components["schemas"]["NotificationKind"] | null;
+            /** Format: uuid */
+            notificationId?: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+        };
+        /** @enum {string} */
         AnnouncementTargetType: "COMPANY" | "UNIT";
         AnnouncementAttachmentResponse: {
             /** Format: uuid */
@@ -6866,6 +7024,19 @@ export interface components {
             totalCount: number;
             items: components["schemas"]["DashboardPendingRequestItem"][];
         };
+        MonthlyHeadcountTrendPoint: {
+            month: string;
+            /** Format: int64 */
+            opening: number;
+            /** Format: int64 */
+            joined: number;
+            /** Format: int64 */
+            left: number;
+            /** Format: int64 */
+            closing: number;
+            /** Format: double */
+            turnoverRatePct: number;
+        };
         HrDashboardResponse: {
             month: string;
             /** Format: date */
@@ -6889,6 +7060,7 @@ export interface components {
             expiringDocuments: components["schemas"]["ExpiringDocumentsWidget"];
             birthdays: components["schemas"]["BirthdaysWidget"];
             pendingRequests: components["schemas"]["PendingRequestsWidget"];
+            monthlyTrend: components["schemas"]["MonthlyHeadcountTrendPoint"][];
         };
         OrgChartCompany: {
             /** Format: uuid */
@@ -7101,6 +7273,64 @@ export interface components {
             id: string;
             code: string;
             fullName: string;
+        };
+        EmployeeSalaryRequest: {
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: int64 */
+            baseSalary: number;
+            /** Format: int64 */
+            insuranceSalary: number;
+            /** Format: int64 */
+            taxableAllowance?: number | null;
+            /** Format: int64 */
+            nonTaxableAllowance?: number | null;
+            allowanceDetail?: string | null;
+            dependentsCount?: number | null;
+            bankAccount?: string | null;
+            bankName?: string | null;
+            bankBranch?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
+        EmployeeSalaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            effectiveFrom: string;
+            /** Format: int64 */
+            baseSalary: number;
+            /** Format: int64 */
+            insuranceSalary: number;
+            /** Format: int64 */
+            taxableAllowance: number;
+            /** Format: int64 */
+            nonTaxableAllowance: number;
+            allowanceDetail?: string | null;
+            dependentsCount: number;
+            bankAccount?: string | null;
+            bankName?: string | null;
+            bankBranch?: string | null;
+            note?: string | null;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        EmployeeSalaryOverviewResponse: {
+            /** Format: uuid */
+            employeeId: string;
+            /** Format: date */
+            asOf: string;
+            effective?: components["schemas"]["EmployeeSalaryResponse"] | null;
+            history: components["schemas"]["EmployeeSalaryResponse"][];
         };
         /** @enum {string} */
         CalendarEventScope: "COMPANY" | "PERSONAL";
@@ -12231,6 +12461,59 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    downloadAssetOpeningImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    importOpeningAssets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Every row was upserted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
     listAssetTypes: {
         parameters: {
             query: {
@@ -13312,6 +13595,35 @@ export interface operations {
             404: components["responses"]["Problem"];
         };
     };
+    streamNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-Sent Events stream (`connected`, `notification`, heartbeat comments) */
+            200: {
+                headers: {
+                    /** @description Disables reverse-proxy response buffering */
+                    "X-Accel-Buffering"?: "no";
+                    /** @description Disables response caching and transformations */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["NotificationStreamEvent"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
+        };
+    };
     markNotificationRead: {
         parameters: {
             query?: never;
@@ -14104,6 +14416,180 @@ export interface operations {
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             409: components["responses"]["Problem"];
+        };
+    };
+    listEmployeeSalaries: {
+        parameters: {
+            query?: {
+                asOf?: string;
+            };
+            header?: never;
+            path: {
+                companyId: string;
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Employee salary overview and history ordered newest effectiveFrom first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeSalaryOverviewResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    createEmployeeSalary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                employeeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeSalaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created employee salary record */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeSalaryResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    updateEmployeeSalary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                employeeId: string;
+                salaryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeSalaryRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated employee salary record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeSalaryResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteEmployeeSalary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+                employeeId: string;
+                salaryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    downloadSalaryOpeningImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    importOpeningEmployeeSalaries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Every row was upserted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
         };
     };
     listCalendarEvents: {

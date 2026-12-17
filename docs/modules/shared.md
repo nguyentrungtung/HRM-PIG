@@ -3,7 +3,7 @@ title: Module shared — nền dùng chung (tenant, lỗi, mã hoá, cache, dữ
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 # Module shared — nền dùng chung
 
@@ -38,7 +38,7 @@ request):
 
 ## Lỗi và phản hồi API
 - Mọi lỗi là RFC 9457 problem details có thêm `code` và `correlationId` (`GlobalExceptionHandler`, `ProblemDetails`); lỗi bất
-  ngờ không lộ message hay stack trace; tên ràng buộc và SQL chỉ nằm trong log.
+  ngờ không lộ message hay stack trace; tên ràng buộc và SQL chỉ nằm trong log. Với phản hồi đã commit hoặc `text/event-stream` (SSE), `GlobalExceptionHandler` bỏ qua sạch `AsyncRequestTimeoutException` / `AsyncRequestNotUsableException` ở mức `DEBUG` (ADR-0024).
 - Lỗi nghiệp vụ: `throw new BusinessException(code[, detail[, facts]])`; mỗi module khai một enum cài `ErrorCode` (mã ổn định,
   cũng là khoá i18n ở frontend). Mã chung: `CommonErrorCode` (`VALIDATION_FAILED` 400, `UNAUTHENTICATED` 401, `FORBIDDEN`
   403, `NOT_FOUND` 404, `CONFLICT` 409, `INTERNAL_ERROR` 500).
@@ -66,18 +66,19 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
 - Một `CacheManager` duy nhất (ADR-0011): Redis, giá trị JSON, TTL và công tắc theo từng cache trong `app.cache.*`;
   `app.cache.enabled=false` biến mọi cache thành no-op. Tên cache chỉ khai ở `CacheNames`: `role-permissions` (đang dùng),
   `org-unit-tree`, `company-settings`, `leave-types` (đã khai, chưa dùng).
-- Mọi tiền tố khoá Redis ở `RedisKeys`: `hrm:cache:`, `hrm:session`, `jobs:`.
+- Mọi tiền tố khoá Redis ở `RedisKeys`: `hrm:cache:`, `hrm:session`, `jobs:`, `lock:`, `hrm:pubsub:`.
+- `RedisPubSub` (`shared/redis/`, `TASK-088`, `ADR-0024`): cổng phát/nghe Redis Pub/Sub dùng chung (`StringRedisTemplate` + `RedisMessageListenerContainer`) giúp module nghiệp vụ (như `notification`) quạt tin đa instance mà vẫn giữ quy tắc `ArchitectureTest.redisOnlyInShared`.
 - Outbox (Spring Modulith, ADR-0005): listener `@ApplicationModuleListener` chạy sau commit trên executor riêng, nên SMTP chậm
   không giữ request; sự kiện có listener lỗi nằm lại `event_publication` và được gửi lại theo `app.outbox.*`
   (`OutboxRetryConfig`), ngoài lần gửi lại khi khởi động.
 - Thời gian: tiêm `Clock` (`ClockConfig`), không gọi `now()` trực tiếp.
 - Nhập Excel (`shared/excel/ExcelImports`, `TASK-067`): ô công thức (`CellType.FORMULA`) đọc giá trị đã lưu trong tệp (cached result, không chạy `FormulaEvaluator`); ô công thức lỗi hoặc chưa có giá trị lưu được coi là trống.
 
-## Dữ liệu mẫu dev (TASK-050)
+## Dữ liệu mẫu dev (TASK-050, TASK-082)
 - Chỉ tồn tại khi `APP_SEED_DEMO=true` **và** cookie phiên không Secure (`APP_COOKIE_SECURE=false`, tức dev http) —
   `DevSeedEnabled`; staging/prod giữ `APP_SEED_DEMO=false`.
-- Mỗi module cài một `DevSeedStep` (`@DevSeedOnly`, thứ tự: organization 10, identity 20, employee 30, leave 35, attendance 45, document 55, workflow 60), seed **dữ liệu của
-  chính nó qua service của nó**, nên kiểm quyền, mã hoá, cấp mã và nhật ký chạy như nhập thật. Request phải qua
+- Mỗi module cài một `DevSeedStep` (`@DevSeedOnly`, thứ tự: organization 10, identity 20, employee 30, leave 35, unit-head 40, attendance 45, asset/document 55, advance/onboarding/payroll/workflow 60, correspondence 70, calendar 85, notification 90), seed **dữ liệu của
+  chính nó** (ưu tiên qua service của nó, hoặc trực tiếp qua repository khi cần giữ đúng tác giả/thời điểm lịch sử và tránh bắn email outbox thật như `NotificationDevSeed`), nên kiểm quyền, mã hoá, cấp mã và nhật ký chạy đúng quy tắc nghiệp vụ. Request gửi qua service phải qua
   `DevSeedValidation.valid` vì seed gọi service trực tiếp, bỏ qua `@Valid` của controller.
 - `DevSeedContext` truyền id giữa các bước và quy ước email tài khoản mẫu (`<tiền tố>.<mã công ty>@hrm.local`).
 - Chỉ seed khi DB chưa có công ty nào; khởi động lại không thêm bản thứ hai.
@@ -87,6 +88,11 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
 - Frontend `shared/ui/`: `RichTextEditor` / `RichTextView` (TipTap, chỉ đọc qua schema, không dùng `dangerouslySetInnerHTML`), `formRules.ts` (`endNotBefore`, `richTextMax`, `rangeStartRequired`, `allOrNone`, `notBeforeDay`).
 - Frontend tiền VND (TASK-065): `shared/ui/money.ts` (`formatVnd` hiển thị `1.500.000 đ`, `formatVndInput`, `parseVnd` bỏ mọi ký tự không phải số, `MAX_VND` = 999.999.999.999.999) và `MoneyInput` (ô nhập số nguyên, nhóm nghìn bằng dấu chấm, hậu tố ₫, nhận chuỗi dán như `1.500.000 ₫`). Mọi ô nhập số tiền dùng `MoneyInput`; rule `required` / `min` đặt trên `Form.Item` như cũ.
 - Khoảng ngày "từ – đến" trong form dùng một `DatePicker.RangePicker` (`allowEmpty={[false, true]}` khi ngày kết thúc để trống được) thay vì hai ô rời: gán ca, đơn từ `DATE_RANGE`, hợp đồng lao động, kiêm nhiệm (TASK-065).
+
+## Hiệu năng Frontend: QueryClient, i18n lazy và ranh giới shell (TASK-089)
+- **TanStack Query mặc định (`frontend/src/shared/api/queryDefaults.ts`, `frontend/src/app/providers.tsx`):** `createAppQueryClient()` đặt `staleTime = 30s`, `gcTime = 5m`, `refetchOnWindowFocus = false`, và `shouldRetryQuery` không retry lỗi `ApiError` `4xx` (`400..499`), chỉ retry tối đa 1 lần cho lỗi mạng / `5xx`. Danh mục tham chiếu ít đổi (`useCompanies`, `useUnits`, `useRoles`, `EmployeeSelect`) dùng `REFERENCE_STALE_TIME = 5m` và tái sử dụng chung `unitsQueryOptions` / `rolesQueryOptions` / `fetchEmployeesPage` (`shared/api/employees.ts`).
+- **i18n nạp động (`frontend/src/shared/i18n/index.ts`):** `vi.ts` sẵn sàng đồng bộ khi khởi động; `en.ts` được nạp động qua `BackendModule` khi gọi `setLanguage('en')` / `i18n.changeLanguage('en')`, đồng bộ `dayjs.locale`.
+- **Shell entrypoints & Vite 8 chunking (`frontend/.dependency-cruiser.cjs`, `frontend/vite.config.ts`):** feature có thành phần gắn khung ứng dụng (`notification/shell.ts`, `identity/shell.ts`) xuất riêng thành phần nhẹ cho `router.tsx` để không phá lazy-load trang; `vite.config.ts` tách vendor bằng `rolldownOptions.output.codeSplitting.groups` (`tags: ['$initial']` cho `vendor-react`, `vendor-i18n`, `vendor-antd-rc`, `vendor-antd`; giữ lazy `vendor-tiptap`, `vendor-echarts`). `useWorkingCompany()` memoize tham chiếu và `HomePage` prefetch chunk `reporting` sớm cho người có quyền `REPORTS:VIEW`.
 
 ## Điểm dễ sai
 - Đọc toàn tập đoàn trong một request thường: phải `callAs` + transaction mới (`REQUIRES_NEW`); RLS gắn vào connection lúc lấy.

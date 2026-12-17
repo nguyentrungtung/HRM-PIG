@@ -2,6 +2,18 @@
  * Design tokens — the ONLY source of colours, type, spacing and radius (ADR-0012, ui-design-system.md §2).
  * Ant Design reads them through buildTheme(); Tailwind reads the CSS variables Ant Design emits from them.
  */
+export interface ChartTokens {
+  primary: string;
+  info: string;
+  success: string;
+  warning: string;
+  danger: string;
+  accent: string;
+  teal: string;
+  neutral: string;
+  series: readonly string[];
+}
+
 export interface DesignTokens {
   color: {
     primary: string;
@@ -23,6 +35,8 @@ export interface DesignTokens {
     /** Text on filled danger buttons (e.g. the confirm "Xoá"). */
     onDanger: string;
   };
+  /** Accessible data-visualisation palette (ADR-0025, ≥ 4.5:1 on surface in both light and dark modes). */
+  chart: ChartTokens;
   fontFamily: string;
   fontSize: number;
   radius: number;
@@ -44,6 +58,17 @@ export const tokens: DesignTokens = {
     link: '#0969DA',
     onPrimary: '#FFFFFF',
     onDanger: '#FFFFFF',
+  },
+  chart: {
+    primary: '#1F6FEB',
+    info: '#0969DA',
+    success: '#1A7F37',
+    warning: '#9A6700',
+    danger: '#D1242F',
+    accent: '#8250DF',
+    teal: '#0E7C7B',
+    neutral: '#59636E',
+    series: ['#1F6FEB', '#8250DF', '#0E7C7B', '#9A6700', '#1A7F37', '#D1242F', '#59636E'],
   },
   fontFamily: '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   fontSize: 14,
@@ -73,5 +98,16 @@ export const darkTokens: DesignTokens = {
     // Ant uses the same red for text and filled buttons in dark mode (#DC5E5E): readable as text on the surface (4.8:1),
     // so the filled button gets dark text (5.2:1) instead of white (3.6:1)
     onDanger: '#0D1117',
+  },
+  chart: {
+    primary: '#58A6FF',
+    info: '#38BDF8',
+    success: '#3FB950',
+    warning: '#D29922',
+    danger: '#FF6B6B',
+    accent: '#BC8CFF',
+    teal: '#39C5CF',
+    neutral: '#9198A1',
+    series: ['#58A6FF', '#BC8CFF', '#39C5CF', '#D29922', '#3FB950', '#FF6B6B', '#9198A1'],
   },
 };

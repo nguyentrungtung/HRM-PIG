@@ -19,14 +19,14 @@ module.exports = {
       },
       to: {},
     },
-    // HRM-PIG (frontend.md §1, project-structure.md): features only through index.ts; shared never imports features
+    // HRM-PIG (frontend.md §1, project-structure.md, TASK-089): features only through index.ts or shell.ts; shared never imports features
     {
       name: 'feature-public-api-only',
       severity: 'error',
       from: { path: '^src/features/([^/]+)/' },
       to: {
         path: '^src/features/([^/]+)/.+',
-        pathNot: ['^src/features/$1/', '^src/features/[^/]+/index\\.tsx?$'],
+        pathNot: ['^src/features/$1/', '^src/features/[^/]+/(index|shell)\\.tsx?$'],
       },
     },
     {
@@ -34,6 +34,13 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/shared/' },
       to: { path: '^src/features/' },
+    },
+    // ADR-0025: ECharts only via modular wrapper in shared/ui/charts (prevents accidental monolithic import)
+    {
+      name: 'no-direct-echarts',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/shared/ui/charts/' },
+      to: { path: '^node_modules/echarts(/|$)' },
     },
     // Example layering — uncomment and adapt to .agent/rules/project/modules.md:
     // { name: 'domain-is-pure', severity: 'error', from: { path: '^src/domain' }, to: { path: '^src/(infra|api|ui)' } },

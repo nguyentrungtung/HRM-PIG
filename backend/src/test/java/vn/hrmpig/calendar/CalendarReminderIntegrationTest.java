@@ -95,9 +95,8 @@ class CalendarReminderIntegrationTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setUp() {
-    reset(mail, scanner, storage);
+    reset(scanner, storage);
     when(storage.defaultBucket()).thenReturn("test-bucket");
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
 
     owner =
         new JdbcTemplate(

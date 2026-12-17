@@ -1,18 +1,18 @@
 # Architecture
-<!-- Bản đồ ≤ 150 dòng. Chi tiết: docs/architecture/SOLUTION.md (kit-sa, TASK-004). ADR-0002…0009 đang proposed — người duyệt. -->
+<!-- Bản đồ ≤ 150 dòng. Chi tiết: docs/architecture/SOLUTION.md (kit-sa, TASK-004). ADR-0001…0025 đã accepted (.agent/memory/DECISIONS.md). -->
 
 ## Overview
-Monorepo: `backend/` = một ứng dụng Spring Boot 4.2 / Java 21 dạng **modular monolith Spring Modulith** (16 module, ADR-0002);
-`frontend/` = React + TypeScript + Vite + Ant Design (ADR-0009). PostgreSQL 16 là nguồn sự thật, tách dữ liệu theo công ty bằng cột
-+ RLS (ADR-0003); Redis cho phiên đăng nhập (ADR-0004), cache, Redis Streams + ShedLock cho việc nền (ADR-0005); Garage (S3) cho file (ADR-0006, ADR-0018).
+Monorepo: `backend/` = một ứng dụng Spring Boot 4.2 / Java 21 dạng **modular monolith Spring Modulith** (17 module, ADR-0002, ADR-0022);
+`frontend/` = React 19 + TypeScript + Vite + Ant Design 6 + Tailwind CSS 4 + Apache ECharts 6 (ADR-0009, ADR-0012, ADR-0017, ADR-0025). PostgreSQL 16 là nguồn sự thật, tách dữ liệu theo công ty bằng cột
++ RLS (ADR-0003); Redis cho phiên đăng nhập (ADR-0004), cache (ADR-0011), Redis Streams + ShedLock cho việc nền (ADR-0005), và Redis Pub/Sub cho thông báo realtime SSE (ADR-0024); Garage (S3) cho file (ADR-0006, ADR-0018).
 Chạy bằng Docker Compose trên một máy chủ on-prem/VPS.
 
 ```mermaid
 flowchart LR
   user([Trình duyệt]) --> web[frontend React]
-  web -->|/api JSON, cookie phiên| api[backend Spring Modulith]
+  web -->|/api JSON, SSE, cookie phiên| api[backend Spring Modulith]
   api --> db[(PostgreSQL + RLS)]
-  api --> redis[(Redis: phiên, cache, Streams)]
+  api --> redis[(Redis: phiên, cache, Streams, Pub/Sub)]
   api --> garage[(Garage: file)]
   api --> smtp[SMTP]
 ```
@@ -37,9 +37,9 @@ controller → service → repository (entity, dto, mapper MapStruct) dưới `i
 - Edge & security: chỉ HTTPS qua Traefik, ClamAV quét file, ASVS L2 (ADR-0014); SEC-01…SEC-20 trong docs/security/THREAT-MODEL.md;
   lưu vĩnh viễn + bút danh hoá (ADR-0015); mật mã theo ADR-0013.
 - AuthN/AuthZ: phiên Spring Session trên Redis, cookie HttpOnly, CSRF; RBAC vai trò + phạm vi đơn vị (module identity).
-- Errors: RFC 9457 problem+json · Async: outbox Spring Modulith + Redis Streams · Time: UTC lưu, Asia/Ho_Chi_Minh hiển thị · i18n: vi (sẵn en).
+- Errors: RFC 9457 problem+json · Async: outbox Spring Modulith + Redis Streams + SSE/Redis Pub/Sub (ADR-0024) · Time: UTC lưu, Asia/Ho_Chi_Minh hiển thị · i18n: vi (sẵn en, lazy-load).
 - Config: biến môi trường trong `.env.example`; cấu hình nghiệp vụ theo công ty trong DB.
-- Dữ liệu mẫu dev (TASK-050): mỗi module cài `shared.devseed.DevSeedStep` trong `internal/service` của mình, gắn `@DevSeedOnly`
+- Dữ liệu mẫu dev (TASK-050, TASK-082): mỗi module cài `shared.devseed.DevSeedStep` trong `internal/service` của mình, gắn `@DevSeedOnly`
   (chỉ khi `app.seed.demo=true` và cookie không Secure);
   `identity` `DevSeedRunner` chạy chúng theo `order()` trong một transaction, dưới quyền quản trị hệ thống, khi DB chưa có công ty.
 

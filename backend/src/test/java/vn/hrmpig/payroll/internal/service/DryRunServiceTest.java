@@ -2,7 +2,9 @@ package vn.hrmpig.payroll.internal.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.attendance.AttendanceFacade;
 import vn.hrmpig.attendance.EmployeeTimesheetSummary;
+import vn.hrmpig.audit.AuditEntry;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.identity.CallerAccess;
@@ -31,6 +35,8 @@ import vn.hrmpig.payroll.internal.dto.FormulaItemRequest;
 import vn.hrmpig.payroll.internal.dto.InsurancePayload;
 import vn.hrmpig.payroll.internal.dto.InsurancePayload.InsuranceItemPayload;
 import vn.hrmpig.payroll.internal.dto.TaxTableType;
+import vn.hrmpig.payroll.internal.entity.EmployeeSalary;
+import vn.hrmpig.payroll.internal.entity.SalaryValues;
 import vn.hrmpig.payroll.internal.entity.TaxTable;
 import vn.hrmpig.payroll.internal.repository.FormulaSetRepository;
 import vn.hrmpig.payroll.internal.service.formula.FormulaEvaluator;
@@ -50,6 +56,8 @@ class DryRunServiceTest {
   private AttendanceFacade attendance;
   private TaxTableService taxTables;
   private OvertimeRateService overtimeRates;
+  private EmployeeSalaryService employeeSalaries;
+  private AuditFacade audit;
   private FormulaSetRepository formulaSets;
   private CurrentAccess currentAccess;
   private DryRunService service;
@@ -60,6 +68,8 @@ class DryRunServiceTest {
     attendance = mock(AttendanceFacade.class);
     taxTables = mock(TaxTableService.class);
     overtimeRates = mock(OvertimeRateService.class);
+    employeeSalaries = mock(EmployeeSalaryService.class);
+    audit = mock(AuditFacade.class);
     formulaSets = mock(FormulaSetRepository.class);
     currentAccess = mock(CurrentAccess.class);
 
@@ -72,6 +82,8 @@ class DryRunServiceTest {
             formulaSets,
             taxTables,
             overtimeRates,
+            employeeSalaries,
+            audit,
             new FormulaSetValidator(new FormulaParser()),
             new FormulaEvaluator(),
             JsonMapper.builder().build());
@@ -340,6 +352,64 @@ class DryRunServiceTest {
                 "ty_le_bhxh_nld", new BigDecimal("0.08")));
     assertThat(service.dryRun(COMPANY_ID, overridden).items().getFirst().amount())
         .isEqualByComparingTo("800000");
+  }
+
+  @Test
+  void resolvesEffectiveSalaryOnlyWhenCallerCanViewSensitive() {
+    stubEmployeeInUnit();
+    EmployeeSalary salary =
+        new EmployeeSalary(
+            UUID.randomUUID(),
+            COMPANY_ID,
+            EMP_ID,
+            new SalaryValues(
+                LocalDate.of(2026, 4, 1),
+                12_000_000L,
+                11_000_000L,
+                1_500_000L,
+                730_000L,
+                null,
+                2,
+                null,
+                null,
+                null,
+                null));
+    when(employeeSalaries.findEffective(COMPANY_ID, EMP_ID, LocalDate.of(2026, 6, 30)))
+        .thenReturn(Optional.of(salary));
+
+    DryRunRequest request =
+        new DryRunRequest(
+            EMP_ID,
+            "2026-06",
+            null,
+            List.of(
+                new FormulaItemRequest(
+                    "tong",
+                    "Tổng",
+                    FormulaItemKind.TAXABLE_INCOME,
+                    1,
+                    "luong_co_ban + phu_cap + phu_cap_khong_chiu_thue")),
+            Map.of());
+
+    // Default unitScoped caller lacks SENSITIVE:VIEW -> never touches employeeSalaries or audit
+    DryRunResponse withoutSensitive = service.dryRun(COMPANY_ID, request);
+    assertThat(withoutSensitive.items().getFirst().amount()).isEqualByComparingTo("0");
+    verifyNoInteractions(employeeSalaries, audit);
+
+    // Caller with SENSITIVE:VIEW receives SALARY values and triggers audit log
+    CallerAccess withSensitive =
+        new CallerAccess(
+            UUID.randomUUID(),
+            "hr@example.com",
+            false,
+            Map.of(COMPANY_ID, Set.of("PAYROLL:VIEW", "SENSITIVE:VIEW")),
+            new DataScope(
+                false, Map.of(COMPANY_ID, new DataScope.CompanyReach(true, Set.of(), false))));
+    when(currentAccess.get()).thenReturn(Optional.of(withSensitive));
+
+    DryRunResponse response = service.dryRun(COMPANY_ID, request);
+    assertThat(response.items().getFirst().amount()).isEqualByComparingTo("14230000");
+    verify(audit).record(any(AuditEntry.class));
   }
 
   private void stubEmployeeInUnit() {

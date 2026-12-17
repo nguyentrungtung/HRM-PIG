@@ -3,7 +3,7 @@ title: UI design system
 category: reference
 status: draft
 owner:
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 # UI design system — HRM-PIG
 <!-- Owned by kit-sa (§5) when the product has a UI. BA defines WHAT each screen shows (wireframes + 4 states in the stories);
@@ -22,6 +22,7 @@ updated: 2026-12-16
 | i18n | i18next, mặc định `vi`, sẵn `en`; định dạng ngày dd/MM/yyyy, số 1.234.567, tiền "đ" | ADR-0009 |
 | Tokens file in code | `frontend/src/shared/ui/tokens.ts` = nguồn duy nhất → `theme.ts` (Ant `ThemeConfig`, `cssVar` prefix `ant`) → Ant phát biến CSS `--ant-*` → `tailwind.css` (`@theme inline` chỉ tham chiếu `var(--ant-…)`, không có mã màu). Class Tailwind: `bg-primary`, `text-danger`, `text-text-muted`, `border-border`, `bg-surface`, `bg-bg`… | ADR-0012 |
 | Component tự viết | `frontend/src/shared/ui/` — HTML ngữ nghĩa + Tailwind, đủ 4 trạng thái và a11y; dùng khi Ant Design không có | ADR-0012 |
+| Biểu đồ | Apache ECharts 6 (`echarts/core` + `SVGRenderer`, `langVI`, `AriaComponent`) qua wrapper `frontend/src/shared/ui/charts/` (`no-direct-echarts` trong `depcruise`) | ADR-0025 |
 
 ## 2. Design tokens
 | Token | Light | Dark | Use |
@@ -34,6 +35,7 @@ updated: 2026-12-16
 | color.success / warning / info | #1A7F37 / #9A6700 / #0969DA | #3FB950 / #D29922 / #58A6FF | feedback |
 | color.bg / surface / border | #F6F8FA / #FFFFFF / #D0D7DE | #0D1117 / #161B22 / #30363D | layout |
 | color.text / text-muted | #1F2328 / #59636E | #E6EDF3 / #9198A1 | text (contrast ≥ 4.5:1 on bg) |
+| chart.* (primary/info/success/warning/danger/accent/teal/neutral) | #1F6FEB / #0969DA / #1A7F37 / #9A6700 / #D1242F / #8250DF / #0E7C7B / #59636E | #58A6FF / #38BDF8 / #3FB950 / #D29922 / #FF6B6B / #BC8CFF / #39C5CF / #9198A1 | bảng màu biểu đồ ECharts (ADR-0025, tương phản ≥ 4.5:1 trên `surface` ở cả hai chế độ, kiểm tự động trong `theme.test.ts`) |
 | font.family · size scale | "Be Vietnam Pro", system-ui · 12/14/16/20/24/32 | cùng | có đủ dấu tiếng Việt |
 | space scale | 4/8/12/16/24/32 | cùng | |
 | radius · shadow | 6 px · shadow nhẹ cho Drawer/Modal | cùng | |
@@ -86,7 +88,7 @@ Ant dùng `theme.darkAlgorithm` + `darkTokens`. Thuật toán tối dịch màu 
 ## 6. Component inventory
 | Component | Variants | Status (planned / built) | Where |
 |---|---|---|---|
-| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn: nền `color.selected`, chữ trắng, vạch 3 px bên trái — TASK-053; nút sáng/tối trên header), Header cố định mép trên (`sticky top-0`, nút menu, tên app, ô "Công ty đang làm việc" — TASK-057, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) — chuông thông báo còn chờ TASK-030 | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
+| AppLayout: Sider menu theo quyền (thu gọn được, nhớ lựa chọn; mục đang chọn: nền `color.selected`, chữ trắng, vạch 3 px bên trái — TASK-053; nút sáng/tối trên header), Header cố định mép trên (`sticky top-0`, nút menu, tên app, ô "Công ty đang làm việc" — TASK-057, chuông thông báo realtime SSE — TASK-030, TASK-088, menu tài khoản), breadcrumb, Content, Footer (năm, phiên bản) | desktop (mở) / tablet (thu gọn) / mobile < 640 px (Drawer) | built (TASK-051) | shared/ui/AppLayout.tsx, menu khai báo ở app/navigation.ts |
 | AppBreadcrumb (từ `handle.crumb` của route, cấp cuối `aria-current="page"`) | — | built (TASK-051) | shared/ui |
 | IconButton (nút chỉ có icon: `label` bắt buộc → tooltip + `aria-label`) | — | built (TASK-051) | shared/ui |
 | useNotify (toast theo khoá i18n: success / error / info) — mọi thao tác lưu/xoá thành công đều toast (TASK-052) | — | built (TASK-051) | shared/ui |
@@ -102,4 +104,5 @@ Ant dùng `theme.darkAlgorithm` + `darkTokens`. Thuật toán tối dịch màu 
 | SensitiveField (che/hiện, ghi nhật ký khi hiện) | — | planned | shared/ui |
 | PunchButton (chấm công) | — | planned | features/attendance |
 | FormulaEditor (gợi ý biến, báo lỗi vị trí) | — | built (TASK-074) | features/payroll/components/FormulaEditor.tsx |
+| EChart + useChartTheme (wrapper Apache ECharts 6 dùng `SVGRenderer`, `langVI`, `AriaComponent`, tắt animation khi `prefers-reduced-motion`, fallback kích thước jsdom `280×220`, đọc màu sáng/tối từ `tokens.chart`) | Donut / Horizontal Bar / Combo Bar+Line | built (TASK-087, ADR-0025) | shared/ui/charts/{EChart,chartTheme,echarts}.ts |
 | EmptyState / Skeleton / ErrorAlert (RFC 9457) | — | planned | shared/ui |

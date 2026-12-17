@@ -1,6 +1,7 @@
 package vn.hrmpig.payroll;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,10 @@ public interface PayrollFacade {
   /** Evaluates a formula set version for one employee/month using supplied input variables. */
   List<EvaluatedLine> evaluateFormulaSet(
       UUID companyId, UUID formulaSetId, YearMonth month, Map<String, BigDecimal> variables);
+
+  /** Effective salary milestone of {@code employeeId} on or before {@code asOf}, if any. */
+  Optional<EffectiveEmployeeSalary> effectiveSalary(
+      UUID companyId, UUID employeeId, LocalDate asOf);
 
   /** Active formula set identity and version number. */
   record ActiveFormulaVersion(UUID formulaSetId, int versionNumber) {}

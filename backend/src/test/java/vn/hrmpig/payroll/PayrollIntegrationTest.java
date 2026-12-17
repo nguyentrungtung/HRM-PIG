@@ -1,8 +1,6 @@
 package vn.hrmpig.payroll;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -22,7 +20,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -83,7 +80,6 @@ class PayrollIntegrationTest extends IntegrationTestSupport {
   @BeforeEach
   void setUp() throws Exception {
     when(storage.defaultBucket()).thenReturn("test-bucket");
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
 
     String adminEmail = "pay-admin-" + SEQ.incrementAndGet() + "@example.com";
     Account adminAcc =

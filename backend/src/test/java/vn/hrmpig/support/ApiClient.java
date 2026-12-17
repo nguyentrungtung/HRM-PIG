@@ -56,6 +56,25 @@ public final class ApiClient implements AutoCloseable {
     return send("GET", path, null);
   }
 
+  /** GET with {@code Accept: text/event-stream}, returning an open streaming body for SSE tests. */
+  public HttpResponse<java.io.InputStream> openStream(String path) {
+    HttpRequest.Builder request =
+        HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+            .header("Accept", "text/event-stream")
+            .GET();
+    if (userAgent != null) {
+      request.header("User-Agent", userAgent);
+    }
+    try {
+      return http.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
+    } catch (java.io.IOException e) {
+      throw new java.io.UncheckedIOException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(e);
+    }
+  }
+
   /** GET a binary body, e.g. a downloaded workbook. */
   public HttpResponse<byte[]> getBytes(String path) {
     HttpRequest request =

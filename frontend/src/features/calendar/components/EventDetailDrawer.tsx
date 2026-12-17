@@ -13,6 +13,8 @@ import { LAYER_META, vnDateKey, vnTimeText } from './calendarUtils';
 interface EventDetailDrawerProps {
   selected: CalendarOccurrence | null;
   deleting: boolean;
+  canUpdateCompany: boolean;
+  canDeleteCompany: boolean;
   onClose: () => void;
   onEdit: (detail: CalendarEventDetail) => void;
   onDelete: (detail: CalendarEventDetail) => Promise<void>;
@@ -42,40 +44,51 @@ function formatInvitees(detail: CalendarEventDetail, t: (key: string) => string)
 function DrawerActions({
   detail,
   deleting,
+  canEdit,
+  canDelete,
   onEdit,
   onDelete,
 }: {
   detail: CalendarEventDetail;
   deleting: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
   onEdit: (detail: CalendarEventDetail) => void;
   onDelete: (detail: CalendarEventDetail) => Promise<void>;
-}): ReactElement {
+}): ReactElement | null {
   const { t } = useTranslation();
   const confirm = useConfirm();
+  if (!canEdit && !canDelete) {
+    return null;
+  }
   return (
     <Space>
-      <Button
-        onClick={() => {
-          onEdit(detail);
-        }}
-      >
-        {t('calendar.actions.edit')}
-      </Button>
-      <Button
-        danger
-        loading={deleting}
-        onClick={() => {
-          confirm({
-            title: t('calendar.detail.deleteConfirm', { title: detail.title }),
-            description: t('calendar.detail.deleteDescription'),
-            confirmText: t('common.delete'),
-            tone: 'danger',
-            onConfirm: () => onDelete(detail),
-          });
-        }}
-      >
-        {t('calendar.actions.delete')}
-      </Button>
+      {canEdit && (
+        <Button
+          onClick={() => {
+            onEdit(detail);
+          }}
+        >
+          {t('calendar.actions.edit')}
+        </Button>
+      )}
+      {canDelete && (
+        <Button
+          danger
+          loading={deleting}
+          onClick={() => {
+            confirm({
+              title: t('calendar.detail.deleteConfirm', { title: detail.title }),
+              description: t('calendar.detail.deleteDescription'),
+              confirmText: t('common.delete'),
+              tone: 'danger',
+              onConfirm: () => onDelete(detail),
+            });
+          }}
+        >
+          {t('calendar.actions.delete')}
+        </Button>
+      )}
     </Space>
   );
 }
@@ -151,15 +164,33 @@ function DrawerBody({
   );
 }
 
+function resolvePermissions(
+  detail: CalendarEventDetail | undefined,
+  canUpdateCompany: boolean,
+  canDeleteCompany: boolean,
+): { canEdit: boolean; canDelete: boolean } {
+  if (!detail?.editable) {
+    return { canEdit: false, canDelete: false };
+  }
+  const isPersonal = detail.scope === 'PERSONAL';
+  return {
+    canEdit: isPersonal || canUpdateCompany,
+    canDelete: isPersonal || canDeleteCompany,
+  };
+}
+
 export function EventDetailDrawer({
   selected,
   deleting,
+  canUpdateCompany,
+  canDeleteCompany,
   onClose,
   onEdit,
   onDelete,
 }: EventDetailDrawerProps): ReactElement {
   const detailQuery = useCalendarEvent(selected?.eventId ?? undefined);
   const detail = detailQuery.data;
+  const { canEdit, canDelete } = resolvePermissions(detail, canUpdateCompany, canDeleteCompany);
 
   return (
     <Drawer
@@ -167,8 +198,15 @@ export function EventDetailDrawer({
       title={selected?.title ?? ''}
       onClose={onClose}
       extra={
-        detail?.editable ? (
-          <DrawerActions detail={detail} deleting={deleting} onEdit={onEdit} onDelete={onDelete} />
+        detail ? (
+          <DrawerActions
+            detail={detail}
+            deleting={deleting}
+            canEdit={canEdit}
+            canDelete={canDelete}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
         ) : null
       }
     >

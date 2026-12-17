@@ -5,17 +5,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import vn.hrmpig.employee.ContractType;
 import vn.hrmpig.employee.EmployeeDashboardStats;
 import vn.hrmpig.employee.EmployeeDashboardStats.DashboardQuery;
+import vn.hrmpig.employee.EmployeeDashboardStats.MonthlyTrendPoint;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.Gender;
+import vn.hrmpig.employee.internal.dto.HeadcountRows.AssignmentRow;
 import vn.hrmpig.employee.internal.dto.HeadcountRows.ContractRow;
 import vn.hrmpig.employee.internal.dto.HeadcountRows.DashboardEmployeeRow;
 import vn.hrmpig.employee.internal.entity.EmploymentContract;
+import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.identity.DataScope;
+import vn.hrmpig.identity.DataScope.CompanyReach;
 
 /**
  * Unit tests for boundary dates, null-safe DOB, and 10-item capping in DashboardStatsCalculator.
@@ -146,5 +152,119 @@ class DashboardStatsCalculatorTest {
     assertThat(stats.birthdaysTotal()).isEqualTo(13);
     assertThat(stats.birthdays()).hasSize(10);
     assertThat(stats.birthdays().get(0).day()).isEqualTo(1);
+    assertThat(stats.monthlyTrend()).hasSize(6);
+    assertThat(stats.monthlyTrend().get(5))
+        .isEqualTo(new MonthlyTrendPoint("2027-03", 13, 1, 1, 13));
+  }
+
+  @Test
+  void computesSixMonthTrendRespectingUnitTransfersAndCallerScope() {
+    UUID companyId = UUID.randomUUID();
+    UUID unitSales = UUID.randomUUID();
+    UUID unitTech = UUID.randomUUID();
+
+    // Emp 1: hired 2026-09-01 in unitSales, active throughout 6 months (2026-10..2027-03)
+    UUID empStayer = UUID.randomUUID();
+    // Emp 2: hired 2026-11-15 in unitSales, left 2027-02-20
+    UUID empJoinLeave = UUID.randomUUID();
+    // Emp 3: hired 2026-08-01 in unitTech, transferred to unitSales on 2027-01-01
+    UUID empTransfer = UUID.randomUUID();
+    // Emp 4: hired 2026-08-01 in unitTech (outside unitSales scope)
+    UUID empOtherUnit = UUID.randomUUID();
+
+    List<DashboardEmployeeRow> people =
+        List.of(
+            new DashboardEmployeeRow(
+                companyId,
+                empStayer,
+                unitSales,
+                null,
+                "NV-1",
+                "Stayer",
+                Gender.MALE,
+                LocalDate.of(1992, 1, 10),
+                LocalDate.of(2026, 9, 1),
+                null,
+                EmployeeStatus.ACTIVE),
+            new DashboardEmployeeRow(
+                companyId,
+                empJoinLeave,
+                unitSales,
+                null,
+                "NV-2",
+                "JoinLeave",
+                Gender.FEMALE,
+                LocalDate.of(1993, 5, 10),
+                LocalDate.of(2026, 11, 15),
+                LocalDate.of(2027, 2, 20),
+                EmployeeStatus.TERMINATED),
+            new DashboardEmployeeRow(
+                companyId,
+                empTransfer,
+                unitSales,
+                null,
+                "NV-3",
+                "Transfer",
+                Gender.MALE,
+                LocalDate.of(1994, 7, 10),
+                LocalDate.of(2026, 8, 1),
+                null,
+                EmployeeStatus.ACTIVE),
+            new DashboardEmployeeRow(
+                companyId,
+                empOtherUnit,
+                unitTech,
+                null,
+                "NV-4",
+                "OtherUnit",
+                Gender.FEMALE,
+                LocalDate.of(1995, 8, 10),
+                LocalDate.of(2026, 8, 1),
+                null,
+                EmployeeStatus.ACTIVE));
+
+    List<AssignmentRow> assignments =
+        List.of(
+            new AssignmentRow(
+                companyId,
+                empTransfer,
+                unitTech,
+                LocalDate.of(2026, 8, 1),
+                LocalDate.of(2026, 12, 31)),
+            new AssignmentRow(companyId, empTransfer, unitSales, LocalDate.of(2027, 1, 1), null));
+
+    CallerAccess unitScopedCaller =
+        new CallerAccess(
+            UUID.randomUUID(),
+            "mgr@example.com",
+            false,
+            Map.of(),
+            Set.of(),
+            new DataScope(
+                false, Map.of(companyId, new CompanyReach(false, Set.of(unitSales), false))));
+
+    DashboardQuery query =
+        new DashboardQuery(
+            Set.of(companyId),
+            Set.of(),
+            LocalDate.of(2027, 3, 1),
+            LocalDate.of(2027, 3, 31),
+            LocalDate.of(2027, 3, 15),
+            LocalDate.of(2027, 3, 15),
+            30,
+            10);
+
+    EmployeeDashboardStats stats =
+        DashboardStatsCalculator.compute(
+            query, people, assignments, List.of(), List.of(), unitScopedCaller);
+
+    assertThat(stats.monthlyTrend())
+        .containsExactly(
+            new MonthlyTrendPoint("2026-10", 1, 0, 0, 1),
+            new MonthlyTrendPoint("2026-11", 1, 1, 0, 2),
+            new MonthlyTrendPoint("2026-12", 2, 0, 0, 2),
+            new MonthlyTrendPoint("2027-01", 3, 0, 0, 3),
+            new MonthlyTrendPoint("2027-02", 3, 0, 1, 2),
+            new MonthlyTrendPoint("2027-03", 2, 0, 0, 2));
   }
 }

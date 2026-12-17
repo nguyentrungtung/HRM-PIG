@@ -30,7 +30,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -88,11 +87,10 @@ class CorrespondenceOutgoingIntegrationTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setUp() {
-    reset(mail, scanner, storage);
+    reset(scanner, storage);
     fakeBucket.clear();
     when(storage.defaultBucket()).thenReturn("test-bucket");
     doNothing().when(scanner).scan(anyString(), any());
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
     doNothing().when(storage).delete(anyString(), anyString());
     org.mockito.Mockito.doAnswer(
             inv -> {

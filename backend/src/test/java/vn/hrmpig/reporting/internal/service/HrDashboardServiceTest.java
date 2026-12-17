@@ -27,6 +27,7 @@ import vn.hrmpig.document.ExpiringDocumentsSummary;
 import vn.hrmpig.employee.EmployeeDashboardStats;
 import vn.hrmpig.employee.EmployeeDashboardStats.BirthdayEntry;
 import vn.hrmpig.employee.EmployeeDashboardStats.DashboardQuery;
+import vn.hrmpig.employee.EmployeeDashboardStats.MonthlyTrendPoint;
 import vn.hrmpig.employee.EmployeeDashboardStats.UnitCount;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.ExpiringContractItem;
@@ -158,7 +159,14 @@ class HrDashboardServiceTest {
                 12,
                 contracts,
                 14,
-                birthdays));
+                birthdays,
+                List.of(
+                    new MonthlyTrendPoint("2026-10", 8, 1, 0, 9),
+                    new MonthlyTrendPoint("2026-11", 9, 1, 0, 10),
+                    new MonthlyTrendPoint("2026-12", 10, 0, 0, 10),
+                    new MonthlyTrendPoint("2027-01", 10, 1, 1, 10),
+                    new MonthlyTrendPoint("2027-02", 10, 0, 0, 10),
+                    new MonthlyTrendPoint("2027-03", 10, 2, 1, 11))));
     when(doc.expiringSummary(any())).thenReturn(new ExpiringDocumentsSummary(true, 13, docs));
     when(wf.pendingSummary(any())).thenReturn(new PendingRequestsSummary(true, 15, pending));
 
@@ -216,6 +224,14 @@ class HrDashboardServiceTest {
     assertThat(res.birthdays().items()).hasSize(10);
     assertThat(res.pendingRequests().totalCount()).isEqualTo(15);
     assertThat(res.pendingRequests().items()).hasSize(10);
+    assertThat(res.monthlyTrend()).hasSize(6);
+    assertThat(res.monthlyTrend().get(0).month()).isEqualTo("2026-10");
+    assertThat(res.monthlyTrend().get(0).closing()).isEqualTo(9);
+    assertThat(res.monthlyTrend().get(0).turnoverRatePct()).isEqualTo(0.0);
+    assertThat(res.monthlyTrend().get(5).month()).isEqualTo("2027-03");
+    assertThat(res.monthlyTrend().get(5).joined()).isEqualTo(2);
+    assertThat(res.monthlyTrend().get(5).left()).isEqualTo(1);
+    assertThat(res.monthlyTrend().get(5).turnoverRatePct()).isEqualTo(9.52);
   }
 
   @Test
