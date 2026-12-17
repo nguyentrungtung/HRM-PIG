@@ -19,14 +19,14 @@ module.exports = {
       },
       to: {},
     },
-    // HRM-PIG (frontend.md §1, project-structure.md): features only through index.ts; shared never imports features
+    // HRM-PIG (frontend.md §1, project-structure.md, TASK-089): features only through index.ts or shell.ts; shared never imports features
     {
       name: 'feature-public-api-only',
       severity: 'error',
       from: { path: '^src/features/([^/]+)/' },
       to: {
         path: '^src/features/([^/]+)/.+',
-        pathNot: ['^src/features/$1/', '^src/features/[^/]+/index\\.tsx?$'],
+        pathNot: ['^src/features/$1/', '^src/features/[^/]+/(index|shell)\\.tsx?$'],
       },
     },
     {
