@@ -7,7 +7,7 @@ priority: P1
 tags: []
 size: M
 template: 4
-goal_ref: G?
+goal_ref: G2
 change: 
 depends_on: []
 assignee:
@@ -15,84 +15,131 @@ branch: feature/TASK-088-nang-cap-chuong-thong-bao-len-server-sen
 worktree: ../HRM-TASK-088
 issue:
 created: 2026-12-17
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-17 11:49
 started: 2026-12-17
 done:
 ---
 # TASK-088 — Nâng cấp chuông thông báo lên Server-Sent Events (SSE) qua Redis Pub/Sub
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
-     → 6 Verify → 7 Document → 8 Finish.
-     size: S (≤ size_loc_s changed lines, one obvious approach) · M (one vertical slice, ≤ size_loc_m) · L (too big: kit-plan splits it
-     into M tasks — kit-task start refuses L). The Stop hook counts changed lines and stops a task that outgrows its size.
-     Plan gate (M): §1–§3, the ACs and docs/qa/<id>.md are written, then the agent STOPS, shows the plan and asks
-     "Approve this plan?"; on the human's yes it runs `kit-task plan-ok --by <name>` and the human Allows it (writes plan_approved). Editing code before that asks the human (Claude Code hook); verify fails without it.
-     `kit-task verify` / `finish` refuse until: §1 links a source, the §2 checklist is fully ticked and every question answered,
-     every §3 sub-section is filled (S: Approach only), every AC says When … Then …, is ticked and tested, no `ASSUMPTION:` is left
-     unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
+     → 6 Verify → 7 Document → 8 Finish. -->
 
 ## 1. Understand
-<!-- In your own words: the problem, who is affected, expected outcome. Link the source: issue / request / doc / plugin spec
-     (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
-     Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
-     from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Source: Kế hoạch tổng thể nâng cấp realtime thông báo (đã thống nhất với Tùng Nguyễn, 2026-12-17), nối tiếp `TASK-030` (`US-15`, `US-16`, `US-17`, `BR-19`), `ADR-0004`, `ADR-0005`, `ADR-0011`, `docs/modules/notification.md` và `docs/adr/0024-thong-bao-realtime-sse-va-redis-pubsub.md`.
+
+### Hiện trạng đã đọc & đo đạc trên nhánh gốc
+- **Backend (`vn.hrmpig.notification`):**
+  - `NotificationController.java` có 4 endpoint REST (`GET /companies/{companyId}/notifications`, `GET .../unread-count`, `POST /notifications/{id}/read`, `POST .../read-all`), chưa có endpoint đẩy realtime (`docs/modules/notification.md:14`).
+  - Mọi nguồn tạo thông báo (`AnnouncementService.publish`, `WorkflowNotificationListener`, `CalendarNotificationListener`, `CorrespondenceNotificationListener`) đều đi qua một điểm tập trung `NotificationService.createAndQueueEmails(...)`. Các thao tác đánh dấu đã đọc nằm tại `NotificationService.markRead`, `NotificationService.markAllRead` và `AnnouncementQueryService.get`.
+  - `application.yml` bật `spring.threads.virtual.enabled: true`, `spring.jpa.open-in-view: false`, `spring.session.data.redis.repository-type: indexed` (bật Redis keyspace notifications phát `SessionDeletedEvent` / `SessionExpiredEvent`), hạn phiên `30m`.
+  - `AccountService.lock(id)` (`AccountService.java:184-193`) chỉ đặt trạng thái `DISABLED` mà chưa gọi `sessions.endAll(id)` như `ADR-0004` quy định — với kết nối SSE dài, tài khoản bị khoá sẽ vẫn nhận đẩy cho đến khi kết nối xoay vòng nếu không thu hồi phiên ngay.
+  - `ArchitectureTest.redisOnlyInShared` (`ArchitectureTest.java:76-84`) cấm mọi package ngoài `shared.cache`, `shared.redis`, `identity` import `org.springframework.data.redis..`.
+  - `frontend/nginx.conf:14-25` chưa có `proxy_buffering off`, `proxy_http_version 1.1`, `proxy_set_header Connection ""`, `gzip off` nên Nginx dev sẽ đệm chunk SSE; `compose.prod.yaml:26` & `compose.staging.yaml:26` đặt Traefik `respondingTimeouts.writeTimeout=360s` và `deploy/traefik/dynamic.yml:21` đặt `idleConnTimeout: 90s`.
+- **Frontend (`frontend/src/features/notification/`):**
+  - `useUnreadCount` (`useNotificationApi.ts:51-67`) polling `GET .../unread-count` mỗi `60_000 ms`, gây độ trễ tới 60s và vô tình gia hạn phiên Redis mỗi phút (vô hiệu hạn phiên 30m của `ADR-0004`).
+  - `useCompanyUnits` (`useNotificationApi.ts:200-214`) bị lặp lại với `useUnits` đã xuất công khai ở `frontend/src/features/organization/index.ts:6`.
+
+**Mục tiêu kỳ vọng:** Nâng cấp chuông thông báo sang đẩy realtime qua Server-Sent Events (`GET /api/v1/companies/{companyId}/notifications/stream`) quạt tin đa instance qua Redis Pub/Sub trong `shared/redis` (không chứa PII), tự động đồng bộ nhiều tab, thu hồi tức thì khi đăng xuất/hết hạn/khoá tài khoản, an toàn sau Nginx & Traefik, tự fallback về polling 60s khi mất kết nối, và loại bỏ hook `useCompanyUnits` trùng lặp.
 
 ## 2. Clarifications
-<!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
-     then tick it too and add "n/a: <why>" after it (e.g. "- [x] Integrations — n/a: no external calls"). An unticked box blocks verify. Add task-specific items as needed;
-     removing a standard one only warns.
-     Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
-     raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
-     only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — Mọi tài khoản đã đăng nhập trong công ty được mở `GET /api/v1/companies/{companyId}/notifications/stream` và chỉ nhận tín hiệu thông báo của chính `(companyId, caller.accountId())`. Chưa đăng nhập → `401`; công ty không thuộc phạm vi xem (`!organization.companyVisible(companyId)`) → `404`.
+- [x] Data & validation — Endpoint SSE nhận `companyId` (UUID path param), trả `text/event-stream` kèm `Cache-Control: no-cache, no-transform` và `X-Accel-Buffering: no`. Sự kiện SSE gồm `connected`, `notification`, `heartbeat`; dữ liệu JSON của `notification` tuân schema `NotificationStreamEvent` trong `docs/api/openapi.yaml` (`reason: CREATED | READ`, `kind`, `notificationId`, `occurredAt`) — không chứa PII (tiêu đề, nội dung, họ tên) trên Redis Pub/Sub hay SSE.
+- [x] Edge cases — Giới hạn tối đa `5` kết nối/tài khoản (mở thứ 6 → đóng FIFO emitter cũ nhất); trần toàn cục `2000` kết nối (vượt trần → từ chối sạch `503`); rollback transaction DB → không phát SSE (chỉ phát ở `TransactionPhase.AFTER_COMMIT`); lỗi `IOException` / `AsyncRequestNotUsableException` khi client đóng tab được dọn emitter sạch không spam `ERROR`; đổi công ty trên header đóng stream cũ và mở stream mới; shutdown ứng dụng đóng toàn bộ emitter ngay lập tức.
+- [x] Errors — Chưa đăng nhập → `401 COMMON_UNAUTHENTICATED`; công ty không hiển thị với caller → `404 COMMON_NOT_FOUND`; vượt trần kết nối toàn cục → `503 NTF_STREAM_CAPACITY_EXCEEDED` (RFC 9457 `application/problem+json`). Trên trình duyệt, khi `EventSource` gặp `onerror`, frontend bật lại fallback polling 60s, thăm dò `GET .../unread-count` qua `api.GET` (nếu `401` thì kích hoạt `onUnauthorized` → `/login` và dừng reconnect vĩnh viễn), còn lỗi mạng tạm thời thì backoff nối lại `2s → 4s → 8s → 16s → 30s` và đồng bộ lại ngay khi nhận `connected`.
+- [x] Numbers — Heartbeat `PT25S` (nhỏ hơn `idleConnTimeout: 90s` của Traefik); TTL xoay vòng emitter `PT4M` (240s, nhỏ hơn `300s` Nginx và `360s` Traefik `writeTimeout`); tối đa `5` emitter/tài khoản; trần toàn cục `2000` emitter; giãn refetch `0–500ms` cho sự kiện `ANNOUNCEMENT` để tránh dội truy vấn đồng thời; fallback polling `60_000 ms` khi mất kết nối SSE.
+- [x] State — Vòng đời emitter: `OPEN` → gửi `connected` → nhận `notification` / `heartbeat` → `CLOSED` (do timeout `4m`, `SessionDestroyedEvent`, FIFO eviction, client ngắt kết nối, hoặc `@PreDestroy` shutdown). Vòng đời hook frontend: `connecting` → `connected` (tắt polling, resync) ↔ `disconnected` (bật fallback polling 60s, backoff nối lại) → `closed` (unmount / đổi công ty / `401`).
+- [x] Integrations — Redis Pub/Sub qua `vn.hrmpig.shared.redis` kênh `hrm:pubsub:notifications` (cùng Redis 7 của `ADR-0001`/`ADR-0004`, không thêm dependency mới). Spring Session Redis keyspace notifications (`repository-type: indexed`) phát `SessionDestroyedEvent` trên mọi instance. Nginx dev (`frontend/nginx.conf`) tắt buffering cho đường dẫn `/notifications/stream`. Không đụng `NotificationDevSeed` (thuộc `TASK-082`).
+- [x] Scope — Đẩy realtime SSE cho chuông thông báo + Redis Pub/Sub ở `shared/redis` + bảo mật/thu hồi phiên khi khoá tài khoản + cấu hình Nginx SSE + OpenAPI/apigen + thay `useCompanyUnits` bằng `useUnits` từ `organization` + ADR-0024 + test & tài liệu sống. Không làm `NotificationDevSeed`, không sửa `providers.tsx`/`router.tsx`/`vite.config.ts`/`notification/index.ts`, không tạo migration DB, không hiển thị toast khi có thông báo mới.
+
+CONFIRMED: Tạo và phê duyệt ADR-0024 (SSE + Redis Pub/Sub trên kênh `hrm:pubsub:notifications` nằm trong `vn.hrmpig.shared.redis`, không đưa PII vào Redis). (Tùng Nguyễn, 2026-12-17)
+CONFIRMED: Cho phép `DispatcherType.ASYNC` trong `SecurityConfig`, xử lý sạch lỗi async đã commit trong `GlobalExceptionHandler`, lắng nghe `SessionDestroyedEvent` đóng emitter theo `sessionId`, và bổ sung `sessions.endAll(id)` vào `AccountService.lock(id)` theo `ADR-0004` để tài khoản bị khoá ngắt SSE tức thì. (Tùng Nguyễn, 2026-12-17)
+CONFIRMED: Cấu hình Nginx riêng cho `/notifications/stream` + header `X-Accel-Buffering: no`, heartbeat `PT25S`, xoay vòng emitter `PT4M`, tối đa `5` kết nối/tài khoản (FIFO) và trần `2000`, không giữ `synchronized` qua `emitter.send`, phát tín hiệu ở `@TransactionalEventListener(AFTER_COMMIT)`. (Tùng Nguyễn, 2026-12-17)
+CONFIRMED: Frontend chỉ cập nhật badge chuông và danh sách popover/trang thông báo (không hiện toast mặc định), tắt polling 60s khi SSE kết nối, fallback 60s khi mất kết nối, thăm dò `unread-count` để xử lý `401` → `/login`, giãn ngẫu nhiên `0–500ms` cho `ANNOUNCEMENT`, resync ngay khi nhận `connected`. (Tùng Nguyễn, 2026-12-17)
+CONFIRMED: Tách độc lập với `TASK-082`, không tạo `NotificationDevSeed` hay chạm `*DevSeed`. (Tùng Nguyễn, 2026-12-17)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| 1 | Tạo ADR-0024 cho SSE + Redis Pub/Sub? | Có, phê duyệt ADR-0024 trong master plan | Tùng Nguyễn / 2026-12-17 |
+| 2 | Bổ sung `sessions.endAll(id)` trong `AccountService.lock(id)` để ngắt SSE tức thì? | Có, khớp ADR-0004 | Tùng Nguyễn / 2026-12-17 |
+| 3 | Khi nhận SSE có hiện toast hay chỉ cập nhật badge + danh sách? | Chỉ cập nhật badge + danh sách (không toast) | Tùng Nguyễn / 2026-12-17 |
+| 4 | Hành vi khi SSE gián đoạn? | Fallback polling 60s, probe 401 → `/login`, resync khi nối lại | Tùng Nguyễn / 2026-12-17 |
+| 5 | Có gộp `NotificationDevSeed` từ `TASK-082` không? | Không, giữ độc lập hoàn toàn với `TASK-082` | Tùng Nguyễn / 2026-12-17 |
 
 ## Acceptance criteria
-<!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
-     Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [ ] AC1 — Given người dùng B đã đăng nhập trong công ty C và mở `NotificationBell` When người dùng A đăng thông báo nội bộ hoặc gửi/duyệt đơn từ nhắm tới B Then B nhận sự kiện SSE `notification` trong < 2 giây (kèm header `X-Accel-Buffering: no`), badge chuông và danh sách cập nhật tức thì mà không cần tải lại hay chờ polling 60 giây, và không hiện toast.
+- [ ] AC2 — Given người dùng B mở 2 tab cùng công ty C When B đánh dấu đã đọc 1 thông báo, mở chi tiết thông báo nội bộ, hoặc bấm "Đọc tất cả" ở tab 1 Then tab 2 nhận sự kiện SSE `READ` và cập nhật giảm số chưa đọc ngay lập tức.
+- [ ] AC3 — Given tín hiệu thông báo được phát lên kênh Redis Pub/Sub `hrm:pubsub:notifications` qua `vn.hrmpig.shared.redis` When có emitter kết nối trên công ty và tài khoản tương ứng Then sự kiện chỉ giao đúng các emitter khớp `(companyId, accountId)`, và thông điệp trên Redis không chứa PII (tiêu đề, nội dung, họ tên).
+- [ ] AC4 — Given người dùng chưa đăng nhập hoặc không thuộc công ty C When gọi `GET /api/v1/companies/{C}/notifications/stream` Then hệ thống trả `401` hoặc `404`; Given phiên của người dùng B bị đăng xuất, hết hạn, thu hồi hoặc tài khoản bị khoá (`AccountService.lock`) When `SessionDestroyedEvent` phát ra Then emitter SSE đang mở của B bị đóng ngay và frontend chuyển về `/login` không lặp kết nối vô hạn.
+- [ ] AC5 — Given kết nối SSE chạy qua Nginx (`frontend/nginx.conf`) hoặc Traefik (`writeTimeout=360s`) When giữ kết nối dài hoặc gián đoạn mạng Then server gửi heartbeat mỗi `25s`, xoay vòng emitter sau `4m`, đóng FIFO emitter cũ nhất khi vượt `5` kết nối/tài khoản, từ chối sạch khi vượt trần toàn cục, đóng hết emitter lúc shutdown, bỏ qua sạch lỗi broken pipe, còn frontend tự bật fallback polling `60s` khi đứt kết nối và resync ngay khi nhận `connected`.
+- [ ] AC6 — Given thay đổi hoàn tất (kể cả thay `useCompanyUnits` bằng `useUnits` từ `organization`) When chạy `kit-run api`, `kit-run apigen`, `ArchitectureTest`, `ModularityTest`, và `kit-run testcov` Then toàn bộ kiểm tra hợp đồng, kiến trúc, linter và độ phủ ≥ 70% đều xanh.
 
 ## Out of scope
+- Không tạo `NotificationDevSeed` hay sửa bất kỳ `*DevSeed` nào (phạm vi `TASK-082`).
+- Không thay đổi schema DB / tạo migration Flyway, không thay đổi `NotificationFacade` hay đồ thị phụ thuộc module `.agent/rules/project/modules.md`.
+- Không sửa `frontend/src/app/providers.tsx`, `frontend/src/app/router.tsx`, `frontend/vite.config.ts`, `frontend/src/features/notification/index.ts`.
+- Không thêm WebSocket/STOMP, cấu hình bật/tắt kênh thông báo theo người dùng, hay thông báo trình duyệt (Web Push).
 
 ## 3. Solution
-<!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
-     one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+1. **Shared Redis Pub/Sub (`vn.hrmpig.shared.redis`) — tuân thủ `ArchitectureTest.redisOnlyInShared`:**
+   - Thêm hằng số `RedisKeys.PUBSUB_PREFIX = "hrm:pubsub:"` vào `RedisKeys.java`.
+   - Thêm interface công khai `RedisPubSub` (`publish(String channel, String payload)`, `subscribe(String channel, Consumer<String> listener)`) và cấu hình `RedisPubSubConfig` / `SpringRedisPubSub` dùng `StringRedisTemplate` + `RedisMessageListenerContainer` trên `RedisConnectionFactory` sẵn có (không thêm dependency Maven; tương tự mẫu `SchedulerLockConfig.java`).
+2. **Bảo mật, thu hồi phiên & xử lý lỗi async (`identity`, `shared`, `nginx`):**
+   - `SecurityConfig.java`: thêm `.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()` trong `authorizeHttpRequests` (xác thực/phân quyền đã chạy ở `DispatcherType.REQUEST`), và kiểm tra `if (response.isCommitted()) return;` trong `write(...)`.
+   - `AccountService.java`: gọi `sessions.endAll(id)` trong `lock(UUID id)` (khớp `ADR-0004:26` và tái sử dụng `AccountSessions` đã tiêm sẵn).
+   - `GlobalExceptionHandler.java`: ghi đè `handleAsyncRequestTimeoutException` và bắt `AsyncRequestNotUsableException` để trả `null` ở mức `DEBUG` khi response đã commit hoặc là `text/event-stream` (không ghi đè JSON và không log `ERROR`).
+   - `frontend/nginx.conf`: thêm `location ~ ^/api/v1/companies/[^/]+/notifications/stream$` với `proxy_http_version 1.1; proxy_set_header Connection ""; proxy_buffering off; proxy_cache off; gzip off; proxy_read_timeout 360s;`.
+   - `application.yml`: thêm khối cấu hình `app.notification.sse` (`timeout: PT4M`, `heartbeat-interval: PT25S`, `max-connections-per-account: 5`, `max-total-connections: 2000`).
+3. **Backend SSE trong module `notification` (`vn.hrmpig.notification.internal`):**
+   - `NotificationStreamReason` (`CREATED`, `READ`), `NotificationStreamSignal` (Spring event nội bộ mang `companyId`, `recipientAccountIds`, `reason`, `kind`, `notificationId`), `NotificationStreamEvent` (DTO JSON gửi xuống trình duyệt, không PII).
+   - `NotificationService` (`createAndQueueEmails`, `markRead`, `markAllRead`) và `AnnouncementQueryService.get` (khi `readAt` chuyển từ `null` → đã đọc) phát `NotificationStreamSignal` qua `ApplicationEventPublisher`.
+   - `NotificationSseRegistry`: quản lý emitter local theo cấu trúc thread-safe không giữ `synchronized` qua `emitter.send(...)` (`ConcurrentHashMap` + `ConcurrentLinkedDeque`/`CopyOnWriteArrayList` + `ReentrantLock` mỗi entry để tuần tự hoá gửi mà không pin virtual thread), hỗ trợ: giới hạn `5`/tài khoản (FIFO đóng kết nối cũ nhất), trần toàn cục `2000` (ném `BusinessException(NotificationErrorCode.STREAM_CAPACITY_EXCEEDED)` → `503`), `sendHeartbeats()` (`@Scheduled` local, KHÔNG `@SchedulerLock`), `closeBySession(sessionId)` khi nhận `SessionDestroyedEvent`, và `@PreDestroy` đóng sạch toàn bộ emitter khi tắt ứng dụng.
+   - `NotificationSseService`:
+     - `subscribe(UUID companyId, String sessionId)` kiểm tra `guard.caller()` + `organization.companyVisible(companyId)` trong một helper đọc ngắn (`@Transactional(readOnly = true)` — nhả connection Hikari trước khi trả `SseEmitter`), đăng ký vào `NotificationSseRegistry` và gửi sự kiện `connected` ngay lập tức.
+     - `@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)` chuyển `NotificationStreamSignal` thành JSON không PII và publish lên `RedisPubSub` kênh `hrm:pubsub:notifications` (không ghi bảng outbox `event_publication`).
+     - Đăng ký subscriber trên `RedisPubSub` để giải mã thông điệp và giao cho các emitter local khớp `(companyId, accountId)`.
+   - `NotificationController`: thêm `@GetMapping(value = "/companies/{companyId}/notifications/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)` đặt header `X-Accel-Buffering: no`, `Cache-Control: no-cache, no-transform` và gọi `sseService.subscribe(companyId, sessionId)`.
+4. **Hợp đồng OpenAPI & Frontend (`docs/api/openapi.yaml`, `frontend/src/features/notification/`):**
+   - Bổ sung path `/companies/{companyId}/notifications/stream` (`operationId: streamNotifications`) và schema `NotificationStreamEvent` vào `docs/api/openapi.yaml`, chạy `kit-run api && kit-run apigen`.
+   - Thêm `useNotificationStream(companyId)` trong `frontend/src/features/notification/api/useNotificationStream.ts`: mở `EventSource` tới `/api/v1/companies/${companyId}/notifications/stream` với `{ withCredentials: true }`; theo dõi trạng thái `connected` (tắt polling 60s khi `connected`, bật lại khi `disconnected`); resync ngay khi nhận `connected`; khi nhận `notification`, invalidate `['notifications', 'unread-count', companyId]` (giãn ngẫu nhiên `0–500ms` nếu `kind === 'ANNOUNCEMENT'`) và `['notifications', 'list', companyId]`; khi `onerror`, đóng `EventSource`, thăm dò `GET .../unread-count` qua `api.GET` (nếu `401` thì dừng hẳn vì `client.ts` đã kích hoạt `onUnauthorized` → `/login`), ngược lại hẹn nối lại theo exponential backoff `2s → 30s` và lắng nghe sự kiện `window` `online`.
+   - Cập nhật `useUnreadCount(companyId, { polling })` trong `useNotificationApi.ts` để chấp nhận bật/tắt `refetchInterval: 60_000`; thay `useCompanyUnits` trong `useNotificationApi.ts` & `AnnouncementsPage.tsx` bằng `useUnits` nhập từ `../../organization`.
+   - Cập nhật `NotificationBell.tsx` dùng `useNotificationStream(companyId)` và truyền `{ polling: !streamConnected }` vào `useUnreadCount(companyId, ...)` (giữ nguyên export của `features/notification/index.ts`).
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- **Chỉ dùng bộ nhớ local trong `NotificationSseRegistry` (không qua Redis Pub/Sub):** Bị loại vì không hoạt động khi triển khai cuốn chiếu (2 container backend cùng chạy trong lúc cắt chuyển `deploy/deploy.sh`) hoặc khi mở rộng nhiều instance về sau, trong khi Redis 7 đã sẵn có và bắt buộc theo `ADR-0001`/`ADR-0004`.
+- **Dùng Redis Streams thay cho Redis Pub/Sub:** Bị loại vì Redis Streams dành cho job nền cần consumer group xử lý 1 lần (`ADR-0005`), còn đẩy SSE cần broadcast tức thì tới mọi instance đang giữ TCP socket và không cần lưu trữ bền (PostgreSQL là nguồn chân lý khi reconnect).
+- **Dùng WebSocket / STOMP:** Bị loại vì phức tạp hơn (cần thêm dependency, upgrade protocol, xử lý CSRF/auth phức tạp) cho bài toán đẩy một chiều đơn giản.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- **ADR:** `docs/adr/0024-thong-bao-realtime-sse-va-redis-pubsub.md`, `.agent/memory/DECISIONS.md`
+- **Backend shared / identity / infra:** `backend/src/main/java/vn/hrmpig/shared/redis/{RedisKeys.java,RedisPubSub.java,RedisPubSubConfig.java}`, `backend/src/main/java/vn/hrmpig/shared/internal/web/GlobalExceptionHandler.java`, `backend/src/main/java/vn/hrmpig/identity/internal/config/SecurityConfig.java`, `backend/src/main/java/vn/hrmpig/identity/internal/service/AccountService.java`, `backend/src/main/resources/application.yml`, `frontend/nginx.conf`
+- **Backend notification:** `backend/src/main/java/vn/hrmpig/notification/internal/{controller/NotificationController.java,dto/NotificationStreamEvent.java,service/NotificationErrorCode.java,service/NotificationService.java,service/AnnouncementQueryService.java,service/NotificationStreamReason.java,service/NotificationStreamSignal.java,service/NotificationSseProperties.java,service/NotificationSseRegistry.java,service/NotificationSseService.java}`
+- **Contract & Frontend:** `docs/api/openapi.yaml`, `frontend/src/shared/api/schema.d.ts`, `frontend/src/features/notification/{api/useNotificationStream.ts,api/useNotificationApi.ts,components/NotificationBell.tsx,pages/AnnouncementsPage.tsx,__tests__/notification.test.tsx}`
+- **Tests & Docs:** `backend/src/test/java/vn/hrmpig/support/ApiClient.java` (thêm helper đọc stream), `backend/src/test/java/vn/hrmpig/shared/internal/web/GlobalExceptionHandlerTest.java`, `backend/src/test/java/vn/hrmpig/notification/internal/service/NotificationSseRegistryTest.java`, `backend/src/test/java/vn/hrmpig/notification/NotificationSseIntegrationTest.java`, `docs/modules/{notification,shared}.md`, `docs/qa/TASK-088.md`
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- **Rò rỉ kết nối SSE trong Testcontainers làm treo `mvn verify`:** Đóng toàn bộ luồng client trong `@AfterEach` và đóng toàn bộ emitter trong `@PreDestroy` của `NotificationSseRegistry`; dùng `SEQ = 995_000_000_000L` tách biệt khỏi mọi test khác.
+- **Pinning virtual thread Java 21:** Cấm dùng `synchronized` bao quanh `emitter.send(...)`; dùng `ReentrantLock` mỗi emitter và cấu trúc concurrent chuẩn.
+- **Dội truy vấn khi đăng thông báo toàn công ty:** Giãn ngẫu nhiên `0–500ms` trên frontend trước khi invalidate khi `kind === 'ANNOUNCEMENT'`, và chỉ refetch query đang mount.
+- **Rollback:** Không có migration DB; có thể quay lại polling 60s tức thì bằng `kit-task rollback` hoặc tắt stream ở frontend mà không ảnh hưởng dữ liệu.
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. **Slice 1 (~350 LOC): Hạ tầng Redis Pub/Sub (`shared/redis`), bảo mật/async (`SecurityConfig`, `AccountService.lock`, `GlobalExceptionHandler`), `nginx.conf`, `application.yml` + unit test (TDD)** → `kit-run check` → `kit-task checkpoint`.
+2. **Slice 2 (~450 LOC): Backend SSE (`NotificationController`, `NotificationSseRegistry`, `NotificationSseService`, tín hiệu sau commit trong `NotificationService` & `AnnouncementQueryService`) + `NotificationSseRegistryTest` & `NotificationSseIntegrationTest` (TDD)** → `kit-run check` + test tích hợp → `kit-task checkpoint`.
+3. **Slice 3 (~350 LOC): OpenAPI (`docs/api/openapi.yaml` + `kit-run api && kit-run apigen`) + Frontend (`useNotificationStream`, `useNotificationApi` + bỏ `useCompanyUnits`, `NotificationBell`, `AnnouncementsPage`) + Vitest `notification.test.tsx` (TDD)** → `kit-run check` → `kit-task checkpoint`.
+4. **Slice 4 (~100 LOC): Tài liệu sống (`docs/modules/{notification,shared}.md`), `docs/qa/TASK-088.md` → `pass`, `kit-run testcov`, review cùng `@verifier`, sync `develop` nếu có PR mới merge, `kit-task verify` & `kit-task finish`.**
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-088.md (create: .agent/scripts/kit-new testplan TASK-088) — part of the plan the human approves (size S: before verify).
-     Tests are written and seen failing BEFORE the code. -->
+Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-088.md](../../docs/qa/TASK-088.md). Toàn bộ unit, integration và component test được viết trước theo TDD Red → Green.
 
 ## 5. Implementation steps
-<!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Hoàn thiện ADR-0024 (accept theo quyết định người dùng) + kế hoạch §1–§4 + `kit-task plan-ok TASK-088 --by "Tùng Nguyễn"` → checkpoint kế hoạch.
+2. Slice 1: TDD cho `GlobalExceptionHandlerTest` + hạ tầng `shared/redis/RedisPubSub*`, `SecurityConfig`, `AccountService.lock`, `frontend/nginx.conf`, `application.yml` → `kit-run check` → `kit-task checkpoint`.
+3. Slice 2: TDD cho `NotificationSseRegistryTest` + `NotificationSseIntegrationTest` → cài đặt `NotificationSse*`, `NotificationStream*`, `NotificationController`, `NotificationService`, `AnnouncementQueryService` → `kit-run check` + `NotificationSseIntegrationTest` + `AccountIntegrationTest` → `kit-task checkpoint`.
+4. Slice 3: Cập nhật `docs/api/openapi.yaml` → `kit-run api && kit-run apigen` → TDD `notification.test.tsx` → cài đặt `useNotificationStream`, `useNotificationApi` (dùng `useUnits`), `NotificationBell`, `AnnouncementsPage` → `kit-run check` → `kit-task checkpoint`.
+5. Slice 4: Cập nhật `docs/modules/{notification,shared}.md`, `docs/qa/TASK-088.md`, điền §7 Result + `Docs impact`, chạy `kit-run testcov`, gửi `@verifier`, sửa phát hiện (nếu có), sync `develop`, chạy `kit-task verify` → `kit-task finish`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks. -->
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
@@ -110,6 +157,8 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 11:49 — checkpoint cp-1: plan §1-§4 + ADR-0024 + docs/qa/TASK-088.md
+- 2026-12-17 11:49 — Plan approved by Tùng Nguyễn
 - 2026-12-17 11:41 — started in worktree ../HRM-TASK-088 on feature/TASK-088-nang-cap-chuong-thong-bao-len-server-sen (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-17 — created
