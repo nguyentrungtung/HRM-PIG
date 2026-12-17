@@ -1,7 +1,7 @@
 ---
 id: TASK-091
 title: Nâng parallel_test_jobs lên 2 cho worktree local
-status: in-progress
+status: review
 type: chore
 priority: P2
 tags: []
@@ -135,6 +135,7 @@ Kiểm chứng:
 Nếu chạy 2 worktree nặng song song gây nghẽn CPU/RAM trên máy cấu hình thấp hơn, chỉ cần hoàn tác duy nhất dòng 102 của `.agent/project.yaml` về `parallel_test_jobs: 1`.
 
 ## Progress log
+- 2026-12-17 17:37 — finished, PR to develop
 - 2026-12-17 17:27 — checkpoint cp-2: Record verifier LGTM review
 - 2026-12-17 17:27 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1 (goal_ref placeholder) — by verifier [code 7f0b16ecc84e]
 - 2026-12-17 17:26 — checkpoint cp-1: Raise parallel_test_jobs from 1 to 2
