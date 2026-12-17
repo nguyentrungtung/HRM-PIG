@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppProviders } from '../../../app/providers';
 import { routes } from '../../../app/router';
 import type {
@@ -18,11 +18,62 @@ const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
 const server = setupServer();
 const FLOW_TIMEOUT = 20_000;
 
+class FakeEventSource {
+  static instances: FakeEventSource[] = [];
+  readonly url: string;
+  readonly withCredentials: boolean;
+  closed = false;
+  onerror: ((ev: Event) => void) | null = null;
+  private listeners = new Map<string, Set<(ev: Event) => void>>();
+
+  constructor(url: string | URL, init?: EventSourceInit) {
+    this.url = String(url);
+    this.withCredentials = init?.withCredentials ?? false;
+    FakeEventSource.instances.push(this);
+  }
+
+  addEventListener(type: string, listener: (ev: Event) => void): void {
+    const bucket = this.listeners.get(type) ?? new Set<(ev: Event) => void>();
+    bucket.add(listener);
+    this.listeners.set(type, bucket);
+  }
+
+  removeEventListener(type: string, listener: (ev: Event) => void): void {
+    this.listeners.get(type)?.delete(listener);
+  }
+
+  emit(type: string, data: string): void {
+    const ev = new MessageEvent(type, { data });
+    this.listeners.get(type)?.forEach((fn) => {
+      fn(ev);
+    });
+  }
+
+  fail(): void {
+    const ev = new Event('error');
+    this.onerror?.(ev);
+    this.listeners.get('error')?.forEach((fn) => {
+      fn(ev);
+    });
+  }
+
+  close(): void {
+    this.closed = true;
+  }
+}
+
+const originalEventSource = globalThis.EventSource;
+
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
 });
+beforeEach(() => {
+  FakeEventSource.instances = [];
+  (globalThis as unknown as { EventSource: typeof FakeEventSource }).EventSource = FakeEventSource;
+});
 afterEach(() => {
   server.resetHandlers();
+  (globalThis as unknown as { EventSource: typeof EventSource }).EventSource = originalEventSource;
 });
 afterAll(() => {
   server.close();
@@ -68,10 +119,10 @@ function baseHandlers(permissions: string[], notifs: NotificationItem[] = []) {
   ];
 }
 
-function renderAt(path: string): void {
+function renderAt(path: string): ReturnType<typeof render> {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
+  return render(
     <AppProviders queryClient={qc}>
       <RouterProvider router={router} />
     </AppProviders>,
@@ -241,6 +292,125 @@ describe('notifications & announcements (TASK-030)', () => {
       renderAt('/announcements');
       expect(await screen.findByText('Chưa có thông báo nội bộ nào')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Đăng thông báo' })).toBeNull();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'updates bell via SSE without toast and closes stream on unmount (TC-08)',
+    async () => {
+      const items: NotificationItem[] = [];
+      server.use(...baseHandlers([], items));
+
+      const view = renderAt('/notifications');
+      await waitFor(() => {
+        expect(FakeEventSource.instances.length).toBe(1);
+      });
+      const stream = FakeEventSource.instances[0];
+      expect(stream).toBeDefined();
+      expect(stream?.url).toBe(`${api}/companies/${COMPANY_ID}/notifications/stream`);
+      expect(stream?.withCredentials).toBe(true);
+
+      stream?.emit('connected', JSON.stringify({ companyId: COMPANY_ID }));
+
+      // Live workflow notification updates badge & list immediately without toast
+      items.push({
+        id: 'n-live-1',
+        kind: 'REQUEST_ASSIGNED',
+        title: 'Đơn nghỉ phép mới',
+        body: 'Cần duyệt ngay',
+        link: '/requests/r-live',
+        referenceId: 'r-live',
+        announcementId: null,
+        readAt: null,
+        createdAt: '2026-12-17T05:00:00Z',
+      });
+      stream?.emit(
+        'notification',
+        JSON.stringify({
+          reason: 'CREATED',
+          kind: 'REQUEST_ASSIGNED',
+          notificationId: 'n-live-1',
+          occurredAt: '2026-12-17T05:00:00Z',
+        }),
+      );
+      expect(await screen.findByText('Đơn nghỉ phép mới')).toBeInTheDocument();
+      expect(document.querySelector('.ant-message-notice')).toBeNull();
+
+      // Announcement notification refreshes via jittered invalidation without toast
+      items.push({
+        id: 'n-live-2',
+        kind: 'ANNOUNCEMENT',
+        title: 'Thông báo họp quý',
+        body: 'Họp toàn công ty',
+        link: '/announcements/a-1',
+        referenceId: null,
+        announcementId: 'a-1',
+        readAt: null,
+        createdAt: '2026-12-17T05:01:00Z',
+      });
+      stream?.emit(
+        'notification',
+        JSON.stringify({
+          reason: 'CREATED',
+          kind: 'ANNOUNCEMENT',
+          notificationId: null,
+          occurredAt: '2026-12-17T05:01:00Z',
+        }),
+      );
+      expect(await screen.findByText('Thông báo họp quý')).toBeInTheDocument();
+      expect(document.querySelector('.ant-message-notice')).toBeNull();
+
+      view.unmount();
+      expect(stream?.closed).toBe(true);
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'falls back on SSE error, resyncs on reconnect, and stops retrying on 401 (TC-09)',
+    async () => {
+      let unread = 0;
+      let unauthorized = false;
+      server.use(
+        http.get(`${api}/companies/${COMPANY_ID}/notifications/unread-count`, () =>
+          unauthorized
+            ? HttpResponse.json({ code: 'COMMON_UNAUTHENTICATED' }, { status: 401 })
+            : HttpResponse.json({ count: unread }),
+        ),
+        ...baseHandlers([]),
+      );
+
+      renderAt('/notifications');
+      await waitFor(() => {
+        expect(FakeEventSource.instances.length).toBe(1);
+      });
+      const first = FakeEventSource.instances[0];
+      first?.emit('connected', JSON.stringify({ companyId: COMPANY_ID }));
+
+      // Transient SSE failure -> closes first stream and reconnects after backoff
+      unread = 3;
+      first?.fail();
+      expect(first?.closed).toBe(true);
+
+      await waitFor(
+        () => {
+          expect(FakeEventSource.instances.length).toBe(2);
+        },
+        { timeout: 5_000 },
+      );
+      const second = FakeEventSource.instances[1];
+      second?.emit('connected', JSON.stringify({ companyId: COMPANY_ID }));
+      await waitFor(() => {
+        expect(document.querySelector('.ant-badge-count')?.getAttribute('title')).toBe('3');
+      });
+
+      // 401 on probe stops retrying and redirects to /login via onUnauthorized
+      unauthorized = true;
+      second?.fail();
+      expect(second?.closed).toBe(true);
+      expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument();
+      expect(FakeEventSource.instances.length).toBe(2);
     },
     FLOW_TIMEOUT,
   );

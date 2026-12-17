@@ -14,6 +14,7 @@ import {
   useUnreadCount,
   type NotificationItem,
 } from '../api/useNotificationApi';
+import { useNotificationStream } from '../api/useNotificationStream';
 
 function BellRow({
   item,
@@ -99,12 +100,13 @@ function BellContent({
   );
 }
 
-/** Header notification bell with live unread badge + quick popover (US-17). */
+/** Header notification bell with live SSE unread badge + quick popover (US-17, ADR-0024). */
 export function NotificationBell(): ReactElement | null {
   const { t } = useTranslation();
   const { companyId } = useWorkingCompany();
   const [open, setOpen] = useState(false);
-  const unread = useUnreadCount(companyId);
+  const streamConnected = useNotificationStream(companyId);
+  const unread = useUnreadCount(companyId, { polling: !streamConnected });
   if (!companyId) return null;
 
   return (

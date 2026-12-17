@@ -1,5 +1,6 @@
 package vn.hrmpig.shared.internal.web;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolationException;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,7 +20,10 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.RequestAttributes;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import vn.hrmpig.shared.BusinessException;
@@ -40,7 +45,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     ErrorCode errorCode = ex.getErrorCode();
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.status(), ex.getMessage());
     ex.getProperties().forEach(problem::setProperty);
-    return ResponseEntity.status(errorCode.status()).body(enrich(problem, errorCode, request));
+    return ResponseEntity.status(errorCode.status())
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(enrich(problem, errorCode, request));
   }
 
   @ExceptionHandler(AuthenticationException.class)
@@ -82,12 +89,40 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, WebRequest request) {
+    if (isCommittedOrEventStreamResponse(request)) {
+      LOG.debug("Ignoring exception on committed or SSE response: {}", ex.getMessage());
+      return null;
+    }
     LOG.error("Unexpected error", ex);
     ProblemDetail problem =
         ProblemDetail.forStatusAndDetail(
             HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
     return ResponseEntity.internalServerError()
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .body(enrich(problem, CommonErrorCode.INTERNAL_ERROR, request));
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleAsyncRequestTimeoutException(
+      AsyncRequestTimeoutException ex,
+      HttpHeaders headers,
+      HttpStatusCode status,
+      WebRequest request) {
+    if (isEventStreamOrCommitted(request)) {
+      LOG.debug("SSE async request timed out");
+      return null;
+    }
+    return super.handleAsyncRequestTimeoutException(ex, headers, status, request);
+  }
+
+  @Override
+  protected ResponseEntity<Object> handleAsyncRequestNotUsableException(
+      AsyncRequestNotUsableException ex, WebRequest request) {
+    if (isEventStreamOrCommitted(request)) {
+      LOG.debug("SSE client disconnected: {}", ex.getMessage());
+      return null;
+    }
+    return super.handleAsyncRequestNotUsableException(ex, request);
   }
 
   @Override
@@ -141,7 +176,9 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   private static ResponseEntity<ProblemDetail> problem(
       ErrorCode errorCode, String detail, WebRequest request) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(errorCode.status(), detail);
-    return ResponseEntity.status(errorCode.status()).body(enrich(problem, errorCode, request));
+    return ResponseEntity.status(errorCode.status())
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(enrich(problem, errorCode, request));
   }
 
   private static ProblemDetail enrich(
@@ -151,5 +188,28 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static Object correlationId(WebRequest request) {
     return request.getAttribute(CorrelationIdFilter.ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+  }
+
+  private static boolean isCommittedOrEventStreamResponse(WebRequest request) {
+    if (!(request instanceof ServletWebRequest servletRequest)) {
+      return false;
+    }
+    HttpServletResponse response = servletRequest.getResponse();
+    if (response != null && response.isCommitted()) {
+      return true;
+    }
+    String contentType = response == null ? null : response.getContentType();
+    return contentType != null && contentType.contains(MediaType.TEXT_EVENT_STREAM_VALUE);
+  }
+
+  private static boolean isEventStreamOrCommitted(WebRequest request) {
+    if (isCommittedOrEventStreamResponse(request)) {
+      return true;
+    }
+    if (!(request instanceof ServletWebRequest servletRequest)) {
+      return false;
+    }
+    String accept = servletRequest.getRequest().getHeader(HttpHeaders.ACCEPT);
+    return accept != null && accept.contains(MediaType.TEXT_EVENT_STREAM_VALUE);
   }
 }

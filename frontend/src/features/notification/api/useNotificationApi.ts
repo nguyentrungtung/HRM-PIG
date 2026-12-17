@@ -17,7 +17,6 @@ export type AnnouncementPage = components['schemas']['AnnouncementPageResponse']
 export type AnnouncementDetail = components['schemas']['AnnouncementDetailResponse'];
 export type AnnouncementAttachment = components['schemas']['AnnouncementAttachmentResponse'];
 export type CreateAnnouncementBody = components['schemas']['CreateAnnouncementRequest'];
-export type CompanyUnit = components['schemas']['Unit'];
 type Problem = components['schemas']['Problem'];
 
 export const MAX_ANNOUNCEMENT_FILES = 5;
@@ -48,11 +47,15 @@ export function notificationErrorKey(err: Error): string {
   return mapped ?? 'notification.errors.failed';
 }
 
-export function useUnreadCount(companyId: string | undefined): UseQueryResult<UnreadCount> {
+export function useUnreadCount(
+  companyId: string | undefined,
+  options?: { polling?: boolean },
+): UseQueryResult<UnreadCount> {
+  const polling = options?.polling ?? true;
   return useQuery({
     queryKey: ['notifications', 'unread-count', companyId],
     enabled: companyId !== undefined,
-    refetchInterval: 60_000,
+    refetchInterval: polling ? 60_000 : false,
     retry: false,
     queryFn: async () => {
       const { data, error, response } = await api.GET(
@@ -193,22 +196,6 @@ export function useUploadAnnouncementAttachment(
       const res = await globalThis.fetch(req);
       if (!res.ok) fail(res, (await res.json().catch(() => undefined)) as Problem | undefined);
       return (await res.json()) as AnnouncementAttachment;
-    },
-  });
-}
-
-export function useCompanyUnits(
-  companyId: string | undefined,
-  enabled = true,
-): UseQueryResult<CompanyUnit[]> {
-  return useQuery({
-    queryKey: ['notification', 'units', companyId],
-    enabled: companyId !== undefined && enabled,
-    queryFn: async () => {
-      const { data, error, response } = await api.GET('/companies/{companyId}/units', {
-        params: { path: { companyId: companyId ?? '' } },
-      });
-      return data ?? fail(response, error);
     },
   });
 }

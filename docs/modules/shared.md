@@ -38,7 +38,7 @@ request):
 
 ## Lỗi và phản hồi API
 - Mọi lỗi là RFC 9457 problem details có thêm `code` và `correlationId` (`GlobalExceptionHandler`, `ProblemDetails`); lỗi bất
-  ngờ không lộ message hay stack trace; tên ràng buộc và SQL chỉ nằm trong log.
+  ngờ không lộ message hay stack trace; tên ràng buộc và SQL chỉ nằm trong log. Với phản hồi đã commit hoặc `text/event-stream` (SSE), `GlobalExceptionHandler` bỏ qua sạch `AsyncRequestTimeoutException` / `AsyncRequestNotUsableException` ở mức `DEBUG` (ADR-0024).
 - Lỗi nghiệp vụ: `throw new BusinessException(code[, detail[, facts]])`; mỗi module khai một enum cài `ErrorCode` (mã ổn định,
   cũng là khoá i18n ở frontend). Mã chung: `CommonErrorCode` (`VALIDATION_FAILED` 400, `UNAUTHENTICATED` 401, `FORBIDDEN`
   403, `NOT_FOUND` 404, `CONFLICT` 409, `INTERNAL_ERROR` 500).
@@ -66,7 +66,8 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
 - Một `CacheManager` duy nhất (ADR-0011): Redis, giá trị JSON, TTL và công tắc theo từng cache trong `app.cache.*`;
   `app.cache.enabled=false` biến mọi cache thành no-op. Tên cache chỉ khai ở `CacheNames`: `role-permissions` (đang dùng),
   `org-unit-tree`, `company-settings`, `leave-types` (đã khai, chưa dùng).
-- Mọi tiền tố khoá Redis ở `RedisKeys`: `hrm:cache:`, `hrm:session`, `jobs:`.
+- Mọi tiền tố khoá Redis ở `RedisKeys`: `hrm:cache:`, `hrm:session`, `jobs:`, `lock:`, `hrm:pubsub:`.
+- `RedisPubSub` (`shared/redis/`, `TASK-088`, `ADR-0024`): cổng phát/nghe Redis Pub/Sub dùng chung (`StringRedisTemplate` + `RedisMessageListenerContainer`) giúp module nghiệp vụ (như `notification`) quạt tin đa instance mà vẫn giữ quy tắc `ArchitectureTest.redisOnlyInShared`.
 - Outbox (Spring Modulith, ADR-0005): listener `@ApplicationModuleListener` chạy sau commit trên executor riêng, nên SMTP chậm
   không giữ request; sự kiện có listener lỗi nằm lại `event_publication` và được gửi lại theo `app.outbox.*`
   (`OutboxRetryConfig`), ngoài lần gửi lại khi khởi động.
