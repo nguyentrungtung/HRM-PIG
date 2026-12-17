@@ -15,7 +15,7 @@ branch: feature/TASK-082-bo-sung-du-lieu-mau-dev-ca-lam-xep-ca-ch
 worktree: ../HRM-TASK-082
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-17 11:47
 started: 2026-12-17
 done:
 ---
@@ -59,9 +59,9 @@ Cơ chế seed dev (`DevSeedRunner`, `@DevSeedOnly`) chạy một giao dịch du
 - [x] Integrations — Không gọi dịch vụ ngoài. `NotificationDevSeed` không phát sự kiện outbox `NotificationEmailRequested` (tránh gửi email giả hàng loạt vào Mailpit và tránh race bất đồng bộ `NotificationEmailListener` trong Testcontainers), không đính kèm tệp S3/ClamAV. `TimesheetService.recompute` dùng dữ liệu nội bộ trong cùng transaction `DevSeedRunner`.
 - [x] Scope — Chỉ bổ sung phần dữ liệu mẫu còn thiếu trong `notification`, `attendance`, `workflow` (thuần backend `@DevSeedOnly` + test + docs sống); loại trừ rõ ràng `payroll` (`TASK-075`), `asset`, frontend, migration DB, OpenAPI và mọi dữ liệu staging/prod (xem mục Out of scope).
 
-ASSUMPTION: Giữ nguyên số lượng ca làm (`2`), ngày lễ (`2`), phân ca đơn vị (`1`), hợp đồng (`20`/công ty gồm `4` HĐ sắp hết hạn) và `4` đơn `ANNUAL_LEAVE` hiện có ở `AttendanceDevSeed`, `EmployeeDevSeed`, `RequestDevSeed` (không thêm hợp đồng `PROBATION`, phân ca cá nhân `EMPLOYEE`, hay loại đơn khác ngoài phép năm) để không làm đổi các assertion đếm sẵn và tránh phình phạm vi không cần thiết.
-ASSUMPTION: `NotificationDevSeed` lưu trực tiếp `Announcement` và `Notification` qua repository với `emailSentAt = publishedAt` (không phát sự kiện outbox email và không đính kèm tệp S3/ClamAV) nhằm tránh ngập Mailpit lúc khởi động dev và tránh race bất đồng bộ / lệ thuộc Garage trong test tích hợp.
-ASSUMPTION: `AttendanceDevSeed` chỉ lập **1 bảng công tháng nháp (`DRAFT`) của tháng liền trước** (`YearMonth.now(VN_ZONE).minusMonths(1)`) — không chốt `CLOSED` — để có trọn tháng chấm công mà không khoá kỳ hay trừ quỹ phép mẫu của `LeaveDevSeed`.
+CONFIRMED: Giữ nguyên số lượng ca làm (`2`), ngày lễ (`2`), phân ca đơn vị (`1`), hợp đồng (`20`/công ty gồm `4` HĐ sắp hết hạn) và `4` đơn `ANNUAL_LEAVE` hiện có ở `AttendanceDevSeed`, `EmployeeDevSeed`, `RequestDevSeed` (không thêm hợp đồng `PROBATION`, phân ca cá nhân `EMPLOYEE`, hay loại đơn khác ngoài phép năm) để không làm đổi các assertion đếm sẵn và tránh phình phạm vi không cần thiết. (Tùng Nguyễn, 2026-12-17)
+CONFIRMED: `NotificationDevSeed` lưu trực tiếp `Announcement` và `Notification` qua repository với `emailSentAt = publishedAt` (không phát sự kiện outbox email và không đính kèm tệp S3/ClamAV) nhằm tránh ngập Mailpit lúc khởi động dev và tránh race bất đồng bộ / lệ thuộc Garage trong test tích hợp. (Tùng Nguyễn, 2026-12-17)
+CONFIRMED: `AttendanceDevSeed` chỉ lập **1 bảng công tháng nháp (`DRAFT`) của tháng liền trước** (`YearMonth.now(VN_ZONE).minusMonths(1)`) — không chốt `CLOSED` — để có trọn tháng chấm công mà không khoá kỳ hay trừ quỹ phép mẫu của `LeaveDevSeed`. (Tùng Nguyễn, 2026-12-17)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -173,6 +173,8 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-08) tại [docs/qa/TASK-082
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 11:47 — checkpoint cp-2: plan-ok: confirm 3 assumptions + approve TASK-082
+- 2026-12-17 11:47 — Plan approved by Tùng Nguyễn
 - 2026-12-17 10:11 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-082.md
 - 2026-12-17 10:03 — started in worktree ../HRM-TASK-082 on feature/TASK-082-bo-sung-du-lieu-mau-dev-ca-lam-xep-ca-ch (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
