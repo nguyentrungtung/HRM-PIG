@@ -1,7 +1,7 @@
 ---
 id: TASK-089
 title: Tối ưu hiệu năng Frontend: QueryClient defaults, lazy chunking và gộp shared query hooks
-status: review
+status: done
 type: perf
 priority: P1
 tags: [frontend, perf, caching, bundling]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-17
 plan_approved: Tùng Nguyễn 2026-12-17 11:50
 started: 2026-12-17
-done:
+done: 2026-12-17
 ---
 # TASK-089 — Tối ưu hiệu năng Frontend: QueryClient defaults, lazy chunking và gộp shared query hooks
 

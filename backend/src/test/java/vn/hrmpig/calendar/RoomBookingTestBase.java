@@ -1,8 +1,6 @@
 package vn.hrmpig.calendar;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
@@ -21,7 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -72,9 +69,8 @@ abstract class RoomBookingTestBase extends IntegrationTestSupport {
 
   @BeforeEach
   void setUpCompany() {
-    reset(mail, scanner, storage);
+    reset(scanner, storage);
     when(storage.defaultBucket()).thenReturn("test-bucket");
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
     JdbcTemplate owner =
         new JdbcTemplate(
             new DriverManagerDataSource(
