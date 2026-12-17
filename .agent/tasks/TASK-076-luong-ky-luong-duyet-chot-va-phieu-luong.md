@@ -272,6 +272,7 @@ Xem ma trận kiểm thử đầy đủ (Core 6 Test Matrix, ánh xạ từng `A
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-17 23:10 — checkpoint cp-5: add Payslip entity/repo and extend RLS test for payroll run tables
 - 2026-12-17 23:08 — checkpoint cp-4: add V202612171100 payroll tables, PayrollRun and BankExportTemplate
 - 2026-12-17 23:06 — checkpoint cp-3: add RedisStreamQueue with retry and dead-letter in shared/redis
 - 2026-12-17 23:02 — checkpoint cp-2: confirm 4 assumptions and plan-ok
