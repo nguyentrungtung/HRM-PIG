@@ -67,12 +67,12 @@ CONFIRMED: `AttendanceDevSeed` chỉ lập **1 bảng công tháng nháp (`DRAFT
 |---|---|---|---|
 
 ## Acceptance criteria
-- [ ] AC1 — Given DB trống, `APP_SEED_DEMO=true` và `APP_SEED_PASSWORD` hợp lệ When `DevSeedRunner` chạy Then mỗi công ty demo (`PIG`, `FEED`) có 2 `ntf_announcement` (1 `COMPANY` do `hr` đăng gửi 4 tài khoản đang làm với 2 đã đọc / 2 chưa đọc; 1 `UNIT` nhắm `managedUnit` do `quanly` đăng gửi các tài khoản đang làm thuộc cây đơn vị `managedUnit` — 3 tài khoản trong `PIG`/`FEED`: `hr`, `quanly`, `nhanvien`, loại `admin` ở đơn vị cha — với 1 đã đọc / 2 chưa đọc), nội dung HTML đã lọc `HtmlSanitizer`, và toàn bộ `ntf_notification` mẫu có `email_sent_at != null` (không phát sự kiện outbox email).
-- [ ] AC2 — Given dữ liệu mẫu đã seed như AC1 When gọi API `/announcements` và `/notifications` bằng tài khoản demo của công ty (`hr`, `quanly`, `nhanvien`, `admin`) Then `hr` thấy đủ 2 thông báo kèm `readCount` (`2` và `1`), `nhanvien` thấy cả 2 thông báo cùng thông báo `ANNOUNCEMENT` chưa đọc ở chuông, còn `admin` không có dòng `ntf_notification` của thông báo `UNIT`.
-- [ ] AC3 — Given DB trống và `APP_SEED_DEMO=true` When `DevSeedRunner` chạy Then mỗi công ty demo có 1 `att_timesheet` trạng thái `DRAFT` cho tháng liền trước (`YearMonth.now(VN_ZONE).minusMonths(1)`) với `att_timesheet_day` tính từ `att_punch`, `att_shift_assignment.from_date` bao phủ cửa sổ 2 tháng chấm công ngay cả trong tháng 1–2, và số lượng `att_shift` (`2`), `att_holiday` (`2`), `att_shift_assignment` (`1`) giữ nguyên.
-- [ ] AC4 — Given DB trống và `APP_SEED_DEMO=true` When `DevSeedRunner` chạy Then mỗi công ty demo có 1 `wf_delegation` trạng thái `ACTIVE` sắp tới (`from_date = today + 14`, `to_date = today + 17` theo `Asia/Ho_Chi_Minh`, `quanly` uỷ quyền cho `hr`), hiển thị ở `/delegations` của cả `quanly` và `hr`, và không làm đổi số đơn `PENDING` chờ `quanly` (`4` đơn/công ty).
-- [ ] AC5 — Given DB đã có công ty, hoặc gọi lặp `NotificationDevSeed`/`RequestDevSeed`, hoặc thiếu `APP_SEED_PASSWORD`, hoặc `APP_SEED_DEMO=false` When khởi động lại hoặc chạy seed Then không tạo dữ liệu trùng (idempotent), bỏ qua an toàn khi thiếu tài khoản demo (`accountId == null`), và không nạp bean `NotificationDevSeed` khi tắt cờ (`@DevSeedOnly`).
-- [ ] AC6 — Given thay đổi seed hoàn tất When chạy `ModularityTest`, `DevSeedIntegrationTest`, `DevSeedDisabledIntegrationTest` và `kit-run testcov` Then toàn bộ kiểm thử kiến trúc và tích hợp xanh, mọi assertion mới đều lọc trong phạm vi công ty demo (`PIG`, `FEED`) và không đụng module `payroll` hay `asset`.
+- [x] AC1 — Given DB trống, `APP_SEED_DEMO=true` và `APP_SEED_PASSWORD` hợp lệ When `DevSeedRunner` chạy Then mỗi công ty demo (`PIG`, `FEED`) có 2 `ntf_announcement` (1 `COMPANY` do `hr` đăng gửi 4 tài khoản đang làm với 2 đã đọc / 2 chưa đọc; 1 `UNIT` nhắm `managedUnit` do `quanly` đăng gửi các tài khoản đang làm thuộc cây đơn vị `managedUnit` — 3 tài khoản trong `PIG`/`FEED`: `hr`, `quanly`, `nhanvien`, loại `admin` ở đơn vị cha — với 1 đã đọc / 2 chưa đọc), nội dung HTML đã lọc `HtmlSanitizer`, và toàn bộ `ntf_notification` mẫu có `email_sent_at != null` (không phát sự kiện outbox email).
+- [x] AC2 — Given dữ liệu mẫu đã seed như AC1 When gọi API `/announcements` và `/notifications` bằng tài khoản demo của công ty (`hr`, `quanly`, `nhanvien`, `admin`) Then `hr` thấy đủ 2 thông báo kèm `readCount` (`2` và `1`), `nhanvien` thấy cả 2 thông báo cùng thông báo `ANNOUNCEMENT` chưa đọc ở chuông, còn `admin` không có dòng `ntf_notification` của thông báo `UNIT`.
+- [x] AC3 — Given DB trống và `APP_SEED_DEMO=true` When `DevSeedRunner` chạy Then mỗi công ty demo có 1 `att_timesheet` trạng thái `DRAFT` cho tháng liền trước (`YearMonth.now(VN_ZONE).minusMonths(1)`) với `att_timesheet_day` tính từ `att_punch`, `att_shift_assignment.from_date` bao phủ cửa sổ 2 tháng chấm công ngay cả trong tháng 1–2, và số lượng `att_shift` (`2`), `att_holiday` (`2`), `att_shift_assignment` (`1`) giữ nguyên.
+- [x] AC4 — Given DB trống và `APP_SEED_DEMO=true` When `DevSeedRunner` chạy Then mỗi công ty demo có 1 `wf_delegation` trạng thái `ACTIVE` sắp tới (`from_date = today + 14`, `to_date = today + 17` theo `Asia/Ho_Chi_Minh`, `quanly` uỷ quyền cho `hr`), hiển thị ở `/delegations` của cả `quanly` và `hr`, và không làm đổi số đơn `PENDING` chờ `quanly` (`4` đơn/công ty).
+- [x] AC5 — Given DB đã có công ty, hoặc gọi lặp `NotificationDevSeed`/`RequestDevSeed`, hoặc thiếu `APP_SEED_PASSWORD`, hoặc `APP_SEED_DEMO=false` When khởi động lại hoặc chạy seed Then không tạo dữ liệu trùng (idempotent), bỏ qua an toàn khi thiếu tài khoản demo (`accountId == null`), và không nạp bean `NotificationDevSeed` khi tắt cờ (`@DevSeedOnly`).
+- [x] AC6 — Given thay đổi seed hoàn tất When chạy `ModularityTest`, `DevSeedIntegrationTest`, `DevSeedDisabledIntegrationTest` và `kit-run testcov` Then toàn bộ kiểm thử kiến trúc và tích hợp xanh, mọi assertion mới đều lọc trong phạm vi công ty demo (`PIG`, `FEED`) và không đụng module `payroll` hay `asset`.
 
 ## Out of scope
 - Không sửa `PayrollDevSeed`, module `payroll` (`TASK-075`), hay `AssetDevSeed` / module `asset` (tránh chồng chéo công việc song song).
@@ -89,7 +89,7 @@ Tận dụng đúng kiến trúc `DevSeedStep` theo từng module (`docs/modules
    - Đặt `order = 90` (cuối chuỗi `DevSeedStep`, sau `CalendarDevSeed = 85`, khớp vị trí đáy DAG của module `notification`).
    - Với mỗi `company` trong `context.companyCodes()`:
      - Kiểm tra idempotency: nếu `!announcements.findByCompanyIdOrderByPublishedAtDesc(companyId, PageRequest.of(0, 1)).isEmpty()` → `continue`.
-     - Tra `hr`, `manager` (`DevSeedContext.MANAGER_PREFIX`), `staff` (`DevSeedContext.STAFF_PREFIX`) qua `employees.profile(context.accountHolder(company, prefix))`. Nếu thiếu `hr`/`manager` hoặc `accountId() == null` → `continue` (an toàn khi thiếu `APP_SEED_PASSWORD`).
+     - Tra `hr` và `manager` (`DevSeedContext.MANAGER_PREFIX`) qua `employees.profile(context.accountHolder(company, prefix))`. Nếu thiếu `hr`/`manager` hoặc `accountId() == null` → `continue` (an toàn khi thiếu `APP_SEED_PASSWORD`).
      - Lấy danh sách nhân sự đang làm hợp lệ qua `employees.activeEmployees(companyId)` theo đúng tiêu chí của `AnnouncementTargetResolver` (`accountId != null && working && (leavingOn == null || !leavingOn.isBefore(today))`).
      - **Thông báo 1 (`COMPANY`):** tác giả `hr`, `publishedAt = now - 2 days`, nội dung HTML đã lọc qua `HtmlSanitizer.clean(...)`, gửi toàn bộ tài khoản hợp lệ của công ty (`4` người); lưu `Announcement` và các `Notification` (`NotificationKind.ANNOUNCEMENT`, `link = "/announcements/" + id`, `announcementId = id`, `emailSentAt = publishedAt`), đánh dấu `readAt = now - 1 day` cho `hr` và `manager` (`2/4` đã đọc), để `admin` và `staff` chưa đọc.
      - **Thông báo 2 (`UNIT`):** nhắm `unitId = context.managedUnit(company)`, tên đơn vị lấy từ `organization.unitNames(List.of(unitId))`, tập người nhận lọc theo `organization.unitSubtree(unitId)` (trong `PIG`/`FEED` gồm `hr`, `quanly`, `nhanvien` = `3` người, loại `admin` ở đơn vị cha), tác giả `manager`, `publishedAt = now - 1 day`, nội dung lọc `HtmlSanitizer.clean(...)`; lưu `Announcement` và `Notification` (`emailSentAt = publishedAt`), đánh dấu `readAt = publishedAt` cho `manager` (`1` đã đọc), để phần còn lại chưa đọc.
@@ -118,6 +118,8 @@ Tận dụng đúng kiến trúc `DevSeedStep` theo từng module (`docs/modules
 - **Backend — mới:**
   - `backend/src/main/java/vn/hrmpig/notification/internal/service/NotificationDevSeed.java` (bảng `ntf_announcement`, `ntf_notification`)
   - `backend/src/test/java/vn/hrmpig/notification/internal/service/NotificationDevSeedTest.java`
+  - `backend/src/test/java/vn/hrmpig/attendance/internal/service/AttendanceDevSeedTest.java`
+  - `backend/src/test/java/vn/hrmpig/workflow/internal/service/RequestDevSeedTest.java`
 - **Backend — sửa:**
   - `backend/src/main/java/vn/hrmpig/attendance/internal/service/AttendanceDevSeed.java` (bảng `att_shift_assignment`, `att_timesheet`, `att_timesheet_day`)
   - `backend/src/main/java/vn/hrmpig/workflow/internal/service/RequestDevSeed.java` (bảng `wf_delegation`, múi giờ `Clock`)
@@ -152,27 +154,36 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-08) tại [docs/qa/TASK-082
 3. Slice 3: Cập nhật `docs/modules/{notification,attendance,workflow,shared}.md` và `docs/qa/TASK-082.md`, thực hiện `kit-review`, chạy `kit-run testcov` và `kit-task verify` → `kit-task checkpoint`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Thay đổi hành vi & mã nguồn:**
+  - Thêm `NotificationDevSeed` (`order = 90`, `@DevSeedOnly`) tạo 2 thông báo nội bộ (`COMPANY` tác giả `hr` gửi 4 tài khoản đang làm, 2 đã đọc / 2 chưa đọc; `UNIT` nhắm `managedUnit` tác giả `quanly` gửi các tài khoản thuộc `unitSubtree(managedUnit)` — 3 tài khoản `hr`, `quanly`, `nhanvien` trong `PIG`/`FEED`, loại `admin` ở đơn vị cha — 1 đã đọc / 2 chưa đọc), lọc HTML qua `HtmlSanitizer.clean`, lưu trực tiếp `ntf_notification` loại `ANNOUNCEMENT` với `emailSentAt = publishedAt` (không bắn email outbox, không lệ thuộc S3/ClamAV), idempotent và bỏ qua an toàn khi thiếu tài khoản demo.
+  - Mở rộng `AttendanceDevSeed`: đặt `ShiftAssignment.fromDate = LocalDate.of(today.minusMonths(2).getYear(), 1, 1)` (bao phủ cửa sổ 2 tháng chấm công ngay cả trong tháng 1–2), dùng `punches.saveAllAndFlush(batch)` rồi gọi `TimesheetService.recompute(companyId, prevMonth)` để tạo 1 bảng công tháng nháp (`DRAFT`) cho tháng liền trước (giữ nguyên `att_shift = 2`, `att_holiday = 2`, `att_shift_assignment = 1`).
+  - Mở rộng `RequestDevSeed`: chuyển ngày từ `LocalDate.now()` sang `LocalDate.now(clock.withZone(Asia/Ho_Chi_Minh))`, thêm guard `accountId == null`, và seed thêm 1 `wf_delegation` `ACTIVE` sắp tới (`today + 14`..`today + 17`, `quanly` → `hr`) có kiểm `existsOverlap` nên không làm đổi 4 đơn `PENDING` đang chờ `quanly`.
+  - Bổ sung kiểm thử: `NotificationDevSeedTest`, `AttendanceDevSeedTest`, `RequestDevSeedTest` và 3 kịch bản tích hợp + cập nhật `totals()` trong `DevSeedIntegrationTest` (lọc chặt theo `PIG`/`FEED` và `kind = 'ANNOUNCEMENT'`).
+- **Xác minh:**
+  - Unit & kiến trúc: `mvn -B test -Dtest='NotificationDevSeedTest,AttendanceDevSeedTest,RequestDevSeedTest,DevSeedRunnerTest,ModularityTest'` — xanh.
+  - Tích hợp seed: `mvn -B test -Dtest='DevSeedIntegrationTest,DevSeedDisabledIntegrationTest'` — xanh (12/12 + 1/1).
+  - Chất lượng & coverage toàn dự án: `.agent/scripts/kit-run format_check lint typecheck arch specs trace secrets docs` và `.agent/scripts/kit-run testcov` — xanh.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/notification.md`, `docs/modules/attendance.md`, `docs/modules/workflow.md`, `docs/modules/shared.md` |
+| Data model (migrations → data-model doc) | n/a — không thêm/sửa migration hay lược đồ bảng |
+| API contract | n/a — không thay đổi endpoint, schema hay mã lỗi trong `docs/api/openapi.yaml` |
+| Security / personal data | n/a — chỉ dùng cơ chế `@DevSeedOnly` sẵn có trên dữ liệu mẫu dev, không thay đổi phân quyền hay trường dữ liệu cá nhân |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ nghiệp vụ mới |
+| Architecture / module boundaries | n/a — không thêm module, cổng hay phụ thuộc chéo mới (`ModularityTest` xanh) |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — không thay đổi phạm vi hay đặc tả FR/US/BR, chỉ bổ sung dữ liệu mẫu môi trường dev |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — cập nhật nếu reviewer phát hiện BLOCKER/MAJOR |
+| ADR | n/a — tuân thủ kiến trúc `DevSeedStep` hiện hành, không phát sinh quyết định kiến trúc mới |
 
 ## Risks / rollback notes
+- Không có migration DB, không đổi OpenAPI, không đụng module `payroll`/`asset` hay frontend.
+- Tất cả bean seed gắn `@DevSeedOnly` (yêu cầu đồng thời `APP_SEED_DEMO=true` và `APP_COOKIE_SECURE=false`), không bao giờ nạp ở staging/prod (`DevSeedDisabledIntegrationTest` xác nhận).
+- Rollback tức thì bằng `git revert` / tắt `APP_SEED_DEMO=false`.
 
 ## Progress log
+- 2026-12-17 12:24 — checkpoint cp-5: Slice 3: living docs, QA pass, TASK-082 result
 - 2026-12-17 12:13 — checkpoint cp-4: Slice 2: AttendanceDevSeed, RequestDevSeed + IT
 - 2026-12-17 11:57 — checkpoint cp-3: Slice 1: NotificationDevSeed + unit tests
 - 2026-12-17 11:47 — checkpoint cp-2: plan-ok: confirm 3 assumptions + approve TASK-082

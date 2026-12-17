@@ -163,6 +163,33 @@ class RequestDevSeedTest {
 
     verifyNoInteractions(requests, decisions, delegations);
     verify(delegations, never()).save(any());
+
+    // When staff and manager have accounts but HR lacks an account, requests succeed and
+    // delegation is skipped safely
+    when(employees.profile(staffEmpId))
+        .thenReturn(
+            Optional.of(
+                new EmployeeProfile(
+                    staffEmpId,
+                    companyId,
+                    unitId,
+                    "Nhân viên",
+                    staffAccountId,
+                    managerEmpId,
+                    true)));
+    when(employees.profile(managerEmpId))
+        .thenReturn(
+            Optional.of(
+                new EmployeeProfile(
+                    managerEmpId, companyId, unitId, "Quản lý", managerAccountId, null, true)));
+    when(employees.profile(hrEmpId))
+        .thenReturn(
+            Optional.of(new EmployeeProfile(hrEmpId, companyId, unitId, "HR", null, null, true)));
+
+    seeder.seed(demoContext());
+
+    verify(requests, times(4)).submitFor(any(), eq(companyId), any());
+    verify(delegations, never()).save(any());
   }
 
   private DevSeedContext demoContext() {
