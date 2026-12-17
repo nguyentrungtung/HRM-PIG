@@ -1,7 +1,7 @@
 ---
 id: TASK-084
 title: Hardening sau review TASK-074: công thức AST, chạy thử, BH thuế và cô lập cache UI
-status: review
+status: done
 type: fix
 priority: P1
 tags: [payroll,security,ui]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 22:01
 started: 2026-12-16
-done:
+done: 2026-12-17
 ---
 # TASK-084 — Hardening sau review TASK-074: công thức AST, chạy thử, BH thuế và cô lập cache UI
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
