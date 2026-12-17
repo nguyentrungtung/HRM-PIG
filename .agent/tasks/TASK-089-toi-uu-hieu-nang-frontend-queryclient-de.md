@@ -1,7 +1,7 @@
 ---
 id: TASK-089
 title: Tối ưu hiệu năng Frontend: QueryClient defaults, lazy chunking và gộp shared query hooks
-status: in-progress
+status: review
 type: perf
 priority: P1
 tags: [frontend, perf, caching, bundling]
@@ -154,6 +154,7 @@ Xem chi tiết ca kiểm thử (TC-01…TC-08) trong [docs/qa/TASK-089.md](../..
 - Nếu cần hoàn tác nhanh, revert merge commit của PR TASK-089 trên `develop` (không có migration DB hay thay đổi hợp đồng API).
 
 ## Progress log
+- 2026-12-17 13:13 — finished, PR to develop
 - 2026-12-17 12:59 — Review: BLOCKER 0 · MAJOR 1 fixed (EmployeeSelect error propagation/cache poisoning) · MINOR 2 fixed (nested units test, §3 wording) · NIT 1 — by verifier [code 4960f34fe747]
 - 2026-12-17 12:14 — checkpoint cp-4: Slice 4: fix review MAJOR (EmployeeSelect error propagation), MINOR (nested unit test + §3 wording), and LESSONS.md
 - 2026-12-17 12:10 — checkpoint cp-3: Slice 3: update docs/modules/shared.md, QA testplan pass, and bundle metrics
