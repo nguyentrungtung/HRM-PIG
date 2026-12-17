@@ -1,6 +1,6 @@
 import { Alert, DatePicker, Form, Input, Modal, Radio, Select, Switch, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DATE_FORMAT, TIME_FORMAT, fromIsoDate, toIsoDate } from '../../../shared/ui/dates';
 import { useUnits } from '../../organization';
@@ -345,15 +345,22 @@ function CoreEventFields({
 
 function useSyncFormValues(
   form: ReturnType<typeof Form.useForm<FormValues>>[0],
+  formKey: string,
   initialValues: FormValues,
 ): void {
+  const syncedKeyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (syncedKeyRef.current === formKey) {
+      return;
+    }
+    syncedKeyRef.current = formKey;
     form.resetFields();
     form.setFieldsValue(initialValues);
-  }, [form, initialValues]);
+  }, [form, formKey, initialValues]);
 }
 
 function EventFormBody({
+  formKey,
   companyId,
   initialSlot,
   canCreateCompany,
@@ -362,6 +369,7 @@ function EventFormBody({
   form,
   onSubmit,
 }: {
+  formKey: string;
   companyId: string | undefined;
   initialSlot: DraftSlot;
   canCreateCompany: boolean;
@@ -376,7 +384,7 @@ function EventFormBody({
     () => (editing ? editInitialValues(editing) : defaultInitialValues(initialSlot)),
     [editing, initialSlot],
   );
-  useSyncFormValues(form, initialValues);
+  useSyncFormValues(form, formKey, initialValues);
   const scope = Form.useWatch('scope', form);
   const allDay = Form.useWatch('allDay', form);
   const recurrenceRule = Form.useWatch('recurrenceRule', form);
@@ -434,6 +442,8 @@ export function EventFormModal({
   const { t } = useTranslation();
   const [form] = Form.useForm<FormValues>();
 
+  const formKey = editing ? `${editing.id}:${String(editing.version)}` : draftSlotKey(initialSlot);
+
   return (
     <Modal
       open={open}
@@ -452,7 +462,8 @@ export function EventFormModal({
     >
       {open && (
         <EventFormBody
-          key={editing ? editing.id : draftSlotKey(initialSlot)}
+          key={formKey}
+          formKey={formKey}
           companyId={companyId}
           initialSlot={initialSlot}
           canCreateCompany={canCreateCompany}

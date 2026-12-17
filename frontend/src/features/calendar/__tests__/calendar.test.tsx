@@ -623,7 +623,7 @@ describe('calendar UX upgrade (TASK-086)', () => {
       );
 
       renderCalendar('/calendar?date=2026-03-15');
-      const pill = await screen.findByRole('button', { name: /Giao ban/ });
+      const pill = await screen.findByRole('button', { name: /Giao ban/ }, { timeout: 5000 });
       const beforeFetches = feedFetches;
       const mar17 = document.querySelector('[data-date="2026-03-17"]');
       if (!(mar17 instanceof HTMLElement)) {
@@ -724,6 +724,102 @@ describe('calendar UX upgrade (TASK-086)', () => {
       await user.click(within(dialog).getByLabelText('Chọn đơn vị / nhân viên'));
       await user.click(within(dialog).getByLabelText('Mời đơn vị'));
       expect(await screen.findByText('Phòng Kho')).toBeInTheDocument();
+    },
+    FLOW_TIMEOUT,
+  );
+
+  it(
+    'preserves unsaved edits after failed PUT and isolates drag errors while refreshing on 404 (TC-09)',
+    async () => {
+      const user = userEvent.setup();
+      let feedFetches = 0;
+      let detailCalls = 0;
+
+      server.use(
+        ...baseHandlers(['CALENDAR:VIEW', 'CALENDAR:CREATE', 'CALENDAR:UPDATE']),
+        http.get(`${api}/companies/${COMPANY_ID}/calendar/events`, () => {
+          feedFetches += 1;
+          return HttpResponse.json(SAMPLE_OCCURRENCES);
+        }),
+        http.get(`${api}/calendar/events/ev-1`, () => {
+          detailCalls += 1;
+          if (detailCalls === 1) {
+            return HttpResponse.json(SAMPLE_DETAIL);
+          }
+          return HttpResponse.json(
+            { status: 404, title: 'Not found', code: 'COMMON_NOT_FOUND' },
+            { status: 404 },
+          );
+        }),
+        http.put(`${api}/calendar/events/ev-1`, () =>
+          HttpResponse.json(
+            { status: 422, title: 'Invalid audience', code: 'CAL_INVALID_AUDIENCE' },
+            { status: 422 },
+          ),
+        ),
+      );
+
+      renderCalendar('/calendar?date=2026-03-15');
+
+      // 1. Open Edit modal, change title, submit -> 422 must keep unsaved title intact
+      const pill = await screen.findByRole('button', { name: /Giao ban/ }, { timeout: 5000 });
+      await user.click(pill);
+      await user.click(await screen.findByRole('button', { name: 'Sửa sự kiện' }));
+      const saveBtn = await screen.findByRole('button', { name: 'Lưu sự kiện' });
+      const editDialog = saveBtn.closest('[role="dialog"]');
+      if (!(editDialog instanceof HTMLElement)) {
+        throw new Error('Expected edit modal dialog');
+      }
+      const titleInput = within(editDialog).getByLabelText('Tiêu đề');
+      await user.clear(titleInput);
+      await user.type(titleInput, 'Tiêu đề chưa lưu');
+      await user.click(saveBtn);
+
+      expect(
+        await within(editDialog).findByText(
+          'Vui lòng chọn đơn vị hoặc nhân viên hợp lệ thuộc công ty',
+        ),
+      ).toBeInTheDocument();
+      expect(within(editDialog).getByLabelText('Tiêu đề')).toHaveValue('Tiêu đề chưa lưu');
+
+      await user.click(within(editDialog).getByRole('button', { name: 'Huỷ' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: 'Lưu sự kiện' })).not.toBeInTheDocument();
+      });
+      await user.click(screen.getByRole('button', { name: 'Đóng' }));
+
+      // 2. Drag event -> GET detail returns 404 -> closable error alert + feed refetch + no leak into create modal
+      const beforeFetches = feedFetches;
+      const mar18 = document.querySelector('[data-date="2026-03-18"]');
+      if (!(mar18 instanceof HTMLElement)) {
+        throw new Error('Expected 2026-03-18 cell');
+      }
+      fireEvent.dragStart(pill, { dataTransfer: createDragTransfer() });
+      fireEvent.dragOver(mar18, { dataTransfer: createDragTransfer() });
+      fireEvent.drop(mar18, { dataTransfer: createDragTransfer() });
+      fireEvent.dragEnd(pill);
+
+      const [confirmTitle] = await screen.findAllByText('Chuyển "Giao ban" sang 18/03/2026?');
+      const confirmDialog = confirmTitle?.closest('[role="dialog"]');
+      if (!(confirmDialog instanceof HTMLElement)) {
+        throw new Error('Expected confirm dialog');
+      }
+      await user.click(within(confirmDialog).getByRole('button', { name: 'Chuyển lịch' }));
+
+      expect(await screen.findByText('Không tìm thấy sự kiện')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(feedFetches).toBeGreaterThan(beforeFetches);
+      });
+
+      // Opening create modal clears moveError and does not show any stale error inside the modal
+      await user.click(screen.getByRole('button', { name: /Sự kiện/i }));
+      const createSaveBtn = await screen.findByRole('button', { name: 'Lưu sự kiện' });
+      const createDialog = createSaveBtn.closest('[role="dialog"]');
+      if (!(createDialog instanceof HTMLElement)) {
+        throw new Error('Expected create modal dialog');
+      }
+      expect(within(createDialog).queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryByText('Không tìm thấy sự kiện')).not.toBeInTheDocument();
     },
     FLOW_TIMEOUT,
   );

@@ -1,15 +1,17 @@
 import { LeftOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons';
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Segmented, Skeleton, Space, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useRef, useState, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { useConfirm } from '../../../shared/ui/useConfirm';
+import { useConfirm, type ConfirmOptions } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import {
   calendarErrorKey,
+  calendarKeys,
   fetchCalendarEvent,
   useCalendarEvents,
   useCreateCalendarEvent,
@@ -129,6 +131,26 @@ function formatMoveTargetLabel(target: MoveTarget, allDayLabel: string): string 
   return dateText;
 }
 
+function buildMoveConfirmOptions(
+  drag: DragPayload,
+  target: MoveTarget,
+  t: ReturnType<typeof useTranslation>['t'],
+  onConfirm: () => Promise<void>,
+): ConfirmOptions {
+  const targetText = formatMoveTargetLabel(target, t('calendar.fields.allDay'));
+  const descriptionKey =
+    drag.item.recurrenceRule !== 'NONE'
+      ? 'calendar.drag.confirmRecurringDescription'
+      : 'calendar.drag.confirmDescription';
+  return {
+    title: t('calendar.drag.confirmTitle', { title: drag.item.title, target: targetText }),
+    description: t(descriptionKey),
+    confirmText: t('calendar.drag.confirmAction'),
+    tone: 'primary',
+    onConfirm,
+  };
+}
+
 async function commitMovedEvent(
   eventId: string,
   drag: DragPayload,
@@ -147,16 +169,25 @@ async function commitMovedEvent(
   return { status: 'moved', title: saved.title };
 }
 
-function useMoveEvent(
-  updateEvent: ReturnType<typeof useUpdateCalendarEvent>,
-  clearSelected: () => void,
-) {
+interface ScopedMoveError {
+  companyId: string | undefined;
+  error: Error;
+}
+
+function useMoveEvent(companyId: string | undefined, clearSelected: () => void) {
   const { t } = useTranslation();
+  const qc = useQueryClient();
   const notify = useNotify();
   const confirm = useConfirm();
+  const moveUpdate = useUpdateCalendarEvent();
   const moveLockRef = useRef(false);
   const [moving, setMoving] = useState(false);
-  const [moveError, setMoveError] = useState<Error | null>(null);
+  const [scopedError, setScopedError] = useState<ScopedMoveError | null>(null);
+  const moveError = scopedError && scopedError.companyId === companyId ? scopedError.error : null;
+
+  const clearMoveError = (): void => {
+    setScopedError(null);
+  };
 
   const executeMove = async (drag: DragPayload, target: MoveTarget): Promise<void> => {
     const eventId = drag.item.eventId;
@@ -165,9 +196,9 @@ function useMoveEvent(
     }
     moveLockRef.current = true;
     setMoving(true);
-    setMoveError(null);
+    setScopedError(null);
     try {
-      const outcome = await commitMovedEvent(eventId, drag, target, updateEvent);
+      const outcome = await commitMovedEvent(eventId, drag, target, moveUpdate);
       if (outcome.status === 'unchanged') {
         notify.info('calendar.drag.unchanged', { title: outcome.title });
       } else {
@@ -175,7 +206,8 @@ function useMoveEvent(
         clearSelected();
       }
     } catch (err) {
-      setMoveError(err instanceof Error ? err : new Error('Move failed'));
+      setScopedError({ companyId, error: err instanceof Error ? err : new Error('Move failed') });
+      void qc.invalidateQueries({ queryKey: calendarKeys.all });
     } finally {
       moveLockRef.current = false;
       setMoving(false);
@@ -183,84 +215,82 @@ function useMoveEvent(
   };
 
   const handleMove = (drag: DragPayload, target: MoveTarget): void => {
-    if (moveLockRef.current || updateEvent.isPending) {
+    if (moveLockRef.current || moveUpdate.isPending) {
       return;
     }
     if (isNoOpMove(drag, target)) {
       notify.info('calendar.drag.unchanged', { title: drag.item.title });
       return;
     }
-    const targetText = formatMoveTargetLabel(target, t('calendar.fields.allDay'));
-    const descriptionKey =
-      drag.item.recurrenceRule !== 'NONE'
-        ? 'calendar.drag.confirmRecurringDescription'
-        : 'calendar.drag.confirmDescription';
-    confirm({
-      title: t('calendar.drag.confirmTitle', { title: drag.item.title, target: targetText }),
-      description: t(descriptionKey),
-      confirmText: t('calendar.drag.confirmAction'),
-      tone: 'primary',
-      onConfirm: () => executeMove(drag, target),
-    });
+    confirm(buildMoveConfirmOptions(drag, target, t, () => executeMove(drag, target)));
   };
 
-  return { handleMove, moving, moveError };
+  return { handleMove, moving, moveError, clearMoveError };
+}
+
+interface FormCallbacks {
+  closeAfterSave: () => void;
+  clearSelected: () => void;
+  clearMoveError: () => void;
 }
 
 function useCalendarMutations(
   companyId: string | undefined,
   editing: CalendarEventDetail | null,
-  closeAfterSave: () => void,
-  clearSelected: () => void,
+  callbacks: FormCallbacks,
 ) {
   const notify = useNotify();
   const createEvent = useCreateCalendarEvent(companyId);
   const updateEvent = useUpdateCalendarEvent();
   const deleteEvent = useDeleteCalendarEvent();
   const submitLockRef = useRef(false);
-  const move = useMoveEvent(updateEvent, clearSelected);
+
+  const onSaved = (title: string, isEdit: boolean): void => {
+    notify.success(isEdit ? 'calendar.done.update' : 'calendar.done.create', { title });
+    callbacks.clearMoveError();
+    callbacks.closeAfterSave();
+    if (isEdit) {
+      callbacks.clearSelected();
+    }
+  };
 
   const handleSave = (body: CalendarEventRequest): void => {
     if (createEvent.isPending || updateEvent.isPending || submitLockRef.current) {
       return;
     }
     submitLockRef.current = true;
-    const unlock = (): void => {
-      submitLockRef.current = false;
+    const isEdit = editing !== null;
+    const options = {
+      onSettled: () => {
+        submitLockRef.current = false;
+      },
+      onSuccess: (saved: CalendarEventDetail) => {
+        onSaved(saved.title, isEdit);
+      },
     };
     if (editing) {
-      updateEvent.mutate(
-        { id: editing.id, body },
-        {
-          onSettled: unlock,
-          onSuccess: (saved) => {
-            notify.success('calendar.done.update', { title: saved.title });
-            closeAfterSave();
-            clearSelected();
-          },
-        },
-      );
-      return;
+      updateEvent.mutate({ id: editing.id, body }, options);
+    } else {
+      createEvent.mutate(body, options);
     }
-    createEvent.mutate(body, {
-      onSettled: unlock,
-      onSuccess: (saved) => {
-        notify.success('calendar.done.create', { title: saved.title });
-        closeAfterSave();
-      },
-    });
   };
 
   const handleDelete = async (detail: CalendarEventDetail): Promise<void> => {
     await deleteEvent.mutateAsync(detail.id);
     notify.success('calendar.done.delete', { title: detail.title });
-    clearSelected();
+    callbacks.clearMoveError();
+    callbacks.clearSelected();
+  };
+
+  const resetFormError = (): void => {
+    createEvent.reset();
+    updateEvent.reset();
   };
 
   return {
     handleSave,
     handleDelete,
-    ...move,
+    resetFormError,
     saving: createEvent.isPending || updateEvent.isPending,
     submitError: createEvent.error ?? updateEvent.error,
     deleting: deleteEvent.isPending,
@@ -302,51 +332,89 @@ function useDrawerSelection(
   return { activeOccurrence: selected ?? linkedOccurrence, setSelected, closeDrawer };
 }
 
-function useCalendarController() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { companyId } = useWorkingCompany();
-  const me = useMe();
-
-  const canCreateCompany = can(me.data, companyId, 'CALENDAR:CREATE');
-  const canUpdateCompany = can(me.data, companyId, 'CALENDAR:UPDATE');
-  const canDeleteCompany = can(me.data, companyId, 'CALENDAR:DELETE');
-  const canSeeContracts = can(me.data, companyId, 'EMPLOYEES:UPDATE');
-  const canSeeDocuments = can(me.data, companyId, 'DOCUMENTS:UPDATE');
-
-  const [mode, setMode] = useState<ViewMode>('month');
-  const [anchor, setAnchor] = useState(() => parseInitialDate(searchParams.get('date')));
+function useFormModalState(anchor: Dayjs) {
   const [formOpen, setFormOpen] = useState(false);
   const [draftSlot, setDraftSlot] = useState<DraftSlot | null>(null);
   const [editing, setEditing] = useState<CalendarEventDetail | null>(null);
+  const fallbackSlot = useMemo<DraftSlot>(() => ({ date: anchor }), [anchor]);
 
-  const { layers, toggleLayer } = useLayerFilter(canSeeContracts, canSeeDocuments);
-  const { from, to, days } = getVisibleRange(anchor, mode);
-  const feed = useCalendarEvents(companyId, from, to, layers);
-  const drawer = useDrawerSelection(feed.data, searchParams, setSearchParams);
-  const mutations = useCalendarMutations(
-    companyId,
-    editing,
-    () => {
-      setFormOpen(false);
-      setEditing(null);
-      setDraftSlot(null);
-    },
-    drawer.closeDrawer,
-  );
+  const closeModal = (): void => {
+    setFormOpen(false);
+    setEditing(null);
+    setDraftSlot(null);
+  };
 
-  const openCreateSlot = (slot: DraftSlot): void => {
+  const openCreate = (slot: DraftSlot): void => {
     setEditing(null);
     setDraftSlot(slot);
     setFormOpen(true);
   };
 
+  const openEdit = (detail: CalendarEventDetail): void => {
+    setEditing(detail);
+    setFormOpen(true);
+  };
+
+  return {
+    formOpen,
+    editing,
+    initialSlot: draftSlot ?? fallbackSlot,
+    openCreate,
+    openEdit,
+    closeModal,
+  };
+}
+
+function useCalendarPermissions(companyId: string | undefined) {
+  const me = useMe();
+  return {
+    canCreateCompany: can(me.data, companyId, 'CALENDAR:CREATE'),
+    canUpdateCompany: can(me.data, companyId, 'CALENDAR:UPDATE'),
+    canDeleteCompany: can(me.data, companyId, 'CALENDAR:DELETE'),
+    canSeeContracts: can(me.data, companyId, 'EMPLOYEES:UPDATE'),
+    canSeeDocuments: can(me.data, companyId, 'DOCUMENTS:UPDATE'),
+  };
+}
+
+function useCalendarController() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { companyId } = useWorkingCompany();
+  const perms = useCalendarPermissions(companyId);
+
+  const [mode, setMode] = useState<ViewMode>('month');
+  const [anchor, setAnchor] = useState(() => parseInitialDate(searchParams.get('date')));
+  const modal = useFormModalState(anchor);
+  const { layers, toggleLayer } = useLayerFilter(perms.canSeeContracts, perms.canSeeDocuments);
+  const { from, to, days } = getVisibleRange(anchor, mode);
+  const feed = useCalendarEvents(companyId, from, to, layers);
+  const drawer = useDrawerSelection(feed.data, searchParams, setSearchParams);
+  const move = useMoveEvent(companyId, drawer.closeDrawer);
+  const mutations = useCalendarMutations(companyId, modal.editing, {
+    closeAfterSave: modal.closeModal,
+    clearSelected: drawer.closeDrawer,
+    clearMoveError: move.clearMoveError,
+  });
+
+  const openCreateSlot = (slot: DraftSlot): void => {
+    mutations.resetFormError();
+    move.clearMoveError();
+    modal.openCreate(slot);
+  };
+
+  const openEditModal = (detail: CalendarEventDetail): void => {
+    mutations.resetFormError();
+    move.clearMoveError();
+    modal.openEdit(detail);
+  };
+
+  const closeFormModal = (): void => {
+    mutations.resetFormError();
+    modal.closeModal();
+  };
+
   return {
     companyId,
-    canCreateCompany,
-    canUpdateCompany,
-    canDeleteCompany,
-    canSeeContracts,
-    canSeeDocuments,
+    ...perms,
     mode,
     setMode,
     anchor,
@@ -354,15 +422,15 @@ function useCalendarController() {
     layers,
     days,
     feed,
-    formOpen,
-    setFormOpen,
-    draftSlot,
-    setDraftSlot,
-    editing,
-    setEditing,
+    formOpen: modal.formOpen,
+    initialSlot: modal.initialSlot,
+    editing: modal.editing,
     openCreateSlot,
+    openEditModal,
+    closeFormModal,
     toggleLayer,
     ...drawer,
+    ...move,
     ...mutations,
   };
 }
@@ -376,11 +444,24 @@ function CalendarBody({
   if (state.feed.isLoading) {
     return <Skeleton active paragraph={{ rows: 6 }} />;
   }
-  const activeError = state.feed.error ?? state.moveError;
   return (
     <>
-      {activeError && (
-        <Alert type="error" showIcon className="mb-3" title={t(calendarErrorKey(activeError))} />
+      {state.feed.error && (
+        <Alert
+          type="error"
+          showIcon
+          className="mb-3"
+          title={t(calendarErrorKey(state.feed.error))}
+        />
+      )}
+      {state.moveError && (
+        <Alert
+          type="error"
+          showIcon
+          closable={{ onClose: state.clearMoveError }}
+          className="mb-3"
+          title={t(calendarErrorKey(state.moveError))}
+        />
       )}
       <CalendarGrid
         anchor={state.anchor}
@@ -392,6 +473,7 @@ function CalendarBody({
         onSelect={state.setSelected}
         onCreateSlot={state.openCreateSlot}
         onOpenDay={(day) => {
+          state.clearMoveError();
           state.setAnchor(day.startOf('day'));
           state.setMode('day');
         }}
@@ -410,12 +492,17 @@ export function CalendarPage(): ReactElement {
         anchor={state.anchor}
         mode={state.mode}
         onShift={(delta) => {
+          state.clearMoveError();
           state.setAnchor((prev) => shiftAnchor(prev, state.mode, delta));
         }}
         onToday={() => {
+          state.clearMoveError();
           state.setAnchor(dayjs(vnTodayKey()).startOf('day'));
         }}
-        onModeChange={state.setMode}
+        onModeChange={(nextMode) => {
+          state.clearMoveError();
+          state.setMode(nextMode);
+        }}
         onCreate={() => {
           state.openCreateSlot({ date: state.anchor });
         }}
@@ -424,22 +511,21 @@ export function CalendarPage(): ReactElement {
         selected={state.layers}
         canSeeContracts={state.canSeeContracts}
         canSeeDocuments={state.canSeeDocuments}
-        onToggle={state.toggleLayer}
+        onToggle={(layer) => {
+          state.clearMoveError();
+          state.toggleLayer(layer);
+        }}
       />
       <CalendarBody state={state} />
       <EventFormModal
         open={state.formOpen}
         companyId={state.companyId}
-        initialSlot={state.draftSlot ?? { date: state.anchor }}
+        initialSlot={state.initialSlot}
         canCreateCompany={state.canCreateCompany}
         editing={state.editing}
         pending={state.saving}
         submitError={state.submitError}
-        onCancel={() => {
-          state.setFormOpen(false);
-          state.setEditing(null);
-          state.setDraftSlot(null);
-        }}
+        onCancel={state.closeFormModal}
         onSubmit={state.handleSave}
       />
       <EventDetailDrawer
@@ -448,10 +534,7 @@ export function CalendarPage(): ReactElement {
         canUpdateCompany={state.canUpdateCompany}
         canDeleteCompany={state.canDeleteCompany}
         onClose={state.closeDrawer}
-        onEdit={(detail) => {
-          state.setEditing(detail);
-          state.setFormOpen(true);
-        }}
+        onEdit={state.openEditModal}
         onDelete={state.handleDelete}
       />
     </section>

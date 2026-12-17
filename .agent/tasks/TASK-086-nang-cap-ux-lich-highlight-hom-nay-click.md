@@ -74,7 +74,7 @@ done:
    - Bổ sung `vnTodayKey(now?)` dùng `VN_DATE_FMT` (`Asia/Ho_Chi_Minh`), `vnHour(iso)`, `isAllDayBannerItem(item)`, `TIME_GRID_HOURS` (`0..23`), `DraftSlot`, `DragPayload`, `MoveTarget`, `canDragOccurrence(item, canUpdateCompany)`, `isNoOpMove(drag, target)`, `computeMovedSchedule(detail, drag, target)`, `buildMoveRequest(detail, moved)`.
    - Phép dịch thời gian dựa trên chênh lệch ngày theo `Asia/Ho_Chi_Minh` (UTC+7 cố định, không DST): dịch cả `startAt`, `endAt` theo cùng `deltaMs` (giữ nguyên thời lượng và phút trong ngày), dịch `recurrenceUntil` theo `deltaDays` (kẹp không nhỏ hơn ngày bắt đầu mới), và hỗ trợ chuyển đổi qua lại giữa dải cả ngày và ô khung giờ.
 3. **API & chống trùng lặp hook (`frontend/src/features/calendar/api/useCalendarApi.ts`):**
-   - Xuất `fetchCalendarEvent(id)` dùng chung cho `useCalendarEvent` và `queryClient.fetchQuery(..., staleTime: 0)` lúc xác nhận kéo-thả để luôn lấy `version` và danh sách mời mới nhất.
+   - Xuất `fetchCalendarEvent(id)` dùng chung cho `useCalendarEvent` và gọi trực tiếp khi xác nhận kéo-thả để luôn lấy `version` và danh sách mời mới nhất.
    - Thêm `CAL_EVENT_MANAGED_BY_BOOKING` vào `ERR_KEYS`; thêm `onError` invalidate `calendarKeys.all` trong `useUpdateCalendarEvent` để lưới tự đồng bộ lại khi gặp `409 COMMON_CONFLICT`.
    - Xoá `useCalendarUnits`, `CompanyUnitOption`, `calendarKeys.units`; cập nhật `EventFormModal.tsx` dùng `useUnits(loadInvitees ? companyId : undefined)` từ `../../organization`.
 4. **Thành phần giao diện (`OccurrenceButton.tsx`, `CalendarGrid.tsx`, `CalendarTimeGrid.tsx`, `EventFormModal.tsx`, `EventDetailDrawer.tsx`, `CalendarPage.tsx`):**
@@ -150,13 +150,14 @@ Xem ma trận ca kiểm thử chi tiết tại [docs/qa/TASK-086.md](../../docs/
 | Glossary (`docs/GLOSSARY.md`) | n/a — không bổ sung thuật ngữ nghiệp vụ mới |
 | Architecture / module boundaries | n/a — giữ nguyên biên feature `calendar` (chỉ import public API `useUnits` từ `features/organization/index.ts`, `depcruise` pass) |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — nâng cấp UX trên các yêu cầu US-44/US-45/FR-54/FR-55/BR-36 đã ghi nhận ở TASK-069 |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — chưa có BLOCKER/MAJOR (sẽ cập nhật nếu vòng review độc lập phát hiện) |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
 | ADR | n/a — tuân thủ ADR-0012 (CSS vars từ tokens.ts) và không thêm thư viện mới |
 
 ## Risks / rollback notes
 - Thuần frontend, không có Flyway migration hay thay đổi OpenAPI contract → rollback an toàn bằng revert PR hoặc `kit-task rollback`.
 
 ## Progress log
+- 2026-12-17 12:32 — checkpoint cp-4: fix review BLOCKER/MAJOR/MINOR findings and add TC-09 regression tests
 - 2026-12-17 12:11 — checkpoint cp-3: update calendar docs, QA matrix, and verify full frontend coverage and E2E
 - 2026-12-17 11:58 — checkpoint cp-2: implement calendar UX upgrade, hourly time-grid, drag-drop, and useUnits dedupe
 - 2026-12-17 11:50 — checkpoint cp-1: plan and QA test matrix approved

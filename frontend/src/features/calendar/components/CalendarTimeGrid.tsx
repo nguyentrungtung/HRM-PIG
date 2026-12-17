@@ -371,7 +371,7 @@ export function CalendarTimeGrid({
           allDayByDay={allDayByDay}
           shared={shared}
         />
-        <div ref={scrollRef} className="max-h-[65vh] overflow-y-auto">
+        <div ref={scrollRef} className="relative max-h-[65vh] overflow-y-auto">
           {TIME_GRID_HOURS.map((hour) => (
             <HourRow
               key={hour}
