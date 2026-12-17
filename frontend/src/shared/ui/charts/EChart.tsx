@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { useChartTheme } from './chartTheme';
 import { echarts, type ChartClickParams, type ChartInstance, type ECOption } from './echarts';
 
-const FALLBACK_WIDTH = 320;
+const FALLBACK_WIDTH = 280;
 const FALLBACK_HEIGHT = 220;
 
 export interface EChartProps {
@@ -62,7 +62,7 @@ export function EChart({ option, ariaLabel, className, onItemClick }: EChartProp
 
     const observer = new ResizeObserver(() => {
       if (el.clientWidth > 0 && el.clientHeight > 0) {
-        chart.resize();
+        chart.resize({ width: el.clientWidth, height: el.clientHeight });
       }
     });
     observer.observe(el);
@@ -86,7 +86,7 @@ export function EChart({ option, ariaLabel, className, onItemClick }: EChartProp
       ref={containerRef}
       role="img"
       aria-label={ariaLabel}
-      className={className ?? 'h-60 w-full'}
+      className={`min-w-0 overflow-hidden ${className ?? 'h-60 w-full'}`}
     />
   );
 }

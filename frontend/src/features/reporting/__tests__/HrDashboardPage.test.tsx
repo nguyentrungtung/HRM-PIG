@@ -118,6 +118,14 @@ const fullDashboard = {
       },
     ],
   },
+  monthlyTrend: [
+    { month: '2026-10', opening: 17, joined: 2, left: 0, closing: 19, turnoverRatePct: 0 },
+    { month: '2026-11', opening: 19, joined: 1, left: 1, closing: 19, turnoverRatePct: 5.26 },
+    { month: '2026-12', opening: 19, joined: 1, left: 0, closing: 20, turnoverRatePct: 0 },
+    { month: '2027-01', opening: 20, joined: 1, left: 1, closing: 20, turnoverRatePct: 5 },
+    { month: '2027-02', opening: 20, joined: 0, left: 0, closing: 20, turnoverRatePct: 0 },
+    { month: '2027-03', opening: 20, joined: 3, left: 1, closing: 22, turnoverRatePct: 4.76 },
+  ],
 };
 
 const seenRequests: string[] = [];
@@ -219,13 +227,63 @@ describe('HrDashboardPage (TASK-077)', () => {
   it('rendersCompanyDashboardMetricsAndLists', async () => {
     renderHome();
 
-    expect(await screen.findByText('22')).toBeInTheDocument();
+    expect(await screen.findByText('+2 so với đầu kỳ (20)')).toBeInTheDocument();
+    expect(screen.getAllByText('22').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Tổng quan nhân sự')).toBeInTheDocument();
-    expect(screen.getByText('4.76%')).toBeInTheDocument();
+    expect(screen.getAllByText('4.76%').length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByRole('heading', { name: 'Xu hướng biến động nhân sự 6 tháng' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Biểu đồ cột ngang cơ cấu nhân sự theo đơn vị' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Biểu đồ vòng tròn cơ cấu nhân sự theo giới tính' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Biểu đồ vòng tròn cơ cấu nhân sự theo loại hợp đồng' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', {
+        name: 'Biểu đồ kết hợp biến động nhân sự 6 tháng gồm số vào tháng, nghỉ tháng và tổng nhân sự cuối kỳ',
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/HD-001/)).toBeInTheDocument();
     expect(screen.getByText('chung-chi-java.pdf')).toBeInTheDocument();
     expect(screen.getByText('18/03')).toBeInTheDocument();
     expect(screen.getByText('Nghỉ phép năm')).toBeInTheDocument();
+  });
+
+  it('capsUnitBreakdownToTop8AndTogglesShowAll', async () => {
+    const user = userEvent.setup();
+    const tenUnits = Array.from({ length: 10 }, (_, idx) => ({
+      unitId: `0190f0d6-0000-7000-8000-0000000000a${String(idx)}`,
+      unitCode: `DV${String(idx + 1)}`,
+      unitName: `Đơn vị số ${String(idx + 1)}`,
+      count: 20 - idx,
+    }));
+    server.use(
+      http.get(`${api}/reports/dashboard`, () =>
+        HttpResponse.json({
+          ...fullDashboard,
+          unitBreakdown: tenUnits,
+        }),
+      ),
+    );
+
+    renderDashboard();
+
+    expect(await screen.findByRole('link', { name: /Đơn vị số 1 \(DV1\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Đơn vị số 8 \(DV8\)/ })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Đơn vị số 9 \(DV9\)/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Khác (2 đơn vị) (23)')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Xem tất cả (10)' }));
+    expect(screen.getByRole('link', { name: /Đơn vị số 9 \(DV9\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Đơn vị số 10 \(DV10\)/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Thu gọn' }));
+    expect(screen.queryByRole('link', { name: /Đơn vị số 10 \(DV10\)/ })).not.toBeInTheDocument();
   });
 
   it('rendersUnitScopedDashboardAndHidesInaccessibleDocuments', async () => {
@@ -294,6 +352,14 @@ describe('HrDashboardPage (TASK-077)', () => {
           expiringDocuments: { accessible: true, totalCount: 0, items: [] },
           birthdays: { totalCount: 0, items: [] },
           pendingRequests: { accessible: true, totalCount: 0, items: [] },
+          monthlyTrend: [
+            { month: '2026-10', opening: 0, joined: 0, left: 0, closing: 0, turnoverRatePct: 0 },
+            { month: '2026-11', opening: 0, joined: 0, left: 0, closing: 0, turnoverRatePct: 0 },
+            { month: '2026-12', opening: 0, joined: 0, left: 0, closing: 0, turnoverRatePct: 0 },
+            { month: '2027-01', opening: 0, joined: 0, left: 0, closing: 0, turnoverRatePct: 0 },
+            { month: '2027-02', opening: 0, joined: 0, left: 0, closing: 0, turnoverRatePct: 0 },
+            { month: '2027-03', opening: 0, joined: 0, left: 0, closing: 0, turnoverRatePct: 0 },
+          ],
         }),
       ),
     );
