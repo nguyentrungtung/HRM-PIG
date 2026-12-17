@@ -1,6 +1,7 @@
 package vn.hrmpig.payroll.internal.service;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -124,12 +125,7 @@ public class PayslipAdjustmentService {
         blankToNull(request.adjustmentNote()));
 
     PreparedRun prepared = engine.prepare(configBuilder.readSnapshot(run.getConfigSnapshotJson()));
-    ClosedMonthTimesheet closed =
-        attendance.closedMonthSummaries(companyId, run.getMonth()).orElse(null);
-    int stdDays =
-        closed != null
-            ? closed.standardWorkdays()
-            : attendance.standardWorkdays(companyId, run.getMonth());
+    ClosedMonthTimesheet closed = requireClosedTimesheet(companyId, run.getMonth());
     EmployeeSalary salary =
         salaries
             .findFirstByCompanyIdAndEmployeeIdAndEffectiveFromLessThanEqualOrderByEffectiveFromDesc(
@@ -139,8 +135,8 @@ public class PayslipAdjustmentService {
         engine.compute(
             prepared,
             new EmployeeCalcInput(
-                closed == null ? null : closed.byEmployeeId().get(slip.getEmployeeId()),
-                stdDays,
+                closed.byEmployeeId().get(slip.getEmployeeId()),
+                closed.standardWorkdays(),
                 salary,
                 slip.getBonusAmount(),
                 slip.getOtherDeductionAmount()));
@@ -194,12 +190,7 @@ public class PayslipAdjustmentService {
   private void recalculateImported(
       UUID companyId, PayrollRun run, List<ParsedAdjustment> adjustments) {
     PreparedRun prepared = engine.prepare(configBuilder.readSnapshot(run.getConfigSnapshotJson()));
-    ClosedMonthTimesheet closed =
-        attendance.closedMonthSummaries(companyId, run.getMonth()).orElse(null);
-    int stdDays =
-        closed != null
-            ? closed.standardWorkdays()
-            : attendance.standardWorkdays(companyId, run.getMonth());
+    ClosedMonthTimesheet closed = requireClosedTimesheet(companyId, run.getMonth());
     List<UUID> empIds = adjustments.stream().map(a -> a.slip().getEmployeeId()).toList();
     Map<UUID, EmployeeSalary> salaryMap =
         effectiveSalaries(companyId, empIds, run.getMonth().atEndOfMonth());
@@ -211,8 +202,8 @@ public class PayslipAdjustmentService {
           engine.compute(
               prepared,
               new EmployeeCalcInput(
-                  closed == null ? null : closed.byEmployeeId().get(slip.getEmployeeId()),
-                  stdDays,
+                  closed.byEmployeeId().get(slip.getEmployeeId()),
+                  closed.standardWorkdays(),
                   salaryMap.get(slip.getEmployeeId()),
                   slip.getBonusAmount(),
                   slip.getOtherDeductionAmount()));
@@ -302,6 +293,16 @@ public class PayslipAdjustmentService {
         .sorted(Comparator.comparing(EmployeeSalary::getEffectiveFrom).reversed())
         .forEach(s -> effective.putIfAbsent(s.getEmployeeId(), s));
     return effective;
+  }
+
+  private ClosedMonthTimesheet requireClosedTimesheet(UUID companyId, YearMonth month) {
+    return attendance
+        .closedMonthSummaries(companyId, month)
+        .orElseThrow(() ->
+            new BusinessException(
+                PayrollErrorCode.TIMESHEET_NOT_CLOSED,
+                "Timesheet must remain closed to recalculate payroll adjustments for " + month,
+                Map.of("month", month.toString())));
   }
 
   private PayrollRun lockEditableRun(UUID companyId, UUID runId) {

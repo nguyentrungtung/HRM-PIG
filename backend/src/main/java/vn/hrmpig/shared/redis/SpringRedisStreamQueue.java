@@ -9,12 +9,15 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.data.redis.connection.stream.Consumer;
 import org.springframework.data.redis.connection.stream.MapRecord;
 import org.springframework.data.redis.connection.stream.ReadOffset;
@@ -30,7 +33,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
  * exponential backoff retries up to {@code maxRetries}, dead-letter routing to {@code jobs:dead},
  * and graceful shutdown (ADR-0005, ADR-0011).
  */
-class SpringRedisStreamQueue implements RedisStreamQueue, DisposableBean {
+class SpringRedisStreamQueue implements RedisStreamQueue, SmartLifecycle, DisposableBean {
 
   private static final Logger LOG = LoggerFactory.getLogger(SpringRedisStreamQueue.class);
   private static final int BATCH_COUNT = 10;
@@ -45,6 +48,7 @@ class SpringRedisStreamQueue implements RedisStreamQueue, DisposableBean {
         return t;
       });
   private final Set<SubscriptionHandle> subscriptions = ConcurrentHashMap.newKeySet();
+  private final AtomicBoolean active = new AtomicBoolean(true);
   private final AtomicBoolean closed = new AtomicBoolean(false);
 
   SpringRedisStreamQueue(StringRedisTemplate redis, RedisStreamProperties properties) {
@@ -65,10 +69,36 @@ class SpringRedisStreamQueue implements RedisStreamQueue, DisposableBean {
     String consumer = "worker-" + UUID.randomUUID().toString().substring(0, 8);
     SubscriptionHandle handle = new SubscriptionHandle(key, consumerGroup, consumer, handler);
     subscriptions.add(handle);
-    if (properties.enabled() && !closed.get()) {
-      workers.submit(() -> pollLoop(handle));
-    }
+    launchIfActive(handle);
     return handle;
+  }
+
+  @Override
+  public void start() {
+    if (closed.get() || !active.compareAndSet(false, true)) {
+      return;
+    }
+    subscriptions.forEach(this::launchIfActive);
+  }
+
+  @Override
+  public void stop() {
+    active.set(false);
+    subscriptions.forEach(SubscriptionHandle::pause);
+  }
+
+  @Override
+  public boolean isRunning() {
+    return isLive();
+  }
+
+  private boolean isLive() {
+    return active.get() && !closed.get();
+  }
+
+  @Override
+  public int getPhase() {
+    return Integer.MAX_VALUE;
   }
 
   @Override
@@ -80,10 +110,24 @@ class SpringRedisStreamQueue implements RedisStreamQueue, DisposableBean {
   @Override
   public void destroy() {
     closed.set(true);
+    stop();
     subscriptions.forEach(SubscriptionHandle::stop);
     subscriptions.clear();
     retries.shutdownNow();
     workers.shutdownNow();
+  }
+
+  private void launchIfActive(SubscriptionHandle handle) {
+    if (!properties.enabled() || !isLive()) {
+      return;
+    }
+    synchronized (handle) {
+      if (isLive() && handle.running.get()) {
+        handle.cancelTask();
+        long epoch = handle.epoch.incrementAndGet();
+        handle.task = workers.submit(() -> pollLoop(handle, epoch));
+      }
+    }
   }
 
   private String append(String key, String jobId, int attempt, Map<String, String> fields) {
@@ -109,15 +153,19 @@ class SpringRedisStreamQueue implements RedisStreamQueue, DisposableBean {
     }
   }
 
-  private void pollLoop(SubscriptionHandle handle) {
+  private void pollLoop(SubscriptionHandle handle, long epoch) {
     ReadOffset offset = ReadOffset.from("0");
-    while (handle.running.get() && !closed.get()) {
-      offset = pollOnce(handle, offset);
+    while (canPoll(handle, epoch)) {
+      offset = pollOnce(handle, epoch, offset);
     }
   }
 
+  private boolean canPoll(SubscriptionHandle handle, long epoch) {
+    return isLive() && handle.isActive(epoch) && !Thread.currentThread().isInterrupted();
+  }
+
   @SuppressWarnings("unchecked")
-  private ReadOffset pollOnce(SubscriptionHandle handle, ReadOffset offset) {
+  private ReadOffset pollOnce(SubscriptionHandle handle, long epoch, ReadOffset offset) {
     try {
       StreamReadOptions opts =
           StreamReadOptions.empty()
@@ -133,8 +181,10 @@ class SpringRedisStreamQueue implements RedisStreamQueue, DisposableBean {
       if (records != null) {
         records.forEach(rec -> processRecord(handle, rec));
       }
+    } catch (IllegalStateException ex) {
+      handle.pause();
     } catch (RuntimeException ex) {
-      if (handle.running.get() && !closed.get()) {
+      if (canPoll(handle, epoch)) {
         LOG.warn("Redis Stream read failed stream={} group={}", handle.key, handle.group, ex);
         sleepQuietly(Math.min(properties.pollTimeoutMs(), 500L));
       }
@@ -225,6 +275,8 @@ class SpringRedisStreamQueue implements RedisStreamQueue, DisposableBean {
     final String consumer;
     final StreamJobHandler handler;
     final AtomicBoolean running = new AtomicBoolean(true);
+    final AtomicLong epoch = new AtomicLong(0);
+    Future<?> task;
 
     SubscriptionHandle(String key, String group, String consumer, StreamJobHandler handler) {
       this.key = key;
@@ -233,8 +285,25 @@ class SpringRedisStreamQueue implements RedisStreamQueue, DisposableBean {
       this.handler = handler;
     }
 
-    void stop() {
+    boolean isActive(long myEpoch) {
+      return running.get() && epoch.get() == myEpoch;
+    }
+
+    synchronized void cancelTask() {
+      if (task != null) {
+        task.cancel(true);
+        task = null;
+      }
+    }
+
+    synchronized void pause() {
+      epoch.incrementAndGet();
+      cancelTask();
+    }
+
+    synchronized void stop() {
       running.set(false);
+      pause();
     }
 
     @Override

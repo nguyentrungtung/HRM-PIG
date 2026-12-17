@@ -3,6 +3,7 @@ package vn.hrmpig.payroll.internal.service;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -97,14 +98,7 @@ public class PayrollExportService {
           template.columns().stream().map(c -> EXTRACTORS.get(c.field()).extract(ctx)).toList());
     }
     byte[] bytes = ExcelExports.workbook(List.of(new SheetSpec("Chi luong", headers, rows)));
-    audit.record(
-        new AuditEntry(
-            companyId,
-            new AuditEntry.Actor(caller.accountId(), caller.email()),
-            AuditAction.EXPORT,
-            PayrollRunService.ENTITY_RUN,
-            runId,
-            List.of("bankExport")));
+    recordExportAudit(companyId, caller, runId, "bankExport");
     return new ExportFile("chi-luong-" + month + ".xlsx", bytes);
   }
 
@@ -121,6 +115,11 @@ public class PayrollExportService {
     rows.add(totalsRow(run));
     byte[] bytes =
         ExcelExports.workbook(List.of(new SheetSpec("Bang luong", SUMMARY_HEADERS, rows)));
+    recordExportAudit(companyId, caller, runId, "summaryExport");
+    return new ExportFile("bang-luong-" + run.getMonth() + ".xlsx", bytes);
+  }
+
+  private void recordExportAudit(UUID companyId, CallerAccess caller, UUID runId, String field) {
     audit.record(
         new AuditEntry(
             companyId,
@@ -128,8 +127,7 @@ public class PayrollExportService {
             AuditAction.EXPORT,
             PayrollRunService.ENTITY_RUN,
             runId,
-            List.of("summaryExport")));
-    return new ExportFile("bang-luong-" + run.getMonth() + ".xlsx", bytes);
+            List.of(field)));
   }
 
   private PayrollRun findRun(UUID companyId, UUID runId) {
@@ -159,23 +157,14 @@ public class PayrollExportService {
   }
 
   private static List<Object> totalsRow(PayrollRun run) {
-    return List.of(
-        "",
-        "",
-        "Tổng cộng",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        run.getTotalGross(),
-        run.getTotalInsurance(),
-        "",
-        run.getTotalPit(),
-        run.getTotalNet(),
-        "",
-        "");
+    Object[] row = new Object[SUMMARY_HEADERS.size()];
+    Arrays.fill(row, "");
+    row[2] = "Tổng cộng";
+    row[9] = run.getTotalGross();
+    row[10] = run.getTotalInsurance();
+    row[12] = run.getTotalPit();
+    row[13] = run.getTotalNet();
+    return List.of(row);
   }
 
   private static Map<BankExportField, FieldExtractor> buildExtractors() {

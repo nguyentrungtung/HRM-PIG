@@ -126,8 +126,19 @@ class PayrollRunIntegrationTest extends AbstractApiIntegrationTest {
                 .statusCode())
         .isEqualTo(202);
     world.awaitReady(runId, 2);
-    assertThat(world.findSlip(runId, paid.empId()).get("bonusAmount").asLong())
-        .isEqualTo(2_000_000L);
+    JsonNode reloaded = world.findSlip(runId, paid.empId());
+    assertThat(reloaded.get("bonusAmount").asLong()).isEqualTo(2_000_000L);
+    world.hr.post(
+        "/api/v1/companies/" + world.companyId + "/timesheets/2027-03/reopen",
+        "{\"reason\":\"Bổ sung công\"}");
+    HttpResponse<String> blocked =
+        world.hr.patch(
+            world.runsUrl() + "/" + runId + "/payslips/" + reloaded.get("id").asString(),
+            "{\"version\":"
+                + reloaded.get("version").asLong()
+                + ",\"bonusAmount\":3000000,\"otherDeductionAmount\":0}");
+    assertThat(blocked.statusCode()).isEqualTo(422);
+    assertThat(fx.read(blocked).get("code").asString()).isEqualTo("PAYROLL_TIMESHEET_NOT_CLOSED");
   }
 
   @Test

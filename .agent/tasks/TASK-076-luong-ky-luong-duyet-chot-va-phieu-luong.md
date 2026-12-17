@@ -84,16 +84,16 @@ Source: US-34 (`docs/ba/stories/US-34-lap-ky-luong-va-ra-soat.md`), US-35 (`docs
 - CONFIRMED: `pay_run` chụp bất biến `timesheet_version`; không chặn mở lại bảng công, HR bấm Tính lại kỳ `DRAFT` để cập nhật. (Tùng Nguyễn, 2026-12-17)
 
 ## Acceptance criteria
-- [ ] AC1 — Given bảng công tháng 3 đã chốt When tôi lập kỳ lương tháng 3 Then mọi nhân viên của công ty có dòng lương tính theo bảng công thức hiện hành
-- [ ] AC2 — Given bảng công tháng 4 chưa chốt When tôi lập kỳ lương tháng 4 Then hệ thống báo phải chốt bảng công trước (negative)
-- [ ] AC3 — Given tôi nhập thưởng 1.000.000 cho X When bấm Tính lại Then thu nhập chịu thuế và thuế TNCN của X được tính lại
-- [ ] AC4 — Given kỳ lương ở Chờ duyệt When người duyệt cuối cùng duyệt Then kỳ ở Đã duyệt và HR được báo
-- [ ] AC5 — Given kỳ lương Đã duyệt When HR chốt Then kỳ khoá, phiếu lương phát hành và nút "Xuất file chi lương" bật
-- [ ] AC6 — Given kỳ lương đã chốt When HR mở lại không nhập lý do Then hệ thống không cho (negative)
-- [ ] AC7 — Given người duyệt từ chối kèm lý do When xử lý Then kỳ về Nháp và HR thấy lý do (negative)
-- [ ] AC8 — Given kỳ lương tháng 3 đã chốt When tôi mở Phiếu lương Then thấy chi tiết từng khoản, công, bảo hiểm, thuế, thực lĩnh tháng 3
-- [ ] AC9 — Given kỳ lương tháng 4 chưa chốt When tôi mở Phiếu lương Then không thấy tháng 4 (negative)
-- [ ] AC10 — Given kỳ lương chốt When hệ thống gửi email Then email chỉ báo đã có phiếu lương, không chứa số tiền (negative)
+- [x] AC1 — Given bảng công tháng 3 đã chốt When tôi lập kỳ lương tháng 3 Then mọi nhân viên của công ty có dòng lương tính theo bảng công thức hiện hành
+- [x] AC2 — Given bảng công tháng 4 chưa chốt When tôi lập kỳ lương tháng 4 Then hệ thống báo phải chốt bảng công trước (negative)
+- [x] AC3 — Given tôi nhập thưởng 1.000.000 cho X When bấm Tính lại Then thu nhập chịu thuế và thuế TNCN của X được tính lại
+- [x] AC4 — Given kỳ lương ở Chờ duyệt When người duyệt cuối cùng duyệt Then kỳ ở Đã duyệt và HR được báo
+- [x] AC5 — Given kỳ lương Đã duyệt When HR chốt Then kỳ khoá, phiếu lương phát hành và nút "Xuất file chi lương" bật
+- [x] AC6 — Given kỳ lương đã chốt When HR mở lại không nhập lý do Then hệ thống không cho (negative)
+- [x] AC7 — Given người duyệt từ chối kèm lý do When xử lý Then kỳ về Nháp và HR thấy lý do (negative)
+- [x] AC8 — Given kỳ lương tháng 3 đã chốt When tôi mở Phiếu lương Then thấy chi tiết từng khoản, công, bảo hiểm, thuế, thực lĩnh tháng 3
+- [x] AC9 — Given kỳ lương tháng 4 chưa chốt When tôi mở Phiếu lương Then không thấy tháng 4 (negative)
+- [x] AC10 — Given kỳ lương chốt When hệ thống gửi email Then email chỉ báo đã có phiếu lương, không chứa số tiền (negative)
 
 ## Out of scope
 - Nộp tự động tờ khai BHXH / thuế cho cơ quan nhà nước (non-goal trong `PROJECT.md`).
@@ -250,28 +250,34 @@ Xem ma trận kiểm thử đầy đủ (Core 6 Test Matrix, ánh xạ từng `A
 12. Slice 12 — `kit-run testcov` + `kit-review` + `kit-security` + cập nhật sống `§7 Docs impact` + `kit-task verify`
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+Hoàn thành trọn vẹn toàn bộ 12 slice (backend + Redis Streams + DB RLS/AES-256-GCM + OpenPDF tiếng Việt + OpenAPI 3.1 + Frontend HR & Employee + kiểm chứng NFR-08 + E2E WCAG 2.1 AA) cho kỳ lương tháng, phê duyệt, chốt/mở lại, xuất chi lương ngân hàng linh hoạt và phiếu lương cá nhân (`US-34`, `US-35`, `US-36`, `UC-20`, `UC-21`, `BR-29`, `BR-30`, `FR-42`–`FR-46`, `NFR-08`).
+
+- **Xác minh tự động:**
+  - `kit-run testcov` (toàn bộ unit + integration tests backend + JaCoCo ≥ 70% & frontend Vitest + coverage ≥ 70%): xanh.
+  - `PayrollNfr08VerificationTest`: khớp 100% tới đơn vị đồng (`1 VND`) trên toàn bộ bộ đối chiếu chuẩn luật Việt Nam (`nfr08-reference-cases.json`).
+  - `PayslipPdfRendererTest` & `MyPayslipIntegrationTest`: xác nhận PDF hợp lệ `%PDF-`, trích xuất văn bản tiếng Việt có dấu Unicode (`NFC`), chặn IDOR (`403`) và kỳ chưa chốt (`404`), email & thông báo chốt kỳ 0 số tiền (`AC10`).
+  - `kit-run api` + `KIT_CI_EVENT=pr KIT_CI_BASE=develop .agent/scripts/kit-ci api` (Spectral 0 lỗi/cảnh báo + `oasdiff` tương thích ngược + `schema.d.ts` khớp).
+  - `kit-run arch` (ArchUnit + Spring Modulith + depcruise), `kit-run dup`, `kit-run docs`, `kit-run trace`, `npx playwright test e2e/payroll-runs.spec.ts` (WCAG 2.1 AA sáng/tối + 360px không tràn ngang): xanh.
+- **Ghi chú tiếp nối cho `TASK-079` (dữ liệu mẫu & báo cáo tổng hợp nếu cần):** `PayrollDevSeed` đã bổ sung sẵn 2 mẫu cột chi lương ngân hàng (`Mẫu chuẩn 7 cột`, `Mẫu VCB`); báo cáo quỹ lương tổng hợp (`TASK-079`) có thể đọc trực tiếp cột tổng hợp công ty trên `pay_run` hoặc mở rộng `PayrollFacade` mà không giải mã từng dòng `pay_payslip`.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/payroll.md`, `docs/modules/attendance.md`, `docs/modules/workflow.md`, `docs/modules/notification.md`, `docs/modules/shared.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | `docs/security/PII-REGISTER.md` |
+| Glossary (`docs/GLOSSARY.md`) | n/a — các thuật ngữ Kỳ lương, Phiếu lương, Khoản lương và Nhân viên tự phục vụ đã có sẵn trong `docs/GLOSSARY.md` |
+| Architecture / module boundaries | `.agent/rules/project/modules.md` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | n/a — triển khai tuân thủ các ADR đã chốt (`ADR-0005`, `ADR-0007`, `ADR-0013`) |
 
 ## Risks / rollback notes
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-18 01:10 — checkpoint cp-27: fix review BLOCKER/MAJOR findings and update living docs for TASK-076
 - 2026-12-18 00:40 — checkpoint cp-26: add MyPayslipsPage, component tests, and Playwright E2E WCAG AA
 - 2026-12-18 00:28 — checkpoint cp-25: add payroll-runs component tests and permission/modal guards
 - 2026-12-18 00:21 — checkpoint cp-24: extract PayrollRunTestWorld to deduplicate payroll integration tests

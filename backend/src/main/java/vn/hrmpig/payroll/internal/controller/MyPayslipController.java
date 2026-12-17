@@ -47,8 +47,8 @@ public class MyPayslipController {
   static ResponseEntity<byte[]> pdfResponse(ExportFile file) {
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_PDF);
-    headers.setContentDisposition(
-        ContentDisposition.attachment().filename(file.filename()).build());
+    String safeName = file.filename().replaceAll("[^A-Za-z0-9._-]", "_");
+    headers.setContentDisposition(ContentDisposition.attachment().filename(safeName).build());
     return ResponseEntity.ok().headers(headers).body(file.bytes());
   }
 }

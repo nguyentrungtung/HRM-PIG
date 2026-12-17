@@ -55,22 +55,8 @@ class PayslipPdfRenderer {
   /** Renders a complete Vietnamese payslip PDF for {@code slip}. */
   byte[] render(String companyName, PayslipDetailResponse slip) {
     try {
-      BaseFont regular =
-          BaseFont.createFont(
-              "LiberationSans-Regular.ttf",
-              BaseFont.IDENTITY_H,
-              BaseFont.EMBEDDED,
-              true,
-              regularBytes,
-              null);
-      BaseFont bold =
-          BaseFont.createFont(
-              "LiberationSans-Bold.ttf",
-              BaseFont.IDENTITY_H,
-              BaseFont.EMBEDDED,
-              true,
-              boldBytes,
-              null);
+      BaseFont regular = createFont("LiberationSans-Regular.ttf", regularBytes);
+      BaseFont bold = createFont("LiberationSans-Bold.ttf", boldBytes);
       final Font titleFont = new Font(bold, 15, Font.NORMAL, new Color(15, 23, 42));
       final Font subFont = new Font(regular, 10, Font.NORMAL, new Color(71, 85, 105));
       final PdfFonts fonts =
@@ -79,38 +65,37 @@ class PayslipPdfRenderer {
               new Font(bold, 9.5f, Font.NORMAL, new Color(15, 23, 42)));
 
       ByteArrayOutputStream out = new ByteArrayOutputStream();
-      Document doc = new Document(PageSize.A4, 36, 36, 36, 36);
-      PdfWriter.getInstance(doc, out);
-      doc.open();
+      try (Document doc = new Document(PageSize.A4, 36, 36, 36, 36)) {
+        PdfWriter.getInstance(doc, out);
+        doc.open();
 
-      Paragraph title =
-          new Paragraph(
-              nfc("PHIẾU LƯƠNG THÁNG " + YearMonth.parse(slip.month()).format(MONTH_FMT)),
-              titleFont);
-      title.setAlignment(Element.ALIGN_CENTER);
-      doc.add(title);
+        Paragraph title =
+            new Paragraph(
+                nfc("PHIẾU LƯƠNG THÁNG " + YearMonth.parse(slip.month()).format(MONTH_FMT)),
+                titleFont);
+        title.setAlignment(Element.ALIGN_CENTER);
+        doc.add(title);
 
-      if (companyName != null && !companyName.isBlank()) {
-        Paragraph company = new Paragraph(nfc(companyName), subFont);
-        company.setAlignment(Element.ALIGN_CENTER);
-        company.setSpacingAfter(12);
-        doc.add(company);
+        if (companyName != null && !companyName.isBlank()) {
+          Paragraph company = new Paragraph(nfc(companyName), subFont);
+          company.setAlignment(Element.ALIGN_CENTER);
+          company.setSpacingAfter(12);
+          doc.add(company);
+        }
+
+        doc.add(infoTable(slip, fonts));
+        doc.add(itemsTable(slip.items(), fonts));
+        doc.add(summaryTable(slip, fonts));
+
+        Paragraph footer =
+            new Paragraph(
+                nfc(
+                    "Phiếu lương điện tử phát hành từ hệ thống HRM. Vui lòng bảo mật thu nhập cá"
+                        + " nhân."),
+                new Font(regular, 8.5f, Font.NORMAL, new Color(100, 116, 139)));
+        footer.setSpacingBefore(14);
+        doc.add(footer);
       }
-
-      doc.add(infoTable(slip, fonts));
-      doc.add(itemsTable(slip.items(), fonts));
-      doc.add(summaryTable(slip, fonts));
-
-      Paragraph footer =
-          new Paragraph(
-              nfc(
-                  "Phiếu lương điện tử phát hành từ hệ thống HRM. Vui lòng bảo mật thu nhập cá"
-                      + " nhân."),
-              new Font(regular, 8.5f, Font.NORMAL, new Color(100, 116, 139)));
-      footer.setSpacingBefore(14);
-      doc.add(footer);
-
-      doc.close();
       return out.toByteArray();
     } catch (IOException e) {
       throw new UncheckedIOException(e);
@@ -227,6 +212,10 @@ class PayslipPdfRenderer {
 
   private static String nfc(String raw) {
     return Normalizer.normalize(raw, Normalizer.Form.NFC);
+  }
+
+  private static BaseFont createFont(String name, byte[] bytes) throws IOException {
+    return BaseFont.createFont(name, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, bytes, null);
   }
 
   private static byte[] loadResource(String path) {
