@@ -145,7 +145,7 @@ Tận dụng đúng kiến trúc `DevSeedStep` theo từng module (`docs/modules
 3. **Slice 3 (~40 LOC): Tài liệu sống, đối soát QA, rà soát code & `kit-run testcov`** — cập nhật `docs/modules/{notification,attendance,workflow,shared}.md`, đánh dấu `pass` trên `docs/qa/TASK-082.md`, chạy `kit-review` + `kit-run testcov` + `kit-task verify` → checkpoint.
 
 ## 4. Test plan
-Xem ma trận ca kiểm thử chi tiết (TC-01…TC-08) tại [docs/qa/TASK-082.md](../../docs/qa/TASK-082.md). Các bài test (`NotificationDevSeedTest` và bổ sung trong `DevSeedIntegrationTest`) được viết và chứng kiến đỏ trước khi cài đặt code.
+Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-082.md](../../docs/qa/TASK-082.md). Các bài test (`NotificationDevSeedTest`, `AttendanceDevSeedTest`, `RequestDevSeedTest` và bổ sung trong `DevSeedIntegrationTest`) được viết theo quy trình TDD Red → Green.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -174,7 +174,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-08) tại [docs/qa/TASK-082
 | Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ nghiệp vụ mới |
 | Architecture / module boundaries | n/a — không thêm module, cổng hay phụ thuộc chéo mới (`ModularityTest` xanh) |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — không thay đổi phạm vi hay đặc tả FR/US/BR, chỉ bổ sung dữ liệu mẫu môi trường dev |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — cập nhật nếu reviewer phát hiện BLOCKER/MAJOR |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — rà soát độc lập của verifier không có BLOCKER/MAJOR (`BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1`) |
 | ADR | n/a — tuân thủ kiến trúc `DevSeedStep` hiện hành, không phát sinh quyết định kiến trúc mới |
 
 ## Risks / rollback notes
@@ -183,6 +183,8 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-08) tại [docs/qa/TASK-082
 - Rollback tức thì bằng `git revert` / tắt `APP_SEED_DEMO=false`.
 
 ## Progress log
+- 2026-12-17 12:27 — checkpoint cp-6: review: verifier LGTM (BLOCKER 0, MAJOR 0, MINOR 0, NIT 1 fixed)
+- 2026-12-17 12:27 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1 (all 13 files verified: NotificationDevSeed, AttendanceDevSeed, RequestDevSeed, tests, living docs) — by verifier [code 0ab33751af93]
 - 2026-12-17 12:24 — checkpoint cp-5: Slice 3: living docs, QA pass, TASK-082 result
 - 2026-12-17 12:13 — checkpoint cp-4: Slice 2: AttendanceDevSeed, RequestDevSeed + IT
 - 2026-12-17 11:57 — checkpoint cp-3: Slice 1: NotificationDevSeed + unit tests
