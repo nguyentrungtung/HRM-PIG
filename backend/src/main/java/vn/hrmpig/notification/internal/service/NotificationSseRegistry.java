@@ -159,9 +159,10 @@ class NotificationSseRegistry {
         throw new BusinessException(
             NotificationErrorCode.STREAM_CAPACITY_EXCEEDED, "Notification stream is shutting down");
       }
-      CopyOnWriteArrayList<NotificationSseConnection> accountList =
-          byAccount.computeIfAbsent(accountId, ignored -> new CopyOnWriteArrayList<>());
-      evictOverflow(accountList, evicted);
+      CopyOnWriteArrayList<NotificationSseConnection> existing = byAccount.get(accountId);
+      if (existing != null) {
+        evictOverflow(existing, evicted);
+      }
       if (totalConnections.get() >= properties.maxTotalConnections()) {
         throw new BusinessException(
             NotificationErrorCode.STREAM_CAPACITY_EXCEEDED,
@@ -174,7 +175,7 @@ class NotificationSseRegistry {
               sessionId,
               emitterFactory.apply(properties.timeout().toMillis()));
       wireCallbacks(conn);
-      accountList.add(conn);
+      byAccount.computeIfAbsent(accountId, ignored -> new CopyOnWriteArrayList<>()).add(conn);
       if (sessionId != null && !sessionId.isBlank()) {
         bySession.computeIfAbsent(sessionId, ignored -> new CopyOnWriteArrayList<>()).add(conn);
       }

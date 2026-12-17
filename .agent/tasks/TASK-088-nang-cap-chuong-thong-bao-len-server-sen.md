@@ -164,6 +164,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-088
 - `NotificationSseRegistry` lắng nghe `ContextClosedEvent` trước `WebServerGracefulShutdownLifecycle` nên container tắt tức thì trong rolling deploy và không treo JVM test.
 
 ## Progress log
+- 2026-12-17 12:32 — checkpoint cp-7: Fix maxConnectionsPerAccount=1 stale list in NotificationSseRegistry.admit()
 - 2026-12-17 12:29 — checkpoint cp-6: Review fixes: NotificationSseRegistry lock, GlobalExceptionHandler pre-commit 500, probeAuth 403/404, ADR-0024, LESSONS
 - 2026-12-17 12:12 — checkpoint cp-5: Slice 4: Update living docs, QA matrix, and TASK-088 §7
 - 2026-12-17 12:11 — checkpoint cp-4: Slice 3: OpenAPI SSE stream, useNotificationStream, NotificationBell SSE, useUnits dedupe

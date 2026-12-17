@@ -157,6 +157,41 @@ class NotificationSseRegistryTest {
     assertThat(created).allSatisfy(e -> assertThat(e.completed.get()).isTrue());
   }
 
+  @Test
+  void singleConnectionPerAccountEvictsOldestWithoutOrphaningReplacement() {
+    NotificationSseProperties props =
+        new NotificationSseProperties(Duration.ofMinutes(4), Duration.ofSeconds(25), 1, 10);
+    List<RecordingEmitter> created = new ArrayList<>();
+    NotificationSseRegistry registry =
+        new NotificationSseRegistry(
+            props,
+            timeout -> {
+              RecordingEmitter emitter = new RecordingEmitter(timeout);
+              created.add(emitter);
+              return emitter;
+            });
+
+    UUID companyId = UUID.randomUUID();
+    UUID accountId = UUID.randomUUID();
+    registry.register(companyId, accountId, "s1");
+    registry.register(companyId, accountId, "s2");
+    assertThat(created.get(0).completed.get()).isTrue();
+    assertThat(registry.activeConnectionCount()).isEqualTo(1);
+
+    NotificationStreamEvent event =
+        new NotificationStreamEvent(
+            NotificationStreamReason.CREATED,
+            NotificationKind.ANNOUNCEMENT,
+            UUID.randomUUID(),
+            Instant.parse("2026-12-17T05:30:00Z"));
+    registry.sendTo(companyId, Set.of(accountId), event);
+    assertThat(created.get(1).sentCount.get()).isEqualTo(2);
+
+    registry.closeBySession("s2");
+    assertThat(created.get(1).completed.get()).isTrue();
+    assertThat(registry.activeConnectionCount()).isZero();
+  }
+
   private static final class RecordingEmitter extends SseEmitter {
     private final AtomicInteger sentCount = new AtomicInteger();
     private final AtomicBoolean completed = new AtomicBoolean();
