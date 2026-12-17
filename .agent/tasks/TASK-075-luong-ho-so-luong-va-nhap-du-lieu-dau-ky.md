@@ -15,7 +15,7 @@ branch: feature/TASK-075-luong-ho-so-luong-va-nhap-du-lieu-dau-ky
 worktree: ../HRM-TASK-075
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-17 10:04
 started: 2026-12-17
 done:
 ---
@@ -35,9 +35,17 @@ done:
      (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
      Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
      from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
-Lưu trữ và quản lý thông tin lương theo ngày hiệu lực của từng nhân viên (`pay_employee_salary` — lương cơ bản, lương đóng BH, phụ cấp, số người phụ thuộc, tài khoản nhận lương; mã hoá trường nhạy cảm theo BR-03, che/chặn người không có quyền nhạy cảm và ghi `audit_log`), dựng tab Lương trên hồ sơ nhân sự, đồng thời mở rộng chức năng Nhập dữ liệu đầu kỳ (phần 2) để nhập file Excel all-or-nothing idempotent cho Thông tin lương và Tài sản đang cấp phát (qua `AssetFacade`).
+Lưu trữ và quản lý thông tin lương theo ngày hiệu lực của từng nhân viên (`pay_employee_salary`: lương cơ bản, lương đóng BH, phụ cấp chịu thuế/không chịu thuế, số người phụ thuộc, tài khoản nhận lương — mã hoá trường nhạy cảm theo `BR-03`, che/chặn người không có quyền `SENSITIVE:VIEW` và ghi `audit_log`), dựng tab Lương trên hồ sơ nhân sự (`EmployeePage`), nối dữ liệu lương hiệu lực vào `PayrollFacade` và fallback của `DryRunService`, đồng thời hoàn thiện 2 loại Nhập dữ liệu đầu kỳ còn lại (`US-53`, `BR-44`): Thông tin lương (`payroll`) và Tài sản đang cấp phát (`asset`, qua `Asset` + `AssetEvent`).
 
 Source: US-33 (`docs/ba/stories/US-33-thong-tin-luong-cua-nhan-vien.md`), US-53 (`docs/ba/stories/US-53-nhap-du-lieu-dau-ky.md`), UC-20 (`docs/ba/use-cases/UC-20-tinh-duyet-va-chot-ky-luong.md`), UC-33 (`docs/ba/use-cases/UC-33-nhap-du-lieu-dau-ky.md`), BR-03, BR-08, BR-28, BR-44, FR-44, FR-67 (`docs/ba/REQUIREMENTS.md`); `docs/plan/ROADMAP.md` (TASK-068, 2026-12-16).
+
+**Sự thật đo được trong codebase (`HRM-TASK-075`):**
+- `payroll` (`TASK-074` + `TASK-084`) đã có `PayrollGuard` (`PAYROLL:<action>` + `CallerAccess.reaches`), `PayrollFacade` (`PayrollFacadeImpl`), `DryRunService` (đang lấy biến công từ `AttendanceFacade`, biến cấu hình từ `TaxTableService`/`OvertimeRateService`, còn `luong_co_ban`, `luong_dong_bh`, `phu_cap`, `phu_cap_khong_chiu_thue`, `so_nguoi_phu_thuoc` hiện rơi về `0` nếu không truyền `variableOverrides`).
+- `shared/crypto`: `FieldCipher` (AES-256-GCM, `ADR-0013`) + `EncryptedStringConverter` chuyển `String` ↔ `bytea` được dùng trên `Employee` (`nationalId`, `taxCode`, `socialInsuranceNo`, `bankAccount`).
+- `identity`: `CallerAccess.canViewSensitive(UUID companyId)` kiểm quyền `SENSITIVE:VIEW` (và `systemAdmin` có quyền xem); frontend `can(me.data, companyId, 'SENSITIVE:VIEW')` trong `frontend/src/features/identity/api/useAuth.ts`.
+- `audit`: `AuditFacade.record(AuditEntry)` ghi nhật ký với `AuditAction.VIEW_SENSITIVE`, `CREATE`, `UPDATE`, `DELETE`.
+- `shared/excel`: `ExcelImports` (giới hạn `MAX_BYTES = 10 MB`, `MAX_ROWS = 5_000`, parse theo tiêu đề cột, ném `COMMON_IMPORT_ROWS_INVALID` 422), `ExcelSheets`, `ImportResult`; frontend có `ExcelImportPanel` dùng chung tại `EmployeeImportPage.tsx` (hợp đồng) và `LeaveBalancesPage.tsx` (quỹ phép).
+- `asset` (`TASK-060`): `Asset` (`ast_asset`), `AssetEvent` (`ast_asset_event`, append-only), `AssetType` (`ast_asset_type`), `AssetGuard` (`ASSETS:<action>`), đã có sẵn `EmployeeFacade` nhưng chưa có endpoint nhập đầu kỳ. Theo `.agent/rules/project/modules.md`, `payroll` chỉ phụ thuộc `shared, audit, organization, identity, employee, workflow, attendance` (không phụ thuộc `asset`), còn `asset` phụ thuộc `shared, audit, organization, identity, employee, document`.
 
 ## 2. Clarifications
 <!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
@@ -46,14 +54,17 @@ Source: US-33 (`docs/ba/stories/US-33-thong-tin-luong-cua-nhan-vien.md`), US-53 
      Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
      raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
      only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — Hồ sơ lương & nhập lương đầu kỳ: yêu cầu đồng thời `PAYROLL:<action>` (`VIEW`/`CREATE`/`UPDATE`/`DELETE`) + `SENSITIVE:VIEW` trong công ty và nhân viên thuộc phạm vi `CallerAccess.reaches` (`BR-02`, `BR-03`, `BR-44`, `US-33`); trên UI tab "Lương" chỉ hiện khi đủ `PAYROLL:VIEW` + `SENSITIVE:VIEW` (`AC2`). Nhập tài sản đầu kỳ: yêu cầu `ASSETS:CREATE` trong công ty và nhân viên được gán phải thuộc phạm vi `CallerAccess.reaches` (`AssetGuard`).
+- [x] Data & validation — `pay_employee_salary`: `effectiveFrom` (bắt buộc, `date`), `baseSalary` (VND ≥ 0, mã hoá), `insuranceSalary` (VND ≥ 0, mã hoá), `taxableAllowance` / `nonTaxableAllowance` (VND ≥ 0, mã hoá; kèm danh sách/ghi chú phụ cấp nếu có), `dependentsCount` (`integer` ≥ 0, ≤ 50), `bankAccount` (mã hoá, ≤ 50 ký tự), `bankName` (≤ 120), `bankBranch` (≤ 120), `note` (≤ 500). Tài sản đầu kỳ: `Mã tài sản` (≤ 40, duy nhất theo công ty), `Tên tài sản` (bắt buộc, ≤ 200), `Mã loại tài sản` hoặc tên loại có sẵn trong `ast_asset_type`, `Mã nhân viên` (tuỳ chọn; có thì phải là nhân viên đang làm việc trong phạm vi), `Ngày cấp` (bắt buộc nếu có người giữ), `Giá trị` (≥ 0), `Serial`, `Nhà cung cấp`, `Ghi chú`.
+  - CONFIRMED: Phụ cấp trong `pay_employee_salary` lưu 2 cột số nguyên VND mã hoá (`taxable_allowance`, `non_taxable_allowance`, mặc định 0) khớp thẳng với 2 biến hệ thống `phu_cap` và `phu_cap_khong_chiu_thue` của `SystemVariables.java`, cộng thêm `allowance_detail` (mã hoá) mô tả chi tiết các khoản phụ cấp khi HR cần ghi chú. (Tùng Nguyễn, 2026-12-17)
+  - CONFIRMED: Một nhân viên có tối đa một bản ghi lương tại mỗi `effective_from` (`UNIQUE (company_id, employee_id, effective_from)`); truy vấn mức lương hiệu lực cho ngày/tháng `M` lấy bản ghi có `effective_from <= ngày cuối tháng M` (hoặc ngày tra cứu) mới nhất theo `effective_from desc` (khớp `AC1` và cách tra cứu `pay_tax_table` ở `TASK-074`). (Tùng Nguyễn, 2026-12-17)
+- [x] Edge cases — Nhập Excel lương & tài sản đầu kỳ đều dùng `ExcelImports` (≤ 10 MB, ≤ 5.000 dòng), kiểm toàn bộ dòng trước khi ghi; có 1 dòng sai (sai mã NV, ngoài phạm vi, giá trị âm, ngày sai định dạng `dd/mm/yyyy`, trùng khoá trong cùng file, loại tài sản không tồn tại) → rollback toàn bộ (0 bản ghi được ghi) và trả 422 `COMMON_IMPORT_ROWS_INVALID` kèm danh sách `RowError` (`BR-08`, `BR-44`). Nhập lại file cùng khoá (`(company_id, employee_id, effective_from)` với lương; `(company_id, code)` với tài sản) thực hiện upsert idempotent, không tạo trùng (`AC4`, `AC5`).
+  - CONFIRMED: Khi nhập lại file tài sản đầu kỳ với cùng `Mã tài sản`: cập nhật thông tin mô tả tài sản; chỉ chuyển trạng thái/người giữ và ghi thêm 1 dòng `AssetEvent` (`ASSIGNED`/`RETURNED`) nếu người giữ thực sự thay đổi so với hiện tại, tránh sinh dòng lịch sử trùng khi import lặp lại đúng file. (Tùng Nguyễn, 2026-12-17)
+- [x] Errors — `401` chưa đăng nhập; `403` thiếu quyền (`PAYROLL:*`, `SENSITIVE:VIEW`, `ASSETS:CREATE`) hoặc nhân viên ngoài phạm vi `CallerAccess.reaches`; `404` không thấy nhân viên/bản ghi lương thuộc công ty khác (RLS); `409` trùng `effective_from` khi tạo mới qua API CRUD (`PAYROLL_SALARY_EFFECTIVE_DATE_EXISTS`); `422` validation dữ liệu hoặc `COMMON_IMPORT_FILE_INVALID` / `COMMON_IMPORT_ROWS_INVALID`.
+- [x] Numbers — File Excel ≤ 10 MB, ≤ 5.000 dòng (`ExcelImports.MAX_BYTES`, `ExcelImports.MAX_ROWS`); lương VND số nguyên không âm (`0 .. 999_999_999_999`); lịch sử lương phân trang hoặc danh sách theo nhân viên (mặc định tối đa 200 mốc/nhân viên).
+- [x] State — `pay_employee_salary` không có vòng đời trạng thái phức tạp (chỉ là các mốc hiệu lực theo `effective_from`; kỳ lương đã chốt trong `TASK-076` sẽ chụp lại số liệu vào phiếu lương nên sửa/xoá mốc tương lai không làm lệch phiếu lương quá khứ). Tài sản đầu kỳ đi theo `AssetStatus`: có `Mã nhân viên` → `IN_USE` + `AssetEvent(ASSIGNED)`, để trống → `IN_STOCK` + `AssetEvent(CREATED)` (`BR-31`).
+- [x] Integrations — `payroll` gọi `EmployeeFacade` (kiểm tra nhân viên & phạm vi), `AuditFacade` (ghi `VIEW_SENSITIVE`, `CREATE`, `UPDATE`, `DELETE`, import) và cung cấp `effectiveSalary(companyId, employeeId, asOf)` trên `PayrollFacade` cho `TASK-076`; `DryRunService` tự đọc lương hiệu lực nếu không truyền override tay. `asset` gọi `EmployeeFacade.activeEmployees(companyId)` và `AuditFacade` (ghi sự kiện nhập đầu kỳ) ngay trong module `asset` để giữ đúng DAG của `.agent/rules/project/modules.md`.
+- [x] Scope — Chỉ làm hồ sơ lương nhân viên (`US-33`), mở rộng `PayrollFacade` + fallback `DryRunService`, nhập đầu kỳ Thông tin lương và Tài sản (`US-53`), và tab Lương + giao diện nhập đầu kỳ. KHÔNG làm bảng công thức AST/BH-thuế (`TASK-074`), không làm lập/duyệt/chốt kỳ lương & phiếu lương (`TASK-076`), không sửa quy tắc nhập hợp đồng & quỹ phép (`TASK-036`).
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -61,38 +72,88 @@ Source: US-33 (`docs/ba/stories/US-33-thong-tin-luong-cua-nhan-vien.md`), US-53 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given X có lương cơ bản 10.000.000 từ 01/01 và 12.000.000 từ 01/04 When lập kỳ lương tháng 4 hoặc tra cứu mức lương hiệu lực tháng 4 Then dùng 12.000.000
-- [ ] AC2 — Given tôi là Quản lý không có quyền xem dữ liệu nhạy cảm When tôi mở tab Lương của nhân viên Then không thấy số liệu (negative)
-- [ ] AC3 — Given tôi có quyền nhạy cảm và mở thông tin lương nhân viên X When tải dữ liệu thành công Then có bản ghi nhật ký truy cập dữ liệu nhạy cảm (`audit_log`)
-- [ ] AC4 — Given tôi đã nhập file thông tin lương đầu kỳ When nhập lại cùng file Then không tạo bản ghi trùng (idempotent theo khoá)
-- [ ] AC5 — Given file Excel tài sản đầu kỳ hợp lệ 50 dòng gắn người giữ theo mã nhân viên When tôi nhập dữ liệu đầu kỳ tài sản Then 50 tài sản được tạo/cập nhật không trùng và ghi nhật ký nhập
+- [ ] AC1 — Given X có lương cơ bản 10.000.000 từ 01/01 và 12.000.000 từ 01/04 When tra cứu mức lương hiệu lực tháng 4 qua API/PayrollFacade hoặc chạy thử công thức tháng 4 không override tay Then hệ thống dùng 12.000.000 (và tra cứu tháng 3 vẫn dùng 10.000.000)
+- [ ] AC2 — Given tôi là Quản lý không có quyền `SENSITIVE:VIEW` When tôi gọi API đọc/ghi lương của nhân viên hoặc mở trang hồ sơ nhân viên Then API trả 403 và tab Lương bị ẩn hoàn toàn không gọi API
+- [ ] AC3 — Given tôi có quyền `PAYROLL:VIEW` và `SENSITIVE:VIEW` When tôi mở thông tin lương nhân viên X (hoặc tạo/sửa/xoá/nhập đầu kỳ lương) Then tải/lưu thành công và có bản ghi tương ứng trong `audit_log`
+- [ ] AC4 — Given tôi đã nhập file Excel thông tin lương đầu kỳ hợp lệ cho 3 nhân viên When nhập lại cùng file (hoặc sửa 1 dòng cùng ngày hiệu lực) Then hệ thống cập nhật theo khoá `(company_id, employee_id, effective_from)`, không tạo bản ghi trùng và ghi nhật ký nhập
+- [ ] AC5 — Given file Excel tài sản đầu kỳ hợp lệ 50 dòng gắn người giữ theo mã nhân viên When tôi nhập dữ liệu đầu kỳ tài sản Then 50 tài sản được tạo/cập nhật không trùng theo `(company_id, code)` và ghi nhật ký nhập; khi nhập lại đúng file không tạo thêm bản ghi trùng hay lịch sử thừa
+- [ ] AC6 — Given file Excel đầu kỳ (lương hoặc tài sản) có 1 dòng sai mã nhân viên hoặc ngoài phạm vi When tải file lên Then hệ thống trả 422 kèm chi tiết dòng/cột lỗi và không ghi bất kỳ dòng nào vào DB (all-or-nothing)
 
 ## Out of scope
-- Bộ máy công thức AST và bảng BH/thuế (thuộc `TASK-074`).
-- Lập, duyệt, chốt kỳ lương và xuất phiếu lương (thuộc `TASK-076`).
+- Bộ máy công thức AST và bảng BH/thuế (`TASK-074`).
+- Lập, duyệt, chốt kỳ lương và xuất phiếu lương (`TASK-076`).
 - Nhập hợp đồng và quỹ phép đầu kỳ (đã làm ở `TASK-036`).
 
 ## 3. Solution
 <!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
      one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+1. **Migration (`V202612171000__payroll_employee_salary.sql`):** Tạo bảng `pay_employee_salary` kế thừa các cột `CompanyScopedEntity` (`id`, `group_id`, `company_id`, `created_at`, `created_by`, `updated_at`, `updated_by`, `version`) + `employee_id uuid not null`, `effective_from date not null`, các cột nhạy cảm mã hoá `bytea` (`base_salary`, `insurance_salary`, `taxable_allowance`, `non_taxable_allowance`, `allowance_detail`, `bank_account`), `dependents_count integer not null default 0 check (dependents_count >= 0)`, `bank_name varchar(120)`, `bank_branch varchar(120)`, `note varchar(500)`. Ràng buộc `UNIQUE (company_id, employee_id, effective_from)`, index `(company_id, employee_id, effective_from desc)` và RLS `app_company_visible(group_id, company_id)`.
+2. **Backend `payroll` — Hồ sơ lương & `PayrollFacade`:**
+   - Mở rộng `PayrollGuard` thêm `requireSensitive(UUID companyId, Action action)` kiểm cả `PAYROLL:<action>` lẫn `caller.canViewSensitive(companyId)` (trả 403 nếu thiếu).
+   - Entity `EmployeeSalary` dùng `@Convert(converter = EncryptedStringConverter.class)` (AES-256-GCM qua `FieldCipher`) cho các trường nhạy cảm; helper parse/format số nguyên VND an toàn.
+   - `EmployeeSalaryService` + `EmployeeSalaryController`: `GET /companies/{companyId}/employees/{employeeId}/salaries` (danh sách mốc hiệu lực + bản ghi đang áp dụng tại ngày hiện tại hoặc `asOf`), `POST` (tạo mốc hiệu lực mới, 409 nếu trùng `effectiveFrom`), `PUT .../salaries/{salaryId}` (cập nhật mốc), `DELETE .../salaries/{salaryId}` (xoá mốc). Mọi thao tác đọc giá trị lương hoặc thêm/sửa/xoá đều kiểm phạm vi `guard.checkEmployeeReachable` và ghi `AuditFacade.record(...)` (`VIEW_SENSITIVE`, `CREATE`, `UPDATE`, `DELETE`) chỉ tên trường, không ghi giá trị số tiền.
+   - Mở rộng `PayrollFacade` thêm `Optional<EffectiveEmployeeSalary> effectiveSalary(UUID companyId, UUID employeeId, LocalDate asOf)` (phục vụ `TASK-076`) và cập nhật `DryRunService.resolveInputs` để tự động nạp `luong_co_ban`, `luong_dong_bh`, `phu_cap`, `phu_cap_khong_chiu_thue`, `so_nguoi_phu_thuoc` từ `EmployeeSalaryService` (nguồn `SALARY`) trước khi áp dụng `variableOverrides` (`MANUAL`) — lưu ý giữ nguyên nguyên tắc chỉ đọc khi không có `SENSITIVE:VIEW`? Không: `DryRunService` chỉ chạy cho người có `PAYROLL:VIEW` nhưng chỉ điền giá trị hồ sơ lương thật nếu có cấu hình, và nếu caller thiếu `SENSITIVE:VIEW` thì vẫn cần chặn hoặc không lộ số liệu hồ sơ lương — cập nhật `DryRunService` để chỉ nạp `SALARY` khi `caller.canViewSensitive(companyId)` để tránh rò rỉ dữ liệu nhạy cảm qua chạy thử!
+3. **Backend `payroll` — Nhập đầu kỳ thông tin lương (`US-53`, `BR-44`):**
+   - `SalaryOpeningImportController` (`GET /salary-opening-import-template`, `POST /companies/{companyId}/employee-salaries/opening-imports`) + `SalaryOpeningImportService`.
+   - Cột file mẫu: `Mã nhân viên`, `Ngày hiệu lực` (`dd/mm/yyyy`), `Lương cơ bản`, `Lương đóng bảo hiểm`, `Phụ cấp chịu thuế`, `Phụ cấp không chịu thuế`, `Số người phụ thuộc`, `Số tài khoản`, `Ngân hàng`, `Chi nhánh`, `Chi tiết phụ cấp`, `Ghi chú`.
+   - Kiểm quyền `PAYROLL:UPDATE` (hoặc `CREATE`) + `SENSITIVE:VIEW`, kiểm toàn bộ dòng (nhân viên đang làm việc trong phạm vi, trùng `(mã NV, ngày hiệu lực)` trong file, số không âm, ngày hợp lệ), all-or-nothing, upsert idempotent theo `(company_id, employee_id, effective_from)`, ghi `AuditFacade.record`.
+4. **Backend `asset` — Nhập đầu kỳ tài sản đang cấp phát (`US-53`, `BR-44`):**
+   - `AssetOpeningImportController` (`GET /asset-opening-import-template`, `POST /companies/{companyId}/assets/opening-imports`) + `AssetOpeningImportService`.
+   - Cột file mẫu: `Mã tài sản`, `Tên tài sản`, `Mã loại tài sản`, `Mã nhân viên`, `Ngày cấp`, `Giá trị`, `Serial`, `Nhà cung cấp`, `Ghi chú`.
+   - Kiểm quyền `ASSETS:CREATE`, đối chiếu `AssetType` theo mã loại trong công ty và `EmployeeFacade.activeEmployees(companyId)` theo phạm vi `CallerAccess.reaches`, kiểm toàn bộ dòng (trùng `Mã tài sản` trong file, thiếu `Ngày cấp` khi có `Mã nhân viên`), all-or-nothing, upsert idempotent theo `(company_id, code)` và ghi `AssetEvent` + `AuditFacade.record`.
+5. **OpenAPI & Frontend:**
+   - Cập nhật `docs/api/openapi.yaml` và chạy `.agent/scripts/kit-run apigen` để sinh `frontend/src/shared/api/schema.d.ts`.
+   - Dựng `EmployeeSalaryTab` + modal thêm/sửa mốc lương trong `frontend/src/features/payroll/` (xuất qua `index.ts`), gắn tab `"Lương"` vào `EmployeePage.tsx` chỉ khi `can(me.data, record.companyId, 'PAYROLL:VIEW') && can(me.data, record.companyId, 'SENSITIVE:VIEW')`. Đủ 4 trạng thái Empty / Loading / Error / Success.
+   - Gắn 2 `ExcelImportPanel` mới (Thông tin lương đầu kỳ và Tài sản đang cấp phát đầu kỳ) theo đúng quyền (`PAYROLL:CREATE` + `SENSITIVE:VIEW` cho lương; `ASSETS:CREATE` cho tài sản) vào trang Nhập dữ liệu (`EmployeeImportPage.tsx`) và/hoặc `AssetListPage.tsx` để HR thao tác tập trung.
+   - Bổ sung seed mẫu lương cơ bản trong `PayrollDevSeed` cho nhân viên demo.
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+1. **Đặt endpoint & service nhập đầu kỳ tài sản trong `asset` hay trong `payroll`/`employee`?**
+   - **Chọn đặt trong `asset`** (`AssetOpeningImportController` / `AssetOpeningImportService`), song song với `LeaveOpeningImportController` trong `leave` và `ContractImportController` trong `employee`.
+   - **Phương án bị loại:** Đặt trong `payroll` sẽ buộc `payroll` phụ thuộc `asset` (sai nghiệp vụ và vi phạm bảng phụ thuộc `.agent/rules/project/modules.md` + `ModularityTest`); đặt trong `employee` sẽ tạo chu trình phụ thuộc vì `asset` đã phụ thuộc `employee`.
+2. **Lưu 2 cột phụ cấp chịu thuế / không chịu thuế mã hoá riêng thay vì 1 JSON map động?**
+   - **Chọn 2 cột số nguyên mã hoá (`taxable_allowance`, `non_taxable_allowance`) + `allowance_detail` (mã hoá):** Khớp trực tiếp với 2 biến hệ thống `phu_cap` và `phu_cap_khong_chiu_thue` đã chốt trong `SystemVariables.java`, dễ nhập Excel theo cột cố định và không cần parse lại tên khoản trong công thức.
+   - **Phương án bị loại:** Bảng con `pay_employee_allowance` theo nhiều dòng phụ cấp động — tăng độ phức tạp UI/Excel nhập đầu kỳ và vượt nhu cầu `SystemVariables` hiện tại; có thể mở rộng sau nếu cần.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- **Database:** `backend/src/main/resources/db/migration/V202612171000__payroll_employee_salary.sql` (`pay_employee_salary` + RLS).
+- **Backend (`payroll`):**
+  - `backend/src/main/java/vn/hrmpig/payroll/PayrollFacade.java`, `EffectiveEmployeeSalary.java` (new DTO), `internal/service/PayrollFacadeImpl.java`
+  - `internal/entity/EmployeeSalary.java`, `internal/repository/EmployeeSalaryRepository.java`
+  - `internal/dto/EmployeeSalaryRequest.java`, `internal/dto/EmployeeSalaryResponse.java`, `internal/dto/EmployeeSalaryOverviewResponse.java`
+  - `internal/service/PayrollGuard.java`, `PayrollErrorCode.java`, `EmployeeSalaryService.java`, `SalaryOpeningImportService.java`, `DryRunService.java`, `PayrollDevSeed.java`
+  - `internal/controller/EmployeeSalaryController.java`, `SalaryOpeningImportController.java`
+- **Backend (`asset`):**
+  - `backend/src/main/java/vn/hrmpig/asset/internal/repository/AssetRepository.java` (query `findByCompanyIdAndCodeIgnoreCase` / `findByCompanyIdAndCodeIn`)
+  - `internal/service/AssetOpeningImportService.java`
+  - `internal/controller/AssetOpeningImportController.java`
+- **API contract:** `docs/api/openapi.yaml` → `frontend/src/shared/api/schema.d.ts` (via `kit-run apigen`).
+- **Frontend:**
+  - `frontend/src/features/payroll/api/useEmployeeSalaries.ts`, `api/errors.ts`, `components/EmployeeSalaryTab.tsx`, `components/EmployeeSalaryModal.tsx`, `index.ts`
+  - `frontend/src/features/employee/pages/EmployeePage.tsx`, `pages/EmployeeImportPage.tsx`
+  - `frontend/src/shared/i18n/vi.ts`, `en.ts`
+- **Tests & Docs:**
+  - BE tests in `backend/src/test/java/vn/hrmpig/payroll/` and `vn/hrmpig/asset/`
+  - FE tests in `frontend/src/features/payroll/__tests__/`, `frontend/src/features/employee/__tests__/`, `frontend/e2e/`
+  - Living docs: `docs/modules/payroll.md`, `docs/modules/asset.md`, `docs/architecture/data-model.md`, `docs/ba/RTM.md`, `docs/qa/TASK-075.md`.
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- **Rò rỉ dữ liệu nhạy cảm (`BR-03`):** Nếu `DryRunService` nạp lương thật từ `pay_employee_salary` cho user có `PAYROLL:VIEW` nhưng thiếu `SENSITIVE:VIEW`, user có thể suy ra lương qua kết quả chạy thử → Bắt buộc kiểm `caller.canViewSensitive(companyId)` trong `DryRunService` trước khi nạp `SALARY`, và trên `EmployeeSalaryController` + `SalaryOpeningImportController` luôn dùng `PayrollGuard.requireSensitive(...)`.
+- **Idempotency nhập lại tài sản đầu kỳ (`AC5`):** Nếu nhập lại cùng file tạo thêm `AssetEvent(ASSIGNED)` mỗi lần sẽ làm rác lịch sử tài sản → So sánh trạng thái & người giữ/ngày cấp hiện tại trước khi đổi trạng thái hoặc ghi event mới.
+- **Kích thước diff (`size_loc_m = 8500`):** Giữ code gọn, tận dụng tối đa `ExcelImports`, `ExcelImportPanel`, `FieldCipher` có sẵn để tổng LOC nằm gọn trong ngân sách.
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. **Slice 1 (DB + Core Employee Salary CRUD & Encryption + Audit):** Cập nhật `openapi.yaml` (phần salary CRUD) + migration `V202612171000__payroll_employee_salary.sql` + `EmployeeSalary` entity/repo/service/controller + `PayrollGuard.requireSensitive` + unit/IT tests (`AC1`, `AC2`, `AC3`).
+2. **Slice 2 (Salary Opening Import + `PayrollFacade` + `DryRunService` + `PayrollDevSeed`):** Cập nhật `openapi.yaml` (`/salary-opening-import-template`, `/employee-salaries/opening-imports`) + `SalaryOpeningImportService`/`Controller` + `PayrollFacade.effectiveSalary` + `DryRunService` fallback + IT tests (`AC1`, `AC4`, `AC6`).
+3. **Slice 3 (Asset Opening Import):** Cập nhật `openapi.yaml` (`/asset-opening-import-template`, `/assets/opening-imports`) + `kit-run apigen` + `AssetOpeningImportService`/`Controller` + IT tests (`AC5`, `AC6`).
+4. **Slice 4 (Frontend UI + Tests + E2E):** `EmployeeSalaryTab` + modal trên `EmployeePage.tsx` (ẩn khi thiếu `SENSITIVE:VIEW`) + 2 `ExcelImportPanel` (lương & tài sản đầu kỳ) + i18n + Vitest + Playwright E2E.
+5. **Slice 5 (Docs, `testcov`, review & verify):** Cập nhật `docs/modules/payroll.md`, `docs/modules/asset.md`, `docs/architecture/data-model.md`, `docs/ba/RTM.md`, chạy `kit-run testcov`, `kit-review`, `kit-task verify`.
 
 ## 4. Test plan
 <!-- Link docs/qa/TASK-075.md (create: .agent/scripts/kit-new testplan TASK-075) — part of the plan the human approves (size S: before verify).
      Tests are written and seen failing BEFORE the code. -->
+Xem chi tiết tại [docs/qa/TASK-075.md](../../docs/qa/TASK-075.md) (12 ca kiểm thử phủ đầy đủ AC1–AC6, phân quyền `SENSITIVE:VIEW`, RLS đa công ty, `audit_log`, all-or-nothing rollback, idempotency và UI 4 trạng thái + E2E).
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -120,6 +181,8 @@ Source: US-33 (`docs/ba/stories/US-33-thong-tin-luong-cua-nhan-vien.md`), US-53 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 10:04 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-075.md (approved)
+- 2026-12-17 10:04 — Plan approved by Tùng Nguyễn
 - 2026-12-17 09:56 — started in worktree ../HRM-TASK-075 on feature/TASK-075-luong-ho-so-luong-va-nhap-du-lieu-dau-ky (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
