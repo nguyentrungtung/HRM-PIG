@@ -2,7 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Select } from 'antd';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api/client';
+import { employeeBaseKey, fetchEmployeesPage } from '../api/employees';
+import { REFERENCE_STALE_TIME } from '../api/queryDefaults';
 
 const PAGE = 20;
 
@@ -38,22 +39,19 @@ export function EmployeeSelect({
   const [search, setSearch] = useState('');
   const q = search.trim();
   const found = useQuery({
-    queryKey: ['employee', 'pick', companyId, q],
+    queryKey: [...employeeBaseKey, 'pick', companyId, q] as const,
     enabled: companyId !== undefined,
+    staleTime: REFERENCE_STALE_TIME,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const { data } = await api.GET('/employees', {
-        params: {
-          query: {
-            companyId,
-            status: 'ACTIVE',
-            q: q === '' ? undefined : q,
-            page: 0,
-            size: PAGE,
-          },
-        },
+      const data = await fetchEmployeesPage({
+        companyId,
+        status: 'ACTIVE',
+        q,
+        page: 0,
+        size: PAGE,
       });
-      return data?.content ?? [];
+      return data.content;
     },
   });
   const options = (found.data ?? [])
