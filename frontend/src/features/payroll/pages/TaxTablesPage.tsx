@@ -1,4 +1,4 @@
-import { Card, DatePicker, Descriptions, Skeleton, Tabs, Tag, Typography } from 'antd';
+import { Alert, Card, DatePicker, Descriptions, Skeleton, Tabs, Tag, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -114,19 +114,15 @@ function buildTabItems(
   ];
 }
 
-/** Manages effective-dated insurance, progressive PIT, family deduction, and OT rates (US-32). */
-export function TaxTablesPage(): ReactElement | null {
+function TaxTablesContent({
+  companyId,
+  perms,
+}: {
+  companyId: string;
+  perms: { canCreate: boolean; canUpdate: boolean; canDelete: boolean };
+}): ReactElement {
   const { t } = useTranslation();
-  const { companyId } = useWorkingCompany();
-  const me = useMe();
   const [checkMonth, setCheckMonth] = useState<Dayjs>(() => dayjs());
-
-  if (!companyId) return null;
-  const perms = {
-    canCreate: can(me.data, companyId, 'PAYROLL:CREATE'),
-    canUpdate: can(me.data, companyId, 'PAYROLL:UPDATE'),
-    canDelete: can(me.data, companyId, 'PAYROLL:DELETE'),
-  };
 
   return (
     <div className="min-w-0 max-w-full overflow-x-hidden">
@@ -141,4 +137,25 @@ export function TaxTablesPage(): ReactElement | null {
       <Tabs items={buildTabItems(companyId, t, perms)} />
     </div>
   );
+}
+
+/** Manages effective-dated insurance, progressive PIT, family deduction, and OT rates (US-32). */
+export function TaxTablesPage(): ReactElement | null {
+  const { t } = useTranslation();
+  const { companyId } = useWorkingCompany();
+  const me = useMe();
+
+  if (!companyId) return null;
+  if (me.isLoading) return <Skeleton active paragraph={{ rows: 3 }} />;
+  if (!can(me.data, companyId, 'PAYROLL:VIEW')) {
+    return <Alert type="error" showIcon title={t('payroll.errors.forbidden')} />;
+  }
+
+  const perms = {
+    canCreate: can(me.data, companyId, 'PAYROLL:CREATE'),
+    canUpdate: can(me.data, companyId, 'PAYROLL:UPDATE'),
+    canDelete: can(me.data, companyId, 'PAYROLL:DELETE'),
+  };
+
+  return <TaxTablesContent key={companyId} companyId={companyId} perms={perms} />;
 }

@@ -124,16 +124,8 @@ async function installPayrollMocks(page: Page): Promise<void> {
       }),
     ),
   );
-  await page.route('**/api/v1/employees?*', (r) =>
-    r.fulfill(
-      json({
-        content: [{ id: EMP_ID, code: 'PIG00001', fullName: 'Nguyễn Văn X' }],
-        page: 0,
-        size: 20,
-        totalElements: 1,
-        totalPages: 1,
-      }),
-    ),
+  await page.route('**/api/v1/companies/*/payroll-employees**', (r) =>
+    r.fulfill(json([{ id: EMP_ID, code: 'PIG00001', fullName: 'Nguyễn Văn X' }])),
   );
   await page.route('**/api/v1/companies/*/payroll-formula-sets/dry-run', (r) =>
     r.fulfill(

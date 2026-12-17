@@ -67,6 +67,17 @@ describe('routes', () => {
     ['/audit-logs', 'reporting.nav.auditLogs'],
     ['/reports/dashboard', 'reporting.nav.dashboard'],
     ['/reports/headcount', 'reporting.nav.headcount'],
+    ['/correspondence/registers', 'correspondence.nav.registers'],
+    ['/correspondence/incoming', 'correspondence.nav.incoming'],
+    [
+      '/correspondence/incoming/0190f0d6-0000-7000-8000-0000000000e1',
+      'layout.crumbs.incomingLetter',
+    ],
+    ['/correspondence/outgoing', 'correspondence.nav.outgoing'],
+    [
+      '/correspondence/outgoing/0190f0d6-0000-7000-8000-0000000000e1',
+      'layout.crumbs.outgoingLetter',
+    ],
     ['/system-status', 'layout.items.systemStatus'],
   ])('opens every page at its English URL: %s', (url, crumb) => {
     const matched = matchRoutes(routes, url) ?? [];

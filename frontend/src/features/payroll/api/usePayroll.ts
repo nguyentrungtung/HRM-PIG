@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -7,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { ApiError, api, ensureCsrf } from '../../../shared/api/client';
 import type { components } from '../../../shared/api/schema';
+import { useMe } from '../../identity';
 
 export type PayrollVariable = components['schemas']['PayrollVariable'];
 export type FormulaItemKind = components['schemas']['FormulaItemKind'];
@@ -27,21 +29,32 @@ export type OvertimeRates = components['schemas']['OvertimeRates'];
 export type OvertimeRatesRequest = components['schemas']['OvertimeRatesRequest'];
 export type InsuranceItemPayload = components['schemas']['InsuranceItemPayload'];
 export type PitBracketPayload = components['schemas']['PitBracketPayload'];
+export type PayrollEmployeeOption = components['schemas']['PayrollEmployeeOption'];
 
 type Problem = components['schemas']['Problem'];
 
 export const payrollKeys = {
   all: ['payroll'] as const,
-  variables: (companyId: string | undefined) => ['payroll', 'variables', companyId] as const,
-  activeFormula: (companyId: string | undefined) =>
-    ['payroll', 'formula', 'active', companyId] as const,
-  formulaHistory: (companyId: string | undefined, page: number) =>
-    ['payroll', 'formula', 'history', companyId, page] as const,
-  taxTables: (companyId: string | undefined, tableType?: TaxTableType) =>
-    ['payroll', 'taxTables', companyId, tableType ?? 'ALL'] as const,
-  effectiveTaxTables: (companyId: string | undefined, month: string) =>
-    ['payroll', 'taxTables', 'effective', companyId, month] as const,
-  overtimeRates: (companyId: string | undefined) => ['payroll', 'overtime', companyId] as const,
+  variables: (accountId: string | undefined, companyId: string | undefined) =>
+    ['payroll', accountId, 'variables', companyId] as const,
+  activeFormula: (accountId: string | undefined, companyId: string | undefined) =>
+    ['payroll', accountId, 'formula', 'active', companyId] as const,
+  formulaHistory: (accountId: string | undefined, companyId: string | undefined, page: number) =>
+    ['payroll', accountId, 'formula', 'history', companyId, page] as const,
+  taxTables: (
+    accountId: string | undefined,
+    companyId: string | undefined,
+    tableType?: TaxTableType,
+  ) => ['payroll', accountId, 'taxTables', companyId, tableType ?? 'ALL'] as const,
+  effectiveTaxTables: (
+    accountId: string | undefined,
+    companyId: string | undefined,
+    month: string,
+  ) => ['payroll', accountId, 'taxTables', 'effective', companyId, month] as const,
+  overtimeRates: (accountId: string | undefined, companyId: string | undefined) =>
+    ['payroll', accountId, 'overtime', companyId] as const,
+  employees: (accountId: string | undefined, companyId: string | undefined, query: string) =>
+    ['payroll', accountId, 'employees', companyId, query] as const,
 };
 
 function fail(response: Response, error: Problem | undefined): never {
@@ -52,9 +65,10 @@ function fail(response: Response, error: Problem | undefined): never {
 export function usePayrollVariables(
   companyId: string | undefined,
 ): UseQueryResult<PayrollVariable[]> {
+  const accountId = useMe().data?.id;
   return useQuery({
-    queryKey: payrollKeys.variables(companyId),
-    enabled: Boolean(companyId),
+    queryKey: payrollKeys.variables(accountId, companyId),
+    enabled: Boolean(companyId) && Boolean(accountId),
     queryFn: async () => {
       const { data, error, response } = await api.GET('/companies/{companyId}/payroll-variables', {
         params: { path: { companyId: companyId ?? '' } },
@@ -64,10 +78,29 @@ export function usePayrollVariables(
   });
 }
 
-export function useActiveFormulaSet(companyId: string | undefined): UseQueryResult<FormulaSet> {
+export function usePayrollEmployees(
+  companyId: string | undefined,
+  query: string,
+): UseQueryResult<PayrollEmployeeOption[]> {
+  const accountId = useMe().data?.id;
   return useQuery({
-    queryKey: payrollKeys.activeFormula(companyId),
-    enabled: Boolean(companyId),
+    queryKey: payrollKeys.employees(accountId, companyId, query),
+    enabled: Boolean(companyId) && Boolean(accountId),
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/companies/{companyId}/payroll-employees', {
+        params: { path: { companyId: companyId ?? '' }, query: { q: query || undefined } },
+      });
+      return data ?? fail(response, error);
+    },
+  });
+}
+
+export function useActiveFormulaSet(companyId: string | undefined): UseQueryResult<FormulaSet> {
+  const accountId = useMe().data?.id;
+  return useQuery({
+    queryKey: payrollKeys.activeFormula(accountId, companyId),
+    enabled: Boolean(companyId) && Boolean(accountId),
     retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 1,
     queryFn: async () => {
       const { data, error, response } = await api.GET(
@@ -84,9 +117,10 @@ export function useFormulaSetHistory(
   page: number,
   enabled = true,
 ): UseQueryResult<FormulaSetPage> {
+  const accountId = useMe().data?.id;
   return useQuery({
-    queryKey: payrollKeys.formulaHistory(companyId, page),
-    enabled: Boolean(companyId) && enabled,
+    queryKey: payrollKeys.formulaHistory(accountId, companyId, page),
+    enabled: Boolean(companyId) && Boolean(accountId) && enabled,
     queryFn: async () => {
       const { data, error, response } = await api.GET(
         '/companies/{companyId}/payroll-formula-sets',
@@ -101,6 +135,7 @@ export function useSaveFormulaSet(
   companyId: string,
 ): UseMutationResult<FormulaSet, Error, SaveFormulaSetRequest> {
   const qc = useQueryClient();
+  const accountId = useMe().data?.id;
   return useMutation({
     mutationFn: async (body) => {
       await ensureCsrf();
@@ -111,7 +146,7 @@ export function useSaveFormulaSet(
       return data ?? fail(response, error);
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['payroll', 'formula'] });
+      void qc.invalidateQueries({ queryKey: ['payroll', accountId, 'formula'] });
     },
   });
 }
@@ -120,6 +155,7 @@ export function useRestoreFormulaSet(
   companyId: string,
 ): UseMutationResult<FormulaSet, Error, string> {
   const qc = useQueryClient();
+  const accountId = useMe().data?.id;
   return useMutation({
     mutationFn: async (formulaSetId) => {
       await ensureCsrf();
@@ -130,7 +166,7 @@ export function useRestoreFormulaSet(
       return data ?? fail(response, error);
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['payroll', 'formula'] });
+      void qc.invalidateQueries({ queryKey: ['payroll', accountId, 'formula'] });
     },
   });
 }
@@ -154,9 +190,10 @@ export function useTaxTables(
   companyId: string | undefined,
   tableType?: TaxTableType,
 ): UseQueryResult<TaxTable[]> {
+  const accountId = useMe().data?.id;
   return useQuery({
-    queryKey: payrollKeys.taxTables(companyId, tableType),
-    enabled: Boolean(companyId),
+    queryKey: payrollKeys.taxTables(accountId, companyId, tableType),
+    enabled: Boolean(companyId) && Boolean(accountId),
     queryFn: async () => {
       const { data, error, response } = await api.GET('/companies/{companyId}/payroll-tax-tables', {
         params: { path: { companyId: companyId ?? '' }, query: { tableType } },
@@ -170,9 +207,10 @@ export function useEffectiveTaxTables(
   companyId: string | undefined,
   month: string,
 ): UseQueryResult<EffectiveTaxTablesResponse> {
+  const accountId = useMe().data?.id;
   return useQuery({
-    queryKey: payrollKeys.effectiveTaxTables(companyId, month),
-    enabled: Boolean(companyId) && Boolean(month),
+    queryKey: payrollKeys.effectiveTaxTables(accountId, companyId, month),
+    enabled: Boolean(companyId) && Boolean(accountId) && Boolean(month),
     queryFn: async () => {
       const { data, error, response } = await api.GET(
         '/companies/{companyId}/payroll-tax-tables/effective',
@@ -187,6 +225,7 @@ export function useCreateTaxTable(
   companyId: string,
 ): UseMutationResult<TaxTable, Error, TaxTableRequest> {
   const qc = useQueryClient();
+  const accountId = useMe().data?.id;
   return useMutation({
     mutationFn: async (body) => {
       await ensureCsrf();
@@ -197,7 +236,7 @@ export function useCreateTaxTable(
       return data ?? fail(response, error);
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['payroll', 'taxTables'] });
+      void qc.invalidateQueries({ queryKey: ['payroll', accountId, 'taxTables'] });
     },
   });
 }
@@ -206,6 +245,7 @@ export function useUpdateTaxTable(
   companyId: string,
 ): UseMutationResult<TaxTable, Error, { tableId: string; body: TaxTableRequest }> {
   const qc = useQueryClient();
+  const accountId = useMe().data?.id;
   return useMutation({
     mutationFn: async ({ tableId, body }) => {
       await ensureCsrf();
@@ -216,13 +256,14 @@ export function useUpdateTaxTable(
       return data ?? fail(response, error);
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['payroll', 'taxTables'] });
+      void qc.invalidateQueries({ queryKey: ['payroll', accountId, 'taxTables'] });
     },
   });
 }
 
 export function useDeleteTaxTable(companyId: string): UseMutationResult<void, Error, string> {
   const qc = useQueryClient();
+  const accountId = useMe().data?.id;
   return useMutation({
     mutationFn: async (tableId) => {
       await ensureCsrf();
@@ -235,15 +276,16 @@ export function useDeleteTaxTable(companyId: string): UseMutationResult<void, Er
       }
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['payroll', 'taxTables'] });
+      void qc.invalidateQueries({ queryKey: ['payroll', accountId, 'taxTables'] });
     },
   });
 }
 
 export function useOvertimeRates(companyId: string | undefined): UseQueryResult<OvertimeRates> {
+  const accountId = useMe().data?.id;
   return useQuery({
-    queryKey: payrollKeys.overtimeRates(companyId),
-    enabled: Boolean(companyId),
+    queryKey: payrollKeys.overtimeRates(accountId, companyId),
+    enabled: Boolean(companyId) && Boolean(accountId),
     queryFn: async () => {
       const { data, error, response } = await api.GET(
         '/companies/{companyId}/payroll-overtime-rates',
@@ -258,6 +300,7 @@ export function useUpdateOvertimeRates(
   companyId: string,
 ): UseMutationResult<OvertimeRates, Error, OvertimeRatesRequest> {
   const qc = useQueryClient();
+  const accountId = useMe().data?.id;
   return useMutation({
     mutationFn: async (body) => {
       await ensureCsrf();
@@ -268,7 +311,7 @@ export function useUpdateOvertimeRates(
       return data ?? fail(response, error);
     },
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: payrollKeys.overtimeRates(companyId) });
+      void qc.invalidateQueries({ queryKey: ['payroll', accountId, 'overtime'] });
     },
   });
 }

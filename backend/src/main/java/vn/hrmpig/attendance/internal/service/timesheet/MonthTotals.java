@@ -72,7 +72,7 @@ public record MonthTotals(
       holiday = holiday.add(day.holidayUnits());
       day.absenceUnits().forEach((kind, units) -> absence.merge(kind, units, BigDecimal::add));
       missing += day.missingData() ? 1 : 0;
-      if (day.lateBucket() >= 0) {
+      if (day.lateBucket() >= 0 && day.lateBucket() < counts.length) {
         counts[day.lateBucket()]++;
       }
       late += day.lateMinutes();

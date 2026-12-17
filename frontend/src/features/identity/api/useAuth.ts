@@ -50,6 +50,8 @@ export function useLogin(): UseMutationResult<void, LoginError, LoginRequest> {
       if (!response.ok) {
         throw new LoginError(error?.code);
       }
+      await queryClient.cancelQueries();
+      queryClient.clear();
       // load the account before the login counts as done: the cache may still say "no account" (a 401 or a logout),
       // and nothing on the login page watches it, so an invalidation alone would not reload it before the app opens.
       // No account even now (the browser dropped the session cookie) or no answer → a failed login, not a silent

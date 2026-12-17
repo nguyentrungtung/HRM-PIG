@@ -25,27 +25,37 @@ public class TaxCalculator {
   private static final BigDecimal HUNDRED = new BigDecimal("100");
   private static final Set<String> INSURANCE_CODES = Set.of("BHXH", "BHYT", "BHTN");
 
-  /** Validates insurance items: required BHXH/BHYT/BHTN codes, rates 0..100, non-negative caps. */
-  public void validateInsurance(InsurancePayload payload) {
-    if (payload == null || payload.items().isEmpty()) {
+  /**
+   * Validates insurance items and returns a normalized payload with stripped codes: required
+   * BHXH/BHYT/BHTN codes, rates 0..100, non-negative caps.
+   */
+  public InsurancePayload validateInsurance(InsurancePayload payload) {
+    if (payload == null || payload.items() == null || payload.items().isEmpty()) {
       throw invalid("Insurance table must contain at least one item");
     }
     Set<String> seen = new HashSet<>();
+    List<InsuranceItemPayload> normalized = new java.util.ArrayList<>(payload.items().size());
     for (InsuranceItemPayload item : payload.items()) {
-      validateInsuranceItem(item, seen);
+      normalized.add(validateInsuranceItem(item, seen));
     }
     if (!seen.equals(INSURANCE_CODES)) {
       throw invalid("Insurance table must define BHXH, BHYT, and BHTN");
     }
+    return new InsurancePayload(List.copyOf(normalized));
   }
 
-  private static void validateInsuranceItem(InsuranceItemPayload item, Set<String> seen) {
+  private static InsuranceItemPayload validateInsuranceItem(
+      InsuranceItemPayload item, Set<String> seen) {
+    if (item == null) {
+      throw invalid("Insurance item must not be null");
+    }
     String code = item.code() == null ? "" : item.code().strip();
     if (!INSURANCE_CODES.contains(code) || !seen.add(code)) {
       throw invalid("Insurance item code must be unique within BHXH, BHYT, BHTN: " + code);
     }
     checkPercent(item.employeeRatePct(), "Insurance rate");
     checkNonNegative(item.capAmount(), "Insurance cap");
+    return new InsuranceItemPayload(code, item.employeeRatePct(), item.capAmount());
   }
 
   /**

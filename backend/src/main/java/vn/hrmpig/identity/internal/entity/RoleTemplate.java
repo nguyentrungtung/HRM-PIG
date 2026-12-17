@@ -90,6 +90,7 @@ public enum RoleTemplate {
       granted.add(new RolePermission(Feature.ADVANCES, action));
       granted.add(new RolePermission(Feature.CALENDAR, action));
       granted.add(new RolePermission(Feature.ONBOARDING, action));
+      granted.add(new RolePermission(Feature.CORRESPONDENCE, action));
     }
     granted.add(new RolePermission(Feature.ORGANIZATION, VIEW));
     return granted;
@@ -108,7 +109,10 @@ public enum RoleTemplate {
         new RolePermission(Feature.ADVANCES, VIEW),
         new RolePermission(Feature.ADVANCES, CREATE),
         new RolePermission(Feature.CALENDAR, VIEW),
-        new RolePermission(Feature.ONBOARDING, VIEW));
+        new RolePermission(Feature.ONBOARDING, VIEW),
+        new RolePermission(Feature.CORRESPONDENCE, VIEW),
+        new RolePermission(Feature.CORRESPONDENCE, CREATE),
+        new RolePermission(Feature.CORRESPONDENCE, UPDATE));
   }
 
   private static Set<RolePermission> employee() {
@@ -124,6 +128,8 @@ public enum RoleTemplate {
         new RolePermission(Feature.ADVANCES, VIEW),
         new RolePermission(Feature.ADVANCES, CREATE),
         new RolePermission(Feature.CALENDAR, VIEW),
-        new RolePermission(Feature.ONBOARDING, VIEW));
+        new RolePermission(Feature.ONBOARDING, VIEW),
+        new RolePermission(Feature.CORRESPONDENCE, VIEW),
+        new RolePermission(Feature.CORRESPONDENCE, CREATE));
   }
 }

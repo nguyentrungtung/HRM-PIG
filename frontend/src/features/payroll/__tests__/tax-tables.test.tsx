@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '../../../app/providers';
 import { paths } from '../../../shared/paths';
+import { OvertimeRatesTab } from '../components/OvertimeRatesTab';
 import { TaxTablesPage } from '../pages/TaxTablesPage';
 
 const COMPANY_ID = '00000000-0000-0000-0000-000000000010';
@@ -24,7 +25,9 @@ function problem(status: number, code: string): Response {
   });
 }
 
-function meResponse(): Response {
+function meResponse(
+  permissions = ['PAYROLL:VIEW', 'PAYROLL:CREATE', 'PAYROLL:UPDATE', 'PAYROLL:DELETE'],
+): Response {
   return json({
     id: 'acc-1',
     email: 'hr@hrm.local',
@@ -37,7 +40,7 @@ function meResponse(): Response {
         scope: 'COMPANY',
         unitId: null,
         viewSensitive: true,
-        permissions: ['PAYROLL:VIEW', 'PAYROLL:CREATE', 'PAYROLL:UPDATE', 'PAYROLL:DELETE'],
+        permissions,
       },
     ],
     scope: {
@@ -61,11 +64,11 @@ async function parseCall(input: RequestInfo | URL, init?: RequestInit) {
   return { path: url.pathname.replace(/^\/api\/v1/, ''), url, method, bodyText };
 }
 
-function mockFetch(handlers: readonly Handler[]): void {
+function mockFetch(handlers: readonly Handler[], permissions?: string[]): void {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
     const { path, url, method, bodyText } = await parseCall(input, init);
     if (path === '/auth/csrf') return new Response(null, { status: 204 });
-    if (path === '/auth/me') return meResponse();
+    if (path === '/auth/me') return meResponse(permissions);
     if (path === '/companies') {
       return json([
         {
@@ -260,5 +263,70 @@ describe('payroll tax tables & overtime UI', () => {
     await waitFor(() => {
       expect(savedOtBody).not.toBeNull();
     });
+  });
+
+  it('blocks tax-tables page without PAYROLL:VIEW and fires zero payroll requests', async () => {
+    const calledPayroll: string[] = [];
+    mockFetch(
+      [
+        (path) => {
+          if (path.includes('payroll')) calledPayroll.push(path);
+          return undefined;
+        },
+      ],
+      [],
+    );
+
+    renderTaxPage();
+
+    expect(
+      await screen.findByText('Bạn không có quyền thao tác chức năng tiền lương'),
+    ).toBeInTheDocument();
+    expect(calledPayroll).toEqual([]);
+  });
+
+  it('remounts OvertimeRatesTab form when companyId changes even with identical version', async () => {
+    mockFetch([
+      (path) => {
+        if (path.includes('/c1/payroll-overtime-rates')) {
+          return json({
+            companyId: 'c1',
+            weekdayRate: 150,
+            weeklyOffRate: 200,
+            holidayRate: 300,
+            version: 0,
+          });
+        }
+        if (path.includes('/c2/payroll-overtime-rates')) {
+          return json({
+            companyId: 'c2',
+            weekdayRate: 180,
+            weeklyOffRate: 220,
+            holidayRate: 350,
+            version: 0,
+          });
+        }
+        return undefined;
+      },
+    ]);
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const view = render(
+      <AppProviders queryClient={client}>
+        <OvertimeRatesTab companyId="c1" canUpdate />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByDisplayValue('150')).toBeInTheDocument();
+
+    view.rerender(
+      <AppProviders queryClient={client}>
+        <OvertimeRatesTab companyId="c2" canUpdate />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByDisplayValue('180')).toBeInTheDocument();
   });
 });

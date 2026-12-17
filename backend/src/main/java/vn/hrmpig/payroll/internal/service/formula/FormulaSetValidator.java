@@ -122,7 +122,7 @@ public class FormulaSetValidator {
                 spec.name().strip(),
                 spec.kind(),
                 spec.displayOrder(),
-                spec.expression().strip(),
+                spec.expression(),
                 ast));
       } catch (FormulaParseException ex) {
         Map<String, Object> props = new LinkedHashMap<>();
@@ -166,6 +166,22 @@ public class FormulaSetValidator {
       depsByItem.put(item.code(), deps);
     }
     return depsByItem;
+  }
+
+  /**
+   * Collects all distinct variable names (system variables and item codes) referenced by {@code
+   * set}.
+   */
+  public static Set<String> referencedVariables(ValidatedFormulaSet set) {
+    Set<String> refs = new LinkedHashSet<>();
+    for (ValidatedItem item : set.items()) {
+      List<VariableNode> nodes = new ArrayList<>();
+      collectVariables(item.ast(), nodes);
+      for (VariableNode node : nodes) {
+        refs.add(node.name());
+      }
+    }
+    return Set.copyOf(refs);
   }
 
   private static void collectVariables(FormulaNode node, List<VariableNode> out) {

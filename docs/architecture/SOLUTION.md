@@ -218,6 +218,7 @@ Một bảng duy nhất cho mọi việc nền; job mới phải thêm dòng ở
 | Quét giấy tờ sắp hết hạn | document | `@Scheduled` + ShedLock | 07:00 hằng ngày | (giấy tờ, mốc) | phát `DocumentExpiring` |
 | Cộng phép tháng | leave | `@Scheduled` + ShedLock | 00:30 ngày 1 hằng tháng | (nhân viên, tháng) | |
 | Nhắc lịch / phòng họp | calendar | `@Scheduled` + ShedLock | mỗi phút | (sự kiện, mốc nhắc) | phát `EventReminderDue` |
+| Nhắc quá hạn công văn đến | correspondence | `@Scheduled` + ShedLock | 08:00 hằng ngày | id lượt chuyển xử lý (`reminded_at`) | phát `CorrespondenceOverdue` (AC3, nhắc 1 lần) |
 | Dọn thùng rác tài liệu | document | `@Scheduled` + ShedLock | 02:00 hằng ngày | id file | xoá hẳn khi quá hạn lưu |
 | Bút danh hoá người nghỉ việc ≥ 10 năm | employee | `@Scheduled` + ShedLock | 03:00 hằng tuần | id nhân viên | ADR-0015 |
 | Xoá IP/toạ độ chấm công cũ | attendance | `@Scheduled` + ShedLock | 03:30 hằng tháng | id lượt chấm | PII register (CONFIRMED (người dùng, 2026-12-09): 12 tháng) |

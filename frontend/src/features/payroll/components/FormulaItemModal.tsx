@@ -79,8 +79,7 @@ function FormulaItemForm({
   );
 }
 
-/** Modal for adding or editing one payroll formula item (US-30). */
-export function FormulaItemModal({
+function FormulaItemDialog({
   open,
   initial,
   nextOrder,
@@ -117,15 +116,18 @@ export function FormulaItemModal({
       }}
       width={680}
     >
-      {open && (
-        <FormulaItemForm
-          key={initial?.code ?? '__new__'}
-          form={form}
-          initial={initial}
-          variables={variables}
-          otherCodes={otherCodes}
-        />
-      )}
+      <FormulaItemForm
+        form={form}
+        initial={initial}
+        variables={variables}
+        otherCodes={otherCodes}
+      />
     </Modal>
   );
+}
+
+/** Modal for adding or editing one payroll formula item (US-30). */
+export function FormulaItemModal(props: Props): ReactElement | null {
+  if (!props.open) return null;
+  return <FormulaItemDialog key={props.initial?.code ?? '__new__'} {...props} />;
 }

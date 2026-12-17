@@ -112,4 +112,26 @@ class FormulaEvaluatorTest {
           assertThat(be.getProperties()).containsEntry("itemCode", "chia_khong");
         });
   }
+
+  @Test
+  void rejectsMultiplicativeOverflowBeforeHugeAllocation() {
+    FormulaSetValidator.ValidatedFormulaSet validated =
+        validator.validate(
+            List.of(
+                new FormulaItemSpec("a0", "A0", FormulaItemKind.TAXABLE_INCOME, 1, "1000000000"),
+                new FormulaItemSpec("a1", "A1", FormulaItemKind.TAXABLE_INCOME, 2, "a0 * a0"),
+                new FormulaItemSpec("a2", "A2", FormulaItemKind.TAXABLE_INCOME, 3, "a1 * a1"),
+                new FormulaItemSpec("a3", "A3", FormulaItemKind.TAXABLE_INCOME, 4, "a2 * a2"),
+                new FormulaItemSpec("a4", "A4", FormulaItemKind.TAXABLE_INCOME, 5, "a3 * a3"),
+                new FormulaItemSpec("a5", "A5", FormulaItemKind.TAXABLE_INCOME, 6, "a4 * a4"),
+                new FormulaItemSpec("a6", "A6", FormulaItemKind.TAXABLE_INCOME, 7, "a5 * a5")));
+
+    assertThatThrownBy(() -> evaluator.evaluate(validated, Map.of(), null))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(ex -> {
+          BusinessException be = (BusinessException) ex;
+          assertThat(be.getErrorCode()).isEqualTo(PayrollErrorCode.FORMULA_OVERFLOW);
+          assertThat(be.getProperties()).containsEntry("itemCode", "a6");
+        });
+  }
 }
