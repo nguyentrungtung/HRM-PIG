@@ -1,7 +1,7 @@
 ---
 id: TASK-090
 title: Sửa 2 lỗi flake CI phòng họp: deadlock GiST cal_booking (40P01) và race Mockito reset(mail)
-status: in-progress
+status: review
 type: bugfix
 priority: P1
 tags: []
@@ -174,6 +174,7 @@ Xem bộ ca kiểm thử tại `docs/qa/TASK-090.md`.
 - Rollback an toàn bằng revert PR vì không thay đổi schema hay hợp đồng API.
 
 ## Progress log
+- 2026-12-17 14:55 — finished, PR to develop
 - 2026-12-17 14:30 — checkpoint cp-3: record testcov results and sync origin/develop
 - 2026-12-17 14:29 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 2 fixed + origin/develop (482afd3b) merge synced (0 code delta) — by verifier [code 08ef0fc474e2]
 - 2026-12-17 14:08 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 2 fixed (future.get timeout, Slice 1 wording) — by verifier [code 21b45218250c]
