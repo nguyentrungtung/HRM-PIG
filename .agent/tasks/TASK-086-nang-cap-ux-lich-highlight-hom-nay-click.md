@@ -136,9 +136,9 @@ Xem ma trận ca kiểm thử chi tiết tại [docs/qa/TASK-086.md](../../docs/
   - **Gộp hook dùng chung:** Xoá `useCalendarUnits` trùng lặp trong `useCalendarApi.ts` và dùng `useUnits` từ `../../organization` trong `EventFormModal.tsx`.
 - **Kiểm chứng:**
   - `npx prettier --check`, `npx tsc --noEmit`, `npx eslint --max-warnings=0`, `npx depcruise src --config .dependency-cruiser.cjs`: 0 lỗi, 0 cảnh báo.
-  - Vitest (`src/features/calendar/`): 4/4 tệp, 17/17 ca kiểm thử pass (gồm TC-01..TC-07 và toàn bộ test cũ TASK-069/TASK-070).
+  - Vitest (`src/features/calendar/`): 4/4 tệp, 18/18 ca kiểm thử pass (gồm TC-01..TC-07, TC-09 hồi quy review và toàn bộ test cũ TASK-069/TASK-070).
   - Playwright E2E (`e2e/calendar.spec.ts`): 2/2 pass (TC-08: light & dark mode + `reducedMotion: 'reduce'` + 0 vi phạm axe WCAG 2.1 AA, click ô/khung giờ tạo mới, kéo-thả đổi lịch chuỗi lặp).
-  - `c8 --check-coverage --lines 70 npm test` + `npm run build`: 65/65 tệp, 383/383 tests pass, coverage đạt ngưỡng (≥ 70%), build sản xuất sạch; `kit-run trace` 0 lỗi.
+  - Sau khi gộp `origin/develop` (PR #74 `TASK-075`): `.agent/scripts/kit-run format_check lint typecheck arch testcov build` pass 6/6 bước (Spotless/Prettier, Checkstyle/PMD/ESLint 0 warning, `tsc`, `ArchitectureTest` + `depcruise`, `mvn verify` JaCoCo ≥ 70% + `c8` Vitest coverage ≥ 70%, Vite + Maven build); `kit-run trace` 0 lỗi.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
@@ -157,6 +157,8 @@ Xem ma trận ca kiểm thử chi tiết tại [docs/qa/TASK-086.md](../../docs/
 - Thuần frontend, không có Flyway migration hay thay đổi OpenAPI contract → rollback an toàn bằng revert PR hoặc `kit-task rollback`.
 
 ## Progress log
+- 2026-12-17 13:08 — checkpoint cp-5: record verifier review and post-merge testcov verification
+- 2026-12-17 13:08 — Review: BLOCKER 0 (1 fixed: EventFormModal edit reset on re-render) · MAJOR 0 (1 fixed: isolated drag mutation, closable/cleared moveError, 404 invalidate) · MINOR 2 fixed (scrollRef relative, §3 wording) — by verifier [code 0436f7cfb608]
 - 2026-12-17 12:32 — checkpoint cp-4: fix review BLOCKER/MAJOR/MINOR findings and add TC-09 regression tests
 - 2026-12-17 12:11 — checkpoint cp-3: update calendar docs, QA matrix, and verify full frontend coverage and E2E
 - 2026-12-17 11:58 — checkpoint cp-2: implement calendar UX upgrade, hourly time-grid, drag-drop, and useUnits dedupe
