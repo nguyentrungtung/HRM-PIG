@@ -113,6 +113,31 @@ class ExcelImportsSafetyTest {
         .isEqualByComparingTo(new BigDecimal("7.5"));
   }
 
+  @Test
+  void wholeLongParsesPlainCommaAndDotGroupedIntegersAndRefusesInvalid() {
+    long max = 999_999_999_999L;
+    assertThat(ExcelImports.wholeLong("0", max)).isZero();
+    assertThat(ExcelImports.wholeLong("730.000", max)).isEqualTo(730_000L);
+    assertThat(ExcelImports.wholeLong("10.000.000", max)).isEqualTo(10_000_000L);
+    assertThat(ExcelImports.wholeLong("10.000.000,00", max)).isEqualTo(10_000_000L);
+    assertThat(ExcelImports.wholeLong("10,000,000", max)).isEqualTo(10_000_000L);
+    assertThat(ExcelImports.wholeLong("10,000,000.00", max)).isEqualTo(10_000_000L);
+    assertThat(ExcelImports.wholeLong("15500000.0", max)).isEqualTo(15_500_000L);
+    assertThat(ExcelImports.wholeLong("1 000 000", max)).isEqualTo(1_000_000L);
+    assertThat(ExcelImports.wholeLong("999999999999", max)).isEqualTo(max);
+
+    assertThat(ExcelImports.wholeLong("10.5", max)).isNull();
+    assertThat(ExcelImports.wholeLong("10,5", max)).isNull();
+    assertThat(ExcelImports.wholeLong("-1", max)).isNull();
+    assertThat(ExcelImports.wholeLong("-730.000", max)).isNull();
+    assertThat(ExcelImports.wholeLong("10,00,000", max)).isNull();
+    assertThat(ExcelImports.wholeLong("1000000000000", max)).isNull();
+    assertThat(ExcelImports.wholeLong("99999999999999999999999", max)).isNull();
+    assertThat(ExcelImports.wholeLong("abc", max)).isNull();
+    assertThat(ExcelImports.wholeLong("", max)).isNull();
+    assertThat(ExcelImports.wholeLong(null, max)).isNull();
+  }
+
   private static byte[] zipOf(int zeros) throws IOException {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     try (ZipOutputStream zip = new ZipOutputStream(out)) {

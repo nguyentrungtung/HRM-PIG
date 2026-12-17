@@ -22,6 +22,8 @@ public enum PayrollErrorCode implements ErrorCode {
   TAX_TABLE_MISSING(HttpStatus.UNPROCESSABLE_CONTENT),
   TAX_TABLE_DUPLICATE_DATE(HttpStatus.CONFLICT),
   TAX_TABLE_NOT_FOUND(HttpStatus.NOT_FOUND),
+  SALARY_NOT_FOUND(HttpStatus.NOT_FOUND),
+  SALARY_EFFECTIVE_DATE_EXISTS(HttpStatus.CONFLICT),
   EMPLOYEE_OUT_OF_SCOPE(HttpStatus.FORBIDDEN);
 
   private final HttpStatus status;

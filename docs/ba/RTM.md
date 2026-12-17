@@ -58,7 +58,7 @@
 | G4 | FR-42 | US-32 | AC1–AC2 | TASK-074 | [TASK-074.md](../qa/TASK-074.md) | done |
 | G4 | FR-42 | US-34 | AC1–AC3 | TASK-076 | — | planned |
 | G4 | FR-43 | US-34 | AC1–AC3 | TASK-076 | — | planned |
-| G4 | FR-44 | US-33 | AC1–AC2 | TASK-075 | — | planned |
+| G4 | FR-44 | US-33 | AC1–AC2 | TASK-075 | [docs/qa/TASK-075.md](../qa/TASK-075.md) TC-01…TC-04, TC-09, TC-10, TC-12 | done |
 | G4 | FR-44 | US-34 | AC1–AC3 | TASK-076 | — | planned |
 | G4 | FR-45 | US-35 | AC1–AC4 | TASK-076 | — | planned |
 | G4 | FR-46 | US-36 | AC1–AC3 | TASK-076 | — | planned |
@@ -85,7 +85,7 @@
 | G6 | FR-64 | US-52 | AC1–AC4 | TASK-073 | [docs/qa/TASK-073.md](../qa/TASK-073.md) TC-01…TC-04, TC-11 | done |
 | G6 | FR-65 | US-52 | AC1–AC4 | TASK-073 | [docs/qa/TASK-073.md](../qa/TASK-073.md) TC-08…TC-10 | done |
 | G6 | FR-66 | US-52 | AC1–AC4 | TASK-073 | [docs/qa/TASK-073.md](../qa/TASK-073.md) TC-05…TC-07, TC-12 | done |
-| G1 | FR-67 | US-53 | AC1–AC3 | TASK-036, TASK-075 | — | planned |
+| G1 | FR-67 | US-53 | AC1–AC3 | TASK-036, TASK-075 | [docs/qa/TASK-036.md](../qa/TASK-036.md) TC-23…TC-24; [docs/qa/TASK-075.md](../qa/TASK-075.md) TC-05…TC-08, TC-11, TC-12 | done |
 | G5 | FR-68 | US-37 | AC1–AC6 | TASK-060 | [docs/qa/TASK-060.md](../qa/TASK-060.md) | done |
 | G5 | FR-69 | US-54 | AC1–AC6 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |
 | G5 | FR-70 | US-54 | AC1–AC6 | TASK-061 | [docs/qa/TASK-061.md](../qa/TASK-061.md) | done |

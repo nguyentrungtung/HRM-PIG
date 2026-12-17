@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
@@ -42,6 +43,11 @@ public final class ExcelImports {
 
   private static final DateTimeFormatter VN_DATE =
       DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT);
+  private static final Pattern PLAIN_INT = Pattern.compile("^\\d+(?:\\.0{1,2})?$");
+  private static final Pattern COMMA_THOUSANDS =
+      Pattern.compile("^\\d{1,3}(?:,\\d{3})+(?:\\.0{1,2})?$");
+  private static final Pattern DOT_THOUSANDS =
+      Pattern.compile("^\\d{1,3}(?:\\.\\d{3})+(?:,0{1,2})?$");
 
   private ExcelImports() {}
 
@@ -80,7 +86,7 @@ public final class ExcelImports {
   }
 
   private static List<ExcelRow> rows(Sheet sheet, List<String> required) {
-    DataFormatter formatter = new DataFormatter();
+    DataFormatter formatter = new DataFormatter(Locale.US);
     Map<Integer, String> header = null;
     List<ExcelRow> rows = new ArrayList<>();
     for (Row row : sheet) {
@@ -191,6 +197,46 @@ public final class ExcelImports {
     } catch (NumberFormatException e) {
       return null;
     }
+  }
+
+  /**
+   * A non-negative whole number in {@code [0, max]} (accepts plain digits, comma-grouped thousands
+   * like {@code 10,000,000} / {@code 10,000,000.00}, or Vietnamese dot-grouped thousands like
+   * {@code 730.000} / {@code 10.000.000}); null when invalid, fractional, negative, or out of
+   * range.
+   */
+  public static Long wholeLong(String text, long max) {
+    if (text == null) {
+      return null;
+    }
+    String digits = wholeDigits(text.strip().replace(" ", "").replace("\u00A0", ""));
+    if (digits == null) {
+      return null;
+    }
+    try {
+      long value = Long.parseLong(digits);
+      return value <= max ? value : null;
+    } catch (NumberFormatException ex) {
+      return null;
+    }
+  }
+
+  private static String wholeDigits(String cleaned) {
+    if (PLAIN_INT.matcher(cleaned).matches()) {
+      int dot = cleaned.indexOf('.');
+      return dot >= 0 ? cleaned.substring(0, dot) : cleaned;
+    }
+    if (COMMA_THOUSANDS.matcher(cleaned).matches()) {
+      int dot = cleaned.indexOf('.');
+      String whole = dot >= 0 ? cleaned.substring(0, dot) : cleaned;
+      return whole.replace(",", "");
+    }
+    if (DOT_THOUSANDS.matcher(cleaned).matches()) {
+      int comma = cleaned.indexOf(',');
+      String whole = comma >= 0 ? cleaned.substring(0, comma) : cleaned;
+      return whole.replace(".", "");
+    }
+    return null;
   }
 
   /** 422 when any row was refused: nothing is written; the rows are in {@code errors}. */

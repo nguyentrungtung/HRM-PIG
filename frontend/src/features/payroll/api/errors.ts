@@ -18,6 +18,8 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   PAYROLL_TAX_TABLE_MISSING: 'payroll.errors.tableMissing',
   PAYROLL_TAX_TABLE_DUPLICATE_DATE: 'payroll.errors.duplicateDate',
   PAYROLL_TAX_TABLE_NOT_FOUND: 'payroll.errors.tableNotFound',
+  PAYROLL_SALARY_NOT_FOUND: 'payroll.errors.salaryNotFound',
+  PAYROLL_SALARY_EFFECTIVE_DATE_EXISTS: 'payroll.errors.salaryDuplicateDate',
   PAYROLL_EMPLOYEE_OUT_OF_SCOPE: 'payroll.errors.employeeOutOfScope',
   COMMON_CONFLICT: 'payroll.errors.conflict',
   COMMON_FORBIDDEN: 'payroll.errors.forbidden',
