@@ -1,7 +1,7 @@
 ---
 id: TASK-075
 title: Lương: hồ sơ lương và nhập dữ liệu đầu kỳ
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G4
 change: 
 depends_on: [TASK-074]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-075-luong-ho-so-luong-va-nhap-du-lieu-dau-ky
+worktree: ../HRM-TASK-075
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-17
 done:
 ---
 # TASK-075 — Lương: hồ sơ lương và nhập dữ liệu đầu kỳ
@@ -120,6 +120,7 @@ Source: US-33 (`docs/ba/stories/US-33-thong-tin-luong-cua-nhan-vien.md`), US-53 
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 09:56 — started in worktree ../HRM-TASK-075 on feature/TASK-075-luong-ho-so-luong-va-nhap-du-lieu-dau-ky (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
