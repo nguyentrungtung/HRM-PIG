@@ -1,4 +1,5 @@
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -6,6 +7,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { api, ApiError, ensureCsrf } from '../../../shared/api/client';
+import { REFERENCE_STALE_TIME } from '../../../shared/api/queryDefaults';
 import type { components } from '../../../shared/api/schema';
 
 export type Role = components['schemas']['Role'];
@@ -66,17 +68,24 @@ async function check(result: Promise<{ response: Response; error?: Problem }>): 
   }
 }
 
-export function useRoles(companyId: string | undefined): UseQueryResult<Role[]> {
-  return useQuery({
+export function rolesQueryOptions(
+  companyId: string | undefined,
+): ReturnType<typeof queryOptions<Role[], Error, Role[], ReturnType<typeof accessKeys.roles>>> {
+  return queryOptions({
     queryKey: accessKeys.roles(companyId ?? ''),
     enabled: companyId !== undefined,
-    queryFn: async () => {
+    staleTime: REFERENCE_STALE_TIME,
+    queryFn: async (): Promise<Role[]> => {
       const { data, error, response } = await api.GET('/companies/{companyId}/roles', {
         params: { path: { companyId: companyId ?? '' } },
       });
       return data ?? fail(response, error);
     },
   });
+}
+
+export function useRoles(companyId: string | undefined): UseQueryResult<Role[]> {
+  return useQuery(rolesQueryOptions(companyId));
 }
 
 export type RoleChange =
