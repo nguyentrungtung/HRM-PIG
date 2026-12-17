@@ -233,6 +233,8 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
 - **Lưu ý vận hành Redis:** `compose.{staging,prod}.yaml` đặt `--maxmemory 256mb --maxmemory-policy allkeys-lru` dùng chung session + 4 cache phi-PII; cần theo dõi mức sử dụng RAM Redis (`used_memory`) khi nhân sự vượt 1.000 người để tránh đẩy phiên sớm.
 
 ## Progress log
+- 2026-12-18 00:04 — checkpoint cp-7: Record code and security review
+- 2026-12-18 00:04 — Review: BLOCKER 0 · MAJOR 1 fixed (SecurityHeadersIntegrationTest SEQ collision -> 996B) · MINOR 2 fixed (TimekeeperCsvParser headerIdx<0 guard, perf/smoke.js csrf 204 + host-gateway) — code + security checklist passed [code 3454af5af4ed]
 - 2026-12-18 00:03 — checkpoint cp-6: Slice 4: THREAT-MODEL, QA, LESSONS, review fixes and testcov green
 - 2026-12-17 23:46 — checkpoint cp-5: Slice 3: k6 NFR-02 script, documents 429 check, DAST and burst verified
 - 2026-12-17 23:00 — checkpoint cp-4: Slice 2: idempotent WebPunchService and SecurityHeadersIntegrationTest
