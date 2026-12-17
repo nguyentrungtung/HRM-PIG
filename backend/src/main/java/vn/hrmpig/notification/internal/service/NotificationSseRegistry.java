@@ -25,8 +25,10 @@ import vn.hrmpig.shared.BusinessException;
 
 /**
  * Tracks live local {@link NotificationSseConnection} instances per account and session (ADR-0024).
- * Enforces per-account FIFO eviction and a global cap, emits periodic heartbeats, closes
- * connections on {@link SessionDestroyedEvent}, and drains cleanly on shutdown.
+ * Protects all map mutations under {@code admissionLock} while keeping all socket I/O ({@code send}
+ * and {@code complete}) strictly outside the lock and virtual-thread safe. Enforces per-account
+ * FIFO eviction and a global cap, emits periodic heartbeats, closes connections on {@link
+ * SessionDestroyedEvent}, and drains cleanly before Tomcat graceful shutdown.
  */
 @Component
 @EnableConfigurationProperties(NotificationSseProperties.class)
@@ -73,7 +75,11 @@ class NotificationSseRegistry {
       return;
     }
     for (UUID accountId : recipientAccountIds) {
-      for (NotificationSseConnection conn : byAccount.getOrDefault(accountId, emptyList())) {
+      List<NotificationSseConnection> list = byAccount.get(accountId);
+      if (list == null) {
+        continue;
+      }
+      for (NotificationSseConnection conn : list) {
         if (conn.companyId().equals(companyId)) {
           deliver(conn, SseEmitter.event().name("notification").data(event));
         }
@@ -105,10 +111,19 @@ class NotificationSseRegistry {
     if (sessionId == null || sessionId.isBlank()) {
       return;
     }
-    List<NotificationSseConnection> list = bySession.remove(sessionId);
-    if (list != null) {
-      closeAll(list);
+    List<NotificationSseConnection> detached;
+    admissionLock.lock();
+    try {
+      List<NotificationSseConnection> list = bySession.remove(sessionId);
+      if (list == null || list.isEmpty()) {
+        return;
+      }
+      detached = new ArrayList<>(list);
+      detached.forEach(this::detachLocked);
+    } finally {
+      admissionLock.unlock();
     }
+    detached.forEach(NotificationSseConnection::completeQuietly);
   }
 
   int activeConnectionCount() {
@@ -126,8 +141,14 @@ class NotificationSseRegistry {
       return;
     }
     List<NotificationSseConnection> all = new ArrayList<>();
-    byAccount.values().forEach(all::addAll);
-    closeAll(all);
+    admissionLock.lock();
+    try {
+      byAccount.values().forEach(all::addAll);
+      all.forEach(this::detachLocked);
+    } finally {
+      admissionLock.unlock();
+    }
+    all.forEach(NotificationSseConnection::completeQuietly);
   }
 
   private NotificationSseConnection admit(
@@ -169,7 +190,7 @@ class NotificationSseRegistry {
       List<NotificationSseConnection> evicted) {
     while (accountList.size() >= properties.maxConnectionsPerAccount()) {
       NotificationSseConnection oldest = accountList.getFirst();
-      detach(oldest);
+      detachLocked(oldest);
       evicted.add(oldest);
     }
   }
@@ -190,14 +211,16 @@ class NotificationSseRegistry {
     }
   }
 
-  private void closeAll(List<NotificationSseConnection> connections) {
-    for (NotificationSseConnection conn : connections) {
-      detach(conn);
-      conn.completeQuietly();
+  private void detach(NotificationSseConnection conn) {
+    admissionLock.lock();
+    try {
+      detachLocked(conn);
+    } finally {
+      admissionLock.unlock();
     }
   }
 
-  private void detach(NotificationSseConnection conn) {
+  private void detachLocked(NotificationSseConnection conn) {
     if (!conn.markClosed()) {
       return;
     }
@@ -217,9 +240,5 @@ class NotificationSseRegistry {
           });
     }
     totalConnections.decrementAndGet();
-  }
-
-  private static CopyOnWriteArrayList<NotificationSseConnection> emptyList() {
-    return new CopyOnWriteArrayList<>();
   }
 }

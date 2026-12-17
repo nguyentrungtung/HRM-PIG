@@ -89,7 +89,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(Exception.class)
   ResponseEntity<ProblemDetail> handleUnexpected(Exception ex, WebRequest request) {
-    if (isEventStreamOrCommitted(request)) {
+    if (isCommittedOrEventStreamResponse(request)) {
       LOG.debug("Ignoring exception on committed or SSE response: {}", ex.getMessage());
       return null;
     }
@@ -98,6 +98,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail.forStatusAndDetail(
             HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred");
     return ResponseEntity.internalServerError()
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
         .body(enrich(problem, CommonErrorCode.INTERNAL_ERROR, request));
   }
 
@@ -189,7 +190,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return request.getAttribute(CorrelationIdFilter.ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
   }
 
-  private static boolean isEventStreamOrCommitted(WebRequest request) {
+  private static boolean isCommittedOrEventStreamResponse(WebRequest request) {
     if (!(request instanceof ServletWebRequest servletRequest)) {
       return false;
     }
@@ -198,8 +199,15 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       return true;
     }
     String contentType = response == null ? null : response.getContentType();
-    if (contentType != null && contentType.contains(MediaType.TEXT_EVENT_STREAM_VALUE)) {
+    return contentType != null && contentType.contains(MediaType.TEXT_EVENT_STREAM_VALUE);
+  }
+
+  private static boolean isEventStreamOrCommitted(WebRequest request) {
+    if (isCommittedOrEventStreamResponse(request)) {
       return true;
+    }
+    if (!(request instanceof ServletWebRequest servletRequest)) {
+      return false;
     }
     String accept = servletRequest.getRequest().getHeader(HttpHeaders.ACCEPT);
     return accept != null && accept.contains(MediaType.TEXT_EVENT_STREAM_VALUE);

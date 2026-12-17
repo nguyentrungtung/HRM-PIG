@@ -149,6 +149,22 @@ class GlobalExceptionHandlerTest {
 
     assertThat(handler.handleUnexpected(new IOException("ClientAbort"), committedWebRequest))
         .isNull();
+
+    // Uncommitted response with Accept: text/event-stream must still return 500 problem+json
+    MockHttpServletRequest preStreamRequest = new MockHttpServletRequest("GET", "/stream");
+    preStreamRequest.addHeader(HttpHeaders.ACCEPT, MediaType.TEXT_EVENT_STREAM_VALUE);
+    MockHttpServletResponse preStreamResponse = new MockHttpServletResponse();
+    ServletWebRequest preStreamWebRequest =
+        new ServletWebRequest(preStreamRequest, preStreamResponse);
+    var problemResponse =
+        handler.handleUnexpected(new IllegalStateException("db down"), preStreamWebRequest);
+    assertThat(problemResponse).isNotNull();
+    assertThat(problemResponse.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+    assertThat(problemResponse.getHeaders().getContentType())
+        .isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+    assertThat(problemResponse.getBody()).isNotNull();
+    assertThat(problemResponse.getBody().getProperties())
+        .containsEntry("code", "COMMON_INTERNAL_ERROR");
   }
 
   @RestController

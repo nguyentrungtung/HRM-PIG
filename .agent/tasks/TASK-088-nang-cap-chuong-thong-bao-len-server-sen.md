@@ -155,7 +155,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-088
 | Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ nghiệp vụ mới |
 | Architecture / module boundaries | n/a — `RedisPubSub` nằm trong `shared/redis` theo đúng ADR-0011 và DAG hiện tại của `.agent/rules/project/modules.md` |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — nâng cấp kỹ thuật truyền tải cho US-16, US-17, BR-19 đã có |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — sẽ bổ sung nếu review phát hiện BLOCKER/MAJOR |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
 | ADR | `docs/adr/0024-thong-bao-realtime-sse-va-redis-pubsub.md`, `.agent/memory/DECISIONS.md` |
 
 ## Risks / rollback notes
@@ -164,6 +164,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-088
 - `NotificationSseRegistry` lắng nghe `ContextClosedEvent` trước `WebServerGracefulShutdownLifecycle` nên container tắt tức thì trong rolling deploy và không treo JVM test.
 
 ## Progress log
+- 2026-12-17 12:29 — checkpoint cp-6: Review fixes: NotificationSseRegistry lock, GlobalExceptionHandler pre-commit 500, probeAuth 403/404, ADR-0024, LESSONS
 - 2026-12-17 12:12 — checkpoint cp-5: Slice 4: Update living docs, QA matrix, and TASK-088 §7
 - 2026-12-17 12:11 — checkpoint cp-4: Slice 3: OpenAPI SSE stream, useNotificationStream, NotificationBell SSE, useUnits dedupe
 - 2026-12-17 12:04 — checkpoint cp-3: Slice 2: Backend SSE stream, Redis Pub/Sub bridge, registry & integration tests

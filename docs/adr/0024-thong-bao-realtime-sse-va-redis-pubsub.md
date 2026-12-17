@@ -12,7 +12,7 @@ task: TASK-088
 ## Context
 Chuông thông báo trên header (`NotificationBell`) hiện gọi `GET /api/v1/companies/{companyId}/notifications/unread-count` định kỳ mỗi 60 giây (`useNotificationApi.ts`). Cách polling 60 giây có 3 nhược điểm:
 1. Người dùng chờ tới 60 giây mới thấy đơn cần duyệt, kết quả duyệt, nhắc lịch hay thông báo nội bộ mới (US-16, US-17, BR-19).
-2. Mọi tab mở đều gửi request mỗi phút, tự động gia hạn `lastAccessedTime` của Spring Session trong Redis — làm vô hiệu chính sách hết hạn phiên sau 30 phút không hoạt động (ADR-0004).
+2. Mọi tab mở đều gửi request mỗi phút, làm tăng lưu lượng HTTP/DB nền không cần thiết và liên tục gia hạn `lastAccessedTime` của Spring Session trong Redis.
 3. Chưa có cơ chế đồng bộ tức thì giữa nhiều tab khi người dùng đánh dấu đã đọc ở một tab.
 
 Hệ thống dùng Spring Boot 4.2 + Java 21 virtual threads (`spring.threads.virtual.enabled=true`), Spring Session Redis indexed (ADR-0004), Redis 7 sẵn có (ADR-0001, ADR-0005, ADR-0011), và chạy sau Nginx (dev) / Traefik v3 HTTPS HTTP/2 (staging/prod, `writeTimeout=360s`). Theo `ArchitectureTest.redisOnlyInShared` (ADR-0011), mọi truy cập `org.springframework.data.redis..` chỉ được nằm trong `shared/cache`, `shared/redis` và cấu hình session.
@@ -34,8 +34,8 @@ Dùng **Server-Sent Events (`SseEmitter`)** tại `GET /api/v1/companies/{compan
 - **Khôi phục & fallback ở frontend:** Tắt polling 60s khi SSE đang kết nối; tự động quay về polling 60s + backoff nối lại + thăm dò `unread-count` (để phát hiện `401` → `/login`) khi mất kết nối; đồng bộ lại ngay khi nhận sự kiện `connected`; giãn ngẫu nhiên 0–500ms khi nhận sự kiện thông báo hàng loạt (`ANNOUNCEMENT`) để tránh dội truy vấn đồng thời.
 
 ## Consequences
-- **Tích cực:** Thông báo đơn từ, lịch, công văn, thông báo nội bộ và trạng thái đã đọc giữa nhiều tab cập nhật gần như tức thì (< 2s); khắc phục lỗi polling 60s làm treo hạn phiên 30 phút; sẵn sàng mở rộng nhiều instance mà không thêm hạ tầng hay dependency mới.
-- **Tiêu cực:** Mỗi tab mở ở môi trường dev HTTP/1.1 giữ 1 kết nối trong giới hạn 6 kết nối/origin của trình duyệt (đã giảm thiểu bằng trần 5 kết nối/tài khoản trên server; staging/prod chạy HTTP/2 nên không bị giới hạn).
+- **Tích cực:** Thông báo đơn từ, lịch, công văn, thông báo nội bộ và trạng thái đã đọc giữa nhiều tab cập nhật gần như tức thì (< 2s); giảm 4× lưu lượng HTTP nền khi chờ rỗi (1 lần xoay vòng `PT4M` thay vì 4 lần polling `60s`); sẵn sàng mở rộng nhiều instance mà không thêm hạ tầng hay dependency mới.
+- **Tiêu cực:** Mỗi tab mở ở môi trường dev HTTP/1.1 giữ 1 kết nối trong giới hạn 6 kết nối/origin của trình duyệt (đã giảm thiểu bằng trần 5 kết nối/tài khoản trên server; staging/prod chạy HTTP/2 nên không bị giới hạn). Do emitter xoay vòng mỗi `4m` để nằm dưới `writeTimeout=360s` của Traefik, lần nối lại định kỳ vẫn gửi cookie `SESSION` và làm mới `lastAccessedTime` — việc tự động hết hạn phiên sau 30 phút không tương tác khi tab vẫn mở thuộc bài toán chính sách phiên riêng (không xử lý ở tầng SSE).
 - **Tài liệu cập nhật cùng PR:** `docs/api/openapi.yaml`, `docs/modules/notification.md`, `docs/modules/shared.md`.
 
 ## Enforcement

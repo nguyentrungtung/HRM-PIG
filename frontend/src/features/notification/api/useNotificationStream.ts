@@ -39,7 +39,7 @@ async function probeAuth(companyId: string): Promise<boolean> {
     const { response } = await api.GET('/companies/{companyId}/notifications/unread-count', {
       params: { path: { companyId } },
     });
-    return response.status !== 401;
+    return response.status !== 401 && response.status !== 403 && response.status !== 404;
   } catch {
     return true;
   }

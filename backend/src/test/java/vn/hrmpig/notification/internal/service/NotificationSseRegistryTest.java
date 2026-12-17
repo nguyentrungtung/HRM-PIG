@@ -10,8 +10,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.session.MapSession;
 import org.springframework.session.events.SessionDeletedEvent;
@@ -96,6 +102,59 @@ class NotificationSseRegistryTest {
         .isInstanceOf(BusinessException.class)
         .extracting("errorCode")
         .isEqualTo(NotificationErrorCode.STREAM_CAPACITY_EXCEEDED);
+  }
+
+  @Test
+  void concurrentRegisterDetachAndSessionRevocationNeverLeaksOrThrows() throws Exception {
+    NotificationSseProperties props =
+        new NotificationSseProperties(Duration.ofMinutes(4), Duration.ofSeconds(25), 5, 50);
+    List<RecordingEmitter> created = new CopyOnWriteArrayList<>();
+    NotificationSseRegistry registry =
+        new NotificationSseRegistry(
+            props,
+            timeout -> {
+              RecordingEmitter emitter = new RecordingEmitter(timeout);
+              created.add(emitter);
+              return emitter;
+            });
+
+    UUID companyId = UUID.randomUUID();
+    UUID accountId = UUID.randomUUID();
+    int workers = 8;
+    int iterations = 40;
+    CountDownLatch start = new CountDownLatch(1);
+    AtomicReference<Throwable> failure = new AtomicReference<>();
+
+    try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+      for (int w = 0; w < workers; w++) {
+        String sessionId = "sess-" + (w % 3);
+        pool.submit(() -> {
+          try {
+            start.await();
+            for (int i = 0; i < iterations; i++) {
+              SseEmitter emitter = registry.register(companyId, accountId, sessionId);
+              if (i % 2 == 0) {
+                emitter.complete();
+              } else {
+                registry.closeBySession(sessionId);
+              }
+            }
+          } catch (Throwable ex) {
+            failure.compareAndSet(null, ex);
+          }
+        });
+      }
+      start.countDown();
+      pool.shutdown();
+      assertThat(pool.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    assertThat(failure.get()).isNull();
+    registry.closeBySession("sess-0");
+    registry.closeBySession("sess-1");
+    registry.closeBySession("sess-2");
+    assertThat(registry.activeConnectionCount()).isZero();
+    assertThat(created).allSatisfy(e -> assertThat(e.completed.get()).isTrue());
   }
 
   private static final class RecordingEmitter extends SseEmitter {
