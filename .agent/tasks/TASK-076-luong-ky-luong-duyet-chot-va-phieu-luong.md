@@ -272,6 +272,7 @@ Xem ma trận kiểm thử đầy đủ (Core 6 Test Matrix, ánh xạ từng `A
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-17 23:35 — checkpoint cp-12: add PayrollExportService bank/summary Excel exports and unit tests
 - 2026-12-17 23:34 — checkpoint cp-11: add BankExportTemplate CRUD service, controller, and dev seed
 - 2026-12-17 23:24 — checkpoint cp-10: add PayslipAdjustmentService for inline and Excel adjustments
 - 2026-12-17 23:22 — checkpoint cp-9: add PayrollRunService lifecycle, workflow listener, and controller

@@ -27,6 +27,8 @@ import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.PayslipSummaryResponse;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.ReopenRunRequest;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.RunActionRequest;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.UpdateAdjustmentRequest;
+import vn.hrmpig.payroll.internal.service.PayrollExportService;
+import vn.hrmpig.payroll.internal.service.PayrollExportService.ExportFile;
 import vn.hrmpig.payroll.internal.service.PayrollRunService;
 import vn.hrmpig.payroll.internal.service.PayslipAdjustmentService;
 import vn.hrmpig.shared.PageResponse;
@@ -42,10 +44,15 @@ public class PayrollRunController {
 
   private final PayrollRunService service;
   private final PayslipAdjustmentService adjustments;
+  private final PayrollExportService exports;
 
-  PayrollRunController(PayrollRunService service, PayslipAdjustmentService adjustments) {
+  PayrollRunController(
+      PayrollRunService service,
+      PayslipAdjustmentService adjustments,
+      PayrollExportService exports) {
     this.service = service;
     this.adjustments = adjustments;
+    this.exports = exports;
   }
 
   /** Lists monthly payroll runs of {@code companyId}. */
@@ -161,5 +168,29 @@ public class PayrollRunController {
       @PathVariable UUID runId,
       @Valid @RequestBody ReopenRunRequest request) {
     return service.reopen(companyId, runId, request);
+  }
+
+  /** Exports detailed payroll summary Excel (UC-20 A2). */
+  @GetMapping("/companies/{companyId}/payroll-runs/{runId}/export")
+  public ResponseEntity<byte[]> exportSummary(
+      @PathVariable UUID companyId, @PathVariable UUID runId) {
+    return xlsxResponse(exports.exportSummary(companyId, runId));
+  }
+
+  /** Exports bank payout Excel for a {@code CLOSED} payroll run (AC5, BR-29, Q1). */
+  @GetMapping("/companies/{companyId}/payroll-runs/{runId}/bank-export")
+  public ResponseEntity<byte[]> exportBankTransfer(
+      @PathVariable UUID companyId,
+      @PathVariable UUID runId,
+      @RequestParam(required = false) UUID templateId) {
+    return xlsxResponse(exports.exportBankTransfer(companyId, runId, templateId));
+  }
+
+  private static ResponseEntity<byte[]> xlsxResponse(ExportFile file) {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(XLSX_MEDIA_TYPE);
+    headers.setContentDisposition(
+        ContentDisposition.attachment().filename(file.filename()).build());
+    return ResponseEntity.ok().headers(headers).body(file.bytes());
   }
 }
