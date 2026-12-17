@@ -1,7 +1,7 @@
 ---
 id: TASK-073
 title: Bút danh hoá và xoá vị trí chấm công cũ
-status: review
+status: done
 type: feature
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 20:59
 started: 2026-12-16
-done:
+done: 2026-12-17
 ---
 # TASK-073 — Bút danh hoá và xoá vị trí chấm công cũ
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
