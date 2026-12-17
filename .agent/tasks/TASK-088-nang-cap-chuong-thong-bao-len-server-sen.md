@@ -164,6 +164,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-088
 - `NotificationSseRegistry` lắng nghe `ContextClosedEvent` trước `WebServerGracefulShutdownLifecycle` nên container tắt tức thì trong rolling deploy và không treo JVM test.
 
 ## Progress log
+- 2026-12-17 16:46 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 0 (synced origin/develop 8295623 PR #80/#78/#76/#77, regenerated schema.d.ts via kit-run apigen, zero code overlap; verifier LGTM #41 & #73) — by verifier [code eafceb76167e]
 - 2026-12-17 14:51 — finished, PR to develop
 - 2026-12-17 14:44 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 0 (delta cp-8 afterCommit + mail mock + develop sync verified; prior review 1 BLOCKER + 2 MAJOR + 2 MINOR fixed) — by verifier [code a4f958ef02b9]
 - 2026-12-17 14:19 — checkpoint cp-8: Fix Spring Modulith afterCommit HikariPool deadlock and remove reset(mail) race
