@@ -143,6 +143,13 @@ app:
       heartbeat-interval: ${NOTIFICATION_SSE_HEARTBEAT:PT25S}
       max-connections-per-account: ${NOTIFICATION_SSE_MAX_PER_ACCOUNT:5}
       max-total-connections: ${NOTIFICATION_SSE_MAX_TOTAL:2000}
+  redis: # TASK-076 / ADR-0005: Redis Streams job queues (jobs:payroll, jobs:dead)
+    streams:
+      enabled: ${REDIS_STREAMS_ENABLED:true}
+      poll-timeout-ms: ${REDIS_STREAMS_POLL_TIMEOUT_MS:1000}
+      max-retries: ${REDIS_STREAMS_MAX_RETRIES:5}
+      retry-backoff-ms: ${REDIS_STREAMS_RETRY_BACKOFF_MS:2000}
+      dead-letter-stream: ${REDIS_STREAMS_DEAD_LETTER:dead}
 
 ---
 spring:
