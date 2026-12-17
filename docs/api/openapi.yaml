@@ -7177,6 +7177,205 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/payroll-runs:
+    get:
+      tags: [payroll]
+      operationId: listPayrollRuns
+      summary: List company monthly payroll runs
+      description: Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }]
+      responses: { "200": { description: Monthly payroll runs, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/PayrollRunSummaryResponse" } } } } }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" } }
+    post:
+      tags: [payroll]
+      operationId: createPayrollRun
+      summary: Create a payroll run and enqueue calculation
+      description: Requires PAYROLL:CREATE + SENSITIVE:VIEW (company scope) and a closed timesheet.
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CreatePayrollRunRequest" } } } }
+      responses: { "202": { $ref: "#/components/responses/PayrollRunDetailOk" }, "400": { $ref: "#/components/responses/Problem" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}:
+    get:
+      tags: [payroll]
+      operationId: getPayrollRun
+      summary: Get payroll run detail and approval timeline
+      description: Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }]
+      responses: { "200": { $ref: "#/components/responses/PayrollRunDetailOk" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/payslips:
+    get:
+      tags: [payroll]
+      operationId: listRunPayslips
+      summary: List paginated payslips in a payroll run
+      description: Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }, { name: q, in: query, required: false, description: Employee code or name filter, schema: { type: string } }, { $ref: "#/components/parameters/Page" }, { $ref: "#/components/parameters/Size" }]
+      responses: { "200": { description: Payslips page, content: { application/json: { schema: { $ref: "#/components/schemas/PayslipSummaryPage" } } } }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}:
+    get:
+      tags: [payroll]
+      operationId: getRunPayslip
+      summary: Get one employee payslip breakdown for HR
+      description: Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }, { $ref: "#/components/parameters/PayrollPayslipId" }]
+      responses: { "200": { $ref: "#/components/responses/PayslipDetailOk" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" } }
+    patch:
+      tags: [payroll]
+      operationId: updatePayslipAdjustment
+      summary: Update bonus or other deduction and recalculate payslip
+      description: Requires PAYROLL:UPDATE + SENSITIVE:VIEW on a DRAFT payroll run.
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }, { $ref: "#/components/parameters/PayrollPayslipId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UpdateAdjustmentRequest" } } } }
+      responses: { "200": { $ref: "#/components/responses/PayslipDetailOk" }, "400": { $ref: "#/components/responses/Problem" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}/pdf:
+    get:
+      tags: [payroll]
+      operationId: downloadRunPayslipPdf
+      summary: Download employee payslip PDF for HR
+      description: Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }, { $ref: "#/components/parameters/PayrollPayslipId" }]
+      responses: { "200": { $ref: "#/components/responses/PdfFile" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" } }
+  /payroll-adjustment-import-template:
+    get:
+      tags: [payroll]
+      operationId: downloadPayrollAdjustmentTemplate
+      summary: Download bonus and deduction Excel import template
+      description: Authenticated Excel template download for payroll adjustments.
+      responses: { "200": { $ref: "#/components/responses/XlsxFile" }, "401": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/adjustments/import:
+    post:
+      tags: [payroll]
+      operationId: importPayrollAdjustments
+      summary: Import bonus and other deductions from Excel
+      description: Requires PAYROLL:UPDATE + SENSITIVE:VIEW on a DRAFT run; all-or-nothing.
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } } } } }
+      responses: { "200": { description: Import count, content: { application/json: { schema: { $ref: "#/components/schemas/ImportResult" } } } }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/recalculate:
+    post:
+      tags: [payroll]
+      operationId: recalculatePayrollRun
+      summary: Enqueue background recalculation for a DRAFT payroll run
+      description: Requires PAYROLL:UPDATE + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { $ref: "#/components/schemas/RunActionRequest" } } } }
+      responses: { "202": { $ref: "#/components/responses/PayrollRunDetailOk" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/submit:
+    post:
+      tags: [payroll]
+      operationId: submitPayrollRun
+      summary: Submit a ready DRAFT payroll run for approval
+      description: Requires PAYROLL:UPDATE + SENSITIVE:VIEW and configured PAYROLL_RUN route.
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { $ref: "#/components/schemas/RunActionRequest" } } } }
+      responses: { "200": { $ref: "#/components/responses/PayrollRunDetailOk" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/withdraw:
+    post:
+      tags: [payroll]
+      operationId: withdrawPayrollRun
+      summary: Withdraw a PENDING_APPROVAL payroll run back to DRAFT
+      description: Requires PAYROLL:UPDATE + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { $ref: "#/components/schemas/RunActionRequest" } } } }
+      responses: { "200": { $ref: "#/components/responses/PayrollRunDetailOk" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/close:
+    post:
+      tags: [payroll]
+      operationId: closePayrollRun
+      summary: Close an APPROVED payroll run and publish payslips
+      description: Requires PAYROLL:APPROVE + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: false, content: { application/json: { schema: { $ref: "#/components/schemas/RunActionRequest" } } } }
+      responses: { "200": { $ref: "#/components/responses/PayrollRunDetailOk" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/reopen:
+    post:
+      tags: [payroll]
+      operationId: reopenPayrollRun
+      summary: Reopen a CLOSED payroll run with mandatory reason
+      description: Requires PAYROLL:APPROVE + SENSITIVE:VIEW and non-blank reason (BR-29).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ReopenRunRequest" } } } }
+      responses: { "200": { $ref: "#/components/responses/PayrollRunDetailOk" }, "400": { $ref: "#/components/responses/Problem" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/export:
+    get:
+      tags: [payroll]
+      operationId: exportPayrollSummary
+      summary: Export detailed payroll summary Excel
+      description: Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }]
+      responses: { "200": { $ref: "#/components/responses/XlsxFile" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-runs/{runId}/bank-export:
+    get:
+      tags: [payroll]
+      operationId: exportPayrollBankTransfer
+      summary: Export bank transfer payout Excel for a CLOSED payroll run
+      description: Requires PAYROLL:VIEW + SENSITIVE:VIEW and CLOSED status (AC5, BR-29).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/PayrollRunId" }, { name: templateId, in: query, required: false, description: Optional bank export template id, schema: { type: string, format: uuid } }]
+      responses: { "200": { $ref: "#/components/responses/XlsxFile" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-bank-templates:
+    get:
+      tags: [payroll]
+      operationId: listBankExportTemplates
+      summary: List company bank payout Excel templates
+      description: Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }]
+      responses: { "200": { description: Bank export templates, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/BankExportTemplateResponse" } } } } }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" } }
+    post:
+      tags: [payroll]
+      operationId: createBankExportTemplate
+      summary: Create a bank payout Excel template
+      description: Requires PAYROLL:CREATE + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SaveBankTemplateRequest" } } } }
+      responses: { "201": { description: Created bank template, content: { application/json: { schema: { $ref: "#/components/schemas/BankExportTemplateResponse" } } } }, "400": { $ref: "#/components/responses/Problem" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+  /companies/{companyId}/payroll-bank-templates/{templateId}:
+    put:
+      tags: [payroll]
+      operationId: updateBankExportTemplate
+      summary: Update a bank payout Excel template
+      description: Requires PAYROLL:UPDATE + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/BankTemplateId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/SaveBankTemplateRequest" } } } }
+      responses: { "200": { description: Updated bank template, content: { application/json: { schema: { $ref: "#/components/schemas/BankExportTemplateResponse" } } } }, "400": { $ref: "#/components/responses/Problem" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" }, "409": { $ref: "#/components/responses/Problem" }, "422": { $ref: "#/components/responses/Problem" } }
+    delete:
+      tags: [payroll]
+      operationId: deleteBankExportTemplate
+      summary: Delete a bank payout Excel template
+      description: Requires PAYROLL:DELETE + SENSITIVE:VIEW (company scope).
+      parameters: [{ $ref: "#/components/parameters/PayrollCompanyId" }, { $ref: "#/components/parameters/BankTemplateId" }]
+      security: [{ sessionCookie: [], csrfHeader: [] }]
+      responses: { "204": { description: Deleted }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" } }
+  /my-payslips:
+    get:
+      tags: [payroll]
+      operationId: listMyPayslips
+      summary: List own published payslips
+      description: Returns only CLOSED payroll runs of the authenticated employee (AC8, AC9, BR-30).
+      responses: { "200": { description: Own published payslips, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/MyPayslipSummaryResponse" } } } } }, "401": { $ref: "#/components/responses/Problem" } }
+  /my-payslips/{payslipId}:
+    get:
+      tags: [payroll]
+      operationId: getMyPayslip
+      summary: Get own published payslip detail
+      description: Strictly own CLOSED payslip (403 on other employee, 404 when unclosed).
+      parameters: [{ $ref: "#/components/parameters/PayrollPayslipId" }]
+      responses: { "200": { $ref: "#/components/responses/PayslipDetailOk" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" } }
+  /my-payslips/{payslipId}/pdf:
+    get:
+      tags: [payroll]
+      operationId: downloadMyPayslipPdf
+      summary: Download own published payslip PDF
+      description: Generates Unicode Vietnamese PDF of own CLOSED payslip.
+      parameters: [{ $ref: "#/components/parameters/PayrollPayslipId" }]
+      responses: { "200": { $ref: "#/components/responses/PdfFile" }, "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "404": { $ref: "#/components/responses/Problem" } }
 components:
   responses:
     Problem:
@@ -7184,7 +7383,31 @@ components:
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
+    PayrollRunDetailOk:
+      description: Payroll run detail
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/PayrollRunDetailResponse" }
+    PayslipDetailOk:
+      description: Payslip breakdown detail
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/PayslipDetailResponse" }
+    XlsxFile:
+      description: Excel workbook (.xlsx)
+      content:
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+          schema: { type: string, format: binary }
+    PdfFile:
+      description: PDF document (.pdf)
+      content:
+        application/pdf:
+          schema: { type: string, format: binary }
   parameters:
+    PayrollCompanyId: { name: companyId, in: path, required: true, description: Company UUID, schema: { type: string, format: uuid } }
+    PayrollRunId: { name: runId, in: path, required: true, description: Payroll run UUID, schema: { type: string, format: uuid } }
+    PayrollPayslipId: { name: payslipId, in: path, required: true, description: Payslip UUID, schema: { type: string, format: uuid } }
+    BankTemplateId: { name: templateId, in: path, required: true, description: Bank template UUID, schema: { type: string, format: uuid } }
     Month:
       name: month
       in: path
@@ -7535,7 +7758,7 @@ components:
     RequestTypeTemplate:
       type: string
       description: BR-09 template
-      enum: [ANNUAL_LEAVE, UNPAID_LEAVE, STATUTORY_LEAVE, LATE_EARLY, ATTENDANCE_EXPLANATION, OVERTIME, BUSINESS_TRIP, ADVANCE_PURCHASE, OUTGOING_LETTER, MEETING_ROOM_BOOKING]
+      enum: [ANNUAL_LEAVE, UNPAID_LEAVE, STATUTORY_LEAVE, LATE_EARLY, ATTENDANCE_EXPLANATION, OVERTIME, BUSINESS_TRIP, ADVANCE_PURCHASE, OUTGOING_LETTER, MEETING_ROOM_BOOKING, PAYROLL_RUN]
     FieldType:
       type: string
       enum: [TEXT, NUMBER, DATE, DATE_RANGE, SELECT, FILE]
@@ -9328,7 +9551,7 @@ components:
         approvalReminderHours: { type: integer, minimum: 1, maximum: 168 }
     NotificationKind:
       type: string
-      enum: [REQUEST_ASSIGNED, REQUEST_REMINDER, REQUEST_APPROVED, REQUEST_REJECTED, ANNOUNCEMENT, EVENT_REMINDER, CORRESPONDENCE_ASSIGNED, CORRESPONDENCE_REMINDER]
+      enum: [REQUEST_ASSIGNED, REQUEST_REMINDER, REQUEST_APPROVED, REQUEST_REJECTED, ANNOUNCEMENT, EVENT_REMINDER, CORRESPONDENCE_ASSIGNED, CORRESPONDENCE_REMINDER, PAYSLIP_PUBLISHED]
     NotificationResponse:
       type: object
       required: [id, kind, title, body, link, createdAt]
@@ -10659,6 +10882,217 @@ components:
           items: { $ref: "#/components/schemas/ApprovalStepResponse" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+    PayrollRunStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, CLOSED]
+    PayrollCalcStatus:
+      type: string
+      enum: [PENDING, CALCULATING, READY, FAILED]
+    BankExportField:
+      type: string
+      enum: [STT, EMPLOYEE_CODE, FULL_NAME, BANK_ACCOUNT, BANK_NAME, BANK_BRANCH, NET_AMOUNT, TRANSFER_NOTE, UNIT_NAME, MONTH]
+    CreatePayrollRunRequest:
+      type: object
+      required: [month]
+      properties:
+        month: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+    RunActionRequest:
+      type: object
+      properties:
+        version: { type: [integer, "null"], format: int64 }
+    ReopenRunRequest:
+      type: object
+      required: [reason]
+      properties:
+        version: { type: [integer, "null"], format: int64 }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    UpdateAdjustmentRequest:
+      type: object
+      required: [bonusAmount, otherDeductionAmount]
+      properties:
+        version: { type: [integer, "null"], format: int64 }
+        bonusAmount: { type: integer, format: int64, minimum: 0, maximum: 100000000000 }
+        otherDeductionAmount: { type: integer, format: int64, minimum: 0, maximum: 100000000000 }
+        adjustmentNote: { type: [string, "null"], maxLength: 500 }
+    PayrollApprovalStepDto:
+      type: object
+      required: [position, kind, state, approverNames]
+      properties:
+        position: { type: integer }
+        kind: { type: string }
+        state: { type: string }
+        approverNames: { type: array, items: { type: string } }
+        decidedByName: { type: [string, "null"] }
+        decidedAt: { type: [string, "null"], format: date-time }
+        reason: { type: [string, "null"] }
+    PayrollRunSummaryResponse:
+      type: object
+      required: [id, companyId, month, status, calcStatus, calcGeneration, totalEmployees, processedEmployees, totalGross, totalInsurance, totalPit, totalNet, timesheetVersion, formulaVersion, reopenCount, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        month: { type: string }
+        status: { $ref: "#/components/schemas/PayrollRunStatus" }
+        calcStatus: { $ref: "#/components/schemas/PayrollCalcStatus" }
+        calcGeneration: { type: integer }
+        totalEmployees: { type: integer }
+        processedEmployees: { type: integer }
+        totalGross: { type: integer, format: int64 }
+        totalInsurance: { type: integer, format: int64 }
+        totalPit: { type: integer, format: int64 }
+        totalNet: { type: integer, format: int64 }
+        timesheetVersion: { type: integer }
+        formulaVersion: { type: integer }
+        submittedAt: { type: [string, "null"], format: date-time }
+        approvedAt: { type: [string, "null"], format: date-time }
+        closedAt: { type: [string, "null"], format: date-time }
+        reopenCount: { type: integer }
+        version: { type: integer, format: int64 }
+    PayrollRunDetailResponse:
+      type: object
+      required: [id, companyId, month, status, calcStatus, calcGeneration, totalEmployees, processedEmployees, timesheetId, timesheetVersion, formulaSetId, formulaVersion, totalGross, totalInsurance, totalPit, totalNet, reopenCount, version, approvalSteps]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        month: { type: string }
+        status: { $ref: "#/components/schemas/PayrollRunStatus" }
+        calcStatus: { $ref: "#/components/schemas/PayrollCalcStatus" }
+        calcGeneration: { type: integer }
+        totalEmployees: { type: integer }
+        processedEmployees: { type: integer }
+        calcError: { type: [string, "null"] }
+        timesheetId: { type: string, format: uuid }
+        timesheetVersion: { type: integer }
+        formulaSetId: { type: string, format: uuid }
+        formulaVersion: { type: integer }
+        totalGross: { type: integer, format: int64 }
+        totalInsurance: { type: integer, format: int64 }
+        totalPit: { type: integer, format: int64 }
+        totalNet: { type: integer, format: int64 }
+        workflowRequestId: { type: [string, "null"], format: uuid }
+        submittedByName: { type: [string, "null"] }
+        submittedAt: { type: [string, "null"], format: date-time }
+        approvedAt: { type: [string, "null"], format: date-time }
+        closedByName: { type: [string, "null"] }
+        closedAt: { type: [string, "null"], format: date-time }
+        lastRejectionReason: { type: [string, "null"] }
+        lastReopenReason: { type: [string, "null"] }
+        reopenedAt: { type: [string, "null"], format: date-time }
+        reopenedByName: { type: [string, "null"] }
+        reopenCount: { type: integer }
+        version: { type: integer, format: int64 }
+        approvalSteps: { type: array, items: { $ref: "#/components/schemas/PayrollApprovalStepDto" } }
+    PayslipLineDto:
+      type: object
+      required: [code, name, kind, displayOrder, amount]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [TAXABLE_INCOME, NON_TAXABLE_INCOME, DEDUCTION] }
+        displayOrder: { type: integer }
+        amount: { type: integer, format: int64 }
+    PayslipSummaryResponse:
+      type: object
+      required: [id, payRunId, employeeId, employeeCode, employeeName, missingSalaryProfile, standardUnits, workUnits, paidUnits, bonusAmount, otherDeductionAmount, grossAmount, insuranceAmount, taxableIncomeAmount, pitAmount, netAmount, version]
+      properties:
+        id: { type: string, format: uuid }
+        payRunId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        unitName: { type: [string, "null"] }
+        missingSalaryProfile: { type: boolean }
+        standardUnits: { type: number }
+        workUnits: { type: number }
+        paidUnits: { type: number }
+        bonusAmount: { type: integer, format: int64 }
+        otherDeductionAmount: { type: integer, format: int64 }
+        grossAmount: { type: integer, format: int64 }
+        insuranceAmount: { type: integer, format: int64 }
+        taxableIncomeAmount: { type: integer, format: int64 }
+        pitAmount: { type: integer, format: int64 }
+        netAmount: { type: integer, format: int64 }
+        adjustmentNote: { type: [string, "null"] }
+        version: { type: integer, format: int64 }
+    PayslipSummaryPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content: { type: array, items: { $ref: "#/components/schemas/PayslipSummaryResponse" } }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    PayslipDetailResponse:
+      type: object
+      required: [id, payRunId, month, runStatus, employeeId, employeeCode, employeeName, missingSalaryProfile, standardUnits, workUnits, paidUnits, bonusAmount, otherDeductionAmount, grossAmount, insuranceAmount, taxableIncomeAmount, pitAmount, netAmount, inputs, items, version]
+      properties:
+        id: { type: string, format: uuid }
+        payRunId: { type: string, format: uuid }
+        month: { type: string }
+        runStatus: { $ref: "#/components/schemas/PayrollRunStatus" }
+        employeeId: { type: string, format: uuid }
+        employeeCode: { type: string }
+        employeeName: { type: string }
+        unitName: { type: [string, "null"] }
+        missingSalaryProfile: { type: boolean }
+        standardUnits: { type: number }
+        workUnits: { type: number }
+        paidUnits: { type: number }
+        bonusAmount: { type: integer, format: int64 }
+        otherDeductionAmount: { type: integer, format: int64 }
+        grossAmount: { type: integer, format: int64 }
+        insuranceAmount: { type: integer, format: int64 }
+        taxableIncomeAmount: { type: integer, format: int64 }
+        pitAmount: { type: integer, format: int64 }
+        netAmount: { type: integer, format: int64 }
+        bankName: { type: [string, "null"] }
+        bankBranch: { type: [string, "null"] }
+        adjustmentNote: { type: [string, "null"] }
+        inputs: { type: object, additionalProperties: { type: number } }
+        items: { type: array, items: { $ref: "#/components/schemas/PayslipLineDto" } }
+        version: { type: integer, format: int64 }
+    MyPayslipSummaryResponse:
+      type: object
+      required: [id, month, standardUnits, paidUnits, grossAmount, insuranceAmount, pitAmount, netAmount]
+      properties:
+        id: { type: string, format: uuid }
+        month: { type: string }
+        closedAt: { type: [string, "null"], format: date-time }
+        standardUnits: { type: number }
+        paidUnits: { type: number }
+        grossAmount: { type: integer, format: int64 }
+        insuranceAmount: { type: integer, format: int64 }
+        pitAmount: { type: integer, format: int64 }
+        netAmount: { type: integer, format: int64 }
+    BankExportColumnDto:
+      type: object
+      required: [fieldKey, header]
+      properties:
+        fieldKey: { $ref: "#/components/schemas/BankExportField" }
+        header: { type: string, maxLength: 80 }
+    SaveBankTemplateRequest:
+      type: object
+      required: [name, isDefault, columns]
+      properties:
+        name: { type: string, maxLength: 120 }
+        bankCode: { type: [string, "null"], maxLength: 40 }
+        isDefault: { type: boolean }
+        transferNotePattern: { type: [string, "null"], maxLength: 200 }
+        columns: { type: array, items: { $ref: "#/components/schemas/BankExportColumnDto" } }
+        version: { type: [integer, "null"], format: int64 }
+    BankExportTemplateResponse:
+      type: object
+      required: [id, companyId, name, isDefault, transferNotePattern, columns, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        name: { type: string }
+        bankCode: { type: [string, "null"] }
+        isDefault: { type: boolean }
+        transferNotePattern: { type: string }
+        columns: { type: array, items: { $ref: "#/components/schemas/BankExportColumnDto" } }
         version: { type: integer, format: int64 }
 security:
   - sessionCookie: []
