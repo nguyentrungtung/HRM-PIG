@@ -123,6 +123,8 @@ Xem [docs/qa/TASK-092.md](../../docs/qa/TASK-092.md) (tạo bằng `.agent/scrip
 Chỉ sửa tài liệu và tệp trạng thái `.md`; nếu cần hoàn tác có thể dùng `git revert` trên merge commit PR mà không ảnh hưởng mã nguồn hay CSDL.
 
 ## Progress log
+- 2026-12-17 19:55 — checkpoint cp-2: Record verifier LGTM review and fix number format nit
+- 2026-12-17 19:55 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1 fixed (1.594 kB Vietnamese thousands separator) — by verifier [code 7f0b16ecc84e]
 - 2026-12-17 19:54 — checkpoint cp-1: Handoff: update STATE, daily 2026-12-17, ROADMAP and living docs
 - 2026-12-17 18:41 — started in worktree ../HRM-TASK-092 on docs/TASK-092-handoff-cuoi-ngay-2026-12-17-cap-nhat-st (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
