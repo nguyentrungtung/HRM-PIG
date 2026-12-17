@@ -1,7 +1,7 @@
 ---
 id: TASK-085
 title: Sửa lệch múi giờ UTC/VN trong test giữ tài liệu và bút danh hoá
-status: review
+status: done
 type: bugfix
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-17
 plan_approved:
 started: 2026-12-17
-done:
+done: 2026-12-17
 ---
 # TASK-085 — Sửa lệch múi giờ UTC/VN trong test giữ tài liệu và bút danh hoá
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
