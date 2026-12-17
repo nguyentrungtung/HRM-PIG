@@ -1,7 +1,7 @@
 ---
 id: TASK-087
 title: Biểu đồ tương tác cho Home Dashboard (Apache ECharts 6) và xu hướng nhân sự 6 tháng
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: [ui, reporting]
@@ -146,6 +146,7 @@ Xem [docs/qa/TASK-087.md](../../docs/qa/TASK-087.md).
 - 0 Flyway migration; trường `monthlyTrend` là additive-only trên `GET /api/v1/reports/dashboard`. Có thể revert PR hoặc `kit-task rollback` sạch mà không ảnh hưởng dữ liệu hay API cũ.
 
 ## Progress log
+- 2026-12-17 14:11 — finished, PR to develop
 - 2026-12-17 13:28 — checkpoint cp-6: record verifier LGTM review and sync 280x220 wording
 - 2026-12-17 13:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (optional bar-click unit assertion) · NIT 1 fixed (280x220 wording synced; all 41 files verified: ADR-0025, 6m monthlyTrend, ECharts wrapper, reporting UI, E2E axe, docs) — by verifier [code ee1a1910af54]
 - 2026-12-17 12:53 — checkpoint cp-5: Slice 5: sync origin/develop (PR #74), regenerate OpenAPI schema, update living docs & QA plan
