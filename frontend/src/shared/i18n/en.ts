@@ -22,6 +22,7 @@ export const en: Messages = {
     save: 'Save',
     delete: 'Delete',
     cancel: 'Cancel',
+    retry: 'Retry',
     validation: {
       allOrNone: 'Fill in all the related fields or leave them all empty',
       startRequired: 'Choose the start date',

@@ -3,7 +3,7 @@ import { Alert, Button, DatePicker, Empty, Form, Modal, Skeleton, Table, Typogra
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import type { TFunction } from 'i18next';
-import { useRef, useState, type ReactElement } from 'react';
+import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { paths } from '../../../shared/paths';
@@ -71,6 +71,13 @@ function CreateRunModal(props: {
   const createRun = useCreatePayrollRun(props.companyId);
   const [form] = Form.useForm<{ month: Dayjs }>();
   const lock = useRef(false);
+  const { reset } = createRun;
+
+  useEffect(() => {
+    if (!props.open) return;
+    reset();
+    form.setFieldsValue({ month: dayjs() });
+  }, [props.open, form, reset]);
 
   const submit = async (): Promise<void> => {
     if (lock.current) return;
@@ -92,16 +99,11 @@ function CreateRunModal(props: {
   return (
     <Modal
       open={props.open}
+      destroyOnHidden
       title={t('payroll.runs.createTitle')}
       okText={t('payroll.runs.create')}
       cancelText={t('common.cancel')}
       confirmLoading={createRun.isPending}
-      afterOpenChange={(o) => {
-        if (o) {
-          createRun.reset();
-          form.setFieldsValue({ month: dayjs() });
-        }
-      }}
       onOk={() => {
         void submit();
       }}
@@ -171,13 +173,15 @@ function RunsListBody(props: {
   );
 }
 
-/** Company monthly payroll runs list and creation entry (US-34, AC1, AC2). */
-export function PayrollRunsPage(): ReactElement {
+function PayrollRunsContent({
+  companyId,
+  canCreate,
+}: {
+  companyId: string;
+  canCreate: boolean;
+}): ReactElement {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const me = useMe().data;
-  const { companyId } = useWorkingCompany();
-  const canCreate = can(me, companyId, 'PAYROLL:CREATE') && can(me, companyId, 'SENSITIVE:VIEW');
   const q = usePayrollRuns(companyId);
   const [open, setOpen] = useState(false);
   const openRun = (id: string): void => {
@@ -185,7 +189,7 @@ export function PayrollRunsPage(): ReactElement {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Typography.Title level={3} className="m-0!">
@@ -223,4 +227,19 @@ export function PayrollRunsPage(): ReactElement {
       />
     </div>
   );
+}
+
+/** Company monthly payroll runs list and creation entry (US-34, AC1, AC2). */
+export function PayrollRunsPage(): ReactElement | null {
+  const { t } = useTranslation();
+  const me = useMe();
+  const { companyId } = useWorkingCompany();
+  if (!companyId) return null;
+  if (me.isLoading) return <Skeleton active paragraph={{ rows: 4 }} />;
+  const sens = can(me.data, companyId, 'SENSITIVE:VIEW');
+  if (!can(me.data, companyId, 'PAYROLL:VIEW') || !sens) {
+    return <Alert type="error" showIcon title={t('payroll.errors.forbidden')} />;
+  }
+  const canCreate = can(me.data, companyId, 'PAYROLL:CREATE');
+  return <PayrollRunsContent key={companyId} companyId={companyId} canCreate={canCreate} />;
 }

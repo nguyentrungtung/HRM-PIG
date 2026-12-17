@@ -80,22 +80,20 @@ export function PayslipAdjustmentModal(props: {
   const handleOk = useLockedSubmit(async () => {
     if (!slip) return;
     const v = await form.validateFields();
-    await update.mutateAsync({
-      payslipId: slip.id,
-      body: {
-        version: slip.version,
-        bonusAmount: v.bonusAmount,
-        otherDeductionAmount: v.otherDeductionAmount,
-        adjustmentNote: emptyToNull(v.adjustmentNote),
-      },
-    });
+    const body = {
+      version: slip.version,
+      bonusAmount: v.bonusAmount,
+      otherDeductionAmount: v.otherDeductionAmount,
+      adjustmentNote: emptyToNull(v.adjustmentNote),
+    };
+    await update.mutateAsync({ payslipId: slip.id, body });
     notify.success(t('payroll.runs.adjust.saved'));
     props.onClose();
   });
-
   return (
     <Modal
       open={Boolean(slip)}
+      destroyOnHidden
       title={t('payroll.runs.adjust.title', { name: slip?.employeeName ?? '' })}
       okText={t('common.save')}
       cancelText={t('common.cancel')}
@@ -169,6 +167,12 @@ export function ReopenPayrollModal(props: {
   const notify = useNotify();
   const reopen = useReopenPayrollRun(props.companyId, props.run.id);
   const [form] = Form.useForm<{ reason: string }>();
+  const { reset } = reopen;
+  useEffect(() => {
+    if (!props.open) return;
+    reset();
+    form.resetFields();
+  }, [props.open, form, reset]);
   const handleOk = useLockedSubmit(async () => {
     const { reason } = await form.validateFields();
     await reopen.mutateAsync({ version: props.run.version, reason: reason.trim() });
@@ -179,16 +183,11 @@ export function ReopenPayrollModal(props: {
   return (
     <Modal
       open={props.open}
+      destroyOnHidden
       title={t('payroll.runs.reopenModal.title', { month: props.run.month })}
       okText={t('payroll.runs.reopen')}
       cancelText={t('common.cancel')}
       confirmLoading={reopen.isPending}
-      afterOpenChange={(o) => {
-        if (o) {
-          reopen.reset();
-          form.resetFields();
-        }
-      }}
       onOk={handleOk}
       onCancel={props.onClose}
     >

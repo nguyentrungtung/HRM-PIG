@@ -249,6 +249,7 @@ export function BankExportModal(props: {
   return (
     <Modal
       open={props.open}
+      destroyOnHidden
       width={640}
       title={t('payroll.runs.bankModal.title', { month: props.run.month })}
       footer={null}

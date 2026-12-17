@@ -393,7 +393,7 @@ function RunWorkspace(props: {
   const [modal, setModal] = useState<'import' | 'reopen' | 'bank' | null>(null);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden">
       <PayrollRunHeader
         run={run}
         companyId={companyId}
@@ -441,12 +441,14 @@ function RunWorkspace(props: {
   );
 }
 
-/** HR payroll run review workspace: KPIs, progress, approval steps, payslips, drawer (US-34/35). */
-export function PayrollRunDetailPage(): ReactElement {
-  const { id: runId } = useParams();
-  const { companyId } = useWorkingCompany();
+function PayrollRunDetailContent({
+  companyId,
+  runId,
+}: {
+  companyId: string;
+  runId: string | undefined;
+}): ReactElement {
   const runQuery = usePayrollRun(companyId, runId);
-
   if (runQuery.isLoading) return <Skeleton active paragraph={{ rows: 8 }} />;
   if (runQuery.isError || !runQuery.data) {
     return (
@@ -458,4 +460,24 @@ export function PayrollRunDetailPage(): ReactElement {
     );
   }
   return <RunWorkspace companyId={companyId} run={runQuery.data} />;
+}
+
+/** HR payroll run review workspace: KPIs, progress, approval steps, payslips, drawer (US-34/35). */
+export function PayrollRunDetailPage(): ReactElement | null {
+  const { t } = useTranslation();
+  const { id: runId } = useParams();
+  const me = useMe();
+  const { companyId } = useWorkingCompany();
+  if (!companyId) return null;
+  if (me.isLoading) return <Skeleton active paragraph={{ rows: 4 }} />;
+  if (!can(me.data, companyId, 'PAYROLL:VIEW') || !can(me.data, companyId, 'SENSITIVE:VIEW')) {
+    return <Alert type="error" showIcon title={t('payroll.errors.forbidden')} />;
+  }
+  return (
+    <PayrollRunDetailContent
+      key={`${companyId}:${runId ?? ''}`}
+      companyId={companyId}
+      runId={runId}
+    />
+  );
 }

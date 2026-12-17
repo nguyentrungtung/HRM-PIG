@@ -20,6 +20,7 @@ export const vi = {
     save: 'Lưu',
     delete: 'Xoá',
     cancel: 'Huỷ',
+    retry: 'Thử lại',
     validation: {
       allOrNone: 'Nhập đủ các ô liên quan hoặc để trống tất cả',
       startRequired: 'Vui lòng chọn ngày bắt đầu',
