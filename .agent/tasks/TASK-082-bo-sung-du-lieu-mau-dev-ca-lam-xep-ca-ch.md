@@ -1,7 +1,7 @@
 ---
 id: TASK-082
 title: Bổ sung dữ liệu mẫu dev: ca làm, xếp ca, chấm công, hợp đồng, đơn từ, thông báo
-status: in-progress
+status: review
 type: feature
 priority: P2
 tags: []
@@ -183,6 +183,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-082
 - Rollback tức thì bằng `git revert` / tắt `APP_SEED_DEMO=false`.
 
 ## Progress log
+- 2026-12-17 14:19 — finished, PR to develop
 - 2026-12-17 12:27 — checkpoint cp-6: review: verifier LGTM (BLOCKER 0, MAJOR 0, MINOR 0, NIT 1 fixed)
 - 2026-12-17 12:27 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1 (all 13 files verified: NotificationDevSeed, AttendanceDevSeed, RequestDevSeed, tests, living docs) — by verifier [code 0ab33751af93]
 - 2026-12-17 12:24 — checkpoint cp-5: Slice 3: living docs, QA pass, TASK-082 result
