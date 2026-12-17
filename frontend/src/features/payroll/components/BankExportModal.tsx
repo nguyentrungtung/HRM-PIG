@@ -45,6 +45,7 @@ const INIT_COLS: readonly BankExportColumn[] = [
   { fieldKey: 'NET_AMOUNT', header: 'Thực lĩnh' },
   { fieldKey: 'TRANSFER_NOTE', header: 'Nội dung CK' },
 ];
+const FIELD_OPTS = FIELDS.map((k) => ({ value: k, label: k }));
 
 interface TplForm {
   name: string;
@@ -63,7 +64,7 @@ function ColumnListEditor(): ReactElement {
           {fields.map((f) => (
             <Space key={f.key} align="baseline">
               <Form.Item name={[f.name, 'fieldKey']} rules={[{ required: true }]} className="mb-0">
-                <Select className="w-36" options={FIELDS.map((k) => ({ value: k, label: k }))} />
+                <Select className="w-36" options={FIELD_OPTS} />
               </Form.Item>
               <Form.Item name={[f.name, 'header']} rules={[{ required: true }]} className="mb-0">
                 <Input placeholder={t('payroll.runs.bankModal.headerLabel')} />
@@ -97,6 +98,11 @@ function TemplateList({ companyId }: { companyId: string | undefined }): ReactEl
   const notify = useNotify();
   const templates = useBankExportTemplates(companyId);
   const delTpl = useDeleteBankTemplate(companyId);
+  const del = (id: string): void => {
+    void delTpl.mutateAsync(id).then(() => {
+      notify.success(t('payroll.runs.bankModal.deleted'));
+    });
+  };
   return (
     <>
       <PayrollErrorAlert error={delTpl.error} />
@@ -114,9 +120,7 @@ function TemplateList({ companyId }: { companyId: string | undefined }): ReactEl
                 icon={<DeleteOutlined />}
                 loading={delTpl.isPending}
                 onClick={() => {
-                  void delTpl.mutateAsync(tpl.id).then(() => {
-                    notify.success(t('payroll.runs.bankModal.deleted'));
-                  });
+                  del(tpl.id);
                 }}
               />,
             ]}
@@ -138,19 +142,17 @@ function BankTemplateManager({ companyId }: { companyId: string | undefined }): 
   const [form] = Form.useForm<TplForm>();
   const onSave = useLockedSubmit(async () => {
     const v = await form.validateFields();
-    await saveTpl.mutateAsync({
-      body: {
-        name: v.name.trim(),
-        bankCode: emptyToNull(v.bankCode),
-        isDefault: Boolean(v.isDefault),
-        transferNotePattern: emptyToNull(v.transferNotePattern),
-        columns: v.columns,
-      },
-    });
+    const body = {
+      name: v.name.trim(),
+      bankCode: emptyToNull(v.bankCode),
+      isDefault: Boolean(v.isDefault),
+      transferNotePattern: emptyToNull(v.transferNotePattern),
+      columns: v.columns,
+    };
+    await saveTpl.mutateAsync({ body });
     notify.success(t('payroll.runs.bankModal.saved'));
     form.resetFields();
   });
-
   return (
     <div className="space-y-3">
       <PayrollErrorAlert error={saveTpl.error} />
@@ -192,26 +194,21 @@ function BankTemplateManager({ companyId }: { companyId: string | undefined }): 
   );
 }
 
-function useBankExportDownload(
-  companyId: string | undefined,
-  run: PayrollRunDetail,
-  onDone: () => void,
-): { busy: boolean; err: Error | null; runExport: (templateId?: string) => void } {
+function useBankExport(companyId: string | undefined, run: PayrollRunDetail, onClose: () => void) {
   const { t } = useTranslation();
   const notify = useNotify();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<Error | null>(null);
-
-  const runExport = (templateId?: string): void => {
+  const runExport = (selectedId?: string): void => {
     if (!companyId) return;
     setBusy(true);
     setErr(null);
-    const qs = templateId ? `?templateId=${encodeURIComponent(templateId)}` : '';
-    const path = `/companies/${companyId}/payroll-runs/${run.id}/bank-export${qs}`;
-    void downloadPayrollBinary(path, `chi-luong-${run.month}.xlsx`)
+    const qs = selectedId ? `?templateId=${encodeURIComponent(selectedId)}` : '';
+    const url = `/companies/${companyId}/payroll-runs/${run.id}/bank-export${qs}`;
+    void downloadPayrollBinary(url, `chi-luong-${run.month}.xlsx`)
       .then(() => {
         notify.success(t('payroll.runs.bankModal.exported'));
-        onDone();
+        onClose();
       })
       .catch((e: unknown) => {
         setErr(e instanceof Error ? e : new Error(String(e)));
@@ -234,12 +231,12 @@ export function BankExportModal(props: {
   const { t } = useTranslation();
   const templates = useBankExportTemplates(props.companyId);
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
-  const { busy, err, runExport } = useBankExportDownload(props.companyId, props.run, props.onClose);
-  const options = (templates.data ?? []).map((tpl) => ({
+  const { busy, err, runExport } = useBankExport(props.companyId, props.run, props.onClose);
+  const opts = (templates.data ?? []).map((tpl) => ({
     value: tpl.id,
     label: `${tpl.name}${tpl.isDefault ? ' ★' : ''}`,
   }));
-  const items = [
+  const manage = [
     {
       key: 'tpl',
       label: t('payroll.runs.bankModal.manageTemplates'),
@@ -263,7 +260,7 @@ export function BankExportModal(props: {
           placeholder={t('payroll.runs.bankModal.defaultOption')}
           value={selectedId}
           onChange={setSelectedId}
-          options={options}
+          options={opts}
         />
         <Button
           type="primary"
@@ -275,7 +272,7 @@ export function BankExportModal(props: {
         >
           {t('payroll.runs.bankModal.exportNow')}
         </Button>
-        {props.canManage ? <Collapse size="small" items={items} /> : null}
+        {props.canManage ? <Collapse size="small" items={manage} /> : null}
       </div>
     </Modal>
   );

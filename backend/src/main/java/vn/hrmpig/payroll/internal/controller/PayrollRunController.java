@@ -117,11 +117,7 @@ public class PayrollRunController {
   /** Downloads the Excel template for bulk bonus / other-deduction adjustments. */
   @GetMapping("/payroll-adjustment-import-template")
   public ResponseEntity<byte[]> adjustmentTemplate() {
-    HttpHeaders headers = new HttpHeaders();
-    headers.setContentType(XLSX_MEDIA_TYPE);
-    headers.setContentDisposition(
-        ContentDisposition.attachment().filename("mau-thuong-khau-tru.xlsx").build());
-    return ResponseEntity.ok().headers(headers).body(adjustments.templateWorkbook());
+    return xlsxResponse(new ExportFile("mau-thuong-khau-tru.xlsx", adjustments.templateWorkbook()));
   }
 
   /** Imports bonuses and other deductions from Excel all-or-nothing (US-34, AC3). */

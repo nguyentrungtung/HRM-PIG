@@ -179,12 +179,12 @@ export function PayrollRunHeader(props: PayrollRunHeaderProps): ReactElement {
           {t('payroll.runs.versions', { ts: run.timesheetVersion, f: run.formulaVersion })}
         </Typography.Text>
       </div>
-      <Space wrap>
+      <div className="flex flex-wrap items-center gap-2">
         <StatusActions {...props} exec={exec} />
         <Button icon={<FileExcelOutlined />} loading={exporting} onClick={exportSummary}>
           {t('payroll.runs.exportSummary')}
         </Button>
-      </Space>
+      </div>
     </div>
   );
 }

@@ -30,6 +30,22 @@ function fail(response: Response, error: S['Problem'] | undefined): never {
   throw new ApiError(response.status, code, properties);
 }
 
+function unwrap<T>(r: { data?: T; error?: S['Problem']; response: Response }): T {
+  return r.data ?? fail(r.response, r.error);
+}
+
+type Mut<T, V> = UseMutationResult<T, Error, V>;
+function usePayrollMut<T, V>(fn: (v: V) => Promise<T>): Mut<T, V> {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: V) => {
+      await ensureCsrf();
+      return fn(v);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
+  });
+}
+
 /** Downloads a binary endpoint (Excel or PDF) and triggers browser file save. */
 export async function downloadPayrollBinary(path: string, fallbackName: string): Promise<void> {
   const res = await globalThis.fetch(`${window.location.origin}/api/v1${path}`, {
@@ -55,12 +71,12 @@ export function usePayrollRuns(companyId: string | undefined): UseQueryResult<Pa
   return useQuery({
     queryKey: ['payroll', aid, 'runs', companyId],
     enabled: Boolean(companyId) && Boolean(aid),
-    queryFn: async () => {
-      const r = await api.GET('/companies/{companyId}/payroll-runs', {
-        params: { path: { companyId: companyId ?? '' } },
-      });
-      return r.data ?? fail(r.response, r.error);
-    },
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/companies/{companyId}/payroll-runs', {
+          params: { path: { companyId: companyId ?? '' } },
+        }),
+      ),
   });
 }
 
@@ -76,12 +92,12 @@ export function usePayrollRun(
       const st = q.state.data?.calcStatus;
       return st === 'PENDING' || st === 'CALCULATING' ? 2000 : false;
     },
-    queryFn: async () => {
-      const r = await api.GET('/companies/{companyId}/payroll-runs/{runId}', {
-        params: { path: { companyId: companyId ?? '', runId: runId ?? '' } },
-      });
-      return r.data ?? fail(r.response, r.error);
-    },
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/companies/{companyId}/payroll-runs/{runId}', {
+          params: { path: { companyId: companyId ?? '', runId: runId ?? '' } },
+        }),
+      ),
   });
 }
 
@@ -95,15 +111,15 @@ export function useRunPayslips(
     queryKey: ['payroll', aid, 'payslips', companyId, runId, f.q, f.page, f.size],
     enabled: Boolean(companyId) && Boolean(runId) && Boolean(aid),
     placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const r = await api.GET('/companies/{companyId}/payroll-runs/{runId}/payslips', {
-        params: {
-          path: { companyId: companyId ?? '', runId: runId ?? '' },
-          query: { q: f.q.trim() || undefined, page: f.page, size: f.size },
-        },
-      });
-      return r.data ?? fail(r.response, r.error);
-    },
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/companies/{companyId}/payroll-runs/{runId}/payslips', {
+          params: {
+            path: { companyId: companyId ?? '', runId: runId ?? '' },
+            query: { q: f.q.trim() || undefined, page: f.page, size: f.size },
+          },
+        }),
+      ),
   });
 }
 
@@ -116,103 +132,77 @@ export function useRunPayslip(
   return useQuery({
     queryKey: ['payroll', aid, 'payslip', companyId, runId, payslipId],
     enabled: Boolean(companyId) && Boolean(runId) && Boolean(payslipId) && Boolean(aid),
-    queryFn: async () => {
-      const r = await api.GET('/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}', {
-        params: {
-          path: { companyId: companyId ?? '', runId: runId ?? '', payslipId: payslipId ?? '' },
-        },
-      });
-      return r.data ?? fail(r.response, r.error);
-    },
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}', {
+          params: {
+            path: { companyId: companyId ?? '', runId: runId ?? '', payslipId: payslipId ?? '' },
+          },
+        }),
+      ),
   });
 }
 
-export function useCreatePayrollRun(
-  companyId: string | undefined,
-): UseMutationResult<PayrollRunDetail, Error, string> {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (month: string) => {
-      await ensureCsrf();
-      const r = await api.POST('/companies/{companyId}/payroll-runs', {
+export function useCreatePayrollRun(companyId: string | undefined): Mut<PayrollRunDetail, string> {
+  return usePayrollMut(async (month: string) =>
+    unwrap(
+      await api.POST('/companies/{companyId}/payroll-runs', {
         params: { path: { companyId: companyId ?? '' } },
         body: { month },
-      });
-      return r.data ?? fail(r.response, r.error);
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
-  });
+      }),
+    ),
+  );
 }
 
 type RunAction = 'recalculate' | 'submit' | 'withdraw' | 'close';
-
-async function postAction(
-  action: RunAction,
-  companyId: string,
-  runId: string,
-  version: number | null,
-): Promise<PayrollRunDetail> {
-  const o = { params: { path: { companyId, runId } }, body: { version } };
-  const r =
-    action === 'recalculate'
-      ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/recalculate', o)
-      : action === 'submit'
-        ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/submit', o)
-        : action === 'withdraw'
-          ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/withdraw', o)
-          : await api.POST('/companies/{companyId}/payroll-runs/{runId}/close', o);
-  return r.data ?? fail(r.response, r.error);
-}
 
 export function usePayrollRunAction(
   companyId: string | undefined,
   runId: string | undefined,
   action: RunAction,
-): UseMutationResult<PayrollRunDetail, Error, number | null> {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (version: number | null) => {
-      await ensureCsrf();
-      return postAction(action, companyId ?? '', runId ?? '', version);
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
+): Mut<PayrollRunDetail, number | null> {
+  return usePayrollMut(async (version: number | null) => {
+    const o = {
+      params: { path: { companyId: companyId ?? '', runId: runId ?? '' } },
+      body: { version },
+    };
+    if (action === 'recalculate')
+      return unwrap(await api.POST('/companies/{companyId}/payroll-runs/{runId}/recalculate', o));
+    if (action === 'submit')
+      return unwrap(await api.POST('/companies/{companyId}/payroll-runs/{runId}/submit', o));
+    if (action === 'withdraw')
+      return unwrap(await api.POST('/companies/{companyId}/payroll-runs/{runId}/withdraw', o));
+    return unwrap(await api.POST('/companies/{companyId}/payroll-runs/{runId}/close', o));
   });
 }
 
 export function useReopenPayrollRun(
   companyId: string | undefined,
   runId: string | undefined,
-): UseMutationResult<PayrollRunDetail, Error, { version: number; reason: string }> {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ version, reason }) => {
-      await ensureCsrf();
-      const r = await api.POST('/companies/{companyId}/payroll-runs/{runId}/reopen', {
+): Mut<PayrollRunDetail, { version: number; reason: string }> {
+  return usePayrollMut(async ({ version, reason }: { version: number; reason: string }) =>
+    unwrap(
+      await api.POST('/companies/{companyId}/payroll-runs/{runId}/reopen', {
         params: { path: { companyId: companyId ?? '', runId: runId ?? '' } },
         body: { version, reason },
-      });
-      return r.data ?? fail(r.response, r.error);
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
-  });
+      }),
+    ),
+  );
 }
 
 export function useUpdatePayslipAdjustment(
   companyId: string | undefined,
   runId: string | undefined,
-): UseMutationResult<PayslipDetail, Error, { payslipId: string; body: UpdateAdjustmentRequest }> {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ payslipId, body }) => {
-      await ensureCsrf();
-      const r = await api.PATCH(
-        '/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}',
-        { params: { path: { companyId: companyId ?? '', runId: runId ?? '', payslipId } }, body },
-      );
-      return r.data ?? fail(r.response, r.error);
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
-  });
+): Mut<PayslipDetail, { payslipId: string; body: UpdateAdjustmentRequest }> {
+  return usePayrollMut(
+    async ({ payslipId, body }: { payslipId: string; body: UpdateAdjustmentRequest }) =>
+      unwrap(
+        await api.PATCH('/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}', {
+          params: { path: { companyId: companyId ?? '', runId: runId ?? '', payslipId } },
+          body,
+        }),
+      ),
+  );
 }
 
 export function useBankExportTemplates(
@@ -222,54 +212,41 @@ export function useBankExportTemplates(
   return useQuery({
     queryKey: ['payroll', aid, 'bankTemplates', companyId],
     enabled: Boolean(companyId) && Boolean(aid),
-    queryFn: async () => {
-      const r = await api.GET('/companies/{companyId}/payroll-bank-templates', {
-        params: { path: { companyId: companyId ?? '' } },
-      });
-      return r.data ?? fail(r.response, r.error);
-    },
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/companies/{companyId}/payroll-bank-templates', {
+          params: { path: { companyId: companyId ?? '' } },
+        }),
+      ),
   });
 }
 
 export function useSaveBankTemplate(
   companyId: string | undefined,
-): UseMutationResult<
-  BankExportTemplate,
-  Error,
-  { templateId?: string; body: SaveBankTemplateRequest }
-> {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ templateId, body }) => {
-      await ensureCsrf();
+): Mut<BankExportTemplate, { templateId?: string; body: SaveBankTemplateRequest }> {
+  return usePayrollMut(
+    async ({ templateId, body }: { templateId?: string; body: SaveBankTemplateRequest }) => {
       const cid = companyId ?? '';
-      const r = templateId
-        ? await api.PUT('/companies/{companyId}/payroll-bank-templates/{templateId}', {
-            params: { path: { companyId: cid, templateId } },
-            body,
-          })
-        : await api.POST('/companies/{companyId}/payroll-bank-templates', {
-            params: { path: { companyId: cid } },
-            body,
-          });
-      return r.data ?? fail(r.response, r.error);
+      return unwrap(
+        templateId
+          ? await api.PUT('/companies/{companyId}/payroll-bank-templates/{templateId}', {
+              params: { path: { companyId: cid, templateId } },
+              body,
+            })
+          : await api.POST('/companies/{companyId}/payroll-bank-templates', {
+              params: { path: { companyId: cid } },
+              body,
+            }),
+      );
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
-  });
+  );
 }
 
-export function useDeleteBankTemplate(
-  companyId: string | undefined,
-): UseMutationResult<void, Error, string> {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (templateId: string) => {
-      await ensureCsrf();
-      const r = await api.DELETE('/companies/{companyId}/payroll-bank-templates/{templateId}', {
-        params: { path: { companyId: companyId ?? '', templateId } },
-      });
-      if (!r.response.ok) fail(r.response, r.error);
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
+export function useDeleteBankTemplate(companyId: string | undefined): Mut<void, string> {
+  return usePayrollMut(async (templateId: string) => {
+    const r = await api.DELETE('/companies/{companyId}/payroll-bank-templates/{templateId}', {
+      params: { path: { companyId: companyId ?? '', templateId } },
+    });
+    if (!r.response.ok) fail(r.response, r.error);
   });
 }

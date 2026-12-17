@@ -48,12 +48,38 @@ const MONEY_COLS: readonly [string, keyof PayslipSummary][] = [
   ['pit', 'pitAmount'],
 ];
 
+type Overlay =
+  | { kind: 'drawer'; id: string }
+  | { kind: 'adjust'; slip: PayslipSummary }
+  | { kind: 'import' | 'reopen' | 'bank' }
+  | null;
+
 function RunAlerts({ run }: { run: PayrollRunDetail }): ReactElement {
   const { t } = useTranslation();
   const pct =
     run.totalEmployees > 0
       ? Math.min(100, Math.round((run.processedEmployees / run.totalEmployees) * 100))
       : 0;
+  const banners: readonly ['error' | 'warning' | 'info', string | null][] = [
+    [
+      'error',
+      run.calcStatus === 'FAILED'
+        ? t('payroll.runs.calcFailed', { error: run.calcError ?? '' })
+        : null,
+    ],
+    [
+      'warning',
+      run.lastRejectionReason
+        ? t('payroll.runs.rejectedBanner', { reason: run.lastRejectionReason })
+        : null,
+    ],
+    [
+      'info',
+      run.lastReopenReason
+        ? t('payroll.runs.reopenedBanner', { count: run.reopenCount, reason: run.lastReopenReason })
+        : null,
+    ],
+  ];
   return (
     <>
       {run.calcStatus === 'PENDING' || run.calcStatus === 'CALCULATING' ? (
@@ -67,30 +93,9 @@ function RunAlerts({ run }: { run: PayrollRunDetail }): ReactElement {
           <Progress percent={pct} status="active" />
         </Card>
       ) : null}
-      {run.calcStatus === 'FAILED' ? (
-        <Alert
-          type="error"
-          showIcon
-          title={t('payroll.runs.calcFailed', { error: run.calcError ?? '' })}
-        />
-      ) : null}
-      {run.lastRejectionReason ? (
-        <Alert
-          type="warning"
-          showIcon
-          title={t('payroll.runs.rejectedBanner', { reason: run.lastRejectionReason })}
-        />
-      ) : null}
-      {run.lastReopenReason ? (
-        <Alert
-          type="info"
-          showIcon
-          title={t('payroll.runs.reopenedBanner', {
-            count: run.reopenCount,
-            reason: run.lastReopenReason,
-          })}
-        />
-      ) : null}
+      {banners.map(([type, title]) =>
+        title ? <Alert key={type} type={type} showIcon title={title} /> : null,
+      )}
     </>
   );
 }
@@ -136,7 +141,12 @@ function RunKpisAndSteps({ run }: { run: PayrollRunDetail }): ReactElement {
   );
 }
 
-function SlipActions(props: {
+function SlipRowActions({
+  r,
+  canEdit,
+  onInspect,
+  onAdjust,
+}: {
   r: PayslipSummary;
   canEdit: boolean;
   onInspect: (id: string) => void;
@@ -149,17 +159,17 @@ function SlipActions(props: {
         size="small"
         icon={<EyeOutlined />}
         onClick={() => {
-          props.onInspect(props.r.id);
+          onInspect(r.id);
         }}
       >
         {t('payroll.runs.viewDetail')}
       </Button>
-      {props.canEdit ? (
+      {canEdit ? (
         <Button
           size="small"
           icon={<EditOutlined />}
           onClick={() => {
-            props.onAdjust(props.r);
+            onAdjust(r);
           }}
         >
           {t('payroll.runs.editAdjustment')}
@@ -216,14 +226,14 @@ function slipCols(
     {
       title: t('payroll.runs.cols.actions'),
       render: (_, r) => (
-        <SlipActions r={r} canEdit={canEdit} onInspect={onInspect} onAdjust={onAdjust} />
+        <SlipRowActions r={r} canEdit={canEdit} onInspect={onInspect} onAdjust={onAdjust} />
       ),
     },
   ];
 }
 
 function PayslipTableSection(props: {
-  companyId: string | undefined;
+  companyId: string;
   run: PayrollRunDetail;
   canEdit: boolean;
   onInspect: (id: string) => void;
@@ -268,7 +278,7 @@ function PayslipTableSection(props: {
 }
 
 function PayslipDrawer(props: {
-  companyId: string | undefined;
+  companyId: string;
   run: PayrollRunDetail;
   payslipId: string | undefined;
   onClose: () => void;
@@ -277,6 +287,21 @@ function PayslipDrawer(props: {
   const { t } = useTranslation();
   const d = useRunPayslip(props.companyId, props.run.id, props.payslipId);
   const [busy, setBusy] = useState(false);
+  const onPdf = (): void => {
+    const slip = d.data;
+    if (!slip) return;
+    setBusy(true);
+    void downloadPayrollBinary(
+      `/companies/${props.companyId}/payroll-runs/${props.run.id}/payslips/${slip.id}/pdf`,
+      `phieu-luong-${props.run.month}-${slip.employeeCode}.pdf`,
+    )
+      .catch((e: unknown) => {
+        props.onError(e instanceof Error ? e : new Error(String(e)));
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
   return (
     <Drawer
       open={Boolean(props.payslipId)}
@@ -289,153 +314,116 @@ function PayslipDrawer(props: {
       ) : d.isError ? (
         <PayrollErrorAlert error={d.error} />
       ) : d.data ? (
-        <PayslipBreakdownView
-          payslip={d.data}
-          downloadingPdf={busy}
-          onDownloadPdf={() => {
-            const slip = d.data;
-            if (!props.companyId) return;
-            setBusy(true);
-            void downloadPayrollBinary(
-              `/companies/${props.companyId}/payroll-runs/${props.run.id}/payslips/${slip.id}/pdf`,
-              `phieu-luong-${props.run.month}-${slip.employeeCode}.pdf`,
-            )
-              .catch((e: unknown) => {
-                props.onError(e instanceof Error ? e : new Error(String(e)));
-              })
-              .finally(() => {
-                setBusy(false);
-              });
-          }}
-        />
+        <PayslipBreakdownView payslip={d.data} downloadingPdf={busy} onDownloadPdf={onPdf} />
       ) : null}
     </Drawer>
   );
 }
 
-function RunLoadError({ onRetry }: { onRetry: () => void }): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Alert
-      type="error"
-      showIcon
-      title={t('payroll.errors.runNotFound')}
-      action={
-        <Button size="small" onClick={onRetry}>
-          {t('common.retry')}
-        </Button>
-      }
-    />
-  );
-}
-
-function RunModalsHost(props: {
-  companyId: string | undefined;
+function RunOverlays({
+  companyId,
+  run,
+  ov,
+  canCreate,
+  onClose,
+  onError,
+}: {
+  companyId: string;
   run: PayrollRunDetail;
+  ov: Overlay;
   canCreate: boolean;
-  drawerId: string | undefined;
-  adjustSlip: PayslipSummary | null;
-  modal: 'import' | 'reopen' | 'bank' | null;
-  onCloseDrawer: () => void;
-  onCloseAdjust: () => void;
-  onCloseModal: () => void;
-  onError: (err: Error) => void;
+  onClose: () => void;
+  onError: (e: Error) => void;
 }): ReactElement {
   return (
     <>
       <PayslipDrawer
-        companyId={props.companyId}
-        run={props.run}
-        payslipId={props.drawerId}
-        onClose={props.onCloseDrawer}
-        onError={props.onError}
+        companyId={companyId}
+        run={run}
+        payslipId={ov?.kind === 'drawer' ? ov.id : undefined}
+        onClose={onClose}
+        onError={onError}
       />
       <PayslipAdjustmentModal
-        companyId={props.companyId}
-        runId={props.run.id}
-        payslip={props.adjustSlip}
-        onClose={props.onCloseAdjust}
+        companyId={companyId}
+        runId={run.id}
+        payslip={ov?.kind === 'adjust' ? ov.slip : null}
+        onClose={onClose}
       />
       <AdjustmentImportModal
-        open={props.modal === 'import'}
-        companyId={props.companyId}
-        runId={props.run.id}
-        onClose={props.onCloseModal}
+        open={ov?.kind === 'import'}
+        companyId={companyId}
+        runId={run.id}
+        onClose={onClose}
       />
       <ReopenPayrollModal
-        open={props.modal === 'reopen'}
-        companyId={props.companyId}
-        run={props.run}
-        onClose={props.onCloseModal}
+        open={ov?.kind === 'reopen'}
+        companyId={companyId}
+        run={run}
+        onClose={onClose}
       />
       <BankExportModal
-        open={props.modal === 'bank'}
-        companyId={props.companyId}
-        run={props.run}
-        canManage={props.canCreate}
-        onClose={props.onCloseModal}
+        open={ov?.kind === 'bank'}
+        companyId={companyId}
+        run={run}
+        canManage={canCreate}
+        onClose={onClose}
       />
     </>
   );
 }
 
-function RunWorkspace(props: {
-  companyId: string | undefined;
+function RunWorkspace({
+  companyId,
+  run,
+}: {
+  companyId: string;
   run: PayrollRunDetail;
 }): ReactElement {
   const me = useMe().data;
-  const { companyId, run } = props;
-  const sens = can(me, companyId, 'SENSITIVE:VIEW');
-  const canUpdate = can(me, companyId, 'PAYROLL:UPDATE') && sens;
-  const [actionError, setActionError] = useState<Error | null>(null);
-  const [drawerId, setDrawerId] = useState<string | undefined>(undefined);
-  const [adjustSlip, setAdjustSlip] = useState<PayslipSummary | null>(null);
-  const [modal, setModal] = useState<'import' | 'reopen' | 'bank' | null>(null);
-
+  const canUpdate = can(me, companyId, 'PAYROLL:UPDATE');
+  const [err, setErr] = useState<Error | null>(null);
+  const [ov, setOv] = useState<Overlay>(null);
   return (
     <div className="min-w-0 max-w-full space-y-4 overflow-x-hidden">
       <PayrollRunHeader
         run={run}
         companyId={companyId}
         canUpdate={canUpdate}
-        canApprove={can(me, companyId, 'PAYROLL:APPROVE') && sens}
+        canApprove={can(me, companyId, 'PAYROLL:APPROVE')}
         onImport={() => {
-          setModal('import');
+          setOv({ kind: 'import' });
         }}
         onReopen={() => {
-          setModal('reopen');
+          setOv({ kind: 'reopen' });
         }}
         onBankExport={() => {
-          setModal('bank');
+          setOv({ kind: 'bank' });
         }}
-        onError={setActionError}
+        onError={setErr}
       />
-      <PayrollErrorAlert error={actionError} />
+      <PayrollErrorAlert error={err} />
       <RunKpisAndSteps run={run} />
       <PayslipTableSection
         companyId={companyId}
         run={run}
         canEdit={run.status === 'DRAFT' && canUpdate}
-        onInspect={setDrawerId}
-        onAdjust={setAdjustSlip}
+        onInspect={(id) => {
+          setOv({ kind: 'drawer', id });
+        }}
+        onAdjust={(slip) => {
+          setOv({ kind: 'adjust', slip });
+        }}
       />
-      <RunModalsHost
+      <RunOverlays
         companyId={companyId}
         run={run}
-        canCreate={can(me, companyId, 'PAYROLL:CREATE') && sens}
-        drawerId={drawerId}
-        adjustSlip={adjustSlip}
-        modal={modal}
-        onCloseDrawer={() => {
-          setDrawerId(undefined);
+        ov={ov}
+        canCreate={can(me, companyId, 'PAYROLL:CREATE')}
+        onClose={() => {
+          setOv(null);
         }}
-        onCloseAdjust={() => {
-          setAdjustSlip(null);
-        }}
-        onCloseModal={() => {
-          setModal(null);
-        }}
-        onError={setActionError}
+        onError={setErr}
       />
     </div>
   );
@@ -448,18 +436,29 @@ function PayrollRunDetailContent({
   companyId: string;
   runId: string | undefined;
 }): ReactElement {
-  const runQuery = usePayrollRun(companyId, runId);
-  if (runQuery.isLoading) return <Skeleton active paragraph={{ rows: 8 }} />;
-  if (runQuery.isError || !runQuery.data) {
+  const { t } = useTranslation();
+  const q = usePayrollRun(companyId, runId);
+  if (q.isLoading) return <Skeleton active paragraph={{ rows: 8 }} />;
+  if (q.isError || !q.data) {
     return (
-      <RunLoadError
-        onRetry={() => {
-          void runQuery.refetch();
-        }}
+      <Alert
+        type="error"
+        showIcon
+        title={t('payroll.errors.runNotFound')}
+        action={
+          <Button
+            size="small"
+            onClick={() => {
+              void q.refetch();
+            }}
+          >
+            {t('common.retry')}
+          </Button>
+        }
       />
     );
   }
-  return <RunWorkspace companyId={companyId} run={runQuery.data} />;
+  return <RunWorkspace companyId={companyId} run={q.data} />;
 }
 
 /** HR payroll run review workspace: KPIs, progress, approval steps, payslips, drawer (US-34/35). */

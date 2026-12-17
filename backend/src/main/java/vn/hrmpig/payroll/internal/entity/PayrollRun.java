@@ -250,10 +250,6 @@ public class PayrollRun extends CompanyScopedEntity {
     return YearMonth.from(month);
   }
 
-  public LocalDate getMonthDate() {
-    return month;
-  }
-
   public PayrollRunStatus getStatus() {
     return status;
   }
@@ -292,18 +288,6 @@ public class PayrollRun extends CompanyScopedEntity {
 
   public int getFormulaVersion() {
     return formulaVersion;
-  }
-
-  public UUID getInsuranceTableId() {
-    return insuranceTableId;
-  }
-
-  public UUID getPitTableId() {
-    return pitTableId;
-  }
-
-  public UUID getDeductionTableId() {
-    return deductionTableId;
   }
 
   public String getConfigSnapshotJson() {

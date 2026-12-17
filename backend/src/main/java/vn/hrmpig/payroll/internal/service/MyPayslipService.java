@@ -104,21 +104,8 @@ public class MyPayslipService {
   public ExportFile exportMyPdf(UUID payslipId) {
     CallerAccess caller = guard.caller();
     OwnedPayslip owned = resolveOwnClosed(caller, payslipId);
-    PayslipDetailResponse detail =
-        PayrollRunMapper.toPayslipDetail(owned.run(), owned.payslip(), json);
-    String companyName =
-        organizations
-            .companyNames(List.of(owned.run().getCompanyId()))
-            .getOrDefault(owned.run().getCompanyId(), "");
-    byte[] pdf = pdfRenderer.render(companyName, detail);
-    recordAudit(
-        owned.run().getCompanyId(),
-        caller,
-        AuditAction.EXPORT,
-        payslipId,
-        List.of("selfPayslipPdf"));
-    return new ExportFile(
-        "phieu-luong-" + detail.month() + "-" + detail.employeeCode() + ".pdf", pdf);
+    return renderAndAuditPdf(
+        owned.run().getCompanyId(), caller, owned.run(), owned.payslip(), "selfPayslipPdf");
   }
 
   /** Renders a Vietnamese Unicode PDF of any employee payslip in {@code runId} for HR. */
@@ -134,10 +121,15 @@ public class MyPayslipService {
             .findByIdAndPayRunIdAndCompanyId(payslipId, runId, companyId)
             .orElseThrow(() ->
                 new BusinessException(PayrollErrorCode.PAYSLIP_NOT_FOUND, "Payslip not found"));
+    return renderAndAuditPdf(companyId, caller, run, slip, "hrPayslipPdf");
+  }
+
+  private ExportFile renderAndAuditPdf(
+      UUID companyId, CallerAccess caller, PayrollRun run, Payslip slip, String auditField) {
     PayslipDetailResponse detail = PayrollRunMapper.toPayslipDetail(run, slip, json);
     String companyName = organizations.companyNames(List.of(companyId)).getOrDefault(companyId, "");
     byte[] pdf = pdfRenderer.render(companyName, detail);
-    recordAudit(companyId, caller, AuditAction.EXPORT, payslipId, List.of("hrPayslipPdf"));
+    recordAudit(companyId, caller, AuditAction.EXPORT, slip.getId(), List.of(auditField));
     return new ExportFile(
         "phieu-luong-" + detail.month() + "-" + detail.employeeCode() + ".pdf", pdf);
   }

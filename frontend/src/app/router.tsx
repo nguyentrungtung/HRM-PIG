@@ -192,6 +192,9 @@ const page = {
   payrollRunDetail: (async () => ({
     Component: (await import('../features/payroll')).PayrollRunDetailPage,
   })) satisfies Lazy,
+  myPayslips: (async () => ({
+    Component: (await import('../features/payroll')).MyPayslipsPage,
+  })) satisfies Lazy,
 };
 
 export const routes: RouteObject[] = [
@@ -463,6 +466,11 @@ export const routes: RouteObject[] = [
             handle: { crumb: 'payroll.nav.runDetail' },
           },
         ],
+      },
+      {
+        path: paths.myPayslips,
+        lazy: page.myPayslips,
+        handle: { crumb: 'payroll.nav.myPayslips' },
       },
       {
         path: paths.systemStatus,
