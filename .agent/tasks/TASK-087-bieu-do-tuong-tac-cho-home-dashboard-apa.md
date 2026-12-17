@@ -44,7 +44,7 @@ done:
 |---|---|---|---|
 | 1 | Thư viện biểu đồ frontend chuẩn? | CONFIRMED: Dùng Apache ECharts 6 (`echarts/core` + `SVGRenderer`, modular imports ONLY, built-in `langVI` + `AriaComponent` + `animation: !reducedMotion`) qua wrapper mỏng `shared/ui/charts/` (ADR-0025). | Tùng Nguyễn, 2026-12-17 |
 | 2 | Các biểu đồ nào đưa vào Home Dashboard? | CONFIRMED: (1) Đơn vị: Horizontal Bar Top 8 + "Khác" có nút "Xem tất cả" + click thanh hoặc `<Link>` bàn phím tới `/directory?unitId=...&companyId=...`; (2) Giới tính: Donut kèm tổng ở giữa + tooltip `vi-VN` + legend; (3) Loại hợp đồng: Donut màu ngữ nghĩa rủi ro (`noContract` danger, `probation` warning, `fixedTerm` info, `indefinite` success/primary); (4) Xu hướng 6 tháng (`monthlyTrend`): Combo Grouped Bar (`Vào`/`Nghỉ`) + Line (`Tổng nhân sự`), tính từ dòng đã tải ở `DashboardStatsCalculator` (0 SQL thêm, giữ `DataScope`); (5) KPI "Tổng nhân sự" thêm chênh lệch `±N so với đầu kỳ`. | Tùng Nguyễn, 2026-12-17 |
-| 3 | Giới hạn chuẩn code & trợ năng? | CONFIRMED: 0 `style={}`, 0 class mã màu cứng trong `.tsx`, tách option builder thuần TS (`max-lines-per-function: 60`), WCAG 2.1 AA sáng/tối + responsive 360px + fallback kích thước jsdom (`320×220`) + `depcruise` cấm import trực tiếp `echarts` ngoài `shared/ui/charts/**`. | Tùng Nguyễn, 2026-12-17 |
+| 3 | Giới hạn chuẩn code & trợ năng? | CONFIRMED: 0 `style={}`, 0 class mã màu cứng trong `.tsx`, tách option builder thuần TS (`max-lines-per-function: 60`), WCAG 2.1 AA sáng/tối + responsive 360px + fallback kích thước jsdom (`280×220`) + `depcruise` cấm import trực tiếp `echarts` ngoài `shared/ui/charts/**`. | Tùng Nguyễn, 2026-12-17 |
 
 ## Acceptance criteria
 - [x] AC1 — Given người dùng có quyền `REPORTS:VIEW` mở `/` hoặc `/reports/dashboard` với dữ liệu nhân sự hợp lệ When dữ liệu tải xong Then 3 biểu đồ cơ cấu tương tác (Horizontal Bar cho đơn vị với Top 8 + "Khác" + nút "Xem tất cả" khi >8 đơn vị; Donut có tổng ở tâm và chú giải cho giới tính và loại hợp đồng dùng màu ngữ nghĩa rủi ro cho `Chưa có HĐ`), thẻ KPI "Tổng nhân sự" hiển thị delta so với `opening`, và biểu đồ combo xu hướng 6 tháng hiển thị đầy đủ bằng ECharts `SVGRenderer`.
@@ -72,7 +72,7 @@ done:
    - Tạo `frontend/src/shared/ui/charts/`:
      - `echarts.ts`: chỉ đăng ký `BarChart`, `LineChart`, `PieChart`, `TooltipComponent`, `LegendComponent`, `GridComponent`, `AriaComponent`, `SVGRenderer` từ `echarts/core` và đăng ký locale `langVI` (từ `echarts/i18n/langVI.js` hoặc gói ESM chuẩn của ECharts 6 — kiểm tra thực tế sau `npm install`). Xuất `ECOption` typed với `ComposeOption`.
      - `chartTheme.ts`: hàm thuần `useChartPalette()` đọc `theme.useToken()` (`colorText`, `colorTextSecondary`, `colorBorder`, `colorBgContainer`, `colorBgElevated`, `fontFamily`, `motion`) + đối chiếu `darkTokens` để trả về bảng màu biểu đồ sáng/tối + `reducedMotion: !token.motion` mà không import `app/colorMode.ts`.
-     - `EChart.tsx`: wrapper mỏng `<div ref={containerRef} className={...} role="img" aria-label={ariaLabel} />` (**0 `style={}`**), khởi tạo `echarts.init(el, undefined, { renderer: 'svg', locale: 'VI', width, height })` với fallback jsdom `320×220`, nghe `ResizeObserver` để gọi `chart.resize()`, gắn `onItemClick` cho sự kiện `click`, cập nhật `setOption` khi `option` đổi, và `dispose()` khi unmount.
+     - `EChart.tsx`: wrapper mỏng `<div ref={containerRef} className={...} role="img" aria-label={ariaLabel} />` (**0 `style={}`**), khởi tạo `echarts.init(el, undefined, { renderer: 'svg', locale: 'VI', width, height })` với fallback jsdom `280×220`, nghe `ResizeObserver` để gọi `chart.resize()`, gắn `onItemClick` cho sự kiện `click`, cập nhật `setOption` khi `option` đổi, và `dispose()` khi unmount.
 4. **Reporting Dashboard Components (`frontend/src/features/reporting/components/`):**
    - Tách option builders thuần TS (`dashboardChartOptions.ts`, mỗi hàm ≤ 60 dòng theo ESLint) định dạng số `Intl.NumberFormat('vi-VN')`, tắt animation khi `reducedMotion`, bật `aria: { enabled: true }` + `decal`.
    - `UnitBreakdownChart.tsx`: Horizontal Bar Chart Top 8 + `"Khác (N đơn vị)"` + nút toggle `"Xem tất cả"`/`"Thu gọn"`; click thanh đơn vị (không phải nhóm "Khác") gọi `navigate(paths.directoryForUnit(unitId, effectiveCompany))`; bên dưới hiển thị danh sách `<Link>` gọn (truy cập bàn phím + screen reader + bảo toàn `HrDashboardPage.test.tsx`).
@@ -96,7 +96,7 @@ done:
 ### Risks
 - **Xung đột `package-lock.json` giữa npm 11 và Docker npm 10 (`LESSONS.md:39,52`):** Kiểm bằng `npx npm@10 ci --dry-run` và `package-lock.test.ts` ngay sau khi cài `echarts`.
 - **Xung đột `openapi.yaml` / `schema.d.ts` với PR song song (`TASK-075`):** Chỉ sửa khối `HrDashboardResponse` và thêm `MonthlyHeadcountTrendPoint`; đồng bộ `origin/develop` + chạy `kit-run api && kit-run apigen` + `KIT_CI_EVENT=pr KIT_CI_BASE=develop .agent/scripts/kit-ci api` trước finish.
-- **Độ tương phản màu tối & kích thước `EChart` trong jsdom:** Dùng bảng màu xác minh tương phản trong `tokens.ts`/`darkTokens`, fallback `320×220` trong `EChart.tsx`, và quét `@axe-core/playwright` ở cả light/dark, desktop 1280px và mobile 360px.
+- **Độ tương phản màu tối & kích thước `EChart` trong jsdom:** Dùng bảng màu xác minh tương phản trong `tokens.ts`/`darkTokens`, fallback `280×220` trong `EChart.tsx`, và quét `@axe-core/playwright` ở cả light/dark, desktop 1280px và mobile 360px.
 - **ESLint `max-lines-per-function: 60` & cấm `style={}`:** Giữ component mỏng, đưa logic dựng option ECharts sang `dashboardChartOptions.ts`.
 - **Rollback:** Toàn bộ thay đổi nằm trên nhánh feature riêng với restore point `kit/TASK-087/base`, 0 migration DB → có thể `kit-task rollback` hoặc revert PR sạch không ảnh hưởng dữ liệu.
 
@@ -146,6 +146,8 @@ Xem [docs/qa/TASK-087.md](../../docs/qa/TASK-087.md).
 - 0 Flyway migration; trường `monthlyTrend` là additive-only trên `GET /api/v1/reports/dashboard`. Có thể revert PR hoặc `kit-task rollback` sạch mà không ảnh hưởng dữ liệu hay API cũ.
 
 ## Progress log
+- 2026-12-17 13:28 — checkpoint cp-6: record verifier LGTM review and sync 280x220 wording
+- 2026-12-17 13:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (optional bar-click unit assertion) · NIT 1 fixed (280x220 wording synced; all 41 files verified: ADR-0025, 6m monthlyTrend, ECharts wrapper, reporting UI, E2E axe, docs) — by verifier [code ee1a1910af54]
 - 2026-12-17 12:53 — checkpoint cp-5: Slice 5: sync origin/develop (PR #74), regenerate OpenAPI schema, update living docs & QA plan
 - 2026-12-17 12:12 — checkpoint cp-4: Slice 4: interactive Home Dashboard ECharts (unit bar, gender/contract donuts, 6m trend, KPI delta) + E2E axe
 - 2026-12-17 11:59 — checkpoint cp-3: Slice 3: install echarts, chart tokens, depcruise guard & shared EChart wrapper
