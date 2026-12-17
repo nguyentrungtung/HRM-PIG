@@ -1,7 +1,7 @@
 ---
 id: TASK-075
 title: Lương: hồ sơ lương và nhập dữ liệu đầu kỳ
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -200,6 +200,7 @@ Xem chi tiết tại [docs/qa/TASK-075.md](../../docs/qa/TASK-075.md) (12 ca ki�
 - **Lưu ý kiểm thử thủ công:** `frontend/e2e/payroll-salary.spec.ts` đã chạy xanh bằng Playwright + axe-core với route mocks; bước smoke test toàn stack Docker với dữ liệu thật thực hiện khi gộp lên môi trường staging/dev.
 
 ## Progress log
+- 2026-12-17 11:35 — finished, PR to develop
 - 2026-12-17 11:30 — checkpoint cp-8: Update QA references and TASK-075 review log
 - 2026-12-17 11:24 — Review: BLOCKER 1 fixed · MAJOR 5 fixed · MINOR 6 fixed — independent code & security review [code 80f2bb90233b]
 - 2026-12-17 11:23 — checkpoint cp-7: Fix review findings (1 BLOCKER, 5 MAJOR, 6 MINOR)
