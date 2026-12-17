@@ -1,7 +1,7 @@
 ---
 id: TASK-088
 title: Nâng cấp chuông thông báo lên Server-Sent Events (SSE) qua Redis Pub/Sub
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -164,6 +164,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-088
 - `NotificationSseRegistry` lắng nghe `ContextClosedEvent` trước `WebServerGracefulShutdownLifecycle` nên container tắt tức thì trong rolling deploy và không treo JVM test.
 
 ## Progress log
+- 2026-12-17 14:51 — finished, PR to develop
 - 2026-12-17 14:44 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 0 (delta cp-8 afterCommit + mail mock + develop sync verified; prior review 1 BLOCKER + 2 MAJOR + 2 MINOR fixed) — by verifier [code a4f958ef02b9]
 - 2026-12-17 14:19 — checkpoint cp-8: Fix Spring Modulith afterCommit HikariPool deadlock and remove reset(mail) race
 - 2026-12-17 12:32 — checkpoint cp-7: Fix maxConnectionsPerAccount=1 stale list in NotificationSseRegistry.admit()
