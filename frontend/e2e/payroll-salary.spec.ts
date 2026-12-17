@@ -92,7 +92,7 @@ async function installMocks(
           code: 'PIG',
           name: 'Công ty PIG',
           employeeCodePrefix: 'PIG',
-          weeklyDaysOff: [7],
+          weeklyDaysOff: [6, 7],
           approvalReminderHours: 24,
           version: 0,
         },

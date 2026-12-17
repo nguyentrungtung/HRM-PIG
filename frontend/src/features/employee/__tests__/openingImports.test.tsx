@@ -1,71 +1,18 @@
-import { QueryClient } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { setupServer } from 'msw/node';
-import { createMemoryRouter, RouterProvider } from 'react-router';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { AppProviders } from '../../../app/providers';
-import { routes } from '../../../app/router';
+import { describe, expect, it } from 'vitest';
+import {
+  api,
+  COMPANY_ID,
+  FIRST_LOAD,
+  FLOW_TIMEOUT,
+  mswServer,
+  renderAt,
+  sessionHandlers,
+} from './fixtures.spec';
 
-const api = `${window.location.origin}/api/v1`;
-const COMPANY_ID = '0190f0d6-0000-7000-8000-0000000000c1';
-const FIRST_LOAD = { timeout: 10_000 };
-const FLOW_TIMEOUT = 20_000;
-
-function sessionHandlers(permissions: string[], viewSensitive: boolean) {
-  return [
-    http.get(`${api}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
-    http.get(`${api}/auth/me`, () =>
-      HttpResponse.json({
-        id: 'me',
-        email: 'hr@congty.vn',
-        systemAdmin: false,
-        companies: [{ companyId: COMPANY_ID, viewSensitive, permissions }],
-        scope: { wholeGroup: false, companies: {} },
-      }),
-    ),
-    http.get(`${api}/companies`, () =>
-      HttpResponse.json([
-        {
-          id: COMPANY_ID,
-          code: 'PIG',
-          name: 'Công ty PIG',
-          employeeCodePrefix: 'PIG',
-          weeklyDaysOff: [6, 7],
-          approvalReminderHours: 24,
-          version: 0,
-        },
-      ]),
-    ),
-    http.get(`${api}/companies/${COMPANY_ID}/notifications/unread-count`, () =>
-      HttpResponse.json({ count: 0 }),
-    ),
-  ];
-}
-
-const server = setupServer();
-beforeAll(() => {
-  server.listen();
-});
-afterEach(() => {
-  server.resetHandlers();
-});
-afterAll(() => {
-  server.close();
-});
-
-function renderImportPage(): void {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  const router = createMemoryRouter(routes, { initialEntries: ['/employees/imports'] });
-  render(
-    <AppProviders queryClient={queryClient}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
-}
+const server = mswServer();
 
 const sampleFile = (name: string): File =>
   new File(['xlsx'], name, {
@@ -93,9 +40,14 @@ describe('opening salary & asset imports on EmployeeImportPage (AC4, AC5, AC6, T
     'shows salary & asset opening import panels for authorized HR, handles success and 422 row errors',
     async () => {
       server.use(
-        ...sessionHandlers(
-          ['EMPLOYEES:CREATE', 'PAYROLL:CREATE', 'SENSITIVE:VIEW', 'ASSETS:CREATE'],
-          true,
+        ...sessionHandlers([
+          'EMPLOYEES:CREATE',
+          'PAYROLL:CREATE',
+          'SENSITIVE:VIEW',
+          'ASSETS:CREATE',
+        ]),
+        http.get(`${api}/companies/${COMPANY_ID}/notifications/unread-count`, () =>
+          HttpResponse.json({ count: 0 }),
         ),
         http.post(`${api}/companies/${COMPANY_ID}/employee-salaries/opening-imports`, () =>
           HttpResponse.json({ imported: 3 }),
@@ -122,7 +74,7 @@ describe('opening salary & asset imports on EmployeeImportPage (AC4, AC5, AC6, T
       );
 
       const user = userEvent.setup();
-      renderImportPage();
+      renderAt('/employees/imports');
 
       const salaryCard = requireCard(
         await screen.findByText('Nhập thông tin lương đầu kỳ', {}, FIRST_LOAD),
@@ -151,9 +103,14 @@ describe('opening salary & asset imports on EmployeeImportPage (AC4, AC5, AC6, T
   it(
     'hides salary opening import when SENSITIVE:VIEW is absent and hides asset import without ASSETS:CREATE',
     async () => {
-      server.use(...sessionHandlers(['EMPLOYEES:CREATE', 'PAYROLL:CREATE'], false));
+      server.use(
+        ...sessionHandlers(['EMPLOYEES:CREATE', 'PAYROLL:CREATE']),
+        http.get(`${api}/companies/${COMPANY_ID}/notifications/unread-count`, () =>
+          HttpResponse.json({ count: 0 }),
+        ),
+      );
 
-      renderImportPage();
+      renderAt('/employees/imports');
       expect(
         await screen.findByRole('link', { name: /Tải file mẫu/ }, FIRST_LOAD),
       ).toBeInTheDocument();
