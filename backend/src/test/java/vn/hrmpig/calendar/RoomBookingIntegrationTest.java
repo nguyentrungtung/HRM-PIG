@@ -11,6 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import tools.jackson.databind.JsonNode;
@@ -373,11 +374,11 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
     for (Callable<HttpResponse<String>> task : tasks) {
       futures.add(pool.submit(task));
     }
-    ready.await();
+    assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
     go.countDown();
     List<HttpResponse<String>> results = new ArrayList<>(2);
     for (Future<HttpResponse<String>> future : futures) {
-      results.add(future.get());
+      results.add(future.get(30, TimeUnit.SECONDS));
     }
     return results;
   }

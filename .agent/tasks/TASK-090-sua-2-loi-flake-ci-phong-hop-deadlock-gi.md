@@ -126,7 +126,7 @@ Source: GitHub Actions run `49990201723` trên PR #75 (`job/154092154474` và `j
 
 ### Slices
 <!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
-1. Viết test đồng thời tăng cường (AC1, AC2) + sửa `MeetingRoomRepository`/`RoomBookingService` + sửa race `@BeforeEach` trên `mail` ở `RoomBookingTestBase` và 8 sibling test → chạy targeted ITs nhiều vòng + `format_check`/`lint`/`arch`.
+1. Viết test đồng thời tăng cường (AC1, AC2) + sửa `MeetingRoomRepository`/`RoomBookingService` + sửa race `@BeforeEach` trên `mail` ở `RoomBookingTestBase` và 10 sibling test (tổng 11 file) → chạy targeted ITs nhiều vòng + `format_check`/`lint`/`arch`.
 2. Đưa qua `@verifier` review, ghi kết quả review + `LESSONS.md`, chạy full `testcov` + `kit-task verify` + `kit-task finish`.
 
 ## 4. Test plan
@@ -146,23 +146,35 @@ Xem bộ ca kiểm thử tại `docs/qa/TASK-090.md`.
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Fix 1 — Chống deadlock GiST `40P01` khi ghi `cal_booking` đồng thời:**
+  - Thêm `MeetingRoomRepository.lockById` (`@Lock(LockModeType.PESSIMISTIC_WRITE)`, `SELECT ... FOR UPDATE`).
+  - Cập nhật `RoomBookingService.create`, `update` (khoá 2 phòng theo thứ tự `UUID.compareTo` khi đổi phòng để tránh deadlock AB/BA) và `cancelUpcomingInRoom` để tuần tự hoá theo từng hàng `cal_room` trước `ensureFree` và `flushGuarded`; giữ nguyên `flushGuarded` (`23P01`) làm lớp phòng thủ DB.
+- **Fix 2 — Chống race Mockito `UnfinishedStubbingException` trên `@MockitoBean JavaMailSender mail`:**
+  - Gỡ `mail` khỏi `reset(...)` và xoá `doNothing().when(mail).send(any(SimpleMailMessage.class))` dư thừa trong `@BeforeEach` tại đủ 11 file `*IntegrationTest`/`*TestBase` (`RoomBookingTestBase`, `CalendarEventIntegrationTest`, `CalendarFeedIntegrationTest`, `CalendarReminderIntegrationTest`, `CorrespondenceIncomingIntegrationTest`, `CorrespondenceOutgoingIntegrationTest`, `NotificationIntegrationTest`, `AnnouncementIntegrationTest`, `AdvanceIntegrationTest`, `PayrollIntegrationTest`, `AbstractApiIntegrationTest`), giữ nguyên `@MockitoBean` để bảo toàn cache Spring `ApplicationContext`.
+- **Kiểm thử & tài liệu:**
+  - Tăng cường `RoomBookingIntegrationTest`: `concurrentOverlapOnlyOneWins` (5 vòng có kiểm `CAL_BOOKING_CONFLICT` + `suggestions`), `concurrentMoveToSameSlotOnlyOneWins`, `concurrentCrossRoomSwapDoesNotDeadlock` (3 vòng); kèm timeout tường minh `ready.await(10s)` / `future.get(30s)`.
+  - Cập nhật `docs/qa/TASK-090.md` và bổ sung 2 bài học `[db/concurrency]` và `[test/mockito]` vào `.agent/memory/LESSONS.md`.
+  - Xác minh: `format_check`, `lint`, `arch`, `kit-trace` (0 lỗi), 29/29 test (`RoomBookingIntegrationTest`, `RoomBookingApprovalIntegrationTest`, `MeetingRoomIntegrationTest`), stress 3 lượt (33/33) và full `.agent/scripts/kit-run testcov` + `.agent/scripts/kit-task verify`.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | n/a — chỉ thêm khoá đồng thời nội bộ `FOR UPDATE`, không đổi hành vi/API (tránh xung đột `docs/modules/calendar.md` của `TASK-086`) |
+| Data model (migrations → data-model doc) | n/a — không thay đổi schema hay migration |
+| API contract | n/a — không thay đổi endpoint hay payload |
+| Security / personal data | n/a — giữ nguyên RLS trên `cal_room`/`cal_booking` và `CalendarGuard` |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ mới |
+| Architecture / module boundaries | n/a — không thay đổi ranh giới module |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — bugfix ổn định đồng thời cho `US-40`, `US-41`, `BR-33` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | n/a — dùng mẫu `PESSIMISTIC_WRITE` sẵn có của `CompanyRepository.lockById` |
 
 ## Risks / rollback notes
+- Thứ tự khoá không chu trình: `MeetingRoomService` (`org_company` → `cal_room` → `cal_booking`), `RoomBookingService` (`cal_room` theo thứ tự `UUID` tăng dần → `cal_booking`, không khoá `org_company`).
+- Rollback an toàn bằng revert PR vì không thay đổi schema hay hợp đồng API.
 
 ## Progress log
+- 2026-12-17 14:08 — checkpoint cp-2: add timeouts in concurrency test helper and fill Result
 - 2026-12-17 14:04 — checkpoint cp-1: lock cal_room on writes and fix mail mock BeforeEach race
 - 2026-12-17 13:40 — started in worktree ../HRM-TASK-090 on bugfix/TASK-090-sua-2-loi-flake-ci-phong-hop-deadlock-gi (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
