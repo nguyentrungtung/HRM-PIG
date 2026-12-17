@@ -154,7 +154,7 @@ Xem bộ ca kiểm thử tại `docs/qa/TASK-090.md`.
 - **Kiểm thử & tài liệu:**
   - Tăng cường `RoomBookingIntegrationTest`: `concurrentOverlapOnlyOneWins` (5 vòng có kiểm `CAL_BOOKING_CONFLICT` + `suggestions`), `concurrentMoveToSameSlotOnlyOneWins`, `concurrentCrossRoomSwapDoesNotDeadlock` (3 vòng); kèm timeout tường minh `ready.await(10s)` / `future.get(30s)`.
   - Cập nhật `docs/qa/TASK-090.md` và bổ sung 2 bài học `[db/concurrency]` và `[test/mockito]` vào `.agent/memory/LESSONS.md`.
-  - Xác minh: `format_check`, `lint`, `arch`, `kit-trace` (0 lỗi), 29/29 test (`RoomBookingIntegrationTest`, `RoomBookingApprovalIntegrationTest`, `MeetingRoomIntegrationTest`), stress 3 lượt (33/33) và full `.agent/scripts/kit-run testcov` + `.agent/scripts/kit-task verify`.
+  - Xác minh: `format_check`, `lint`, `arch`, `kit-trace` (0 lỗi), 29/29 test (`RoomBookingIntegrationTest`, `RoomBookingApprovalIntegrationTest`, `MeetingRoomIntegrationTest`), stress 3 lượt (33/33), full `.agent/scripts/kit-run testcov` (275/275 BE unit + 390/390 BE IT + JaCoCo ≥ 70% + 67/67 FE test files / 403/403 tests + c8 ≥ 70%), đồng bộ sạch `origin/develop` (`482afd3b`) và `.agent/scripts/kit-task verify`.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
@@ -174,6 +174,9 @@ Xem bộ ca kiểm thử tại `docs/qa/TASK-090.md`.
 - Rollback an toàn bằng revert PR vì không thay đổi schema hay hợp đồng API.
 
 ## Progress log
+- 2026-12-17 14:30 — checkpoint cp-3: record testcov results and sync origin/develop
+- 2026-12-17 14:29 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 2 fixed + origin/develop (482afd3b) merge synced (0 code delta) — by verifier [code 08ef0fc474e2]
+- 2026-12-17 14:08 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 2 fixed (future.get timeout, Slice 1 wording) — by verifier [code 21b45218250c]
 - 2026-12-17 14:08 — checkpoint cp-2: add timeouts in concurrency test helper and fill Result
 - 2026-12-17 14:04 — checkpoint cp-1: lock cal_room on writes and fix mail mock BeforeEach race
 - 2026-12-17 13:40 — started in worktree ../HRM-TASK-090 on bugfix/TASK-090-sua-2-loi-flake-ci-phong-hop-deadlock-gi (base: origin/develop)
