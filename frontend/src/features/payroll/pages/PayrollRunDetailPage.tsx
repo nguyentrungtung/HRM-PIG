@@ -29,8 +29,14 @@ import {
   type PayrollRunDetail,
   type PayslipSummary,
 } from '../api/usePayrollRuns';
+import { BankExportModal } from '../components/BankExportModal';
 import { PayrollErrorAlert } from '../components/PayrollErrorAlert';
 import { PayrollRunHeader } from '../components/PayrollRunHeader';
+import {
+  AdjustmentImportModal,
+  PayslipAdjustmentModal,
+  ReopenPayrollModal,
+} from '../components/PayrollRunModals';
 import { PayslipBreakdownView } from '../components/PayslipBreakdownView';
 
 const vnd = (v: number): ReactElement => <span className="font-mono">{formatVnd(v)}</span>;
@@ -323,16 +329,122 @@ function RunLoadError({ onRetry }: { onRetry: () => void }): ReactElement {
   );
 }
 
+function RunModalsHost(props: {
+  companyId: string | undefined;
+  run: PayrollRunDetail;
+  canCreate: boolean;
+  drawerId: string | undefined;
+  adjustSlip: PayslipSummary | null;
+  modal: 'import' | 'reopen' | 'bank' | null;
+  onCloseDrawer: () => void;
+  onCloseAdjust: () => void;
+  onCloseModal: () => void;
+  onError: (err: Error) => void;
+}): ReactElement {
+  return (
+    <>
+      <PayslipDrawer
+        companyId={props.companyId}
+        run={props.run}
+        payslipId={props.drawerId}
+        onClose={props.onCloseDrawer}
+        onError={props.onError}
+      />
+      <PayslipAdjustmentModal
+        companyId={props.companyId}
+        runId={props.run.id}
+        payslip={props.adjustSlip}
+        onClose={props.onCloseAdjust}
+      />
+      <AdjustmentImportModal
+        open={props.modal === 'import'}
+        companyId={props.companyId}
+        runId={props.run.id}
+        onClose={props.onCloseModal}
+      />
+      <ReopenPayrollModal
+        open={props.modal === 'reopen'}
+        companyId={props.companyId}
+        run={props.run}
+        onClose={props.onCloseModal}
+      />
+      <BankExportModal
+        open={props.modal === 'bank'}
+        companyId={props.companyId}
+        run={props.run}
+        canManage={props.canCreate}
+        onClose={props.onCloseModal}
+      />
+    </>
+  );
+}
+
+function RunWorkspace(props: {
+  companyId: string | undefined;
+  run: PayrollRunDetail;
+}): ReactElement {
+  const me = useMe().data;
+  const { companyId, run } = props;
+  const sens = can(me, companyId, 'SENSITIVE:VIEW');
+  const canUpdate = can(me, companyId, 'PAYROLL:UPDATE') && sens;
+  const [actionError, setActionError] = useState<Error | null>(null);
+  const [drawerId, setDrawerId] = useState<string | undefined>(undefined);
+  const [adjustSlip, setAdjustSlip] = useState<PayslipSummary | null>(null);
+  const [modal, setModal] = useState<'import' | 'reopen' | 'bank' | null>(null);
+
+  return (
+    <div className="space-y-4">
+      <PayrollRunHeader
+        run={run}
+        companyId={companyId}
+        canUpdate={canUpdate}
+        canApprove={can(me, companyId, 'PAYROLL:APPROVE') && sens}
+        onImport={() => {
+          setModal('import');
+        }}
+        onReopen={() => {
+          setModal('reopen');
+        }}
+        onBankExport={() => {
+          setModal('bank');
+        }}
+        onError={setActionError}
+      />
+      <PayrollErrorAlert error={actionError} />
+      <RunKpisAndSteps run={run} />
+      <PayslipTableSection
+        companyId={companyId}
+        run={run}
+        canEdit={run.status === 'DRAFT' && canUpdate}
+        onInspect={setDrawerId}
+        onAdjust={setAdjustSlip}
+      />
+      <RunModalsHost
+        companyId={companyId}
+        run={run}
+        canCreate={can(me, companyId, 'PAYROLL:CREATE') && sens}
+        drawerId={drawerId}
+        adjustSlip={adjustSlip}
+        modal={modal}
+        onCloseDrawer={() => {
+          setDrawerId(undefined);
+        }}
+        onCloseAdjust={() => {
+          setAdjustSlip(null);
+        }}
+        onCloseModal={() => {
+          setModal(null);
+        }}
+        onError={setActionError}
+      />
+    </div>
+  );
+}
+
 /** HR payroll run review workspace: KPIs, progress, approval steps, payslips, drawer (US-34/35). */
 export function PayrollRunDetailPage(): ReactElement {
   const { id: runId } = useParams();
-  const me = useMe().data;
   const { companyId } = useWorkingCompany();
-  const sens = can(me, companyId, 'SENSITIVE:VIEW');
-  const canUpdate = can(me, companyId, 'PAYROLL:UPDATE') && sens;
-  const canApprove = can(me, companyId, 'PAYROLL:APPROVE') && sens;
-  const [actionError, setActionError] = useState<Error | null>(null);
-  const [drawerId, setDrawerId] = useState<string | undefined>(undefined);
   const runQuery = usePayrollRun(companyId, runId);
 
   if (runQuery.isLoading) return <Skeleton active paragraph={{ rows: 8 }} />;
@@ -345,40 +457,5 @@ export function PayrollRunDetailPage(): ReactElement {
       />
     );
   }
-  const run = runQuery.data;
-
-  return (
-    <div className="space-y-4">
-      <PayrollRunHeader
-        run={run}
-        companyId={companyId}
-        canUpdate={canUpdate}
-        canApprove={canApprove}
-        onImport={() => undefined}
-        onReopen={() => undefined}
-        onBankExport={() => undefined}
-        onError={setActionError}
-      />
-      <PayrollErrorAlert error={actionError} />
-      <RunKpisAndSteps run={run} />
-      <PayslipTableSection
-        companyId={companyId}
-        run={run}
-        canEdit={run.status === 'DRAFT' && canUpdate}
-        onInspect={setDrawerId}
-        onAdjust={(s) => {
-          setDrawerId(s.id);
-        }}
-      />
-      <PayslipDrawer
-        companyId={companyId}
-        run={run}
-        payslipId={drawerId}
-        onClose={() => {
-          setDrawerId(undefined);
-        }}
-        onError={setActionError}
-      />
-    </div>
-  );
+  return <RunWorkspace companyId={companyId} run={runQuery.data} />;
 }

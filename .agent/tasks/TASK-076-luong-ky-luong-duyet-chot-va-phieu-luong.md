@@ -272,6 +272,7 @@ Xem ma trận kiểm thử đầy đủ (Core 6 Test Matrix, ánh xạ từng `A
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-18 00:17 — checkpoint cp-23: add BankExportModal with flexible template CRUD and wire modals to detail page
 - 2026-12-18 00:17 — checkpoint cp-22: add PayslipAdjustmentModal, AdjustmentImportModal, ReopenPayrollModal
 - 2026-12-18 00:09 — checkpoint cp-21: add PayrollRunDetailPage with KPIs, approval steps, payslip table, and drawer
 - 2026-12-18 00:09 — checkpoint cp-20: add PayrollRunsPage list and create-run modal
