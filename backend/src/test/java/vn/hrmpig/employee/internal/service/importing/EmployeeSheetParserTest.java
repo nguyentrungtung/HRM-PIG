@@ -15,9 +15,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-import java.util.zip.ZipOutputStream;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -27,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 import vn.hrmpig.employee.Gender;
 import vn.hrmpig.employee.internal.dto.EmployeeRequest;
 import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.support.ExcelSecurityFixtures;
 
 /** US-06 (TASK-021 TC-07, TC-08): reading the template and turning cells into requests. */
 class EmployeeSheetParserTest {
@@ -104,17 +102,9 @@ class EmployeeSheetParserTest {
 
   @Test
   void rejectsZipBombBeforeReadingIt() throws IOException {
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    try (ZipOutputStream zip = new ZipOutputStream(out)) {
-      zip.putNextEntry(new ZipEntry("xl/worksheets/sheet1.xml"));
-      byte[] zeros = new byte[1024 * 1024];
-      for (int i = 0; i < 70; i++) {
-        zip.write(zeros);
-      }
-      zip.closeEntry();
-    }
+    byte[] bomb = ExcelSecurityFixtures.zipBomb(70);
 
-    assertThatThrownBy(() -> EmployeeSheetParser.parse(new ByteArrayInputStream(out.toByteArray())))
+    assertThatThrownBy(() -> EmployeeSheetParser.parse(new ByteArrayInputStream(bomb)))
         .isInstanceOfSatisfying(
             BusinessException.class,
             e -> {
@@ -227,7 +217,7 @@ class EmployeeSheetParserTest {
         workbook(
             ImportColumn.titles(),
             row("Nguyễn Văn An", "01/05/1990", "Nam", "001090000001", "0912345678"));
-    byte[] xxe = injectXxe(base, externalFile.toUri().toString());
+    byte[] xxe = ExcelSecurityFixtures.injectXxe(base, externalFile.toUri().toString());
 
     assertThatThrownBy(() -> EmployeeSheetParser.parse(new ByteArrayInputStream(xxe)))
         .isInstanceOfSatisfying(
@@ -262,36 +252,6 @@ class EmployeeSheetParserTest {
   }
 
   // ---------------------------------------------------------------- helpers
-
-  private static byte[] injectXxe(byte[] xlsx, String externalUri) throws IOException {
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(xlsx));
-        ZipOutputStream zip = new ZipOutputStream(out)) {
-      ZipEntry entry;
-      while ((entry = in.getNextEntry()) != null) {
-        byte[] content = in.readAllBytes();
-        if ("xl/worksheets/sheet1.xml".equals(entry.getName())) {
-          String xml = new String(content, StandardCharsets.UTF_8);
-          String doctype = "<!DOCTYPE worksheet [<!ENTITY xxe SYSTEM \"" + externalUri + "\">]>";
-          int declEnd = xml.indexOf("?>");
-          xml =
-              declEnd >= 0
-                  ? xml.substring(0, declEnd + 2) + doctype + xml.substring(declEnd + 2)
-                  : doctype + xml;
-          xml =
-              xml.replace(
-                  "<sheetData>",
-                  "<sheetData><row r=\"99\"><c r=\"A99\""
-                      + " t=\"inlineStr\"><is><t>&xxe;</t></is></c></row>");
-          content = xml.getBytes(StandardCharsets.UTF_8);
-        }
-        zip.putNextEntry(new ZipEntry(entry.getName()));
-        zip.write(content);
-        zip.closeEntry();
-      }
-    }
-    return out.toByteArray();
-  }
 
   private static String[] row(
       String name, String born, String gender, String nationalId, String phone) {

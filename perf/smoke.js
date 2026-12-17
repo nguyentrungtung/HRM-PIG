@@ -58,6 +58,12 @@ const SCENARIOS = {
   },
 };
 
+const MIN_PUNCHES = {
+  nfr02: 5000,
+  burst: 5000,
+  smoke: 140,
+};
+
 if (!SCENARIOS[MODE]) {
   throw new Error(
     `Unsupported PERF_MODE="${MODE}". Expected one of: ${Object.keys(SCENARIOS).join(', ')}`,
@@ -81,6 +87,7 @@ export const options = {
     http_req_failed: ['rate<0.01'],
     http_req_duration: ['p(95)<1000'],
     'http_req_duration{name:punch}': ['p(95)<1000'],
+    'http_reqs{name:punch}': [`count>=${MIN_PUNCHES[MODE]}`],
     checks: ['rate>0.99'],
   },
 };

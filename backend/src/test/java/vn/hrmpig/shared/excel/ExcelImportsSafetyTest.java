@@ -12,9 +12,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-import java.util.zip.ZipOutputStream;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.FormulaEvaluator;
@@ -25,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
 import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.support.ExcelSecurityFixtures;
 
 /** Dates and zip sizes of import files are checked, never silently adjusted (TASK-036 review). */
 class ExcelImportsSafetyTest {
@@ -39,11 +37,38 @@ class ExcelImportsSafetyTest {
 
   @Test
   void workbookInflatingBeyondTheBoundIsRefused() throws IOException {
-    byte[] bomb = zipOf(2 * 1024 * 1024);
+    byte[] bomb = ExcelSecurityFixtures.zipBomb(2);
 
     assertThat(WorkbookGuard.inflatesWithin(bomb, 1024 * 1024)).isFalse();
     assertThat(WorkbookGuard.inflatesWithin(bomb, 4 * 1024 * 1024)).isTrue();
-    assertThat(WorkbookGuard.inflatesWithin("not a zip".getBytes(), 10)).isTrue();
+    assertThat(WorkbookGuard.inflatesWithin("not a zip".getBytes(StandardCharsets.UTF_8), 10))
+        .isFalse();
+    assertThat(WorkbookGuard.inflatesWithin(new byte[0], 10)).isFalse();
+    assertThat(WorkbookGuard.inflatesWithin(null, 10)).isFalse();
+  }
+
+  @Test
+  void rejectsCorruptedCrcZipBeforeOpeningWorkbook() throws IOException {
+    // Altered early local-header CRC before an oversized entry cannot bypass WorkbookGuard
+    byte[] earlyCrcBomb = ExcelSecurityFixtures.corruptedEarlyCrcZip(42);
+    assertThat(WorkbookGuard.inflatesWithin(earlyCrcBomb, WorkbookGuard.MAX_INFLATED_BYTES))
+        .isFalse();
+
+    // Corrupted entry payload (CRC mismatch against central directory) also fails closed
+    byte[] tamperedPayload = ExcelSecurityFixtures.corruptedEntryPayloadZip();
+    assertThat(WorkbookGuard.inflatesWithin(tamperedPayload, WorkbookGuard.MAX_INFLATED_BYTES))
+        .isFalse();
+
+    MockMultipartFile file =
+        new MockMultipartFile(
+            "file",
+            "tampered.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            earlyCrcBomb);
+    assertThatThrownBy(() -> ExcelImports.read(file, List.of("Mã NV")))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            ex -> assertThat(ex.getErrorCode().code()).isEqualTo("COMMON_IMPORT_FILE_INVALID"));
   }
 
   @Test
@@ -164,7 +189,7 @@ class ExcelImportsSafetyTest {
       base = out.toByteArray();
     }
 
-    byte[] xxe = injectXxe(base, externalFile.toUri().toString());
+    byte[] xxe = ExcelSecurityFixtures.injectXxe(base, externalFile.toUri().toString());
     MockMultipartFile file =
         new MockMultipartFile(
             "file",
@@ -202,45 +227,5 @@ class ExcelImportsSafetyTest {
       assertThat(sheet.getRow(4).getCell(1).getStringCellValue()).isEmpty();
       assertThat(sheet.getRow(4).getCell(2).getStringCellValue()).isEqualTo("Hợp lệ bình thường");
     }
-  }
-
-  private static byte[] injectXxe(byte[] xlsx, String externalUri) throws IOException {
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(xlsx));
-        ZipOutputStream zip = new ZipOutputStream(out)) {
-      ZipEntry entry;
-      while ((entry = in.getNextEntry()) != null) {
-        byte[] content = in.readAllBytes();
-        if ("xl/worksheets/sheet1.xml".equals(entry.getName())) {
-          String xml = new String(content, StandardCharsets.UTF_8);
-          String doctype = "<!DOCTYPE worksheet [<!ENTITY xxe SYSTEM \"" + externalUri + "\">]>";
-          int declEnd = xml.indexOf("?>");
-          xml =
-              declEnd >= 0
-                  ? xml.substring(0, declEnd + 2) + doctype + xml.substring(declEnd + 2)
-                  : doctype + xml;
-          xml =
-              xml.replace(
-                  "<sheetData>",
-                  "<sheetData><row r=\"99\"><c r=\"A99\""
-                      + " t=\"inlineStr\"><is><t>&xxe;</t></is></c></row>");
-          content = xml.getBytes(StandardCharsets.UTF_8);
-        }
-        zip.putNextEntry(new ZipEntry(entry.getName()));
-        zip.write(content);
-        zip.closeEntry();
-      }
-    }
-    return out.toByteArray();
-  }
-
-  private static byte[] zipOf(int zeros) throws IOException {
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    try (ZipOutputStream zip = new ZipOutputStream(out)) {
-      zip.putNextEntry(new ZipEntry("xl/worksheets/sheet1.xml"));
-      zip.write(new byte[zeros]);
-      zip.closeEntry();
-    }
-    return out.toByteArray();
   }
 }

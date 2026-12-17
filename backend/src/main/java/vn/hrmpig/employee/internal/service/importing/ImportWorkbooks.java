@@ -9,7 +9,8 @@ import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import vn.hrmpig.shared.excel.ExcelExports;
+import vn.hrmpig.shared.excel.ExcelSheets;
+import vn.hrmpig.shared.excel.RowError;
 
 /** Builds the import template and the error report as .xlsx (US-06). */
 public final class ImportWorkbooks {
@@ -63,24 +64,11 @@ public final class ImportWorkbooks {
     }
   }
 
-  /** Error report: one row per invalid cell (Dòng, Cột, Lý do). */
+  /** Error report: one row per invalid cell (Dòng, Cột, Lý do), escaping formula triggers. */
   public static byte[] errorReport(List<ImportCellError> errors) {
-    try (XSSFWorkbook wb = new XSSFWorkbook()) {
-      Sheet sheet = wb.createSheet("Lỗi");
-      row(sheet, 0, bold(wb), "Dòng", "Cột", "Lý do");
-      for (int i = 0; i < errors.size(); i++) {
-        ImportCellError e = errors.get(i);
-        Row row = sheet.createRow(i + 1);
-        row.createCell(0).setCellValue(e.row());
-        row.createCell(1).setCellValue(ExcelExports.safeCellValue(e.column()));
-        row.createCell(2).setCellValue(ExcelExports.safeCellValue(e.message()));
-      }
-      sheet.setColumnWidth(1, 24 * 256);
-      sheet.setColumnWidth(2, 70 * 256);
-      return bytes(wb);
-    } catch (IOException e) {
-      throw new UncheckedIOException(e);
-    }
+    List<RowError> mapped =
+        errors.stream().map(e -> new RowError(e.row(), e.column(), e.message())).toList();
+    return ExcelSheets.errorReport(mapped);
   }
 
   private static CellStyle bold(XSSFWorkbook wb) {

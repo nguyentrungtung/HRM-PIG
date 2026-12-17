@@ -17,10 +17,12 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.http.HttpStatus;
 import vn.hrmpig.attendance.internal.entity.AttendanceImportMapping;
 import vn.hrmpig.attendance.internal.service.AttendanceErrorCode;
 import vn.hrmpig.attendance.internal.service.punch.TimekeeperRowParser.ColumnIndexes;
 import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.ErrorCode;
 import vn.hrmpig.shared.excel.WorkbookGuard;
 
 /** Parses .xlsx and .csv timekeeper exports according to an {@link AttendanceImportMapping}. */
@@ -28,6 +30,23 @@ final class TimekeeperFileParser {
 
   /** Maximum number of data rows accepted in one timekeeper import file (SEC-14). */
   static final int MAX_ROWS = 50_000;
+
+  /**
+   * HTTP 422 status with stable {@code ATT_INVALID_IMPORT_FILE} code for hostile/malformed or
+   * row-limit-exceeding import payloads (SEC-14, AC4), keeping Wise Eye 400 checks untouched.
+   */
+  static final ErrorCode UNPROCESSABLE_IMPORT_FILE =
+      new ErrorCode() {
+        @Override
+        public String code() {
+          return AttendanceErrorCode.INVALID_IMPORT_FILE.code();
+        }
+
+        @Override
+        public HttpStatus status() {
+          return HttpStatus.UNPROCESSABLE_CONTENT;
+        }
+      };
 
   private static final int MAX_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -72,8 +91,7 @@ final class TimekeeperFileParser {
     } catch (BusinessException ex) {
       throw ex;
     } catch (IOException | RuntimeException ex) {
-      throw new BusinessException(
-          AttendanceErrorCode.INVALID_IMPORT_FILE, "Could not read .xlsx file");
+      throw new BusinessException(UNPROCESSABLE_IMPORT_FILE, "Could not read .xlsx file");
     }
   }
 
@@ -85,8 +103,8 @@ final class TimekeeperFileParser {
     }
     if (!WorkbookGuard.inflatesWithin(bytes, WorkbookGuard.MAX_INFLATED_BYTES)) {
       throw new BusinessException(
-          AttendanceErrorCode.INVALID_IMPORT_FILE,
-          "The .xlsx file expands beyond the allowed size");
+          UNPROCESSABLE_IMPORT_FILE,
+          "The .xlsx file expands beyond the allowed size or is corrupt");
     }
     return bytes;
   }
@@ -106,8 +124,7 @@ final class TimekeeperFileParser {
       if (parsed != null) {
         if (rows.size() >= MAX_ROWS) {
           throw new BusinessException(
-              AttendanceErrorCode.INVALID_IMPORT_FILE,
-              "File exceeds maximum " + MAX_ROWS + " data rows");
+              UNPROCESSABLE_IMPORT_FILE, "File exceeds maximum " + MAX_ROWS + " data rows");
         }
         rows.add(parsed);
       }

@@ -9,91 +9,41 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicLong;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
-import vn.hrmpig.identity.internal.entity.Account;
-import vn.hrmpig.identity.internal.entity.AccountStatus;
-import vn.hrmpig.identity.internal.repository.AccountRepository;
-import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.cache.CacheNames;
-import vn.hrmpig.support.ApiClient;
-import vn.hrmpig.support.IntegrationTestSupport;
+import vn.hrmpig.support.AbstractApiIntegrationTest;
+import vn.hrmpig.support.HrFixture;
 
 /**
  * SEC-05, SEC-06, SEC-11 (TASK-045 TC-02): backend security headers, no-store on sensitive PII
  * responses, rejection of untrusted CORS origins, and non-PII cache boundary.
  */
-@SpringBootTest(
-    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = {
-      "app.crypto.argon2.memory-kib=1024",
-      "app.crypto.argon2.iterations=1",
-      "server.servlet.session.cookie.secure=false",
-      "management.health.mail.enabled=false"
-    })
-class SecurityHeadersIntegrationTest extends IntegrationTestSupport {
-
-  private static final String PASSWORD = "sec-headers-password-123"; // kit:allow-secret
-  private static final AtomicLong SEQ = new AtomicLong(996_000_000_000L);
-
-  @LocalServerPort private int port;
-  @Autowired private AccountRepository accounts;
-  @Autowired private PasswordEncoder passwordEncoder;
-  @Autowired private JsonMapper json;
-  @Autowired private OrganizationFacade organization;
-  @MockitoBean private JavaMailSender mail;
-
-  private final List<ApiClient> clients = new ArrayList<>();
-  private ApiClient admin;
-  private JdbcTemplate owner;
-
-  @BeforeEach
-  void setUp() {
-    owner =
-        new JdbcTemplate(
-            new DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
-    admin = login(createAdminAccount());
-  }
-
-  @AfterEach
-  void tearDown() {
-    clients.forEach(ApiClient::close);
-    clients.clear();
-  }
+class SecurityHeadersIntegrationTest extends AbstractApiIntegrationTest {
 
   @Test
   void enforcesSecurityHeadersNoStoreAndRejectsUntrustedOrigin() throws Exception {
-    UUID companyId = createCompany();
-    UUID unitId = createUnit(companyId);
-    UUID employeeId = createEmployeeWithSensitiveFields(companyId, unitId);
+    String suffix = HrFixture.suffix();
+    String companyId = fx.newCompany("S" + suffix.substring(0, 5));
+    String unitId = fx.newUnit(companyId, "U" + suffix.substring(0, 5), "Phòng Bảo mật");
+    Map<String, Object> profile =
+        HrFixture.profile(companyId, unitId, HrFixture.nationalId(), HrFixture.email());
+    profile.put("taxCode", "0123456789");
+    profile.put("socialInsuranceNo", "9876543210");
+    profile.put("bankAccount", "0123456789012");
+    HttpResponse<String> created = fx.admin().post("/api/v1/employees", fx.write(profile));
+    assertThat(created.statusCode()).isEqualTo(201);
+    String employeeId = fx.read(created).get("id").asString();
 
-    // 1. Sensitive employee record endpoint sets nosniff, X-Frame-Options: DENY, Cache-Control:
-    // no-store
-    HttpResponse<String> sensitiveRes = admin.get("/api/v1/employees/" + employeeId);
+    // 1. Sensitive employee record endpoint sets nosniff, X-Frame-Options: DENY, no-store
+    HttpResponse<String> sensitiveRes = fx.admin().get("/api/v1/employees/" + employeeId);
     assertThat(sensitiveRes.statusCode()).isEqualTo(200);
-    JsonNode empJson = json.readTree(sensitiveRes.body());
-    assertThat(empJson.get("sensitiveMasked").asBoolean()).isFalse();
+    assertThat(fx.read(sensitiveRes).get("sensitiveMasked").asBoolean()).isFalse();
     assertSecurityHeaders(sensitiveRes);
 
     // 2. Authenticated session endpoint also carries nosniff, DENY, no-store
-    HttpResponse<String> meRes = admin.get("/api/v1/auth/me");
+    HttpResponse<String> meRes = fx.admin().get("/api/v1/auth/me");
     assertThat(meRes.statusCode()).isEqualTo(200);
     assertSecurityHeaders(meRes);
 
@@ -142,70 +92,5 @@ class SecurityHeadersIntegrationTest extends IntegrationTestSupport {
         .get()
         .asString()
         .containsIgnoringCase("no-store");
-  }
-
-  private UUID createCompany() throws Exception {
-    String code = "SECH" + SEQ.incrementAndGet() % 10000;
-    HttpResponse<String> res =
-        admin.post(
-            "/api/v1/companies",
-            json.writeValueAsString(
-                Map.of("code", code, "name", "Company " + code, "employeeCodePrefix", code)));
-    assertThat(res.statusCode()).isEqualTo(201);
-    return UUID.fromString(json.readTree(res.body()).get("id").asString());
-  }
-
-  private UUID createUnit(UUID companyId) throws Exception {
-    HttpResponse<String> res =
-        admin.post(
-            "/api/v1/companies/" + companyId + "/units",
-            json.writeValueAsString(
-                Map.of(
-                    "code", "SU" + SEQ.incrementAndGet() % 100000,
-                    "name", "Phòng Bảo mật",
-                    "type", "DEPARTMENT")));
-    assertThat(res.statusCode()).isEqualTo(201);
-    return UUID.fromString(json.readTree(res.body()).get("id").asString());
-  }
-
-  private UUID createEmployeeWithSensitiveFields(UUID companyId, UUID unitId) throws Exception {
-    long n = SEQ.incrementAndGet();
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("companyId", companyId);
-    body.put("unitId", unitId);
-    body.put("fullName", "Nguyễn Văn Bảo Mật");
-    body.put("dateOfBirth", "1992-03-15");
-    body.put("gender", "MALE");
-    body.put("nationalId", String.format("%012d", n));
-    body.put("phone", String.format("09%08d", n % 100_000_000L));
-    body.put("email", "sec-emp-" + n + "@hrm.local");
-    body.put("hireDate", "2024-01-01");
-    body.put("jobTitle", "Chuyên viên");
-    body.put("taxCode", String.format("%010d", n % 10_000_000_000L));
-    body.put("socialInsuranceNo", String.format("%010d", (n + 1) % 10_000_000_000L));
-    body.put("bankAccount", "0123456789012");
-    HttpResponse<String> res = admin.post("/api/v1/employees", json.writeValueAsString(body));
-    assertThat(res.statusCode()).isEqualTo(201);
-    return UUID.fromString(json.readTree(res.body()).get("id").asString());
-  }
-
-  private String createAdminAccount() {
-    String email = "sec-admin-" + UUID.randomUUID() + "@hrm.local";
-    Account account = new Account(email, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE);
-    account.grantSystemAdmin();
-    accounts.save(account);
-    if (organization.groupId() == null) {
-      owner.execute(
-          "insert into org_group (id, code, name, created_at, updated_at)"
-              + " values (gen_random_uuid(), 'DEFAULT', 'Default', now(), now())"
-              + " on conflict do nothing");
-    }
-    return email;
-  }
-
-  private ApiClient login(String email) {
-    ApiClient c = new ApiClient(port);
-    clients.add(c);
-    return c.login(email, PASSWORD);
   }
 }

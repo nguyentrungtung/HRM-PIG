@@ -159,16 +159,19 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
   - `backend/src/main/java/vn/hrmpig/attendance/internal/service/punch/WebPunchService.java` (chèn `att_punch` idempotent `ON CONFLICT DO NOTHING`)
   - `backend/src/main/java/vn/hrmpig/attendance/internal/repository/AttendancePunchRepository.java` (truy vấn tra bản ghi trùng giây theo chỉ mục duy nhất)
 - **Backend — `shared` & `employee` (`SEC-14`, `BR-22`):**
+  - `backend/src/main/java/vn/hrmpig/shared/excel/WorkbookGuard.java` (chuyển sang Commons Compress `ZipFile` đọc Central Directory + kiểm CRC32 từng entry, fail-closed)
   - `backend/src/main/java/vn/hrmpig/shared/excel/ExcelSheets.java` (`errorReport` dùng `ExcelExports.safeCellValue`)
-  - `backend/src/main/java/vn/hrmpig/employee/internal/service/importing/ImportWorkbooks.java` (`errorReport` dùng `ExcelExports.safeCellValue`)
+  - `backend/src/main/java/vn/hrmpig/employee/internal/service/importing/ImportWorkbooks.java` (`errorReport` uỷ thác sang `ExcelSheets.errorReport` — thoát công thức và loại trùng lặp)
   - `backend/src/main/java/vn/hrmpig/shared/internal/web/GlobalExceptionHandler.java` (sửa chuỗi thông báo `20 MB` → `200 MB`)
 - **Tests tự động:**
+  - `backend/src/test/java/vn/hrmpig/support/ExcelSecurityFixtures.java` *(mới — helper dùng chung cho zip bomb, XXE, corrupted CRC ZIP)*
   - `backend/src/test/java/vn/hrmpig/attendance/internal/service/punch/TimekeeperFileParserTest.java` *(mới)*
   - `backend/src/test/java/vn/hrmpig/attendance/internal/service/timesheet/TimesheetExporterTest.java` *(mới)*
-  - `backend/src/test/java/vn/hrmpig/identity/SecurityHeadersIntegrationTest.java` *(mới)*
+  - `backend/src/test/java/vn/hrmpig/identity/SecurityHeadersIntegrationTest.java` *(mới — kế thừa `AbstractApiIntegrationTest`)*
   - `backend/src/test/java/vn/hrmpig/shared/excel/ExcelImportsSafetyTest.java`
   - `backend/src/test/java/vn/hrmpig/employee/internal/service/importing/EmployeeSheetParserTest.java`
   - `backend/src/test/java/vn/hrmpig/attendance/AttendancePunchIntegrationTest.java`
+  - `backend/src/test/java/vn/hrmpig/attendance/AttendanceImportIntegrationTest.java`
   - `backend/src/test/java/vn/hrmpig/shared/internal/web/GlobalExceptionHandlerTest.java`
 - **Hiệu năng, hạ tầng kiểm thử & cấu hình lệnh:**
   - `perf/smoke.js`
@@ -207,24 +210,24 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
 ## 7. Result
 ### Thay đổi chính
 - **Bảo mật nhập/xuất Excel (`SEC-14`) & thông báo dung lượng (`BR-22`):**
-  - `TimekeeperFileParser.java`: kiểm giới hạn byte đọc (20 MB), kiểm zip bomb qua `WorkbookGuard.inflatesWithin(..., 40 MB)` và giới hạn 50.000 dòng dữ liệu; `TimekeeperCsvParser.java` đọc luồng từng dòng có giới hạn 50.000 dòng dữ liệu (trần 200.000 dòng vật lý chống DoS dòng trắng).
-  - `TimesheetExporter.java`, `ExcelSheets.java`, `ImportWorkbooks.java`: thoát formula injection (`= + - @ \t \r`) bằng `ExcelExports.safeCellValue(...)`.
+  - `TimekeeperFileParser.java`: kiểm giới hạn byte đọc (20 MB), kiểm zip bomb/CRC qua `WorkbookGuard.inflatesWithin(..., 40 MB)` (fail-closed bằng Commons Compress `ZipFile` + kiểm CRC32 từng entry) và giới hạn 50.000 dòng dữ liệu; trả HTTP `422 ATT_INVALID_IMPORT_FILE` cho tệp độc hại/quá dòng/XXE (giữ `400` cho kiểm định dạng Wise Eye và giới hạn 20 MB); `TimekeeperCsvParser.java` đọc luồng từng dòng có giới hạn 50.000 dòng dữ liệu (trần 200.000 dòng vật lý chống DoS dòng trắng).
+  - `TimesheetExporter.java`, `ExcelSheets.java`, `ImportWorkbooks.java` (uỷ thác `errorReport` sang `ExcelSheets.errorReport`): thoát formula injection (`= + - @ \t \r`) bằng `ExcelExports.safeCellValue(...)`.
   - `GlobalExceptionHandler.java`: cập nhật thông báo `MaxUploadSizeExceededException` thành `"File exceeds 200 MB limit"` (`DOC_FILE_TOO_LARGE`).
 - **Đồng thời chấm công web (`NFR-02`, `AC5`):**
   - `WebPunchService.java` + `AttendancePunchRepository.java`: chèn idempotent bằng `INSERT INTO att_punch (...) VALUES (...) ON CONFLICT (company_id, employee_id, punched_at) DO NOTHING` (giữ nguyên RLS qua `TenantAwareDataSource`) và đọc lại bản ghi hiện có khi trùng giây, loại bỏ hoàn toàn lỗi `500` PostgreSQL aborted transaction.
 - **Kịch bản kiểm thử bảo mật, edge & hiệu năng (`AC1`, `AC2`, `AC3`):**
-  - `perf/smoke.js`: hỗ trợ `PERF_MODE=nfr02` (mặc định: 334/phút × 15 phút), `burst` (50/giây × 100 giây = 5.000 lượt), `smoke` (5/giây × 30 giây), fail-fast khi thiếu `PERF_PASSWORD`, dùng pool 6 tài khoản seed, ngưỡng `http_req_failed < 0.01`, `p(95) < 1000 ms`, `checks > 0.99`.
+  - `perf/smoke.js`: hỗ trợ `PERF_MODE=nfr02` (mặc định: 334/phút × 15 phút), `burst` (50/giây × 100 giây = 5.000 lượt), `smoke` (5/giây × 30 giây), fail-fast khi thiếu `PERF_PASSWORD`, dùng pool 6 tài khoản seed, ngưỡng `http_req_failed < 0.01`, `p(95) < 1000 ms`, `http_reqs{name:punch}` tối thiểu (`count>=5000` cho `nfr02`/`burst`, `count>=140` cho `smoke`), `checks > 0.99`.
   - `deploy/test-prod-stack.sh`: bổ sung `check_documents_rate_limit` xác minh `429` trên `/api/v1/documents/**` (`rate-limit-files` 30 req/phút/IP).
   - `.agent/project.yaml` (`cmd_perf`) & `.agent/scripts/kit-sec-scan`: thêm `--add-host=host.docker.internal:host-gateway` và chuyển tiếp `PERF_*` cho container Docker.
-  - Test tự động mới/mở rộng: `TimekeeperFileParserTest`, `TimesheetExporterTest`, `SecurityHeadersIntegrationTest`, `ExcelImportsSafetyTest`, `EmployeeSheetParserTest`, `AttendancePunchIntegrationTest`, `GlobalExceptionHandlerTest`.
+  - Test tự động mới/mở rộng: `ExcelSecurityFixtures`, `TimekeeperFileParserTest`, `TimesheetExporterTest`, `SecurityHeadersIntegrationTest`, `ExcelImportsSafetyTest`, `EmployeeSheetParserTest`, `AttendancePunchIntegrationTest`, `AttendanceImportIntegrationTest`, `GlobalExceptionHandlerTest`.
 
-### Kết quả đo thực tế (2026-12-17)
+### Kết quả đo thực tế (2026-12-17 / 2026-12-18)
 - **DAST OWASP ZAP Baseline (`kit-sec-scan dast https://localhost:18443/` trên stack staging HTTPS cục bộ, `APP_COOKIE_SECURE=true`):** `High: 0`, `Medium: 1` (`10055` CSP `style-src 'unsafe-inline'` cho Ant Design; `script-src 'self'` không inline), `Low: 4` (3× `90004` COEP/COOP/CORP + 1× `2` Private IP Disclosure false positive từ placeholder `192.168.1.0`), `Informational: 5`, `PASS: 61`, `FAIL: 0`.
 - **Hiệu năng k6 (`kit-run perf` qua Traefik HTTPS):**
   - `PERF_MODE=burst` (50 req/s × 100s, sizing prod `compose.prod.yaml` `2 vCPU / 2 GB` backend): `5.001` lượt chấm công hoàn tất (`0` dropped), `5.140` tổng HTTP reqs, `http_req_failed = 0,00%` (0/5.140), `checks = 100,00%` (10.122/10.122), `p(50) = 15,36 ms` (`punch: 15,45 ms`), `p(95) = 120,68 ms` (`punch: 121,24 ms`), `p(99) = 252,78 ms`, `max = 427,45 ms`.
   - `PERF_MODE=smoke` (5 req/s × 30s, sizing staging `compose.staging.yaml` `1 vCPU / 1 GB`): `0,00%` lỗi (0/175), `punch p(50) = 44,16 ms`, `p(95) = 62,42 ms`, `p(99) = 115,95 ms`.
 - **Biên mạng & chuỗi cung ứng:** `deploy/check-ports.sh` (`SEC-16 ports OK`), `IMAGE_TAG=task045 bash deploy/test-prod-stack.sh` (9/9 PASS), `kit-secrets-scan --all` (`0 leaks`), `cd frontend && npm audit --audit-level=high --omit=dev` (`0 vulnerabilities`), `kit-sec-scan sbom` (183 thành phần, 0 copyleft mạnh).
-- **Kiểm thử tự động & độ phủ (`kit-run testcov`, `kit-run docs`, `kit-run trace`, `kit-run ops`):** Backend `mvn verify` **400/400 test xanh** (JaCoCo `90,94%` Line · `90,33%` Instruction · `71,84%` Branch); Frontend **74/74 file, 433/433 test xanh** (`c8` đạt ngưỡng 70%); `kit-run docs` 104/104 sơ đồ xanh; `kit-run trace` 0 lỗi; `kit-run ops` 8/8 kiểm tra xanh.
+- **Kiểm thử tự động, trùng lặp & độ phủ (`kit-run check`, `kit-run dup`, `kit-run testcov`, `kit-run docs`, `kit-run trace`, `kit-run ops`):** Backend `mvn verify` **298/298 unit + 401/401 integration = 699/699 test xanh** (JaCoCo `90,98%` Line · `90,35%` Instruction · `71,85%` Branch); Frontend **74/74 file, 433/433 test xanh** (`c8` 100% Stmts/Branch/Funcs/Lines); `kit-run dup` **2,93%** (426 clones, ngưỡng `< 3%`, giảm từ `3,01%`); `kit-run docs` 104/104 sơ đồ xanh; `kit-run trace` 0 lỗi; `kit-run ops` 8/8 kiểm tra xanh.
 - **Tài liệu sống đã cập nhật:** `docs/security/THREAT-MODEL.md` (cập nhật toàn bộ `T-01`…`T-21`, `SEC-01`…`SEC-20`, `R-05`/`R-06`, bảng tổng kết nghiệm thu M1), `docs/qa/TASK-045.md` (`TC-01`…`TC-11` toàn bộ `pass`). Không thay đổi schema DB hay OpenAPI contract.
 
 ## Risks / rollback notes
@@ -233,6 +236,7 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
 - **Lưu ý vận hành Redis:** `compose.{staging,prod}.yaml` đặt `--maxmemory 256mb --maxmemory-policy allkeys-lru` dùng chung session + 4 cache phi-PII; cần theo dõi mức sử dụng RAM Redis (`used_memory`) khi nhân sự vượt 1.000 người để tránh đẩy phiên sớm.
 
 ## Progress log
+- 2026-12-18 00:58 — checkpoint cp-8: Address PR #83 CI dup and CodeRabbit review fixes
 - 2026-12-18 00:09 — finished, PR to develop
 - 2026-12-18 00:04 — checkpoint cp-7: Record code and security review
 - 2026-12-18 00:04 — Review: BLOCKER 0 · MAJOR 1 fixed (SecurityHeadersIntegrationTest SEQ collision -> 996B) · MINOR 2 fixed (TimekeeperCsvParser headerIdx<0 guard, perf/smoke.js csrf 204 + host-gateway) — code + security checklist passed [code 3454af5af4ed]

@@ -35,7 +35,7 @@ final class TimekeeperCsvParser {
       return readDataRows(reader, headerIdx + 1, sep, cols, mapping);
     } catch (IOException ex) {
       throw new BusinessException(
-          AttendanceErrorCode.INVALID_IMPORT_FILE, "Could not read .csv file");
+          TimekeeperFileParser.UNPROCESSABLE_IMPORT_FILE, "Could not read .csv file");
     }
   }
 
@@ -71,14 +71,14 @@ final class TimekeeperCsvParser {
       physicalLines++;
       if (physicalLines > MAX_PHYSICAL_LINES) {
         throw new BusinessException(
-            AttendanceErrorCode.INVALID_IMPORT_FILE,
+            TimekeeperFileParser.UNPROCESSABLE_IMPORT_FILE,
             "File exceeds maximum " + TimekeeperFileParser.MAX_ROWS + " data rows");
       }
       ParsedRow parsed = parseLine(lineNum, rawLine, sep, cols, mapping);
       if (parsed != null) {
         if (rows.size() >= TimekeeperFileParser.MAX_ROWS) {
           throw new BusinessException(
-              AttendanceErrorCode.INVALID_IMPORT_FILE,
+              TimekeeperFileParser.UNPROCESSABLE_IMPORT_FILE,
               "File exceeds maximum " + TimekeeperFileParser.MAX_ROWS + " data rows");
         }
         rows.add(parsed);
