@@ -157,6 +157,8 @@ Xem ma trận ca kiểm thử chi tiết tại [docs/qa/TASK-086.md](../../docs/
 - Thuần frontend, không có Flyway migration hay thay đổi OpenAPI contract → rollback an toàn bằng revert PR hoặc `kit-task rollback`.
 
 ## Progress log
+- 2026-12-17 15:49 — checkpoint cp-7: sync origin/develop (PR #80 TASK-090 + PR #78 TASK-082) and refresh review
+- 2026-12-17 15:49 — Review: BLOCKER 0 (1 fixed: EventFormModal edit reset on re-render) · MAJOR 0 (1 fixed: isolated drag mutation, closable/cleared moveError, 404 invalidate) · MINOR 2 fixed (scrollRef relative, §3 wording) — by verifier (re-synced origin/develop @ f76e4c6) [code 20ff3bafd6af]
 - 2026-12-17 14:39 — checkpoint cp-6: sync origin/develop (PR #75) and re-verify
 - 2026-12-17 14:06 — Review: BLOCKER 0 (1 fixed: EventFormModal edit reset on re-render) · MAJOR 0 (1 fixed: isolated drag mutation, closable/cleared moveError, 404 invalidate) · MINOR 2 fixed (scrollRef relative, §3 wording); clean merge with origin/develop (PR #75 TASK-089) — by verifier [code 223c249f0989]
 - 2026-12-17 13:36 — finished, PR to develop
