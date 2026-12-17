@@ -44,18 +44,14 @@ export function EmployeeSelect({
     staleTime: REFERENCE_STALE_TIME,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      try {
-        const data = await fetchEmployeesPage({
-          companyId,
-          status: 'ACTIVE',
-          q,
-          page: 0,
-          size: PAGE,
-        });
-        return data.content;
-      } catch {
-        return [];
-      }
+      const data = await fetchEmployeesPage({
+        companyId,
+        status: 'ACTIVE',
+        q,
+        page: 0,
+        size: PAGE,
+      });
+      return data.content;
     },
   });
   const options = (found.data ?? [])

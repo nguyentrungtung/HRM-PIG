@@ -75,8 +75,8 @@ Mục tiêu: giảm kích thước entry chunk ban đầu, xoá sạch `[INEFFEC
    - Cập nhật `router.tsx`, `HomePage.tsx`, `workingCompany.ts` dùng `/shell`; cập nhật `.dependency-cruiser.cjs` cho phép `src/features/<name>/shell.ts` bên cạnh `index.ts`.
    - Cấu hình `build.rolldownOptions.output.codeSplitting.groups` trong `vite.config.ts` với `tags: ['$initial']` cho `vendor-react`, `vendor-i18n`, `vendor-antd` (để các module lazy của `antd` như `date-picker`, `upload`, `timeline` tiếp tục nằm ở chunk lazy!), và các nhóm lazy `vendor-tiptap`, `vendor-echarts`.
 4. **Dedupe reference queries & memoize `useWorkingCompany` & prefetch `HomePage`:**
-   - Thêm `staleTime: REFERENCE_STALE_TIME` cho `useCompanies`, `useUnits`, `useRoles`; thêm tham số tuỳ chọn `enabled = true` cho `useUnits(companyId, enabled = true)` và `useRoles(companyId, enabled = true)`; xuất `useRoles`, `type Role` từ `features/access/index.ts`.
-   - Sửa `document/api/useLibrary.ts` để `useCompanyRolesForAcl` dùng `useRoles(companyId, enabled)` và `useCompanyUnitsForAcl` dùng `useUnits(companyId, enabled)` (kèm `useMemo` chuyển `Unit[]` phẳng qua `buildTree` hoặc cây lồng sẵn về `UnitOption[]`, giữ nguyên cache `Unit[]`).
+   - Thêm `staleTime: REFERENCE_STALE_TIME` cho `useCompanies`, `useUnits`, `useRoles`; tách `unitsQueryOptions(companyId)` và `rolesQueryOptions(companyId)` (TanStack Query v5 `queryOptions`) và xuất `unitsQueryOptions` từ `features/organization/index.ts`, `rolesQueryOptions`, `useRoles`, `type Role` từ `features/access/index.ts`.
+   - Sửa `document/api/useLibrary.ts` để `useCompanyRolesForAcl` và `useCompanyUnitsForAcl` dùng trực tiếp `useQuery({ ...rolesQueryOptions(companyId), enabled, select })` và `useQuery({ ...unitsQueryOptions(companyId), enabled, select })` (chuyển cả `Unit[]` phẳng qua `buildTree` lẫn cây lồng sẵn `children` về `UnitOption[]`, giữ nguyên cache `Unit[]` / `Role[]`).
    - Memoize `companies`, `setCompanyId` và object kết quả trong `features/workspace/api/workingCompany.ts`.
    - Trong `HomePage.tsx`, thêm `useEffect` gọi `prefetchHrDashboard()` khi `me.data` có quyền `REPORTS:VIEW` hoặc `systemAdmin`.
 
@@ -147,13 +147,14 @@ Xem chi tiết ca kiểm thử (TC-01…TC-08) trong [docs/qa/TASK-089.md](../..
 | Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ nghiệp vụ mới |
 | Architecture / module boundaries | `frontend/.dependency-cruiser.cjs`, `docs/modules/shared.md` — mở rộng rule `feature-public-api-only` cho phép `features/<name>/shell.ts` nhẹ |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — task tối ưu hiệu năng nội bộ (`type: perf`), không đổi yêu cầu BA |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — không phát sinh BLOCKER/MAJOR hay rework |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` — ghi 1 bài học từ review MAJOR (không nuốt lỗi trong `queryFn` kèm `staleTime` dài) |
 | ADR | n/a — dùng sẵn công cụ đã chọn (Vite 8 Rolldown, TanStack Query v5, i18next, dependency-cruiser), không thêm thư viện mới |
 
 ## Risks / rollback notes
 - Nếu cần hoàn tác nhanh, revert merge commit của PR TASK-089 trên `develop` (không có migration DB hay thay đổi hợp đồng API).
 
 ## Progress log
+- 2026-12-17 12:14 — checkpoint cp-4: Slice 4: fix review MAJOR (EmployeeSelect error propagation), MINOR (nested unit test + §3 wording), and LESSONS.md
 - 2026-12-17 12:10 — checkpoint cp-3: Slice 3: update docs/modules/shared.md, QA testplan pass, and bundle metrics
 - 2026-12-17 11:58 — checkpoint cp-2: Slice 2: shell entrypoints, Vite 8 vendor chunking, depcruise, shared queryOptions
 - 2026-12-17 11:55 — checkpoint cp-1: Slice 1: QueryClient defaults, lazy i18n, memoized workingCompany, HomePage prefetch

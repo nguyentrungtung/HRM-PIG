@@ -1,9 +1,11 @@
 import { QueryClient } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProviders } from '../../../app/providers';
 import { fetchEmployeesPage } from '../../../shared/api/employees';
+import { createAppQueryClient } from '../../../shared/api/queryDefaults';
+import { EmployeeSelect } from '../../../shared/ui/EmployeeSelect';
 import { useRoles } from '../../access';
 import { useUnits } from '../../organization';
 import { useCompanies } from '../../workspace';
@@ -148,5 +150,64 @@ describe('shared reference-data query caches', () => {
       size: 20,
     });
     expect(page.content).toHaveLength(1);
+  });
+
+  it('flattens nested unit children in useCompanyUnitsForAcl', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      jsonResponse([
+        {
+          id: ROOT_UNIT,
+          name: 'Khối A',
+          children: [{ id: CHILD_UNIT, name: 'Phòng KT', children: [] }],
+        },
+      ]),
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useCompanyUnitsForAcl(COMPANY_ID, true), {
+      wrapper: makeWrapper(queryClient),
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual([
+        { id: ROOT_UNIT, name: 'Khối A' },
+        { id: CHILD_UNIT, name: 'Khối A / Phòng KT' },
+      ]);
+    });
+  });
+
+  it('EmployeeSelect does not cache empty array on failed /employees fetch and recovers on retry', async () => {
+    let attempts = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() => {
+      attempts += 1;
+      if (attempts === 1) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ code: 'INTERNAL_ERROR' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.resolve(
+        jsonResponse({
+          content: [{ id: 'e-1', code: 'NV01', fullName: 'Nguyễn Văn A' }],
+          page: 0,
+          size: 20,
+          totalElements: 1,
+          totalPages: 1,
+        }),
+      );
+    });
+
+    const queryClient = createAppQueryClient();
+    const wrapper = makeWrapper(queryClient);
+    const view = render(<EmployeeSelect companyId={COMPANY_ID} />, { wrapper });
+
+    await waitFor(() => {
+      expect(attempts).toBe(2);
+    });
+
+    const cached = queryClient.getQueryData<{ id: string }[]>(['employee', 'pick', COMPANY_ID, '']);
+    expect(cached).toEqual([{ id: 'e-1', code: 'NV01', fullName: 'Nguyễn Văn A' }]);
+    view.unmount();
   });
 });
