@@ -10,54 +10,22 @@ import { ApiError, api, ensureCsrf } from '../../../shared/api/client';
 import type { components } from '../../../shared/api/schema';
 import { useMe } from '../../identity';
 
-export type PayrollRunSummary = components['schemas']['PayrollRunSummaryResponse'];
-export type PayrollRunDetail = components['schemas']['PayrollRunDetailResponse'];
-export type PayrollRunStatus = components['schemas']['PayrollRunStatus'];
-export type PayrollCalcStatus = components['schemas']['PayrollCalcStatus'];
-export type PayslipSummary = components['schemas']['PayslipSummaryResponse'];
-export type PayslipSummaryPage = components['schemas']['PayslipSummaryPage'];
-export type PayslipDetail = components['schemas']['PayslipDetailResponse'];
-export type PayslipLine = components['schemas']['PayslipLineDto'];
-export type UpdateAdjustmentRequest = components['schemas']['UpdateAdjustmentRequest'];
-export type BankExportField = components['schemas']['BankExportField'];
-export type BankExportColumn = components['schemas']['BankExportColumnDto'];
-export type BankExportTemplate = components['schemas']['BankExportTemplateResponse'];
-export type SaveBankTemplateRequest = components['schemas']['SaveBankTemplateRequest'];
+type S = components['schemas'];
+export type PayrollRunSummary = S['PayrollRunSummaryResponse'];
+export type PayrollRunDetail = S['PayrollRunDetailResponse'];
+export type PayrollRunStatus = S['PayrollRunStatus'];
+export type PayrollCalcStatus = S['PayrollCalcStatus'];
+export type PayslipSummary = S['PayslipSummaryResponse'];
+export type PayslipSummaryPage = S['PayslipSummaryPage'];
+export type PayslipDetail = S['PayslipDetailResponse'];
+export type PayslipLine = S['PayslipLineDto'];
+export type UpdateAdjustmentRequest = S['UpdateAdjustmentRequest'];
+export type BankExportField = S['BankExportField'];
+export type BankExportColumn = S['BankExportColumnDto'];
+export type BankExportTemplate = S['BankExportTemplateResponse'];
+export type SaveBankTemplateRequest = S['SaveBankTemplateRequest'];
 
-type Problem = components['schemas']['Problem'];
-
-export const payrollRunKeys = {
-  runs: (accountId: string | undefined, companyId: string | undefined) =>
-    ['payroll', accountId, 'runs', companyId] as const,
-  run: (accountId: string | undefined, companyId: string | undefined, runId: string | undefined) =>
-    ['payroll', accountId, 'run', companyId, runId] as const,
-  payslips: (
-    accountId: string | undefined,
-    companyId: string | undefined,
-    runId: string | undefined,
-    filter: { q: string; page: number; size: number },
-  ) =>
-    [
-      'payroll',
-      accountId,
-      'payslips',
-      companyId,
-      runId,
-      filter.q,
-      filter.page,
-      filter.size,
-    ] as const,
-  payslip: (
-    accountId: string | undefined,
-    companyId: string | undefined,
-    runId: string | undefined,
-    payslipId: string | undefined,
-  ) => ['payroll', accountId, 'payslip', companyId, runId, payslipId] as const,
-  bankTemplates: (accountId: string | undefined, companyId: string | undefined) =>
-    ['payroll', accountId, 'bankTemplates', companyId] as const,
-};
-
-function fail(response: Response, error: Problem | undefined): never {
+function fail(response: Response, error: S['Problem'] | undefined): never {
   const { code, ...properties } = error ?? {};
   throw new ApiError(response.status, code, properties);
 }
@@ -68,36 +36,30 @@ export async function downloadPayrollBinary(path: string, fallbackName: string):
     credentials: 'include',
   });
   if (!res.ok) {
-    let body: Problem | undefined;
-    try {
-      body = (await res.json()) as Problem;
-    } catch {
-      body = undefined;
-    }
-    fail(res, body);
+    const body: unknown = await res.json().catch(() => undefined);
+    fail(res, body as S['Problem'] | undefined);
   }
   const blob = await res.blob();
   if (typeof URL.createObjectURL !== 'function') return;
   const cd = res.headers.get('Content-Disposition') ?? '';
-  const match = /filename="?([^";]+)"?/i.exec(cd);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = match?.[1] ?? fallbackName;
+  a.download = /filename="?([^";]+)"?/i.exec(cd)?.[1] ?? fallbackName;
   a.click();
   URL.revokeObjectURL(url);
 }
 
 export function usePayrollRuns(companyId: string | undefined): UseQueryResult<PayrollRunSummary[]> {
-  const accountId = useMe().data?.id;
+  const aid = useMe().data?.id;
   return useQuery({
-    queryKey: payrollRunKeys.runs(accountId, companyId),
-    enabled: Boolean(companyId) && Boolean(accountId),
+    queryKey: ['payroll', aid, 'runs', companyId],
+    enabled: Boolean(companyId) && Boolean(aid),
     queryFn: async () => {
-      const { data, error, response } = await api.GET('/companies/{companyId}/payroll-runs', {
+      const r = await api.GET('/companies/{companyId}/payroll-runs', {
         params: { path: { companyId: companyId ?? '' } },
       });
-      return data ?? fail(response, error);
+      return r.data ?? fail(r.response, r.error);
     },
   });
 }
@@ -106,20 +68,19 @@ export function usePayrollRun(
   companyId: string | undefined,
   runId: string | undefined,
 ): UseQueryResult<PayrollRunDetail> {
-  const accountId = useMe().data?.id;
+  const aid = useMe().data?.id;
   return useQuery({
-    queryKey: payrollRunKeys.run(accountId, companyId, runId),
-    enabled: Boolean(companyId) && Boolean(runId) && Boolean(accountId),
-    refetchInterval: (query) => {
-      const status = query.state.data?.calcStatus;
-      return status === 'PENDING' || status === 'CALCULATING' ? 2000 : false;
+    queryKey: ['payroll', aid, 'run', companyId, runId],
+    enabled: Boolean(companyId) && Boolean(runId) && Boolean(aid),
+    refetchInterval: (q) => {
+      const st = q.state.data?.calcStatus;
+      return st === 'PENDING' || st === 'CALCULATING' ? 2000 : false;
     },
     queryFn: async () => {
-      const { data, error, response } = await api.GET(
-        '/companies/{companyId}/payroll-runs/{runId}',
-        { params: { path: { companyId: companyId ?? '', runId: runId ?? '' } } },
-      );
-      return data ?? fail(response, error);
+      const r = await api.GET('/companies/{companyId}/payroll-runs/{runId}', {
+        params: { path: { companyId: companyId ?? '', runId: runId ?? '' } },
+      });
+      return r.data ?? fail(r.response, r.error);
     },
   });
 }
@@ -127,24 +88,21 @@ export function usePayrollRun(
 export function useRunPayslips(
   companyId: string | undefined,
   runId: string | undefined,
-  filter: { q: string; page: number; size: number },
+  f: { q: string; page: number; size: number },
 ): UseQueryResult<PayslipSummaryPage> {
-  const accountId = useMe().data?.id;
+  const aid = useMe().data?.id;
   return useQuery({
-    queryKey: payrollRunKeys.payslips(accountId, companyId, runId, filter),
-    enabled: Boolean(companyId) && Boolean(runId) && Boolean(accountId),
+    queryKey: ['payroll', aid, 'payslips', companyId, runId, f.q, f.page, f.size],
+    enabled: Boolean(companyId) && Boolean(runId) && Boolean(aid),
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const { data, error, response } = await api.GET(
-        '/companies/{companyId}/payroll-runs/{runId}/payslips',
-        {
-          params: {
-            path: { companyId: companyId ?? '', runId: runId ?? '' },
-            query: { q: filter.q.trim() || undefined, page: filter.page, size: filter.size },
-          },
+      const r = await api.GET('/companies/{companyId}/payroll-runs/{runId}/payslips', {
+        params: {
+          path: { companyId: companyId ?? '', runId: runId ?? '' },
+          query: { q: f.q.trim() || undefined, page: f.page, size: f.size },
         },
-      );
-      return data ?? fail(response, error);
+      });
+      return r.data ?? fail(r.response, r.error);
     },
   });
 }
@@ -154,20 +112,17 @@ export function useRunPayslip(
   runId: string | undefined,
   payslipId: string | undefined,
 ): UseQueryResult<PayslipDetail> {
-  const accountId = useMe().data?.id;
+  const aid = useMe().data?.id;
   return useQuery({
-    queryKey: payrollRunKeys.payslip(accountId, companyId, runId, payslipId),
-    enabled: Boolean(companyId) && Boolean(runId) && Boolean(payslipId) && Boolean(accountId),
+    queryKey: ['payroll', aid, 'payslip', companyId, runId, payslipId],
+    enabled: Boolean(companyId) && Boolean(runId) && Boolean(payslipId) && Boolean(aid),
     queryFn: async () => {
-      const { data, error, response } = await api.GET(
-        '/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}',
-        {
-          params: {
-            path: { companyId: companyId ?? '', runId: runId ?? '', payslipId: payslipId ?? '' },
-          },
+      const r = await api.GET('/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}', {
+        params: {
+          path: { companyId: companyId ?? '', runId: runId ?? '', payslipId: payslipId ?? '' },
         },
-      );
-      return data ?? fail(response, error);
+      });
+      return r.data ?? fail(r.response, r.error);
     },
   });
 }
@@ -179,11 +134,11 @@ export function useCreatePayrollRun(
   return useMutation({
     mutationFn: async (month: string) => {
       await ensureCsrf();
-      const { data, error, response } = await api.POST('/companies/{companyId}/payroll-runs', {
+      const r = await api.POST('/companies/{companyId}/payroll-runs', {
         params: { path: { companyId: companyId ?? '' } },
         body: { month },
       });
-      return data ?? fail(response, error);
+      return r.data ?? fail(r.response, r.error);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
   });
@@ -191,22 +146,22 @@ export function useCreatePayrollRun(
 
 type RunAction = 'recalculate' | 'submit' | 'withdraw' | 'close';
 
-async function postRunAction(
+async function postAction(
   action: RunAction,
   companyId: string,
   runId: string,
   version: number | null,
 ): Promise<PayrollRunDetail> {
-  const opts = { params: { path: { companyId, runId } }, body: { version } };
-  const res =
+  const o = { params: { path: { companyId, runId } }, body: { version } };
+  const r =
     action === 'recalculate'
-      ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/recalculate', opts)
+      ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/recalculate', o)
       : action === 'submit'
-        ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/submit', opts)
+        ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/submit', o)
         : action === 'withdraw'
-          ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/withdraw', opts)
-          : await api.POST('/companies/{companyId}/payroll-runs/{runId}/close', opts);
-  return res.data ?? fail(res.response, res.error);
+          ? await api.POST('/companies/{companyId}/payroll-runs/{runId}/withdraw', o)
+          : await api.POST('/companies/{companyId}/payroll-runs/{runId}/close', o);
+  return r.data ?? fail(r.response, r.error);
 }
 
 export function usePayrollRunAction(
@@ -218,7 +173,7 @@ export function usePayrollRunAction(
   return useMutation({
     mutationFn: async (version: number | null) => {
       await ensureCsrf();
-      return postRunAction(action, companyId ?? '', runId ?? '', version);
+      return postAction(action, companyId ?? '', runId ?? '', version);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
   });
@@ -232,14 +187,11 @@ export function useReopenPayrollRun(
   return useMutation({
     mutationFn: async ({ version, reason }) => {
       await ensureCsrf();
-      const { data, error, response } = await api.POST(
-        '/companies/{companyId}/payroll-runs/{runId}/reopen',
-        {
-          params: { path: { companyId: companyId ?? '', runId: runId ?? '' } },
-          body: { version, reason },
-        },
-      );
-      return data ?? fail(response, error);
+      const r = await api.POST('/companies/{companyId}/payroll-runs/{runId}/reopen', {
+        params: { path: { companyId: companyId ?? '', runId: runId ?? '' } },
+        body: { version, reason },
+      });
+      return r.data ?? fail(r.response, r.error);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
   });
@@ -253,14 +205,11 @@ export function useUpdatePayslipAdjustment(
   return useMutation({
     mutationFn: async ({ payslipId, body }) => {
       await ensureCsrf();
-      const { data, error, response } = await api.PATCH(
+      const r = await api.PATCH(
         '/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}',
-        {
-          params: { path: { companyId: companyId ?? '', runId: runId ?? '', payslipId } },
-          body,
-        },
+        { params: { path: { companyId: companyId ?? '', runId: runId ?? '', payslipId } }, body },
       );
-      return data ?? fail(response, error);
+      return r.data ?? fail(r.response, r.error);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
   });
@@ -269,16 +218,15 @@ export function useUpdatePayslipAdjustment(
 export function useBankExportTemplates(
   companyId: string | undefined,
 ): UseQueryResult<BankExportTemplate[]> {
-  const accountId = useMe().data?.id;
+  const aid = useMe().data?.id;
   return useQuery({
-    queryKey: payrollRunKeys.bankTemplates(accountId, companyId),
-    enabled: Boolean(companyId) && Boolean(accountId),
+    queryKey: ['payroll', aid, 'bankTemplates', companyId],
+    enabled: Boolean(companyId) && Boolean(aid),
     queryFn: async () => {
-      const { data, error, response } = await api.GET(
-        '/companies/{companyId}/payroll-bank-templates',
-        { params: { path: { companyId: companyId ?? '' } } },
-      );
-      return data ?? fail(response, error);
+      const r = await api.GET('/companies/{companyId}/payroll-bank-templates', {
+        params: { path: { companyId: companyId ?? '' } },
+      });
+      return r.data ?? fail(r.response, r.error);
     },
   });
 }
@@ -294,18 +242,17 @@ export function useSaveBankTemplate(
   return useMutation({
     mutationFn: async ({ templateId, body }) => {
       await ensureCsrf();
-      if (templateId) {
-        const { data, error, response } = await api.PUT(
-          '/companies/{companyId}/payroll-bank-templates/{templateId}',
-          { params: { path: { companyId: companyId ?? '', templateId } }, body },
-        );
-        return data ?? fail(response, error);
-      }
-      const { data, error, response } = await api.POST(
-        '/companies/{companyId}/payroll-bank-templates',
-        { params: { path: { companyId: companyId ?? '' } }, body },
-      );
-      return data ?? fail(response, error);
+      const cid = companyId ?? '';
+      const r = templateId
+        ? await api.PUT('/companies/{companyId}/payroll-bank-templates/{templateId}', {
+            params: { path: { companyId: cid, templateId } },
+            body,
+          })
+        : await api.POST('/companies/{companyId}/payroll-bank-templates', {
+            params: { path: { companyId: cid } },
+            body,
+          });
+      return r.data ?? fail(r.response, r.error);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
   });
@@ -318,11 +265,10 @@ export function useDeleteBankTemplate(
   return useMutation({
     mutationFn: async (templateId: string) => {
       await ensureCsrf();
-      const { error, response } = await api.DELETE(
-        '/companies/{companyId}/payroll-bank-templates/{templateId}',
-        { params: { path: { companyId: companyId ?? '', templateId } } },
-      );
-      if (!response.ok) fail(response, error);
+      const r = await api.DELETE('/companies/{companyId}/payroll-bank-templates/{templateId}', {
+        params: { path: { companyId: companyId ?? '', templateId } },
+      });
+      if (!r.response.ok) fail(r.response, r.error);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['payroll'] }),
   });
