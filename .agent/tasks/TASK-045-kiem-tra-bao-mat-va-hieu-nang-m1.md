@@ -1,7 +1,7 @@
 ---
 id: TASK-045
 title: Kiểm tra bảo mật và hiệu năng trước go-live M1
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G6
 change: 
 depends_on: [TASK-025, TASK-030, TASK-036, TASK-040, TASK-044]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-045-kiem-tra-bao-mat-va-hieu-nang-truoc-go-l
+worktree: ../HRM-TASK-045
 issue:
 created: 2026-12-09
 plan_approved:
-started:
+started: 2026-12-17
 done:
 ---
 # TASK-045 — Kiểm tra bảo mật và hiệu năng trước go-live M1
@@ -101,6 +101,7 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 10:03 — started in worktree ../HRM-TASK-045 on feature/TASK-045-kiem-tra-bao-mat-va-hieu-nang-truoc-go-l (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
 
