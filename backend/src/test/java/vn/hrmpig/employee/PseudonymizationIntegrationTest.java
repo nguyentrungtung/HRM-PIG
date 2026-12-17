@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -215,7 +216,7 @@ class PseudonymizationIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void respectsCompanyRetentionBoundaryAndIsIdempotent() {
-    LocalDate today = LocalDate.now();
+    LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
     // Exact 10y boundary in default company -> NOT pseudonymized
     final String exactEmp =
         createSimpleEmployee(companyId, unitId, "2005-01-01", "TERMINATED", today.minusYears(10));
