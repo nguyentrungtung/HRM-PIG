@@ -1,7 +1,7 @@
 ---
 id: TASK-088
 title: Nâng cấp chuông thông báo lên Server-Sent Events (SSE) qua Redis Pub/Sub
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-17
 plan_approved: Tùng Nguyễn 2026-12-17 11:49
 started: 2026-12-17
-done:
+done: 2026-12-17
 ---
 # TASK-088 — Nâng cấp chuông thông báo lên Server-Sent Events (SSE) qua Redis Pub/Sub
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

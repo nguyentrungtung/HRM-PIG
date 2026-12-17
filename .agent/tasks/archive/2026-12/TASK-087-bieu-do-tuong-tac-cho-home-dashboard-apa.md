@@ -1,7 +1,7 @@
 ---
 id: TASK-087
 title: Biểu đồ tương tác cho Home Dashboard (Apache ECharts 6) và xu hướng nhân sự 6 tháng
-status: review
+status: done
 type: feature
 priority: P1
 tags: [ui, reporting]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-17
 plan_approved: Tùng Nguyễn 2026-12-17 11:49
 started: 2026-12-17
-done:
+done: 2026-12-17
 ---
 # TASK-087 — Biểu đồ tương tác cho Home Dashboard (Apache ECharts 6) và xu hướng nhân sự 6 tháng
 
