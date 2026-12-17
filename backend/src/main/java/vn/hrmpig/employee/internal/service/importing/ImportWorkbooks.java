@@ -9,6 +9,7 @@ import org.apache.poi.ss.usermodel.Font;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import vn.hrmpig.shared.excel.ExcelExports;
 
 /** Builds the import template and the error report as .xlsx (US-06). */
 public final class ImportWorkbooks {
@@ -71,8 +72,8 @@ public final class ImportWorkbooks {
         ImportCellError e = errors.get(i);
         Row row = sheet.createRow(i + 1);
         row.createCell(0).setCellValue(e.row());
-        row.createCell(1).setCellValue(e.column());
-        row.createCell(2).setCellValue(e.message());
+        row.createCell(1).setCellValue(ExcelExports.safeCellValue(e.column()));
+        row.createCell(2).setCellValue(ExcelExports.safeCellValue(e.message()));
       }
       sheet.setColumnWidth(1, 24 * 256);
       sheet.setColumnWidth(2, 70 * 256);

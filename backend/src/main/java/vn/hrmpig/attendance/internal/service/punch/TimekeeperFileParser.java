@@ -1,5 +1,6 @@
 package vn.hrmpig.attendance.internal.service.punch;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDateTime;
@@ -20,9 +21,15 @@ import vn.hrmpig.attendance.internal.entity.AttendanceImportMapping;
 import vn.hrmpig.attendance.internal.service.AttendanceErrorCode;
 import vn.hrmpig.attendance.internal.service.punch.TimekeeperRowParser.ColumnIndexes;
 import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.shared.excel.WorkbookGuard;
 
 /** Parses .xlsx and .csv timekeeper exports according to an {@link AttendanceImportMapping}. */
 final class TimekeeperFileParser {
+
+  /** Maximum number of data rows accepted in one timekeeper import file (SEC-14). */
+  static final int MAX_ROWS = 50_000;
+
+  private static final int MAX_FILE_BYTES = 20 * 1024 * 1024;
 
   private TimekeeperFileParser() {}
 
@@ -47,7 +54,7 @@ final class TimekeeperFileParser {
   }
 
   private static List<ParsedRow> parseXlsx(InputStream input, AttendanceImportMapping mapping) {
-    try (Workbook wb = new XSSFWorkbook(input)) {
+    try (Workbook wb = new XSSFWorkbook(new ByteArrayInputStream(checkedBytes(input)))) {
       if (wb.getNumberOfSheets() == 0) {
         return List.of();
       }
@@ -70,6 +77,20 @@ final class TimekeeperFileParser {
     }
   }
 
+  private static byte[] checkedBytes(InputStream input) throws IOException {
+    byte[] bytes = input.readNBytes(MAX_FILE_BYTES + 1);
+    if (bytes.length > MAX_FILE_BYTES) {
+      throw new BusinessException(
+          AttendanceErrorCode.INVALID_IMPORT_FILE, "File exceeds 20 MB limit");
+    }
+    if (!WorkbookGuard.inflatesWithin(bytes, WorkbookGuard.MAX_INFLATED_BYTES)) {
+      throw new BusinessException(
+          AttendanceErrorCode.INVALID_IMPORT_FILE,
+          "The .xlsx file expands beyond the allowed size");
+    }
+    return bytes;
+  }
+
   private static List<ParsedRow> readXlsxRows(
       Sheet sheet,
       int headerIdx,
@@ -77,9 +98,17 @@ final class TimekeeperFileParser {
       DataFormatter formatter,
       AttendanceImportMapping mapping) {
     List<ParsedRow> rows = new ArrayList<>();
-    for (int r = headerIdx + 1; r <= sheet.getLastRowNum(); r++) {
-      ParsedRow parsed = parseXlsxRow(r + 1, sheet.getRow(r), cols, formatter, mapping);
+    for (Row row : sheet) {
+      if (row.getRowNum() <= headerIdx) {
+        continue;
+      }
+      ParsedRow parsed = parseXlsxRow(row.getRowNum() + 1, row, cols, formatter, mapping);
       if (parsed != null) {
+        if (rows.size() >= MAX_ROWS) {
+          throw new BusinessException(
+              AttendanceErrorCode.INVALID_IMPORT_FILE,
+              "File exceeds maximum " + MAX_ROWS + " data rows");
+        }
         rows.add(parsed);
       }
     }

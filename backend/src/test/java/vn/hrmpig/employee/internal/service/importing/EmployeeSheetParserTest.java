@@ -8,18 +8,22 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import vn.hrmpig.employee.Gender;
 import vn.hrmpig.employee.internal.dto.EmployeeRequest;
 import vn.hrmpig.shared.BusinessException;
@@ -214,7 +218,80 @@ class EmployeeSheetParserTest {
     assertThat(request.emergencyContact()).isNull();
   }
 
+  @Test
+  void rejectsXxeWorkbookSafely(@TempDir Path tempDir) throws IOException {
+    String sentinel = "XXE_SENTINEL_EMPLOYEE_045";
+    Path externalFile = tempDir.resolve("external.txt");
+    Files.writeString(externalFile, sentinel, StandardCharsets.UTF_8);
+    byte[] base =
+        workbook(
+            ImportColumn.titles(),
+            row("Nguyễn Văn An", "01/05/1990", "Nam", "001090000001", "0912345678"));
+    byte[] xxe = injectXxe(base, externalFile.toUri().toString());
+
+    assertThatThrownBy(() -> EmployeeSheetParser.parse(new ByteArrayInputStream(xxe)))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            ex -> {
+              assertThat(ex.getErrorCode().code()).isEqualTo("EMPLOYEE_IMPORT_FILE");
+              assertThat(ex.getMessage()).doesNotContain(sentinel);
+            });
+  }
+
+  @Test
+  void errorReportEscapesFormulaInjection() throws IOException {
+    byte[] report =
+        ImportWorkbooks.errorReport(
+            List.of(
+                new ImportCellError(2, "=Họ tên", "+cmd|' /C calc'!A0"),
+                new ImportCellError(3, "-CCCD", "@invalid"),
+                new ImportCellError(4, "\t=1", "\r+2"),
+                new ImportCellError(5, "Email", "Sai định dạng email")));
+
+    try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(report))) {
+      Sheet sheet = wb.getSheetAt(0);
+      assertThat(sheet.getRow(1).getCell(1).getStringCellValue()).isEqualTo("'=Họ tên");
+      assertThat(sheet.getRow(1).getCell(2).getStringCellValue()).isEqualTo("'+cmd|' /C calc'!A0");
+      assertThat(sheet.getRow(2).getCell(1).getStringCellValue()).isEqualTo("'-CCCD");
+      assertThat(sheet.getRow(2).getCell(2).getStringCellValue()).isEqualTo("'@invalid");
+      assertThat(sheet.getRow(3).getCell(1).getStringCellValue()).isEqualTo("'\t=1");
+      assertThat(sheet.getRow(3).getCell(2).getStringCellValue()).isEqualTo("'\r+2");
+      assertThat(sheet.getRow(4).getCell(1).getStringCellValue()).isEqualTo("Email");
+      assertThat(sheet.getRow(4).getCell(2).getStringCellValue()).isEqualTo("Sai định dạng email");
+    }
+  }
+
   // ---------------------------------------------------------------- helpers
+
+  private static byte[] injectXxe(byte[] xlsx, String externalUri) throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(xlsx));
+        ZipOutputStream zip = new ZipOutputStream(out)) {
+      ZipEntry entry;
+      while ((entry = in.getNextEntry()) != null) {
+        byte[] content = in.readAllBytes();
+        if ("xl/worksheets/sheet1.xml".equals(entry.getName())) {
+          String xml = new String(content, StandardCharsets.UTF_8);
+          String doctype = "<!DOCTYPE worksheet [<!ENTITY xxe SYSTEM \"" + externalUri + "\">]>";
+          int declEnd = xml.indexOf("?>");
+          xml =
+              declEnd >= 0
+                  ? xml.substring(0, declEnd + 2) + doctype + xml.substring(declEnd + 2)
+                  : doctype + xml;
+          xml =
+              xml.replace(
+                  "<sheetData>",
+                  "<sheetData><row r=\"99\"><c r=\"A99\""
+                      + " t=\"inlineStr\"><is><t>&xxe;</t></is></c></row>");
+          content = xml.getBytes(StandardCharsets.UTF_8);
+        }
+        zip.putNextEntry(new ZipEntry(entry.getName()));
+        zip.write(content);
+        zip.closeEntry();
+      }
+    }
+    return out.toByteArray();
+  }
 
   private static String[] row(
       String name, String born, String gender, String nationalId, String phone) {

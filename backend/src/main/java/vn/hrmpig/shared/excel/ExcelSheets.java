@@ -62,8 +62,8 @@ public final class ExcelSheets {
         RowError e = errors.get(i);
         Row row = sheet.createRow(i + 1);
         row.createCell(0).setCellValue(e.row());
-        row.createCell(1).setCellValue(e.column() == null ? "" : e.column());
-        row.createCell(2).setCellValue(e.message());
+        row.createCell(1).setCellValue(ExcelExports.safeCellValue(e.column()));
+        row.createCell(2).setCellValue(ExcelExports.safeCellValue(e.message()));
       }
       sheet.setColumnWidth(1, 24 * 256);
       sheet.setColumnWidth(2, 70 * 256);
