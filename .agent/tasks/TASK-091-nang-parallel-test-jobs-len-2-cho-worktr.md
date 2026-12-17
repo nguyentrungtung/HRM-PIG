@@ -135,6 +135,8 @@ Kiểm chứng:
 Nếu chạy 2 worktree nặng song song gây nghẽn CPU/RAM trên máy cấu hình thấp hơn, chỉ cần hoàn tác duy nhất dòng 102 của `.agent/project.yaml` về `parallel_test_jobs: 1`.
 
 ## Progress log
+- 2026-12-17 17:27 — checkpoint cp-2: Record verifier LGTM review
+- 2026-12-17 17:27 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1 (goal_ref placeholder) — by verifier [code 7f0b16ecc84e]
 - 2026-12-17 17:26 — checkpoint cp-1: Raise parallel_test_jobs from 1 to 2
 - 2026-12-17 17:21 — started in worktree ../HRM-TASK-091 on chore/TASK-091-nang-parallel-test-jobs-len-2-cho-worktr (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
