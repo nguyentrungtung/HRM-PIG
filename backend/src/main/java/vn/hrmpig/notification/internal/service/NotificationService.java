@@ -37,6 +37,7 @@ public class NotificationService {
   private final OrganizationFacade organization;
   private final NotificationGuard guard;
   private final ApplicationEventPublisher events;
+  private final NotificationSseService sse;
   private final Clock clock;
 
   NotificationService(
@@ -44,11 +45,13 @@ public class NotificationService {
       OrganizationFacade organization,
       NotificationGuard guard,
       ApplicationEventPublisher events,
+      NotificationSseService sse,
       Clock clock) {
     this.notifications = notifications;
     this.organization = organization;
     this.guard = guard;
     this.events = events;
+    this.sse = sse;
     this.clock = clock;
   }
 
@@ -189,7 +192,7 @@ public class NotificationService {
 
   private void publishSignal(
       UUID companyId, Set<UUID> recipientAccountIds, NotificationStreamEvent event) {
-    events.publishEvent(new NotificationStreamSignal(companyId, recipientAccountIds, event));
+    sse.publishAfterCommit(new NotificationStreamSignal(companyId, recipientAccountIds, event));
   }
 
   void markEmailSent(UUID notificationId, Instant at) {

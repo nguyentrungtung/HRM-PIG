@@ -6,8 +6,8 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.identity.CallerAccess;
@@ -73,11 +73,33 @@ public class NotificationSseService {
     return registry.register(companyId, caller.accountId(), sessionId);
   }
 
-  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-  void onSignal(NotificationStreamSignal signal) {
-    if (signal.recipientAccountIds() == null || signal.recipientAccountIds().isEmpty()) {
+  /**
+   * Publishes {@code signal} to Redis Pub/Sub after the current DB transaction commits. Uses {@link
+   * TransactionSynchronizationManager} instead of {@code @TransactionalEventListener} so Spring
+   * Modulith never persists ephemeral SSE signals to {@code event_publication} or opens a nested
+   * {@code REQUIRES_NEW} transaction inside {@code afterCompletion}.
+   */
+  void publishAfterCommit(NotificationStreamSignal signal) {
+    if (signal == null
+        || signal.recipientAccountIds() == null
+        || signal.recipientAccountIds().isEmpty()) {
       return;
     }
+    if (TransactionSynchronizationManager.isSynchronizationActive()
+        && TransactionSynchronizationManager.isActualTransactionActive()) {
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              publishNow(signal);
+            }
+          });
+    } else {
+      publishNow(signal);
+    }
+  }
+
+  private void publishNow(NotificationStreamSignal signal) {
     try {
       String payload = json.writeValueAsString(signal);
       pubSub.publish(CHANNEL, payload);

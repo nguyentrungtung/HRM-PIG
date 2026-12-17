@@ -2,9 +2,6 @@ package vn.hrmpig.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.reset;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -31,7 +28,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -72,6 +68,7 @@ class NotificationSseIntegrationTest extends IntegrationTestSupport {
   private final List<AutoCloseable> subscriptions = new ArrayList<>();
 
   private WorkflowNotificationFixture fx;
+  private JdbcTemplate owner;
   private String companyId;
   private Person hr;
   private Person manager;
@@ -82,9 +79,7 @@ class NotificationSseIntegrationTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setUp() {
-    reset(mail);
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
-    JdbcTemplate owner =
+    owner =
         new JdbcTemplate(
             new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
@@ -139,6 +134,12 @@ class NotificationSseIntegrationTest extends IntegrationTestSupport {
     assertThat(payload.get("kind").asString()).isEqualTo("ANNOUNCEMENT");
     assertThat(msg.data()).doesNotContain("Lịch nghỉ lễ");
     assertThat(unreadCount(staffClient, companyId)).isGreaterThanOrEqualTo(1);
+    Integer outboxRows =
+        owner.queryForObject(
+            "SELECT COUNT(*) FROM event_publication WHERE event_type LIKE"
+                + " '%NotificationStreamSignal'",
+            Integer.class);
+    assertThat(outboxRows).isZero();
   }
 
   @Test
