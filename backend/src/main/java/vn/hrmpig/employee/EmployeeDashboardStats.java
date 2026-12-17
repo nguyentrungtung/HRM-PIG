@@ -22,7 +22,8 @@ public record EmployeeDashboardStats(
     long expiringContractsTotal,
     List<ExpiringContractItem> expiringContracts,
     long birthdaysTotal,
-    List<BirthdayEntry> birthdays) {
+    List<BirthdayEntry> birthdays,
+    List<MonthlyTrendPoint> monthlyTrend) {
 
   /** Query parameters for {@link EmployeeFacade#hrDashboardStats(DashboardQuery)}. */
   public record DashboardQuery(
@@ -41,4 +42,8 @@ public record EmployeeDashboardStats(
   /** Birthday item enriched with employee code and resolved unit id for dashboard rendering. */
   public record BirthdayEntry(
       UUID employeeId, String employeeCode, String fullName, UUID unitId, int month, int day) {}
+
+  /** Headcount summary for one month in the rolling 6-month dashboard trend. */
+  public record MonthlyTrendPoint(
+      String month, long opening, long joined, long left, long closing) {}
 }

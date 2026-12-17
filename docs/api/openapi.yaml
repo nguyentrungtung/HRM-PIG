@@ -9396,9 +9396,19 @@ components:
         items:
           type: array
           items: { $ref: "#/components/schemas/DashboardPendingRequestItem" }
+    MonthlyHeadcountTrendPoint:
+      type: object
+      required: [month, opening, joined, left, closing, turnoverRatePct]
+      properties:
+        month: { type: string, pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$" }
+        opening: { type: integer, format: int64 }
+        joined: { type: integer, format: int64 }
+        left: { type: integer, format: int64 }
+        closing: { type: integer, format: int64 }
+        turnoverRatePct: { type: number, format: double }
     HrDashboardResponse:
       type: object
-      required: [month, periodStart, periodEnd, asOf, today, scope, kpis, unitBreakdown, genderBreakdown, contractBreakdown, expiringContracts, expiringDocuments, birthdays, pendingRequests]
+      required: [month, periodStart, periodEnd, asOf, today, scope, kpis, unitBreakdown, genderBreakdown, contractBreakdown, expiringContracts, expiringDocuments, birthdays, pendingRequests, monthlyTrend]
       properties:
         month: { type: string }
         periodStart: { type: string, format: date }
@@ -9418,6 +9428,9 @@ components:
         expiringDocuments: { $ref: "#/components/schemas/ExpiringDocumentsWidget" }
         birthdays: { $ref: "#/components/schemas/BirthdaysWidget" }
         pendingRequests: { $ref: "#/components/schemas/PendingRequestsWidget" }
+        monthlyTrend:
+          type: array
+          items: { $ref: "#/components/schemas/MonthlyHeadcountTrendPoint" }
     OrgChartCompany:
       type: object
       required: [id, code, name, employeeCount]
