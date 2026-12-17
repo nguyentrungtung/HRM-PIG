@@ -3,15 +3,22 @@ package vn.hrmpig.payroll.internal.controller;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.CreatePayrollRunRequest;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.PayrollRunDetailResponse;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.PayrollRunSummaryResponse;
@@ -19,28 +26,36 @@ import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.PayslipDetailResponse;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.PayslipSummaryResponse;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.ReopenRunRequest;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.RunActionRequest;
+import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.UpdateAdjustmentRequest;
 import vn.hrmpig.payroll.internal.service.PayrollRunService;
+import vn.hrmpig.payroll.internal.service.PayslipAdjustmentService;
 import vn.hrmpig.shared.PageResponse;
+import vn.hrmpig.shared.excel.ImportResult;
 
 /** REST endpoints for company payroll runs and HR payslip review (US-34, US-35, UC-20). */
 @RestController
-@RequestMapping("/api/v1/companies/{companyId}/payroll-runs")
+@RequestMapping("/api/v1")
 public class PayrollRunController {
 
-  private final PayrollRunService service;
+  private static final MediaType XLSX_MEDIA_TYPE =
+      MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
-  PayrollRunController(PayrollRunService service) {
+  private final PayrollRunService service;
+  private final PayslipAdjustmentService adjustments;
+
+  PayrollRunController(PayrollRunService service, PayslipAdjustmentService adjustments) {
     this.service = service;
+    this.adjustments = adjustments;
   }
 
   /** Lists monthly payroll runs of {@code companyId}. */
-  @GetMapping
+  @GetMapping("/companies/{companyId}/payroll-runs")
   public List<PayrollRunSummaryResponse> list(@PathVariable UUID companyId) {
     return service.list(companyId);
   }
 
   /** Creates a new payroll run from a closed timesheet and queues background calculation. */
-  @PostMapping
+  @PostMapping("/companies/{companyId}/payroll-runs")
   @ResponseStatus(HttpStatus.ACCEPTED)
   public PayrollRunDetailResponse create(
       @PathVariable UUID companyId, @Valid @RequestBody CreatePayrollRunRequest request) {
@@ -48,13 +63,13 @@ public class PayrollRunController {
   }
 
   /** Reads full detail, calculation progress, and workflow timeline of one payroll run. */
-  @GetMapping("/{runId}")
+  @GetMapping("/companies/{companyId}/payroll-runs/{runId}")
   public PayrollRunDetailResponse get(@PathVariable UUID companyId, @PathVariable UUID runId) {
     return service.get(companyId, runId);
   }
 
   /** Lists paginated employee payslips inside {@code runId}. */
-  @GetMapping("/{runId}/payslips")
+  @GetMapping("/companies/{companyId}/payroll-runs/{runId}/payslips")
   public PageResponse<PayslipSummaryResponse> listPayslips(
       @PathVariable UUID companyId,
       @PathVariable UUID runId,
@@ -65,14 +80,45 @@ public class PayrollRunController {
   }
 
   /** Reads one employee's detailed payslip breakdown inside {@code runId}. */
-  @GetMapping("/{runId}/payslips/{payslipId}")
+  @GetMapping("/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}")
   public PayslipDetailResponse getPayslip(
       @PathVariable UUID companyId, @PathVariable UUID runId, @PathVariable UUID payslipId) {
     return service.getPayslip(companyId, runId, payslipId);
   }
 
+  /** Updates bonus / other deduction on one payslip and recalculates immediately (AC3). */
+  @PatchMapping("/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}")
+  public PayslipDetailResponse updateAdjustment(
+      @PathVariable UUID companyId,
+      @PathVariable UUID runId,
+      @PathVariable UUID payslipId,
+      @Valid @RequestBody UpdateAdjustmentRequest request) {
+    return adjustments.updateInline(companyId, runId, payslipId, request);
+  }
+
+  /** Downloads the Excel template for bulk bonus / other-deduction adjustments. */
+  @GetMapping("/payroll-adjustment-import-template")
+  public ResponseEntity<byte[]> adjustmentTemplate() {
+    HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(XLSX_MEDIA_TYPE);
+    headers.setContentDisposition(
+        ContentDisposition.attachment().filename("mau-thuong-khau-tru.xlsx").build());
+    return ResponseEntity.ok().headers(headers).body(adjustments.templateWorkbook());
+  }
+
+  /** Imports bonuses and other deductions from Excel all-or-nothing (US-34, AC3). */
+  @PostMapping(
+      path = "/companies/{companyId}/payroll-runs/{runId}/adjustments/import",
+      consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public ImportResult importAdjustments(
+      @PathVariable UUID companyId,
+      @PathVariable UUID runId,
+      @RequestPart("file") MultipartFile file) {
+    return adjustments.importExcel(companyId, runId, file);
+  }
+
   /** Re-runs asynchronous calculation for a {@code DRAFT} payroll run. */
-  @PostMapping("/{runId}/recalculate")
+  @PostMapping("/companies/{companyId}/payroll-runs/{runId}/recalculate")
   @ResponseStatus(HttpStatus.ACCEPTED)
   public PayrollRunDetailResponse recalculate(
       @PathVariable UUID companyId,
@@ -82,7 +128,7 @@ public class PayrollRunController {
   }
 
   /** Submits a ready {@code DRAFT} payroll run through the {@code PAYROLL_RUN} workflow route. */
-  @PostMapping("/{runId}/submit")
+  @PostMapping("/companies/{companyId}/payroll-runs/{runId}/submit")
   public PayrollRunDetailResponse submit(
       @PathVariable UUID companyId,
       @PathVariable UUID runId,
@@ -91,7 +137,7 @@ public class PayrollRunController {
   }
 
   /** Withdraws a {@code PENDING_APPROVAL} payroll run back to {@code DRAFT}. */
-  @PostMapping("/{runId}/withdraw")
+  @PostMapping("/companies/{companyId}/payroll-runs/{runId}/withdraw")
   public PayrollRunDetailResponse withdraw(
       @PathVariable UUID companyId,
       @PathVariable UUID runId,
@@ -100,7 +146,7 @@ public class PayrollRunController {
   }
 
   /** Closes an {@code APPROVED} payroll run, publishing payslips and enabling bank exports. */
-  @PostMapping("/{runId}/close")
+  @PostMapping("/companies/{companyId}/payroll-runs/{runId}/close")
   public PayrollRunDetailResponse close(
       @PathVariable UUID companyId,
       @PathVariable UUID runId,
@@ -109,7 +155,7 @@ public class PayrollRunController {
   }
 
   /** Reopens a {@code CLOSED} payroll run back to {@code DRAFT} with a mandatory reason. */
-  @PostMapping("/{runId}/reopen")
+  @PostMapping("/companies/{companyId}/payroll-runs/{runId}/reopen")
   public PayrollRunDetailResponse reopen(
       @PathVariable UUID companyId,
       @PathVariable UUID runId,
