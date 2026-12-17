@@ -153,6 +153,17 @@
       <artifactId>poi-ooxml</artifactId>
       <version>5.4.1</version>
     </dependency>
+    <!-- TASK-076: generate Unicode Vietnamese payslip PDFs (LGPL-3.0/MPL-2.0, ADR/plan approved) -->
+    <dependency>
+      <groupId>com.github.librepdf</groupId>
+      <artifactId>openpdf</artifactId>
+      <version>3.0.5</version>
+    </dependency>
+    <dependency>
+      <groupId>com.github.librepdf</groupId>
+      <artifactId>openpdf-fonts-extra</artifactId>
+      <version>3.0.5</version>
+    </dependency>
     <!-- TASK-062: whitelist-clean the HTML of formatted text fields (XSS); not in Java stdlib or Spring -->
     <dependency>
       <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>

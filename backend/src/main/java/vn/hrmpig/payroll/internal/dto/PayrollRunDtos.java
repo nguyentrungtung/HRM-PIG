@@ -151,4 +151,16 @@ public final class PayrollRunDtos {
       Map<String, BigDecimal> inputs,
       List<PayslipLineDto> items,
       long version) {}
+
+  /** Summary row of one published payslip for the employee self-service view (US-36, UC-21). */
+  public record MyPayslipSummaryResponse(
+      UUID id,
+      String month,
+      Instant closedAt,
+      BigDecimal standardUnits,
+      BigDecimal paidUnits,
+      long grossAmount,
+      long insuranceAmount,
+      long pitAmount,
+      long netAmount) {}
 }
