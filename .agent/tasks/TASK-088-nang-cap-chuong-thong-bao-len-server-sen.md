@@ -164,6 +164,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-088
 - `NotificationSseRegistry` lắng nghe `ContextClosedEvent` trước `WebServerGracefulShutdownLifecycle` nên container tắt tức thì trong rolling deploy và không treo JVM test.
 
 ## Progress log
+- 2026-12-17 14:44 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 0 (delta cp-8 afterCommit + mail mock + develop sync verified; prior review 1 BLOCKER + 2 MAJOR + 2 MINOR fixed) — by verifier [code a4f958ef02b9]
 - 2026-12-17 14:19 — checkpoint cp-8: Fix Spring Modulith afterCommit HikariPool deadlock and remove reset(mail) race
 - 2026-12-17 12:32 — checkpoint cp-7: Fix maxConnectionsPerAccount=1 stale list in NotificationSseRegistry.admit()
 - 2026-12-17 12:29 — checkpoint cp-6: Review fixes: NotificationSseRegistry lock, GlobalExceptionHandler pre-commit 500, probeAuth 403/404, ADR-0024, LESSONS
