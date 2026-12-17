@@ -272,6 +272,7 @@ Xem ma trận kiểm thử đầy đủ (Core 6 Test Matrix, ánh xạ từng `A
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-17 23:58 — checkpoint cp-18: add vi/en i18n keys for payroll runs, bank templates, and my-payslips
 - 2026-12-17 23:58 — checkpoint cp-17: add frontend payroll run and my-payslips API hooks, error map, and paths
 - 2026-12-17 23:54 — checkpoint cp-16: update OpenAPI 3.1 contract for payroll runs, templates, and my-payslips
 - 2026-12-17 23:51 — checkpoint cp-15: add MyPayslipService/Controller, HR PDF endpoint, and MyPayslipIntegrationTest
