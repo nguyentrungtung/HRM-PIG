@@ -236,6 +236,8 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
 - **Lưu ý vận hành Redis:** `compose.{staging,prod}.yaml` đặt `--maxmemory 256mb --maxmemory-policy allkeys-lru` dùng chung session + 4 cache phi-PII; cần theo dõi mức sử dụng RAM Redis (`used_memory`) khi nhân sự vượt 1.000 người để tránh đẩy phiên sớm.
 
 ## Progress log
+- 2026-12-18 00:58 — checkpoint cp-9: Record refreshed PR #83 review
+- 2026-12-18 00:58 — Review: BLOCKER 0 · MAJOR 2 fixed (WorkbookGuard fail-closed Commons Compress ZipFile + CRC32, perf/smoke.js min punch volume threshold) · MINOR 2 fixed (kit-run dup 3.01%->2.93%, hostile timekeeper HTTP 422 ATT_INVALID_IMPORT_FILE) — PR #83 CI + CodeRabbit addressed [code 90e00b52ca20]
 - 2026-12-18 00:58 — checkpoint cp-8: Address PR #83 CI dup and CodeRabbit review fixes
 - 2026-12-18 00:09 — finished, PR to develop
 - 2026-12-18 00:04 — checkpoint cp-7: Record code and security review
