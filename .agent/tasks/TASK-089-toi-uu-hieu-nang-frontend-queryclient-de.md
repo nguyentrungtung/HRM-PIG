@@ -51,12 +51,12 @@ Mục tiêu: giảm kích thước entry chunk ban đầu, xoá sạch `[INEFFEC
 | 1 | Phạm vi tối ưu frontend (`QueryClient` defaults, Vite 8 chunking, lazy `en.ts`, `shell.ts`, gộp `useUnits`/`useRoles`/`employees`, memoize `useWorkingCompany`, prefetch `HomePage`) đã được duyệt chưa? | CONFIRMED: Đã duyệt toàn bộ phạm vi TASK-089 trong kế hoạch tổng thể Wave 1. | Tùng Nguyễn, 2026-12-17 |
 
 ## Acceptance criteria
-- [ ] AC1 — Given `createAppQueryClient()` (dùng bởi `AppProviders`), When một query gặp `ApiError` mã `400..499` hoặc lỗi mạng/5xx, Then `staleTime` mặc định là `30_000`, `refetchOnWindowFocus` là `false`, lỗi `4xx` không retry (`false`), còn lỗi mạng/5xx retry đúng 1 lần (`failureCount < 1`).
-- [ ] AC2 — Given ứng dụng khởi động với ngôn ngữ mặc định `'vi'`, When kiểm tra i18n và build production, Then `'vi'` sẵn sàng đồng bộ ngay không cần tải `'en'`, và When gọi `setLanguage('en')` / `i18n.changeLanguage('en')`, Then bản dịch `'en'` được nạp động qua dynamic `import('./en')`, `i18n.t(...)` trả chuỗi tiếng Anh và `dayjs.locale()` đổi sang `'en'` (còn build phát sinh chunk riêng cho `en.ts`).
-- [ ] AC3 — Given các entrypoint nhẹ `features/notification/shell.ts` và `features/identity/shell.ts` cùng cấu hình `.dependency-cruiser.cjs` và `vite.config.ts`, When chạy `depcruise` và `npm run build`, Then `depcruise` pass 0 lỗi, build không còn cảnh báo `[INEFFECTIVE_DYNAMIC_IMPORT]`, `SecurityPage` và các trang `notification` nằm ở chunk lazy riêng, vendor (`vendor-react`, `vendor-i18n`, `vendor-antd` initial, `vendor-tiptap` lazy) tách rõ và entry chunk `index-*.js` giảm mạnh so với baseline `1,594.27 kB`.
-- [ ] AC4 — Given người dùng mở `FolderPermissionsModal` (hoặc gọi `useCompanyUnitsForAcl` / `useCompanyRolesForAcl`) sau khi `useUnits` / `useRoles` đã nạp cùng `companyId`, When đọc danh sách đơn vị/vai trò, Then dùng chung cache `organizationKeys.units` / `accessKeys.roles` (không gọi lại `GET /companies/{id}/units` hay `/roles` trong thời hạn `staleTime` 5 phút), đồng thời `useCompanies`, `useUnits`, `useRoles`, `EmployeeSelect` đều áp `REFERENCE_STALE_TIME` (5 phút) và dùng chung fetcher `shared/api/employees.ts` cho `GET /employees`.
-- [ ] AC5 — Given component gọi `useWorkingCompany()`, When re-render mà dữ liệu `me`, `companies` và `localStorage` không đổi, Then tham chiếu `companies`, `setCompanyId` và object kết quả giữ nguyên (`===`).
-- [ ] AC6 — Given người dùng vào `HomePage`, When `me.data` có quyền `REPORTS:VIEW` (hoặc `systemAdmin`), Then chunk `../features/reporting` được prefetch sớm ngay khi có `me.data` (không đợi `/companies`), còn When người dùng không có quyền `REPORTS:VIEW`, Then không gọi prefetch và chỉ hiển thị lối tắt cá nhân.
+- [x] AC1 — Given `createAppQueryClient()` (dùng bởi `AppProviders`), When một query gặp `ApiError` mã `400..499` hoặc lỗi mạng/5xx, Then `staleTime` mặc định là `30_000`, `refetchOnWindowFocus` là `false`, lỗi `4xx` không retry (`false`), còn lỗi mạng/5xx retry đúng 1 lần (`failureCount < 1`).
+- [x] AC2 — Given ứng dụng khởi động với ngôn ngữ mặc định `'vi'`, When kiểm tra i18n và build production, Then `'vi'` sẵn sàng đồng bộ ngay không cần tải `'en'`, và When gọi `setLanguage('en')` / `i18n.changeLanguage('en')`, Then bản dịch `'en'` được nạp động qua dynamic `import('./en')`, `i18n.t(...)` trả chuỗi tiếng Anh và `dayjs.locale()` đổi sang `'en'` (còn build phát sinh chunk riêng cho `en.ts`).
+- [x] AC3 — Given các entrypoint nhẹ `features/notification/shell.ts` và `features/identity/shell.ts` cùng cấu hình `.dependency-cruiser.cjs` và `vite.config.ts`, When chạy `depcruise` và `npm run build`, Then `depcruise` pass 0 lỗi, build không còn cảnh báo `[INEFFECTIVE_DYNAMIC_IMPORT]`, `SecurityPage` và các trang `notification` nằm ở chunk lazy riêng, vendor (`vendor-react`, `vendor-i18n`, `vendor-antd-rc`, `vendor-antd` initial, `vendor-tiptap` lazy) tách rõ và entry chunk `index-*.js` giảm mạnh so với baseline `1,594.27 kB`.
+- [x] AC4 — Given người dùng mở `FolderPermissionsModal` (hoặc gọi `useCompanyUnitsForAcl` / `useCompanyRolesForAcl`) sau khi `useUnits` / `useRoles` đã nạp cùng `companyId`, When đọc danh sách đơn vị/vai trò, Then dùng chung cache `organizationKeys.units` / `accessKeys.roles` (không gọi lại `GET /companies/{id}/units` hay `/roles` trong thời hạn `staleTime` 5 phút), đồng thời `useCompanies`, `useUnits`, `useRoles`, `EmployeeSelect` đều áp `REFERENCE_STALE_TIME` (5 phút) và dùng chung fetcher `shared/api/employees.ts` cho `GET /employees`.
+- [x] AC5 — Given component gọi `useWorkingCompany()`, When re-render mà dữ liệu `me`, `companies` và `localStorage` không đổi, Then tham chiếu `companies`, `setCompanyId` và object kết quả giữ nguyên (`===`).
+- [x] AC6 — Given người dùng vào `HomePage`, When `me.data` có quyền `REPORTS:VIEW` (hoặc `systemAdmin`), Then chunk `../features/reporting` được prefetch sớm ngay khi có `me.data` (không đợi `/companies`), còn When người dùng không có quyền `REPORTS:VIEW`, Then không gọi prefetch và chỉ hiển thị lối tắt cá nhân.
 
 ## Out of scope
 - Không sửa `features/calendar/**` (thuộc TASK-086), `features/reporting/**` (thuộc TASK-087), `features/notification/{api,components,index.ts}` (thuộc TASK-088).
@@ -119,23 +119,42 @@ Xem chi tiết ca kiểm thử (TC-01…TC-08) trong [docs/qa/TASK-089.md](../..
 3. Cập nhật tài liệu sống, chạy `kit-run testcov`, gửi `@verifier` review và chạy `kit-task verify` → `kit-task finish`.
 
 ## 7. Result
+Đã hoàn tất tối ưu hiệu năng frontend (sau khi đồng bộ `origin/develop` có `TASK-075` PR #74):
+- **QueryClient & Reference Caching:** Tạo `frontend/src/shared/api/queryDefaults.ts` (`staleTime = 30s`, `gcTime = 5m`, `refetchOnWindowFocus = false`, bỏ retry 4xx, retry 1 lần với lỗi mạng/5xx) nối vào `AppProviders`; áp `REFERENCE_STALE_TIME = 5m` cho `useCompanies`, `useUnits`, `useRoles`, `EmployeeSelect`.
+- **Lazy i18n (`en.ts`):** `frontend/src/shared/i18n/index.ts` dùng `BackendModule` (`partialBundledLanguages: true`) nạp động `en.ts` qua `import('./en')` khi đổi ngôn ngữ và đồng bộ `dayjs.locale`.
+- **Shell Entrypoints & Vite 8 / Rolldown Chunking:** Thêm `features/notification/shell.ts`, `features/identity/shell.ts`, gỡ export thừa `SecurityPage` ở `features/identity/index.ts`, mở rộng `.dependency-cruiser.cjs` cho `shell.ts`, cấu hình `rolldownOptions.output.codeSplitting.groups` trong `vite.config.ts` (`tags: ['$initial']` giữ các module lazy `date-picker`/`upload`/`timeline`/`vendor-tiptap`/`vendor-echarts` ngoài initial bundle).
+- **Gộp Shared Queries & Tránh Render/Waterfall Thừa:** Gộp `useCompanyRolesForAcl`/`useCompanyUnitsForAcl` dùng `rolesQueryOptions`/`unitsQueryOptions` (`access`, `organization`), gộp `GET /employees` qua `shared/api/employees.ts`, memoize `useWorkingCompany()`, prefetch chunk `reporting` sớm trên `HomePage` chỉ khi người dùng có `REPORTS:VIEW`.
+
+### Đo đạc kích thước bundle (`npm run build`, Vite 8.4.2 / Rolldown 1.4.0)
+| Chỉ số | Trước (baseline `develop`) | Sau (TASK-089 + sync `TASK-075`) | Thay đổi |
+|---|---|---|---|
+| Entry chunk `index-*.js` | `1,594.27 kB` (gzip `504.01 kB`) | `163.41 kB` (gzip `46.68 kB`) | **-89.7% raw / -90.7% gzip** |
+| Tổng JS nạp ban đầu (`index.html`) | `1,595.04 kB` (gzip `504.45 kB`) | `1,333.61 kB` (gzip `419.16 kB`) | **-261.43 kB raw (-16.4%) / -85.29 kB gzip (-16.9%)** |
+| Vendor chunks ban đầu (cache dài hạn) | Không tách (gộp vào `index`) | `vendor-antd` `424.37 kB`, `vendor-react` `350.61 kB`, `vendor-antd-rc` `329.50 kB`, `vendor-i18n` `63.99 kB` | Mọi chunk < `425 kB`, **0 cảnh báo > 500 kB** |
+| Lazy chunks mới tách ra khỏi entry | 0 (`en`, `SecurityPage`, `notification` gộp trong `index`) | `en` `82.84 kB`, `notification` `9.00 kB`, `SecurityPage` `5.25 kB`, `useNotify` `163.15 kB` | **0 `[INEFFECTIVE_DYNAMIC_IMPORT]`** (trước: 2) |
+
+### Xác minh
+- Frontend full check: `prettier --check .`, `eslint . --max-warnings=0`, `tsc --noEmit`, `depcruise src --config .dependency-cruiser.cjs` (0 lỗi / 394+ modules), `npm run build` (0 cảnh báo).
+- Frontend tests & coverage: `npx c8 --check-coverage --lines 70 npm test` — **71/71 test files, 411/411 tests pass**.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/shared.md` — bổ sung mục quy ước `QueryClient` defaults, i18n lazy `en.ts`, shell entrypoints và Vite 8 chunking |
+| Data model (migrations → data-model doc) | n/a — không thay đổi DB hay migration |
+| API contract | n/a — không thay đổi `docs/api/openapi.yaml` hay `schema.d.ts` |
+| Security / personal data | n/a — giữ nguyên auth/RBAC và `onUnauthorized` 401; không retry 4xx |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ nghiệp vụ mới |
+| Architecture / module boundaries | `frontend/.dependency-cruiser.cjs`, `docs/modules/shared.md` — mở rộng rule `feature-public-api-only` cho phép `features/<name>/shell.ts` nhẹ |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — task tối ưu hiệu năng nội bộ (`type: perf`), không đổi yêu cầu BA |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — không phát sinh BLOCKER/MAJOR hay rework |
+| ADR | n/a — dùng sẵn công cụ đã chọn (Vite 8 Rolldown, TanStack Query v5, i18next, dependency-cruiser), không thêm thư viện mới |
 
 ## Risks / rollback notes
+- Nếu cần hoàn tác nhanh, revert merge commit của PR TASK-089 trên `develop` (không có migration DB hay thay đổi hợp đồng API).
 
 ## Progress log
+- 2026-12-17 12:10 — checkpoint cp-3: Slice 3: update docs/modules/shared.md, QA testplan pass, and bundle metrics
 - 2026-12-17 11:58 — checkpoint cp-2: Slice 2: shell entrypoints, Vite 8 vendor chunking, depcruise, shared queryOptions
 - 2026-12-17 11:55 — checkpoint cp-1: Slice 1: QueryClient defaults, lazy i18n, memoized workingCompany, HomePage prefetch
 - 2026-12-17 11:50 — Plan approved by Tùng Nguyễn
