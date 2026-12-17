@@ -207,6 +207,7 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 23:00 — checkpoint cp-4: Slice 2: idempotent WebPunchService and SecurityHeadersIntegrationTest
 - 2026-12-17 22:55 — checkpoint cp-3: Slice 1: SEC-14 Excel hardening and 200 MB upload limit message
 - 2026-12-17 22:54 — checkpoint cp-3: Slice 1: SEC-14 Excel hardening and 200 MB upload limit message
 - 2026-12-17 22:47 — checkpoint cp-2: sync origin/develop, confirm 4 assumptions and plan-ok

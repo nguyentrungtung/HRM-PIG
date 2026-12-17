@@ -10,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -182,6 +184,109 @@ class AttendancePunchIntegrationTest extends IntegrationTestSupport {
             "/api/v1/companies/" + companyA + "/attendance-locations/" + unitB,
             json.writeValueAsString(Map.of("allowedCidrs", List.of("10.0.0.0/24"))));
     assertThat(cross.statusCode()).isEqualTo(422);
+  }
+
+  @Test
+  void sameSecondDoublePunchIsIdempotentWithoutServerError() throws Exception {
+    UUID companyId = createCompany("ATP3");
+    UUID branchId = createUnit(companyId, "Chi nhánh Trung tâm", "BRANCH", null);
+    HttpResponse<String> putLoc =
+        admin.put(
+            "/api/v1/companies/" + companyId + "/attendance-locations/" + branchId,
+            json.writeValueAsString(
+                Map.of(
+                    "allowedCidrs",
+                    List.of("127.0.0.1/32", "::1/128"),
+                    "latitude",
+                    21.028511,
+                    "longitude",
+                    105.804817,
+                    "radiusMeters",
+                    200)));
+    assertThat(putLoc.statusCode()).isEqualTo(200);
+
+    String empEmail = "idem-" + UUID.randomUUID() + "@hrm.local";
+    UUID empAccountId = createAccount(false, empEmail);
+    assignRole(companyId, empAccountId, "Nhân viên");
+    final UUID empId = createEmployee(companyId, branchId, empEmail, "CC-IDEM");
+
+    ApiClient session1 = login(empEmail);
+    String gpsBody =
+        json.writeValueAsString(Map.of("latitude", 21.028511, "longitude", 105.804817));
+
+    // 1. Sequential double punch inside the same wall-clock second (reproduces aborted-tx 500)
+    alignToStartOfSecond();
+    HttpResponse<String> first = session1.post("/api/v1/attendance/punches", gpsBody);
+    HttpResponse<String> second = session1.post("/api/v1/attendance/punches", gpsBody);
+    assertThat(first.statusCode()).isEqualTo(201);
+    assertThat(second.statusCode()).isEqualTo(201);
+    JsonNode firstJson = json.readTree(first.body());
+    JsonNode secondJson = json.readTree(second.body());
+    assertThat(secondJson.get("punchedAt").asString())
+        .isEqualTo(firstJson.get("punchedAt").asString());
+    assertThat(secondJson.get("id").asString()).isEqualTo(firstJson.get("id").asString());
+
+    Integer seqCount =
+        owner.queryForObject(
+            "select count(*) from att_punch where company_id = ? and employee_id = ?",
+            Integer.class,
+            companyId,
+            empId);
+    assertThat(seqCount).isEqualTo(1);
+
+    // 2. Concurrent double punch from two parallel requests in the next second
+    final ApiClient session2 = login(empEmail);
+    Thread.sleep(1050);
+    alignToStartOfSecond();
+    CountDownLatch ready = new CountDownLatch(2);
+    CountDownLatch go = new CountDownLatch(1);
+    CompletableFuture<HttpResponse<String>> f1 =
+        CompletableFuture.supplyAsync(() -> {
+          ready.countDown();
+          awaitLatch(go);
+          return session1.post("/api/v1/attendance/punches", gpsBody);
+        });
+    CompletableFuture<HttpResponse<String>> f2 =
+        CompletableFuture.supplyAsync(() -> {
+          ready.countDown();
+          awaitLatch(go);
+          return session2.post("/api/v1/attendance/punches", gpsBody);
+        });
+    ready.await();
+    go.countDown();
+    HttpResponse<String> c1 = f1.join();
+    HttpResponse<String> c2 = f2.join();
+
+    assertThat(c1.statusCode()).isEqualTo(201);
+    assertThat(c2.statusCode()).isEqualTo(201);
+    JsonNode c1Json = json.readTree(c1.body());
+    JsonNode c2Json = json.readTree(c2.body());
+    assertThat(c2Json.get("punchedAt").asString()).isEqualTo(c1Json.get("punchedAt").asString());
+    assertThat(c2Json.get("id").asString()).isEqualTo(c1Json.get("id").asString());
+
+    Integer totalCount =
+        owner.queryForObject(
+            "select count(*) from att_punch where company_id = ? and employee_id = ?",
+            Integer.class,
+            companyId,
+            empId);
+    assertThat(totalCount).isEqualTo(2);
+  }
+
+  private static void alignToStartOfSecond() throws InterruptedException {
+    long mod = System.currentTimeMillis() % 1000L;
+    if (mod > 150L) {
+      Thread.sleep(1020L - mod);
+    }
+  }
+
+  private static void awaitLatch(CountDownLatch latch) {
+    try {
+      latch.await();
+    } catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+      throw new IllegalStateException(ex);
+    }
   }
 
   private UUID createCompany(String prefix) throws Exception {
