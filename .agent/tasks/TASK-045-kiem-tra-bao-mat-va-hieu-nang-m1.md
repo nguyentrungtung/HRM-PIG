@@ -15,7 +15,7 @@ branch: feature/TASK-045-kiem-tra-bao-mat-va-hieu-nang-truoc-go-l
 worktree: ../HRM-TASK-045
 issue:
 created: 2026-12-09
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-17 22:47
 started: 2026-12-17
 done:
 ---
@@ -87,10 +87,10 @@ Source: `docs/plan/ROADMAP.md` (TASK-008, 2026-12-09); `docs/security/THREAT-MOD
 | # | Question | Answer | Who / date |
 |---|---|---|---|
 
-- ASSUMPTION: Do chưa có VPS staging thật có DNS công cộng (`docs/platform/PLATFORM.md` Q11), `AC1` (`kit-sec-scan dast`) và `AC2` (`kit-run perf`) sẽ chạy và nghiệm thu trên stack staging cục bộ cô lập bằng Docker Compose (`compose.yaml` + `compose/compose.staging.yaml`, dữ liệu seed giả, `APP_DOMAIN=host.docker.internal`), và ghi rõ bước chạy lặp lại trên VPS staging thật (nếu thuê) là hạng mục thủ công trước go-live.
-- ASSUMPTION: `perf/smoke.js` cài mặc định `PERF_MODE=nfr02` chạy đúng tải `NFR-02` (5.000 lượt chấm công trong 15 phút = `334 req/phút`, `p95 < 1 s`, lỗi `< 1%`), kèm `PERF_MODE=burst` (5.000 lượt nén trong 100 giây ở `50 req/s` — gấp ~9 lần tải `NFR-02`) và `PERF_MODE=smoke` (`5 req/s × 30s`). Trong lần xác minh của `TASK-045`, chạy `PERF_MODE=burst` (5.000 lượt thật ở tải gấp 9 lần) là đủ bằng chứng thực thi cho `AC2` (hoặc giữ chạy đủ 15 phút `nfr02` nếu người dùng muốn đo nguyên phiên 15 phút).
-- ASSUMPTION: Giữ nguyên `.github/workflows/ci.yml` theo `AGENTS.md §3` (không tự sửa CI gates); ghi nhận trong `THREAT-MODEL.md` (`T-17`, `SEC-19`) rằng CI đang dùng `trivy fs` (`HIGH,CRITICAL`) + `semgrep` + CycloneDX SBOM thay cho OWASP dependency-check Maven (cần NVD API key), bổ sung bằng chứng chạy `npm audit` cục bộ (0 lỗ hổng), và đề xuất người dùng quyết định có tạo chore riêng để ghim commit SHA các action `@v4` trong `ci.yml` hay không.
-- ASSUMPTION: Trong `TASK-045`, ngoài các bản vá `SEC-14` (`WorkbookGuard` + `MAX_ROWS` cho nhập chấm công, `ExcelExports.safeCellValue` cho xuất bảng công/báo cáo lỗi, test XXE), sửa luôn lỗi đồng thời trùng giây ở `WebPunchService` (tránh `500` PostgreSQL aborted transaction dưới tải `AC2`) và chuỗi thông báo cũ `20 MB` → `200 MB` trong `GlobalExceptionHandler` (`BR-22`).
+- CONFIRMED: Do chưa có VPS staging thật có DNS công cộng (`docs/platform/PLATFORM.md` Q11), `AC1` (`kit-sec-scan dast`) và `AC2` (`kit-run perf`) sẽ chạy và nghiệm thu trên stack staging cục bộ cô lập bằng Docker Compose (`compose.yaml` + `compose/compose.staging.yaml`, dữ liệu seed giả, `APP_DOMAIN=host.docker.internal`), và ghi rõ bước chạy lặp lại trên VPS staging thật (nếu thuê) là hạng mục thủ công trước go-live. (Tùng Nguyễn, 2026-12-17)
+- CONFIRMED: `perf/smoke.js` cài mặc định `PERF_MODE=nfr02` chạy đúng tải `NFR-02` (5.000 lượt chấm công trong 15 phút = `334 req/phút`, `p95 < 1 s`, lỗi `< 1%`), kèm `PERF_MODE=burst` (5.000 lượt nén trong 100 giây ở `50 req/s` — gấp ~9 lần tải `NFR-02`) và `PERF_MODE=smoke` (`5 req/s × 30s`). Trong lần xác minh của `TASK-045`, chạy `PERF_MODE=burst` (5.000 lượt thật ở tải gấp 9 lần) làm bằng chứng thực thi cho `AC2`. (Tùng Nguyễn, 2026-12-17)
+- CONFIRMED: Giữ nguyên `.github/workflows/ci.yml` theo `AGENTS.md §3` (không tự sửa CI gates); ghi nhận trong `THREAT-MODEL.md` (`T-17`, `SEC-19`) rằng CI đang dùng `trivy fs` (`HIGH,CRITICAL`) + `semgrep` + CycloneDX SBOM thay cho OWASP dependency-check Maven (cần NVD API key), bổ sung bằng chứng chạy `npm audit` cục bộ (0 lỗ hổng), và ghi chú tuỳ chọn mở chore riêng để ghim commit SHA các action `@v4` trong `ci.yml`. (Tùng Nguyễn, 2026-12-17)
+- CONFIRMED: Trong `TASK-045`, ngoài các bản vá `SEC-14` (`WorkbookGuard` + `MAX_ROWS` cho nhập chấm công, `ExcelExports.safeCellValue` cho xuất bảng công/báo cáo lỗi, test XXE), sửa luôn lỗi đồng thời trùng giây ở `WebPunchService` (tránh `500` PostgreSQL aborted transaction dưới tải `AC2`) và chuỗi thông báo cũ `20 MB` → `200 MB` trong `GlobalExceptionHandler` (`BR-22`). (Tùng Nguyễn, 2026-12-17)
 
 ## Acceptance criteria
 - [ ] AC1 — Given bản staging M1 (stack Traefik HTTPS cục bộ hoặc VPS staging) When chạy `kit-sec-scan dast` Then không có cảnh báo High chưa xử lý
@@ -207,6 +207,8 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 22:47 — checkpoint cp-2: sync origin/develop, confirm 4 assumptions and plan-ok
+- 2026-12-17 22:47 — Plan approved by Tùng Nguyễn
 - 2026-12-17 10:12 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-045.md
 - 2026-12-17 10:03 — started in worktree ../HRM-TASK-045 on feature/TASK-045-kiem-tra-bao-mat-va-hieu-nang-truoc-go-l (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
