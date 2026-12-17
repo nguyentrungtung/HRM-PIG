@@ -183,6 +183,8 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-082
 - Rollback tức thì bằng `git revert` / tắt `APP_SEED_DEMO=false`.
 
 ## Progress log
+- 2026-12-17 15:19 — checkpoint cp-7: sync develop (PR #80 TASK-090) and refresh review
+- 2026-12-17 15:19 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1 (all 13 TASK-082 files verified; clean merge of origin/develop PR #80 TASK-090, zero TASK-082 code changes) — by verifier [code 9947f6905972]
 - 2026-12-17 14:19 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1 (all 13 TASK-082 files verified; clean merge of origin/develop PR #75 TASK-089, zero TASK-082 code changes) — by verifier [code 70eb8c9073ea]
 - 2026-12-17 14:19 — finished, PR to develop
 - 2026-12-17 12:27 — checkpoint cp-6: review: verifier LGTM (BLOCKER 0, MAJOR 0, MINOR 0, NIT 1 fixed)
