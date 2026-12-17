@@ -7,14 +7,20 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { api, ApiError, ensureCsrf } from '../../../shared/api/client';
+import {
+  employeeBaseKey,
+  fetchEmployeesPage,
+  type EmployeeListItem,
+  type EmployeePage,
+  type EmployeePageQuery,
+  type EmployeeStatus,
+} from '../../../shared/api/employees';
 import type { components } from '../../../shared/api/schema';
 
 export type Employee = components['schemas']['Employee'];
 export type EmployeeRequest = components['schemas']['EmployeeRequest'];
-export type EmployeeListItem = components['schemas']['EmployeeListItem'];
-export type EmployeePage = components['schemas']['EmployeePage'];
+export type { EmployeeListItem, EmployeePage, EmployeeStatus };
 export type EmployeeSaved = components['schemas']['EmployeeSaved'];
-export type EmployeeStatus = components['schemas']['EmployeeStatus'];
 export type Gender = components['schemas']['Gender'];
 type Problem = components['schemas']['Problem'];
 
@@ -23,17 +29,10 @@ export const STATUSES: readonly EmployeeStatus[] = ['ACTIVE', 'TERMINATED'];
 export const PAGE_SIZE = 20;
 
 /** Filters and page of the employee list (server-side, frontend.md §3). */
-export interface EmployeeQuery {
-  companyId?: string;
-  unitId?: string;
-  status?: EmployeeStatus;
-  q?: string;
-  page: number;
-  size: number;
-}
+export type EmployeeQuery = EmployeePageQuery;
 
 export const employeeKeys = {
-  all: ['employee'] as const,
+  all: employeeBaseKey,
   list: (query: EmployeeQuery) => [...employeeKeys.all, 'list', query] as const,
   detail: (id: string) => [...employeeKeys.all, 'detail', id] as const,
   me: () => [...employeeKeys.all, 'me'] as const,
@@ -50,13 +49,7 @@ export function useEmployees(query: EmployeeQuery): UseQueryResult<EmployeePage>
     // the list belongs to the working company (TASK-057): wait until it is known
     enabled: query.companyId !== undefined,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const q = query.q?.trim();
-      const { data, error, response } = await api.GET('/employees', {
-        params: { query: { ...query, q: q === '' ? undefined : q } },
-      });
-      return data ?? fail(response, error);
-    },
+    queryFn: () => fetchEmployeesPage(query),
   });
 }
 

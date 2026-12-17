@@ -1,8 +1,9 @@
 import { StyleProvider } from '@ant-design/cssinjs';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider } from 'antd';
 import viVN from 'antd/locale/vi_VN';
 import { useMemo, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import { createAppQueryClient } from '../shared/api/queryDefaults';
 import '../shared/i18n';
 import { buildTheme } from '../shared/ui/theme';
 import { darkTokens, tokens } from '../shared/ui/tokens';
@@ -22,7 +23,7 @@ function watchReducedMotion(onChange: () => void): () => void {
 function useReducedMotion(): boolean {
   return useSyncExternalStore(watchReducedMotion, () => window.matchMedia(REDUCED_MOTION).matches);
 }
-const defaultQueryClient = new QueryClient();
+const defaultQueryClient = createAppQueryClient();
 
 interface AppProvidersProps {
   children: ReactNode;

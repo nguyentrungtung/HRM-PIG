@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
-import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity';
-import { NotificationBell } from '../features/notification';
+import { AccountMenu, ActivatePage, LoginPage, RequireAuth } from '../features/identity/shell';
+import { NotificationBell } from '../features/notification/shell';
 import { CompanySwitcher } from '../features/workspace';
 import { AppLayout } from '../shared/ui/AppLayout';
 import { ColorModeButton } from './ColorModeButton';

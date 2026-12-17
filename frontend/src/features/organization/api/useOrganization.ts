@@ -1,4 +1,5 @@
 import {
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -6,6 +7,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { api, ApiError, ensureCsrf } from '../../../shared/api/client';
+import { REFERENCE_STALE_TIME } from '../../../shared/api/queryDefaults';
 import type { components } from '../../../shared/api/schema';
 import { companiesKey, type Company } from '../../workspace';
 
@@ -54,17 +56,26 @@ export function useSaveCompany(): UseMutationResult<
   });
 }
 
-export function useUnits(companyId: string | undefined): UseQueryResult<Unit[]> {
-  return useQuery({
+export function unitsQueryOptions(
+  companyId: string | undefined,
+): ReturnType<
+  typeof queryOptions<Unit[], Error, Unit[], ReturnType<typeof organizationKeys.units>>
+> {
+  return queryOptions({
     queryKey: organizationKeys.units(companyId ?? ''),
     enabled: companyId !== undefined,
-    queryFn: async () => {
+    staleTime: REFERENCE_STALE_TIME,
+    queryFn: async (): Promise<Unit[]> => {
       const { data, error, response } = await api.GET('/companies/{companyId}/units', {
         params: { path: { companyId: companyId ?? '' } },
       });
       return data ?? fail(response, error);
     },
   });
+}
+
+export function useUnits(companyId: string | undefined): UseQueryResult<Unit[]> {
+  return useQuery(unitsQueryOptions(companyId));
 }
 
 export type UnitChange =
