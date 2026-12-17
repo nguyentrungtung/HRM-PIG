@@ -1,6 +1,7 @@
 package vn.hrmpig.employee.internal.service;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import vn.hrmpig.employee.EmployeeDashboardStats;
 import vn.hrmpig.employee.EmployeeDashboardStats.BirthdayEntry;
 import vn.hrmpig.employee.EmployeeDashboardStats.DashboardQuery;
+import vn.hrmpig.employee.EmployeeDashboardStats.MonthlyTrendPoint;
 import vn.hrmpig.employee.EmployeeDashboardStats.UnitCount;
 import vn.hrmpig.employee.EmployeeStatus;
 import vn.hrmpig.employee.ExpiringContractItem;
@@ -27,7 +29,18 @@ import vn.hrmpig.identity.CallerAccess;
 @SuppressWarnings("PMD.ExcessiveImports")
 final class DashboardStatsCalculator {
 
+  static final int TREND_MONTHS = 6;
+
   private DashboardStatsCalculator() {}
+
+  static List<MonthlyTrendPoint> emptyTrend(LocalDate periodStart) {
+    YearMonth target = YearMonth.from(periodStart);
+    List<MonthlyTrendPoint> points = new ArrayList<>(TREND_MONTHS);
+    for (int offset = TREND_MONTHS - 1; offset >= 0; offset--) {
+      points.add(new MonthlyTrendPoint(target.minusMonths(offset).toString(), 0, 0, 0, 0));
+    }
+    return List.copyOf(points);
+  }
 
   static EmployeeDashboardStats compute(
       DashboardQuery query,
@@ -51,7 +64,78 @@ final class DashboardStatsCalculator {
           contractsByComp.getOrDefault(cid, List.of()));
     }
     acc.acceptContracts(endingContracts, empById);
-    return acc.toStats();
+    List<MonthlyTrendPoint> trend = computeMonthlyTrend(query, empByComp, primariesByEmp, caller);
+    return acc.toStats(trend);
+  }
+
+  private static List<MonthlyTrendPoint> computeMonthlyTrend(
+      DashboardQuery query,
+      Map<UUID, List<DashboardEmployeeRow>> empByComp,
+      Map<UUID, List<AssignmentRow>> primariesByEmp,
+      CallerAccess caller) {
+    YearMonth target = YearMonth.from(query.start());
+    List<MonthlyTrendPoint> points = new ArrayList<>(TREND_MONTHS);
+    for (int offset = TREND_MONTHS - 1; offset >= 0; offset--) {
+      YearMonth ym = target.minusMonths(offset);
+      points.add(computeTrendMonth(ym, query, empByComp, primariesByEmp, caller));
+    }
+    return List.copyOf(points);
+  }
+
+  private static MonthlyTrendPoint computeTrendMonth(
+      YearMonth ym,
+      DashboardQuery query,
+      Map<UUID, List<DashboardEmployeeRow>> empByComp,
+      Map<UUID, List<AssignmentRow>> primariesByEmp,
+      CallerAccess caller) {
+    LocalDate monthStart = ym.atDay(1);
+    LocalDate monthEnd = ym.atEndOfMonth();
+    TrendCounter counter = new TrendCounter();
+    for (UUID cid : query.companyIds()) {
+      for (DashboardEmployeeRow row : empByComp.getOrDefault(cid, List.of())) {
+        UUID unitAtEnd =
+            resolveUnit(row, primariesByEmp.getOrDefault(row.id(), List.of()), monthEnd);
+        if (matchesScopeAndUnit(row, unitAtEnd, query.unitFilter(), caller)) {
+          counter.accept(row, monthStart, monthEnd);
+        }
+      }
+    }
+    return counter.toPoint(ym.toString());
+  }
+
+  private static final class TrendCounter {
+    private long opening;
+    private long joined;
+    private long left;
+    private long closing;
+
+    void accept(DashboardEmployeeRow row, LocalDate monthStart, LocalDate monthEnd) {
+      if (wasEmployedBefore(row.hireDate(), row.leavingOn(), monthStart)) {
+        opening++;
+      }
+      if (inRange(row.hireDate(), monthStart, monthEnd)) {
+        joined++;
+      }
+      if (row.leavingOn() != null && inRange(row.leavingOn(), monthStart, monthEnd)) {
+        left++;
+      }
+      if (isEmployedAt(row.hireDate(), row.leavingOn(), monthEnd)) {
+        closing++;
+      }
+    }
+
+    MonthlyTrendPoint toPoint(String month) {
+      return new MonthlyTrendPoint(month, opening, joined, left, closing);
+    }
+  }
+
+  private static boolean wasEmployedBefore(
+      LocalDate hireDate, LocalDate leavingOn, LocalDate start) {
+    return hireDate.isBefore(start) && (leavingOn == null || !leavingOn.isBefore(start));
+  }
+
+  private static boolean inRange(LocalDate date, LocalDate start, LocalDate end) {
+    return !date.isBefore(start) && !date.isAfter(end);
   }
 
   private static boolean isEmployedAt(LocalDate hireDate, LocalDate leavingOn, LocalDate date) {
@@ -264,7 +348,7 @@ final class DashboardStatsCalculator {
       }
     }
 
-    EmployeeDashboardStats toStats() {
+    EmployeeDashboardStats toStats(List<MonthlyTrendPoint> monthlyTrend) {
       List<UnitCount> units =
           unitCounts.entrySet().stream()
               .map(e -> new UnitCount(e.getKey(), e.getValue()))
@@ -293,7 +377,8 @@ final class DashboardStatsCalculator {
           expiringTotal,
           List.copyOf(expiringItems),
           birthdays.size(),
-          sortedBirthdays);
+          sortedBirthdays,
+          monthlyTrend);
     }
   }
 }

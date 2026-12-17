@@ -12,6 +12,7 @@ import { useHrDashboard, type HrDashboardResponse } from '../api/useReporting';
 import { DashboardKpiCards } from '../components/DashboardKpiCards';
 import { DashboardStructureSection } from '../components/DashboardStructureSection';
 import { DashboardToolbar } from '../components/DashboardToolbar';
+import { DashboardTrendChart } from '../components/DashboardTrendChart';
 import { DashboardWidgetsSection } from '../components/DashboardWidgetsSection';
 import { ForbiddenReportingView } from '../components/ForbiddenReportingView';
 
@@ -117,6 +118,17 @@ function useDashboardFilters(
   };
 }
 
+function DashboardLoadingGrid(): ReactElement {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Skeleton active paragraph={{ rows: 2 }} />
+      <Skeleton active paragraph={{ rows: 2 }} />
+      <Skeleton active paragraph={{ rows: 2 }} />
+      <Skeleton active paragraph={{ rows: 2 }} />
+    </div>
+  );
+}
+
 function DashboardBody({
   isPending,
   data,
@@ -132,14 +144,7 @@ function DashboardBody({
 }): ReactElement | null {
   const { t } = useTranslation();
   if (isPending) {
-    return (
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Skeleton active paragraph={{ rows: 2 }} />
-        <Skeleton active paragraph={{ rows: 2 }} />
-        <Skeleton active paragraph={{ rows: 2 }} />
-        <Skeleton active paragraph={{ rows: 2 }} />
-      </div>
-    );
+    return <DashboardLoadingGrid />;
   }
   if (!data) return null;
   if (isDashboardEmpty(data)) {
@@ -166,6 +171,7 @@ function DashboardBody({
         canViewEmployees={perms.canViewEmployees}
         canViewReports
       />
+      <DashboardTrendChart points={data.monthlyTrend} />
       <DashboardStructureSection data={data} companyId={companyId} />
       <DashboardWidgetsSection
         data={data}

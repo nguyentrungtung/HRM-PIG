@@ -35,6 +35,13 @@ module.exports = {
       from: { path: '^src/shared/' },
       to: { path: '^src/features/' },
     },
+    // ADR-0025: ECharts only via modular wrapper in shared/ui/charts (prevents accidental monolithic import)
+    {
+      name: 'no-direct-echarts',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/shared/ui/charts/' },
+      to: { path: '^node_modules/echarts(/|$)' },
+    },
     // Example layering — uncomment and adapt to .agent/rules/project/modules.md:
     // { name: 'domain-is-pure', severity: 'error', from: { path: '^src/domain' }, to: { path: '^src/(infra|api|ui)' } },
     // Backend modules: other modules only through index.ts

@@ -6994,6 +6994,19 @@ export interface components {
             totalCount: number;
             items: components["schemas"]["DashboardPendingRequestItem"][];
         };
+        MonthlyHeadcountTrendPoint: {
+            month: string;
+            /** Format: int64 */
+            opening: number;
+            /** Format: int64 */
+            joined: number;
+            /** Format: int64 */
+            left: number;
+            /** Format: int64 */
+            closing: number;
+            /** Format: double */
+            turnoverRatePct: number;
+        };
         HrDashboardResponse: {
             month: string;
             /** Format: date */
@@ -7017,6 +7030,7 @@ export interface components {
             expiringDocuments: components["schemas"]["ExpiringDocumentsWidget"];
             birthdays: components["schemas"]["BirthdaysWidget"];
             pendingRequests: components["schemas"]["PendingRequestsWidget"];
+            monthlyTrend: components["schemas"]["MonthlyHeadcountTrendPoint"][];
         };
         OrgChartCompany: {
             /** Format: uuid */

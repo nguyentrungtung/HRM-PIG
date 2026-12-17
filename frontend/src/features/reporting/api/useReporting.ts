@@ -25,6 +25,7 @@ export type DashboardExpiringDocumentItem = components['schemas']['DashboardExpi
 export type DashboardBirthdayItem = components['schemas']['DashboardBirthdayItem'];
 export type DashboardPendingRequestItem = components['schemas']['DashboardPendingRequestItem'];
 export type UnitStructureItem = components['schemas']['UnitStructureItem'];
+export type MonthlyHeadcountTrendPoint = components['schemas']['MonthlyHeadcountTrendPoint'];
 type Problem = components['schemas']['Problem'];
 
 export interface HrDashboardFilters {

@@ -25,11 +25,16 @@ public record HrDashboardResponse(
     ExpiringContractsWidget expiringContracts,
     ExpiringDocumentsWidget expiringDocuments,
     BirthdaysWidget birthdays,
-    PendingRequestsWidget pendingRequests) {
+    PendingRequestsWidget pendingRequests,
+    List<MonthlyHeadcountTrendPoint> monthlyTrend) {
 
   /** Top KPI summary cards for the selected month. */
   public record DashboardKpis(
       long opening, long joined, long left, long closing, double turnoverRatePct) {}
+
+  /** One month in the rolling 6-month headcount trend ending at the selected month. */
+  public record MonthlyHeadcountTrendPoint(
+      String month, long opening, long joined, long left, long closing, double turnoverRatePct) {}
 
   /** Active headcount in one organizational unit. */
   public record UnitStructureItem(UUID unitId, String unitCode, String unitName, long count) {}
