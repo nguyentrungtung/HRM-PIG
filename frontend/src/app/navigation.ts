@@ -143,6 +143,21 @@ const MENU: readonly MenuEntry[] = [
       { to: paths.assets, label: 'asset.nav.list', authority: 'ASSETS:VIEW' },
       { to: paths.advances, label: 'advance.nav.list', authority: 'ADVANCES:VIEW' },
       { to: paths.calendar, label: 'calendar.nav.title', authority: 'CALENDAR:VIEW' },
+      {
+        to: paths.incomingLetters,
+        label: 'correspondence.nav.incoming',
+        authority: 'CORRESPONDENCE:VIEW',
+      },
+      {
+        to: paths.outgoingLetters,
+        label: 'correspondence.nav.outgoing',
+        authority: 'CORRESPONDENCE:VIEW',
+      },
+      {
+        to: paths.correspondenceRegisters,
+        label: 'correspondence.nav.registers',
+        authority: 'CORRESPONDENCE:VIEW',
+      },
     ],
   },
   {

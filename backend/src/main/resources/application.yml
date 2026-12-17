@@ -135,6 +135,8 @@ app:
     expiry-scan-cron: ${DOC_EXPIRY_SCAN_CRON:0 0 8 * * *}
   calendar: # TASK-069: minute reminder scan under ShedLock
     reminder-cron: ${CALENDAR_REMINDER_CRON:0 * * * * *}
+  correspondence: # TASK-071: daily 08:00 overdue assignment reminder scan under ShedLock
+    overdue-cron: ${CORRESPONDENCE_OVERDUE_CRON:0 0 8 * * *}
 
 ---
 spring:
