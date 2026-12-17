@@ -1,7 +1,7 @@
 ---
 id: TASK-090
 title: Sửa 2 lỗi flake CI phòng họp: deadlock GiST cal_booking (40P01) và race Mockito reset(mail)
-status: review
+status: done
 type: bugfix
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-17
 plan_approved:
 started: 2026-12-17
-done:
+done: 2026-12-17
 ---
 # TASK-090 — Sửa 2 lỗi flake CI phòng họp: deadlock GiST cal_booking (40P01) và race Mockito reset(mail)
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

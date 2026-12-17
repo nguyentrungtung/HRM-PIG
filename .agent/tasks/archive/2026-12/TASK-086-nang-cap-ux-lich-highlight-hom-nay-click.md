@@ -1,7 +1,7 @@
 ---
 id: TASK-086
 title: Nâng cấp UX Lịch: highlight hôm nay, click ô tạo sự kiện và kéo thả đổi lịch
-status: review
+status: done
 type: feature
 priority: P1
 tags: [frontend, calendar, ux, accessibility]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-17
 plan_approved: Tùng Nguyễn 2026-12-17 11:50
 started: 2026-12-17
-done:
+done: 2026-12-17
 ---
 # TASK-086 — Nâng cấp UX Lịch: highlight hôm nay, click ô tạo sự kiện và kéo thả đổi lịch
 
