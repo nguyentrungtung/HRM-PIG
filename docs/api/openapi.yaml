@@ -9891,7 +9891,7 @@ components:
         bankName: { type: [string, "null"], maxLength: 120 }
         bankBranch: { type: [string, "null"], maxLength: 120 }
         note: { type: [string, "null"], maxLength: 500 }
-        version: { type: [integer, "null"], format: int64 }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
     EmployeeSalaryResponse:
       type: object
       required:

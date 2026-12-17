@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.audit.AuditAction;
@@ -104,8 +105,9 @@ public class EmployeeSalaryService {
     }
     SalaryValues values = toValues(request);
     EmployeeSalary saved =
-        repository.saveAndFlush(
-            new EmployeeSalary(organization.groupId(), companyId, employeeId, values));
+        saveChecked(
+            new EmployeeSalary(organization.groupId(), companyId, employeeId, values),
+            request.effectiveFrom());
     recordAudit(companyId, caller, AuditAction.CREATE, saved.getId(), createdFields(values));
     return toResponse(saved);
   }
@@ -126,7 +128,7 @@ public class EmployeeSalaryService {
           "Another salary milestone already uses effective date " + request.effectiveFrom());
     }
     List<String> changed = entity.apply(toValues(request));
-    EmployeeSalary saved = repository.saveAndFlush(entity);
+    EmployeeSalary saved = saveChecked(entity, request.effectiveFrom());
     recordAudit(
         companyId,
         caller,
@@ -175,6 +177,16 @@ public class EmployeeSalaryService {
                 () -> new BusinessException(CommonErrorCode.NOT_FOUND, "Employee not found"));
     guard.checkEmployeeReachable(caller, companyId, emp);
     return emp;
+  }
+
+  private EmployeeSalary saveChecked(EmployeeSalary entity, LocalDate effectiveFrom) {
+    try {
+      return repository.saveAndFlush(entity);
+    } catch (DataIntegrityViolationException ex) {
+      throw new BusinessException(
+          PayrollErrorCode.SALARY_EFFECTIVE_DATE_EXISTS,
+          "Salary milestone already exists for effective date " + effectiveFrom);
+    }
   }
 
   private EmployeeSalary findSalary(UUID companyId, UUID employeeId, UUID salaryId) {

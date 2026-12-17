@@ -41,6 +41,7 @@ class SalaryOpeningImportController {
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   ImportResult importSalaries(
       @PathVariable UUID companyId, @RequestPart("file") MultipartFile file) {
+    service.checkImportAccess(companyId);
     return new ImportResult(service.importRows(companyId, ExcelImports.read(file, REQUIRED)));
   }
 }

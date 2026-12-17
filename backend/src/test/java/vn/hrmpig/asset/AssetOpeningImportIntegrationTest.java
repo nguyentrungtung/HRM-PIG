@@ -167,6 +167,33 @@ class AssetOpeningImportIntegrationTest extends AbstractApiIntegrationTest {
             queryCount(
                 "select count(*) from ast_asset_event where company_id = ?::uuid", companyId))
         .isEqualTo(52);
+
+    // Updating assigned date for unchanged holder updates `since` without duplicating AssetEvent.
+    byte[] dateFixOnly =
+        TestWorkbooks.of(
+            HEADER,
+            List.of(
+                List.of(
+                    "LT-0001",
+                    "Laptop Dell 1 (sửa ngày cấp)",
+                    "LT",
+                    empCodes.get(1),
+                    "20/04/2026",
+                    "22.000.000",
+                    "SN-1",
+                    "Dell VN",
+                    "")));
+    assertThat(upload(hr, companyId, dateFixOnly).statusCode()).isEqualTo(200);
+    String updatedSince =
+        owner.queryForObject(
+            "select since::text from ast_asset where company_id = ?::uuid and code = 'LT-0001'",
+            String.class,
+            companyId);
+    assertThat(updatedSince).isEqualTo("2026-04-20");
+    assertThat(
+            queryCount(
+                "select count(*) from ast_asset_event where company_id = ?::uuid", companyId))
+        .isEqualTo(52);
   }
 
   @Test
@@ -209,6 +236,68 @@ class AssetOpeningImportIntegrationTest extends AbstractApiIntegrationTest {
             HEADER,
             List.of(List.of("LT-3001", "Laptop OK", "LT", codeOne, "01/03/2026", "", "", "", "")));
     assertThat(upload(manager, companyId, validOne).statusCode()).isEqualTo(403);
+    // Auth runs BEFORE untrusted file decompression/parsing (403, never 422).
+    assertThat(upload(manager, companyId, "not-an-xlsx".getBytes()).statusCode()).isEqualTo(403);
+  }
+
+  @Test
+  void rejectsOutOfScopeExistingAssetAndDisposedOrBrokenAssetOnReimport() {
+    String empOneId = fx.newEmployee(companyId, unitOneId);
+    String empTwoId = fx.newEmployee(companyId, unitTwoId);
+    String codeOne = fx.employeeCode(empOneId);
+    String codeTwo = fx.employeeCode(empTwoId);
+
+    byte[] initial =
+        TestWorkbooks.of(
+            HEADER,
+            List.of(
+                List.of("LT-U2", "Laptop phòng B", "LT", codeTwo, "01/03/2026", "", "", "", ""),
+                List.of("LT-DISP", "Laptop cũ", "LT", "", "", "10.000.000", "", "", "")));
+    assertThat(upload(hr, companyId, initial).statusCode()).isEqualTo(200);
+
+    // Unit-1 importer cannot hijack or release an asset currently held by a Unit-2 employee.
+    byte[] hijackAttempt =
+        TestWorkbooks.of(
+            HEADER,
+            List.of(
+                List.of("LT-NEW1", "Laptop mới A", "LT", codeOne, "01/04/2026", "", "", "", ""),
+                List.of("LT-U2", "Chiếm dụng", "LT", codeOne, "01/04/2026", "", "", "", "")));
+    HttpResponse<String> hijackRes = upload(unitAssetImporter, companyId, hijackAttempt);
+    assertThat(hijackRes.statusCode()).as(hijackRes.body()).isEqualTo(422);
+    assertThat(fx.read(hijackRes).get("code").asString()).isEqualTo("COMMON_IMPORT_ROWS_INVALID");
+    assertThat(queryCount("select count(*) from ast_asset where company_id = ?::uuid", companyId))
+        .isEqualTo(2);
+    String currentHolder =
+        owner.queryForObject(
+            "select holder_employee_id::text from ast_asset where company_id = ?::uuid"
+                + " and code = 'LT-U2'",
+            String.class,
+            companyId);
+    assertThat(currentHolder).isEqualTo(empTwoId);
+
+    // Disposed / broken assets cannot be resurrected by opening import (BR-31).
+    String disposedId =
+        owner.queryForObject(
+            "select id::text from ast_asset where company_id = ?::uuid and code = 'LT-DISP'",
+            String.class,
+            companyId);
+    HttpResponse<String> disposeRes =
+        hr.post(
+            "/api/v1/assets/" + disposedId + "/status",
+            fx.write(Map.of("change", "DISPOSE", "date", "2026-04-01", "note", "Thanh lý")));
+    assertThat(disposeRes.statusCode()).as(disposeRes.body()).isEqualTo(200);
+
+    byte[] resurrectAttempt =
+        TestWorkbooks.of(
+            HEADER,
+            List.of(List.of("LT-DISP", "Hồi sinh", "LT", codeOne, "02/04/2026", "", "", "", "")));
+    HttpResponse<String> resRes = upload(hr, companyId, resurrectAttempt);
+    assertThat(resRes.statusCode()).as(resRes.body()).isEqualTo(422);
+    assertThat(fx.read(resRes).get("code").asString()).isEqualTo("COMMON_IMPORT_ROWS_INVALID");
+    String status =
+        owner.queryForObject(
+            "select status from ast_asset where id = ?::uuid", String.class, disposedId);
+    assertThat(status).isEqualTo("DISPOSED");
   }
 
   private HttpResponse<String> upload(ApiClient client, String cid, byte[] bytes) {

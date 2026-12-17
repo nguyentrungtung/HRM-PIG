@@ -1,6 +1,7 @@
 package vn.hrmpig.payroll.internal.repository;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,4 +37,7 @@ public interface EmployeeSalaryRepository extends JpaRepository<EmployeeSalary, 
   /** Checks whether another milestone uses {@code (companyId, employeeId, effectiveFrom)}. */
   boolean existsByCompanyIdAndEmployeeIdAndEffectiveFromAndIdNot(
       UUID companyId, UUID employeeId, LocalDate effectiveFrom, UUID id);
+
+  /** Loads all salary milestones for the given employees in one query (opening import). */
+  List<EmployeeSalary> findByCompanyIdAndEmployeeIdIn(UUID companyId, Collection<UUID> employeeIds);
 }

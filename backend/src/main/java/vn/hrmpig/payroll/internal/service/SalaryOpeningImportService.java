@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -103,6 +103,11 @@ public class SalaryOpeningImportService {
     return ExcelSheets.template("Thông tin lương đầu kỳ", COLUMNS);
   }
 
+  /** Verifies caller permissions before decompressing or parsing an uploaded workbook. */
+  public void checkImportAccess(UUID companyId) {
+    guard.requireSensitive(companyId, Action.CREATE);
+  }
+
   /**
    * Validates every row and idempotently upserts all salary milestones; throws 422 {@code
    * COMMON_IMPORT_ROWS_INVALID} without writing any row if any row fails validation.
@@ -110,6 +115,9 @@ public class SalaryOpeningImportService {
   @Transactional
   public int importRows(UUID companyId, List<ExcelRow> rows) {
     CallerAccess caller = guard.requireSensitive(companyId, Action.CREATE);
+    if (rows.isEmpty()) {
+      return 0;
+    }
     Map<String, EmployeeSummary> byCode =
         employees.activeEmployees(companyId).stream()
             .filter(e -> caller.reaches(companyId, e.unitId(), e.accountId()))
@@ -124,12 +132,21 @@ public class SalaryOpeningImportService {
 
     organization.lockCompany(companyId);
     UUID groupId = organization.groupId();
+    Set<UUID> employeeIds = parsed.stream().map(p -> p.employee().id()).collect(Collectors.toSet());
+    Map<String, EmployeeSalary> existingBySlot =
+        repository.findByCompanyIdAndEmployeeIdIn(companyId, employeeIds).stream()
+            .collect(
+                Collectors.toMap(
+                    e -> slotKey(e.getEmployeeId(), e.getEffectiveFrom()),
+                    Function.identity(),
+                    (a, b) -> a));
     parsed.sort(
         Comparator.comparing((Parsed p) -> p.employee().id())
             .thenComparing(p -> p.values().effectiveFrom()));
     for (Parsed p : parsed) {
-      upsert(groupId, companyId, caller, p);
+      upsert(groupId, companyId, caller, p, existingBySlot);
     }
+    repository.flush();
     return parsed.size();
   }
 
@@ -262,15 +279,17 @@ public class SalaryOpeningImportService {
     return clean;
   }
 
-  private void upsert(UUID groupId, UUID companyId, CallerAccess caller, Parsed p) {
+  private void upsert(
+      UUID groupId,
+      UUID companyId,
+      CallerAccess caller,
+      Parsed p,
+      Map<String, EmployeeSalary> existingBySlot) {
     UUID employeeId = p.employee().id();
-    Optional<EmployeeSalary> existing =
-        repository.findByCompanyIdAndEmployeeIdAndEffectiveFrom(
-            companyId, employeeId, p.values().effectiveFrom());
-    if (existing.isPresent()) {
-      EmployeeSalary entity = existing.get();
+    EmployeeSalary entity = existingBySlot.get(slotKey(employeeId, p.values().effectiveFrom()));
+    if (entity != null) {
       List<String> changed = entity.apply(p.values());
-      EmployeeSalary saved = repository.saveAndFlush(entity);
+      EmployeeSalary saved = repository.save(entity);
       List<String> auditFields = new ArrayList<>();
       auditFields.add("IMPORT");
       auditFields.addAll(changed);
@@ -285,7 +304,7 @@ public class SalaryOpeningImportService {
       return;
     }
     EmployeeSalary created =
-        repository.saveAndFlush(new EmployeeSalary(groupId, companyId, employeeId, p.values()));
+        repository.save(new EmployeeSalary(groupId, companyId, employeeId, p.values()));
     audit.record(
         new AuditEntry(
             companyId,
@@ -294,6 +313,10 @@ public class SalaryOpeningImportService {
             EmployeeSalaryService.ENTITY_TYPE,
             created.getId(),
             List.of("IMPORT")));
+  }
+
+  private static String slotKey(UUID employeeId, LocalDate effectiveFrom) {
+    return employeeId + "/" + effectiveFrom;
   }
 
   private static String key(String text) {

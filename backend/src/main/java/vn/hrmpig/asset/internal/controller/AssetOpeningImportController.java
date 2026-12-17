@@ -40,6 +40,7 @@ class AssetOpeningImportController {
       value = "/companies/{companyId}/assets/opening-imports",
       consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   ImportResult importAssets(@PathVariable UUID companyId, @RequestPart("file") MultipartFile file) {
+    service.checkImportAccess(companyId);
     return new ImportResult(service.importRows(companyId, ExcelImports.read(file, REQUIRED)));
   }
 }

@@ -91,7 +91,9 @@ function RowActions({
             danger
             icon={<DeleteOutlined />}
             loading={busyId === row.id}
-            aria-label={t('payroll.salary.deleteTitle', { date: row.effectiveFrom })}
+            aria-label={t('payroll.salary.deleteTitle', {
+              date: dayjs(row.effectiveFrom).format('DD/MM/YYYY'),
+            })}
             onClick={() => {
               onDelete(row);
             }}
@@ -209,40 +211,12 @@ function EffectiveSummary({
   );
 }
 
-function useSalaryCrud(companyId: string, employeeId: string) {
+function useSalaryDelete(companyId: string, employeeId: string, onReset: () => void) {
   const { t } = useTranslation();
   const notify = useNotify();
   const confirm = useConfirm();
-  const createMut = useCreateEmployeeSalary(companyId, employeeId);
-  const updateMut = useUpdateEmployeeSalary(companyId, employeeId);
   const deleteMut = useDeleteEmployeeSalary(companyId, employeeId);
   const [busyId, setBusyId] = useState<string | null>(null);
-
-  const save = (
-    editingId: string | null,
-    body: EmployeeSalaryRequest,
-    onDone: () => void,
-  ): void => {
-    const date = dayjs(body.effectiveFrom).format('DD/MM/YYYY');
-    if (editingId) {
-      updateMut.mutate(
-        { salaryId: editingId, body },
-        {
-          onSuccess: () => {
-            notify.success(t('payroll.salary.done.updated', { date }));
-            onDone();
-          },
-        },
-      );
-      return;
-    }
-    createMut.mutate(body, {
-      onSuccess: () => {
-        notify.success(t('payroll.salary.done.created', { date }));
-        onDone();
-      },
-    });
-  };
 
   const remove = (row: EmployeeSalary): void => {
     if (busyId === row.id) return;
@@ -252,6 +226,8 @@ function useSalaryCrud(companyId: string, employeeId: string) {
       description: t('payroll.salary.deleteConfirm', { date }),
       confirmText: t('common.delete'),
       onConfirm: async () => {
+        onReset();
+        deleteMut.reset();
         setBusyId(row.id);
         try {
           await deleteMut.mutateAsync(row.id);
@@ -264,11 +240,57 @@ function useSalaryCrud(companyId: string, employeeId: string) {
   };
 
   return {
-    saving: createMut.isPending || updateMut.isPending,
-    mutationError: createMut.error ?? updateMut.error ?? deleteMut.error,
     busyId,
-    save,
+    deleteError: deleteMut.error,
+    resetDelete: deleteMut.reset,
     remove,
+  };
+}
+
+function useSalaryCrud(companyId: string, employeeId: string) {
+  const { t } = useTranslation();
+  const notify = useNotify();
+  const createMut = useCreateEmployeeSalary(companyId, employeeId);
+  const updateMut = useUpdateEmployeeSalary(companyId, employeeId);
+  const resetSave = (): void => {
+    createMut.reset();
+    updateMut.reset();
+  };
+  const del = useSalaryDelete(companyId, employeeId, resetSave);
+  const resetErrors = (): void => {
+    resetSave();
+    del.resetDelete();
+  };
+
+  const save = async (
+    editingId: string | null,
+    body: EmployeeSalaryRequest,
+    onDone: () => void,
+  ): Promise<void> => {
+    if (createMut.isPending || updateMut.isPending) return;
+    resetErrors();
+    const date = dayjs(body.effectiveFrom).format('DD/MM/YYYY');
+    const msgKey = editingId ? 'payroll.salary.done.updated' : 'payroll.salary.done.created';
+    try {
+      await (editingId
+        ? updateMut.mutateAsync({ salaryId: editingId, body })
+        : createMut.mutateAsync(body));
+      notify.success(t(msgKey, { date }));
+      onDone();
+    } catch {
+      // Mutation error state is surfaced by PayrollErrorAlert inside the modal.
+    }
+  };
+
+  return {
+    saving: createMut.isPending || updateMut.isPending,
+    createError: createMut.error,
+    updateError: updateMut.error,
+    deleteError: del.deleteError,
+    busyId: del.busyId,
+    resetErrors,
+    save,
+    remove: del.remove,
   };
 }
 
@@ -382,14 +404,17 @@ export function EmployeeSalaryTab({
   if (!perms.canView) return null;
 
   const closeModal = (): void => {
+    crud.resetErrors();
     setModalOpen(false);
     setEditing(null);
   };
   const openModal = (row: EmployeeSalary | null): void => {
+    crud.resetErrors();
     setEditing(row);
     setModalOpen(true);
   };
   const modalKey = `${editing?.id ?? 'new'}-${modalOpen ? 'open' : 'closed'}`;
+  const modalError = editing ? crud.updateError : crud.createError;
 
   return (
     <div>
@@ -401,7 +426,7 @@ export function EmployeeSalaryTab({
           openModal(null);
         }}
       />
-      <PayrollErrorAlert error={overview.error ?? crud.mutationError} />
+      <PayrollErrorAlert error={overview.error ?? crud.deleteError} />
       <SalaryTabBody
         loading={overview.isLoading}
         hasError={Boolean(overview.error)}
@@ -417,11 +442,9 @@ export function EmployeeSalaryTab({
         open={modalOpen}
         initial={editing}
         saving={crud.saving}
-        error={crud.mutationError}
+        error={modalError}
         onCancel={closeModal}
-        onSave={(body) => {
-          crud.save(editing?.id ?? null, body, closeModal);
-        }}
+        onSave={(body) => crud.save(editing?.id ?? null, body, closeModal)}
       />
     </div>
   );

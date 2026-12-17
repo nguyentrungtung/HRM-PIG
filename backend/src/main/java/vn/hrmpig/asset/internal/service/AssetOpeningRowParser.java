@@ -6,9 +6,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import vn.hrmpig.asset.internal.entity.Asset;
+import vn.hrmpig.asset.internal.entity.AssetStatus;
 import vn.hrmpig.asset.internal.entity.AssetType;
 import vn.hrmpig.employee.EmployeeSummary;
+import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.shared.excel.ExcelImports;
 import vn.hrmpig.shared.excel.ExcelRow;
 import vn.hrmpig.shared.excel.RowError;
@@ -88,7 +93,69 @@ final class AssetOpeningRowParser {
       return null;
     }
     return new ParsedRow(
-        code, name, type.getId(), holder, assignedDate, value, serial, supplier, note);
+        row.number(),
+        code,
+        name,
+        type.getId(),
+        holder,
+        assignedDate,
+        value,
+        serial,
+        supplier,
+        note);
+  }
+
+  static void validateExisting(
+      UUID companyId,
+      CallerAccess caller,
+      List<ParsedRow> parsed,
+      Map<String, Asset> existingByUpper,
+      Function<UUID, Optional<EmployeeSummary>> holderLookup,
+      List<RowError> errors) {
+    for (ParsedRow item : parsed) {
+      Asset existing = existingByUpper.get(item.code().toUpperCase(Locale.ROOT));
+      if (existing == null) {
+        continue;
+      }
+      if (existing.getStatus() != AssetStatus.IN_STOCK
+          && existing.getStatus() != AssetStatus.IN_USE) {
+        errors.add(
+            new RowError(
+                item.rowNumber(),
+                CODE,
+                "Tài sản mã "
+                    + existing.getCode()
+                    + " đang ở trạng thái "
+                    + existing.getStatus()
+                    + ", không thể cập nhật bằng nhập đầu kỳ"));
+        continue;
+      }
+      if (!canReachExisting(companyId, caller, existing, holderLookup)) {
+        errors.add(
+            new RowError(
+                item.rowNumber(),
+                CODE,
+                "Tài sản mã " + existing.getCode() + " đang thuộc phạm vi ngoài quyền của bạn"));
+      }
+    }
+  }
+
+  private static boolean canReachExisting(
+      UUID companyId,
+      CallerAccess caller,
+      Asset existing,
+      Function<UUID, Optional<EmployeeSummary>> holderLookup) {
+    if (existing.getHolderEmployeeId() != null) {
+      return holderLookup
+          .apply(existing.getHolderEmployeeId())
+          .filter(h -> companyId.equals(h.companyId()))
+          .map(h -> caller.reaches(companyId, h.unitId(), h.accountId()))
+          .orElse(false);
+    }
+    if (existing.getLocationUnitId() != null) {
+      return caller.reaches(companyId, existing.getLocationUnitId(), null);
+    }
+    return true;
   }
 
   private static AssetType resolveType(
@@ -172,6 +239,7 @@ final class AssetOpeningRowParser {
   }
 
   record ParsedRow(
+      int rowNumber,
       String code,
       String name,
       UUID typeId,

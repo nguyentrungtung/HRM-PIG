@@ -298,4 +298,59 @@ describe('EmployeeSalaryTab & EmployeePage integration (AC2, TC-10)', () => {
       await screen.findByText('Bạn không có quyền thao tác chức năng tiền lương'),
     ).toBeInTheDocument();
   });
+
+  it('shows create conflict error only in modal and clears it on close/reopen', async () => {
+    server.use(
+      ...baseHandlers(['PAYROLL:VIEW', 'PAYROLL:CREATE', 'SENSITIVE:VIEW'], true),
+      http.get(`${api}/companies/${COMPANY_ID}/employees/${EMP_ID}/salaries`, () =>
+        HttpResponse.json({
+          employeeId: EMP_ID,
+          asOf: '2026-04-30',
+          effective: SALARY_APR,
+          history: [SALARY_APR],
+        }),
+      ),
+      http.post(`${api}/companies/${COMPANY_ID}/employees/${EMP_ID}/salaries`, () =>
+        HttpResponse.json(
+          {
+            type: 'about:blank',
+            title: 'Conflict',
+            status: 409,
+            code: 'PAYROLL_SALARY_EFFECTIVE_DATE_EXISTS',
+          },
+          { status: 409, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+
+    const user = userEvent.setup();
+    const qc = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    render(
+      <AppProviders queryClient={qc}>
+        <EmployeeSalaryTab companyId={COMPANY_ID} employeeId={EMP_ID} />
+      </AppProviders>,
+    );
+    expect(await screen.findByText('Mức lương đang áp dụng')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Thêm mốc lương/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Lương cơ bản'), '12000000');
+    await user.type(within(dialog).getByLabelText('Lương đóng BH'), '11000000');
+    await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+    const dupMsg = 'Nhân viên đã có mốc lương cho ngày hiệu lực này';
+    expect(await within(dialog).findByText(dupMsg)).toBeInTheDocument();
+    expect(screen.getAllByText(dupMsg)).toHaveLength(1);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Huỷ' }));
+    await waitFor(() => {
+      expect(screen.queryByText(dupMsg)).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Thêm mốc lương/ }));
+    const reopened = await screen.findByRole('dialog');
+    expect(within(reopened).queryByText(dupMsg)).not.toBeInTheDocument();
+  });
 });

@@ -98,6 +98,7 @@ class SalaryOpeningImportIntegrationTest extends AbstractApiIntegrationTest {
     assertThat(eff.get("baseSalary").asLong()).isEqualTo(11_500_000L);
     assertThat(eff.get("insuranceSalary").asLong()).isEqualTo(10_500_000L);
     assertThat(eff.get("taxableAllowance").asLong()).isEqualTo(600_000L);
+    assertThat(eff.get("nonTaxableAllowance").asLong()).isEqualTo(730_000L);
 
     List<Map<String, Object>> logs =
         owner.queryForList(
@@ -164,6 +165,8 @@ class SalaryOpeningImportIntegrationTest extends AbstractApiIntegrationTest {
     byte[] validOne =
         TestWorkbooks.of(HEADER, List.of(List.of(e1Code, "01/01/2026", "10000000", "10000000")));
     assertThat(upload(payrollNoSensitive, validOne).statusCode()).isEqualTo(403);
+    // Auth runs BEFORE untrusted file decompression/parsing (403, never 422).
+    assertThat(upload(payrollNoSensitive, "not-an-xlsx".getBytes()).statusCode()).isEqualTo(403);
   }
 
   private static List<List<String>> sampleRows(
@@ -181,7 +184,7 @@ class SalaryOpeningImportIntegrationTest extends AbstractApiIntegrationTest {
             baseOne,
             insOne,
             taxOne,
-            "730000",
+            "730.000",
             "1",
             "0011223344",
             "VCB",

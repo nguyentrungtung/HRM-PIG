@@ -98,7 +98,9 @@ function buildEmployeeTabs(params: TabParams) {
     tabs.push({
       key: 'salary',
       label: labels.salary,
-      children: <EmployeeSalaryTab companyId={record.companyId} employeeId={record.id} />,
+      children: (
+        <EmployeeSalaryTab key={record.id} companyId={record.companyId} employeeId={record.id} />
+      ),
     });
   }
   return tabs;

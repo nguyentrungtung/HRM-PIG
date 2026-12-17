@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -88,6 +89,11 @@ public class AssetOpeningImportService {
     return ExcelSheets.template("Tài sản đầu kỳ", AssetOpeningRowParser.COLUMNS);
   }
 
+  /** Verifies caller permissions before decompressing or parsing an uploaded workbook. */
+  public void checkImportAccess(UUID companyId) {
+    guard.require(companyId, Action.CREATE);
+  }
+
   /**
    * Validates every row and idempotently upserts all opening assets; throws 422 {@code
    * COMMON_IMPORT_ROWS_INVALID} without writing any row if any row fails validation.
@@ -95,8 +101,12 @@ public class AssetOpeningImportService {
   @Transactional
   public int importRows(UUID companyId, List<ExcelRow> rows) {
     CallerAccess caller = guard.require(companyId, Action.CREATE);
+    if (rows.isEmpty()) {
+      return 0;
+    }
     Map<String, AssetType> typesByKey = activeTypes(companyId);
-    Map<String, EmployeeSummary> empsByCode = scopedEmployees(companyId, caller);
+    List<EmployeeSummary> activeEmps = employees.activeEmployees(companyId);
+    Map<String, EmployeeSummary> empsByCode = scopedEmployees(companyId, caller, activeEmps);
 
     List<RowError> errors = new ArrayList<>();
     List<ParsedRow> parsed = AssetOpeningRowParser.parseAll(rows, typesByKey, empsByCode, errors);
@@ -106,8 +116,6 @@ public class AssetOpeningImportService {
     }
 
     orgs.lockCompany(companyId);
-    UUID groupId = orgs.groupId();
-    LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
     Set<String> upperCodes =
         parsed.stream().map(p -> p.code().toUpperCase(Locale.ROOT)).collect(Collectors.toSet());
     Map<String, Asset> existingByUpper =
@@ -116,11 +124,29 @@ public class AssetOpeningImportService {
                 Collectors.toMap(
                     a -> a.getCode().toUpperCase(Locale.ROOT), Function.identity(), (a, b) -> a));
 
+    AssetOpeningRowParser.validateExisting(
+        companyId, caller, parsed, existingByUpper, holderLookup(activeEmps), errors);
+    if (!errors.isEmpty()) {
+      errors.sort(Comparator.comparingInt(RowError::row));
+      throw ExcelImports.rowsInvalid(rows.size(), errors);
+    }
+
+    UUID groupId = orgs.groupId();
+    LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
     parsed.sort(Comparator.comparing(p -> p.code().toUpperCase(Locale.ROOT)));
     for (ParsedRow item : parsed) {
       upsert(groupId, companyId, caller, today, item, existingByUpper);
     }
+    assets.flush();
     return parsed.size();
+  }
+
+  private Function<UUID, Optional<EmployeeSummary>> holderLookup(List<EmployeeSummary> activeEmps) {
+    Map<UUID, Optional<EmployeeSummary>> cache = new HashMap<>();
+    for (EmployeeSummary e : activeEmps) {
+      cache.put(e.id(), Optional.of(e));
+    }
+    return id -> cache.computeIfAbsent(id, employees::summary);
   }
 
   private Map<String, AssetType> activeTypes(UUID companyId) {
@@ -132,8 +158,9 @@ public class AssetOpeningImportService {
     return map;
   }
 
-  private Map<String, EmployeeSummary> scopedEmployees(UUID companyId, CallerAccess caller) {
-    return employees.activeEmployees(companyId).stream()
+  private static Map<String, EmployeeSummary> scopedEmployees(
+      UUID companyId, CallerAccess caller, List<EmployeeSummary> activeEmps) {
+    return activeEmps.stream()
         .filter(e -> caller.reaches(companyId, e.unitId(), e.accountId()))
         .collect(
             Collectors.toMap(
@@ -166,7 +193,7 @@ public class AssetOpeningImportService {
       action = AssetEventAction.ASSIGNED;
       eventDate = item.assignedDate();
     }
-    Asset saved = assets.saveAndFlush(asset);
+    Asset saved = assets.save(asset);
     recordEvent(saved, action, null, eventDate, caller);
     recordAudit(companyId, caller, AuditAction.CREATE, saved.getId());
   }
@@ -187,13 +214,15 @@ public class AssetOpeningImportService {
         existing.place(AssetStatus.IN_USE, item.holder().id(), null, null, item.assignedDate());
         eventAction = AssetEventAction.ASSIGNED;
         eventDate = item.assignedDate();
+      } else if (!Objects.equals(existing.getSince(), item.assignedDate())) {
+        existing.place(AssetStatus.IN_USE, item.holder().id(), null, null, item.assignedDate());
       }
     } else if (existing.isPlaced()) {
       existing.release(AssetStatus.IN_STOCK);
       eventAction = AssetEventAction.RETURNED;
       condition = AssetCondition.GOOD;
     }
-    Asset saved = assets.saveAndFlush(existing);
+    Asset saved = assets.save(existing);
     if (eventAction != null) {
       recordEvent(saved, eventAction, condition, eventDate, caller);
     }

@@ -72,12 +72,12 @@ Source: US-33 (`docs/ba/stories/US-33-thong-tin-luong-cua-nhan-vien.md`), US-53 
 ## Acceptance criteria
 <!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
      Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given X có lương cơ bản 10.000.000 từ 01/01 và 12.000.000 từ 01/04 When tra cứu mức lương hiệu lực tháng 4 qua API/PayrollFacade hoặc chạy thử công thức tháng 4 không override tay Then hệ thống dùng 12.000.000 (và tra cứu tháng 3 vẫn dùng 10.000.000)
-- [ ] AC2 — Given tôi là Quản lý không có quyền `SENSITIVE:VIEW` When tôi gọi API đọc/ghi lương của nhân viên hoặc mở trang hồ sơ nhân viên Then API trả 403 và tab Lương bị ẩn hoàn toàn không gọi API
-- [ ] AC3 — Given tôi có quyền `PAYROLL:VIEW` và `SENSITIVE:VIEW` When tôi mở thông tin lương nhân viên X (hoặc tạo/sửa/xoá/nhập đầu kỳ lương) Then tải/lưu thành công và có bản ghi tương ứng trong `audit_log`
-- [ ] AC4 — Given tôi đã nhập file Excel thông tin lương đầu kỳ hợp lệ cho 3 nhân viên When nhập lại cùng file (hoặc sửa 1 dòng cùng ngày hiệu lực) Then hệ thống cập nhật theo khoá `(company_id, employee_id, effective_from)`, không tạo bản ghi trùng và ghi nhật ký nhập
-- [ ] AC5 — Given file Excel tài sản đầu kỳ hợp lệ 50 dòng gắn người giữ theo mã nhân viên When tôi nhập dữ liệu đầu kỳ tài sản Then 50 tài sản được tạo/cập nhật không trùng theo `(company_id, code)` và ghi nhật ký nhập; khi nhập lại đúng file không tạo thêm bản ghi trùng hay lịch sử thừa
-- [ ] AC6 — Given file Excel đầu kỳ (lương hoặc tài sản) có 1 dòng sai mã nhân viên hoặc ngoài phạm vi When tải file lên Then hệ thống trả 422 kèm chi tiết dòng/cột lỗi và không ghi bất kỳ dòng nào vào DB (all-or-nothing)
+- [x] AC1 — Given X có lương cơ bản 10.000.000 từ 01/01 và 12.000.000 từ 01/04 When tra cứu mức lương hiệu lực tháng 4 qua API/PayrollFacade hoặc chạy thử công thức tháng 4 không override tay Then hệ thống dùng 12.000.000 (và tra cứu tháng 3 vẫn dùng 10.000.000)
+- [x] AC2 — Given tôi là Quản lý không có quyền `SENSITIVE:VIEW` When tôi gọi API đọc/ghi lương của nhân viên hoặc mở trang hồ sơ nhân viên Then API trả 403 và tab Lương bị ẩn hoàn toàn không gọi API
+- [x] AC3 — Given tôi có quyền `PAYROLL:VIEW` và `SENSITIVE:VIEW` When tôi mở thông tin lương nhân viên X (hoặc tạo/sửa/xoá/nhập đầu kỳ lương) Then tải/lưu thành công và có bản ghi tương ứng trong `audit_log`
+- [x] AC4 — Given tôi đã nhập file Excel thông tin lương đầu kỳ hợp lệ cho 3 nhân viên When nhập lại cùng file (hoặc sửa 1 dòng cùng ngày hiệu lực) Then hệ thống cập nhật theo khoá `(company_id, employee_id, effective_from)`, không tạo bản ghi trùng và ghi nhật ký nhập
+- [x] AC5 — Given file Excel tài sản đầu kỳ hợp lệ 50 dòng gắn người giữ theo mã nhân viên When tôi nhập dữ liệu đầu kỳ tài sản Then 50 tài sản được tạo/cập nhật không trùng theo `(company_id, code)` và ghi nhật ký nhập; khi nhập lại đúng file không tạo thêm bản ghi trùng hay lịch sử thừa
+- [x] AC6 — Given file Excel đầu kỳ (lương hoặc tài sản) có 1 dòng sai mã nhân viên hoặc ngoài phạm vi When tải file lên Then hệ thống trả 422 kèm chi tiết dòng/cột lỗi và không ghi bất kỳ dòng nào vào DB (all-or-nothing)
 
 ## Out of scope
 - Bộ máy công thức AST và bảng BH/thuế (`TASK-074`).
@@ -157,30 +157,50 @@ Xem chi tiết tại [docs/qa/TASK-075.md](../../docs/qa/TASK-075.md) (12 ca ki�
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. **Slice 1 (DB + Core Employee Salary CRUD, AES-256-GCM & Audit):** Tạo migration `V202612171000__payroll_employee_salary.sql` (kèm RLS `app_company_visible`), entity `EmployeeSalary` (`EncryptedStringConverter`), `EmployeeSalaryRepository`, `PayrollGuard.requireSensitive`, `EmployeeSalaryService`, `EmployeeSalaryController`, `EmployeeSalaryIntegrationTest` và kiểm RLS trên `PayrollRepositoryIntegrationTest` → `kit/TASK-075/cp-2`.
+2. **Slice 2 (Salary Opening Import + `PayrollFacade` + `DryRunService` + Seed):** Bổ sung `EffectiveEmployeeSalary`, `PayrollFacade.effectiveSalary`, tự nạp biến `SALARY` trong `DryRunService` (chỉ khi caller có `SENSITIVE:VIEW`), `SalaryOpeningImportService`/`Controller`, seed mốc lương trong `PayrollDevSeed`, `SalaryOpeningImportIntegrationTest` và `DryRunServiceTest` → `kit/TASK-075/cp-3`.
+3. **Slice 3 (Asset Opening Import + OpenAPI + `schema.d.ts`):** Bổ sung `ExcelImports.wholeLong`, `AssetOpeningRowParser`, `AssetOpeningImportService`/`Controller` ngay trong module `asset`, cập nhật `docs/api/openapi.yaml`, sinh `frontend/src/shared/api/schema.d.ts`, `AssetOpeningImportIntegrationTest` → `kit/TASK-075/cp-4`.
+4. **Slice 4 (Frontend UI + Tests + E2E):** Dựng `useEmployeeSalaries`, `EmployeeSalaryModal`, `EmployeeSalaryTab` (4 trạng thái Empty/Loading/Error/Success), gắn tab `"Lương"` vào `EmployeePage` (ẩn hoàn toàn khi thiếu `PAYROLL:VIEW` + `SENSITIVE:VIEW`), gắn 2 `ExcelImportPanel` vào `EmployeeImportPage`, bổ sung i18n `vi`/`en`, Vitest (`errors.test.ts`, `employeeSalary.test.tsx`, `openingImports.test.tsx`) và Playwright E2E + axe WCAG 2.1 AA (`payroll-salary.spec.ts`) → `kit/TASK-075/cp-5`.
+5. **Slice 5 (Living docs, dedup, independent review fixes & full `testcov`):** Cập nhật tài liệu sống (`payroll.md`, `asset.md`, `data-model.md`, `PII-REGISTER.md`, `RTM.md`, `docs/qa/TASK-075.md`), khử trùng lặp test helper (`AbstractApiIntegrationTest`, `TestWorkbooks`), xử lý toàn bộ 1 BLOCKER + 5 MAJOR + 6 MINOR từ code & security review độc lập (`wholeLong` định dạng nhóm nghìn Việt Nam & `DataFormatter(Locale.US)`, kiểm quyền trước `ExcelImports.read`, kiểm phạm vi & trạng thái `BROKEN`/`LOST`/`DISPOSED` khi re-import tài sản, cập nhật `since` không tạo event trùng, tách & reset lỗi modal/tab, batch query mở đầu kỳ, nhãn tiếng Việt `AuditFieldLabels`, điều hướng `navigation.ts`), ghi `.agent/memory/LESSONS.md`, chạy đạt `kit-run dup`, `kit-run testcov`, `kit-ci api`, Playwright E2E và `kit-run check` → `kit/TASK-075/cp-6` + `cp-7`.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
      Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
      or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
      found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+- **Thay đổi hành vi & mã nguồn:**
+  - Hồ sơ lương nhân viên theo ngày hiệu lực (`pay_employee_salary` mã hoá 6 cột nhạy cảm AES-256-GCM + RLS đa công ty), 4 endpoint CRUD có `PayrollGuard.requireSensitive` (`PAYROLL:*` + `SENSITIVE:VIEW`), kiểm phạm vi `CallerAccess.reaches`, và `AuditFacade.record` (`VIEW_SENSITIVE`, `CREATE`, `UPDATE`, `DELETE` chỉ ghi tên trường, không ghi số tiền/STK).
+  - Mở rộng `PayrollFacade.effectiveSalary(companyId, employeeId, asOf)` phục vụ `TASK-076` và tự nạp biến lương (`SALARY`) vào `DryRunService` chỉ khi caller có `SENSITIVE:VIEW` (không lộ dữ liệu nhạy cảm cho user thiếu quyền).
+  - Hoàn thiện 2 loại Nhập dữ liệu đầu kỳ all-or-nothing & idempotent (`US-53`, `BR-44`): Thông tin lương (`/employee-salaries/opening-imports`, upsert theo `(company_id, employee_id, effective_from)`) và Tài sản đang cấp phát (`/assets/opening-imports` trong module `asset`, upsert theo `(company_id, upper(code))`, bảo vệ `BR-02` phạm vi & `BR-31` trạng thái tài sản, chỉ thêm `AssetEvent` khi người giữ/vị trí thay đổi).
+  - Giao diện tab `"Lương"` trên `EmployeePage` (ẩn hoàn toàn + 0 lời gọi `/salaries` khi thiếu `PAYROLL:VIEW` + `SENSITIVE:VIEW`), modal thêm/sửa mốc lương, và 2 `ExcelImportPanel` trên `EmployeeImportPage` (cùng điều hướng mở cho `ASSETS:CREATE` và `PAYROLL:CREATE` + `SENSITIVE:VIEW`), nhãn tiếng Việt trong `AuditFieldLabels`.
+- **Kiểm chứng thực tế:**
+  - `.agent/scripts/kit-run dup`: **PASS** — 2.98% (414 clones, dưới ngưỡng 3.00%).
+  - `KIT_CI_EVENT=pr KIT_CI_BASE=develop .agent/scripts/kit-ci api`: **PASS** — Spectral 0 cảnh báo, oasdiff 0 breaking changes, `apigen` đồng bộ `frontend/src/shared/api/schema.d.ts`.
+  - `.agent/scripts/kit-run testcov`: **PASS** — Backend Surefire **275/275** unit tests, Failsafe **388/388** integration tests, JaCoCo ≥ 70% (`All coverage checks have been met`); Frontend Vitest **67 files / 403/403** tests + c8 coverage ≥ 70%.
+  - `cd frontend && npx --no-install playwright test e2e/payroll-salary.spec.ts`: **PASS** — **2/2** tests (light + dark mode, 0 lỗi `@axe-core/playwright` WCAG 2.1 AA; chạy trên route mocks, chưa chạy smoke E2E trên stack Docker sống).
+  - `.agent/scripts/kit-run check` & `.agent/scripts/kit-task verify`: **PASS** (format, lint Checkstyle/PMD/ESLint 0 warnings, typecheck, arch ModularityTest/ArchitectureTest/depcruise, build, tests, traceability).
+- **Follow-ups:** Không phát sinh task bắt buộc; `TASK-076` (lập/duyệt/chốt kỳ lương) có thể gọi trực tiếp `PayrollFacade.effectiveSalary(companyId, employeeId, asOf)`.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/payroll.md`, `docs/modules/asset.md` |
+| Data model (migrations → data-model doc) | `docs/architecture/data-model.md` |
+| API contract | `docs/api/openapi.yaml` |
+| Security / personal data | `docs/security/PII-REGISTER.md` |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không bổ sung thuật ngữ miền mới ngoài hồ sơ lương và nhập dữ liệu đầu kỳ đã định nghĩa sẵn |
+| Architecture / module boundaries | n/a — giữ nguyên DAG phân tách module trong `.agent/rules/project/modules.md` (nhập đầu kỳ tài sản đặt trong `asset`, `payroll` không phụ thuộc `asset`; đã kiểm bởi `ModularityTest`, `ArchitectureTest` và `depcruise`) |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | `docs/ba/RTM.md` |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | n/a — tái sử dụng quyết định mã hoá AES-256-GCM hiện có (`ADR-0013`) và mẫu nhập Excel chuẩn (`ExcelImports`), không phát sinh quyết định kiến trúc mới |
 
 ## Risks / rollback notes
+- **Migration:** `V202612171000__payroll_employee_salary.sql` chỉ thêm bảng mới `pay_employee_salary` kèm chính sách RLS, không sửa bảng hiện hữu; rollback an toàn bằng nhánh revert hoặc `DROP TABLE pay_employee_salary` trước khi `TASK-076` tham chiếu.
+- **Bảo mật dữ liệu nhạy cảm:** Mọi endpoint đọc/ghi/nhập lương và nhánh nạp `SALARY` của `DryRunService` đều kiểm `SENSITIVE:VIEW`; `audit_log` không ghi giá trị tiền hay số tài khoản.
+- **Lưu ý kiểm thử thủ công:** `frontend/e2e/payroll-salary.spec.ts` đã chạy xanh bằng Playwright + axe-core với route mocks; bước smoke test toàn stack Docker với dữ liệu thật thực hiện khi gộp lên môi trường staging/dev.
 
 ## Progress log
+- 2026-12-17 11:23 — checkpoint cp-7: Fix review findings (1 BLOCKER, 5 MAJOR, 6 MINOR)
 - 2026-12-17 10:53 — checkpoint cp-6: Slice 5: living docs, PII register, RTM, QA, dedup
 - 2026-12-17 10:46 — checkpoint cp-5: Slice 4: EmployeeSalaryTab, opening imports UI, tests, E2E
 - 2026-12-17 10:35 — checkpoint cp-4: Slice 3: asset opening import, OpenAPI, schema.d.ts

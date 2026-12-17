@@ -180,7 +180,7 @@ class EmployeeSalaryIntegrationTest extends AbstractApiIntegrationTest {
                     Map.entry("effectiveFrom", "2026-02-01"),
                     Map.entry("baseSalary", 15_500_000L),
                     Map.entry("insuranceSalary", 12_000_000L),
-                    Map.entry("taxableAllowance", 0L),
+                    Map.entry("taxableAllowance", 850_000L),
                     Map.entry("nonTaxableAllowance", 730_000L),
                     Map.entry("allowanceDetail", "Ăn trưa 730k"),
                     Map.entry("dependentsCount", 0),
@@ -200,9 +200,9 @@ class EmployeeSalaryIntegrationTest extends AbstractApiIntegrationTest {
             salaryId);
     assertEncrypted(raw.get("base_salary"), "15500000");
     assertEncrypted(raw.get("insurance_salary"), "12000000");
-    assertEncrypted(raw.get("taxable_allowance"), "0");
+    assertEncrypted(raw.get("taxable_allowance"), "850000");
     assertEncrypted(raw.get("non_taxable_allowance"), "730000");
-    assertEncrypted(raw.get("allowance_detail"), "730k");
+    assertEncrypted(raw.get("allowance_detail"), "Ăn trưa 730k");
     assertEncrypted(raw.get("bank_account"), "001122334455");
 
     HttpResponse<String> dup =
@@ -232,6 +232,37 @@ class EmployeeSalaryIntegrationTest extends AbstractApiIntegrationTest {
             salariesUrl(companyId, empOneId) + "/" + salaryId,
             salaryBody("2026-02-01", 1_000_000L, 0L, 0L, 0L, 0, version));
     assertThat(stale.statusCode()).isEqualTo(409);
+
+    HttpResponse<String> missingVersion =
+        hr.put(
+            salariesUrl(companyId, empOneId) + "/" + salaryId,
+            salaryBody("2026-02-01", 1_000_000L, 0L, 0L, 0L, 0, null));
+    assertThat(missingVersion.statusCode()).isEqualTo(400);
+
+    HttpResponse<String> second =
+        hr.post(
+            salariesUrl(companyId, empOneId),
+            salaryBody("2026-06-01", 18_000_000L, 12_000_000L, 0L, 0L, 0, null));
+    assertThat(second.statusCode()).isEqualTo(201);
+    JsonNode secondNode = fx.read(second);
+    HttpResponse<String> putDup =
+        hr.put(
+            salariesUrl(companyId, empOneId) + "/" + secondNode.get("id").asString(),
+            salaryBody(
+                "2026-02-01",
+                18_000_000L,
+                12_000_000L,
+                0L,
+                0L,
+                0,
+                secondNode.get("version").asLong()));
+    assertThat(putDup.statusCode()).isEqualTo(409);
+    assertThat(fx.read(putDup).get("code").asString())
+        .isEqualTo("PAYROLL_SALARY_EFFECTIVE_DATE_EXISTS");
+    assertThat(
+            hr.delete(salariesUrl(companyId, empOneId) + "/" + secondNode.get("id").asString())
+                .statusCode())
+        .isEqualTo(204);
 
     assertThat(hr.delete(salariesUrl(companyId, empOneId) + "/" + salaryId).statusCode())
         .isEqualTo(204);

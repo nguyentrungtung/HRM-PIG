@@ -28,7 +28,7 @@ interface Props {
   saving: boolean;
   error: Error | null;
   onCancel: () => void;
-  onSave: (body: EmployeeSalaryRequest) => void;
+  onSave: (body: EmployeeSalaryRequest) => Promise<void>;
 }
 
 function trimOrNull(value: string | undefined): string | null {
@@ -171,10 +171,9 @@ export function EmployeeSalaryModal({
     submittingRef.current = true;
     void form
       .validateFields()
-      .then((values) => {
-        onSave(toPayload(values, initial?.version ?? null));
-      })
-      .catch(() => {
+      .then((values) => onSave(toPayload(values, initial?.version ?? null)))
+      .catch(() => undefined)
+      .finally(() => {
         submittingRef.current = false;
       });
   };
