@@ -1,7 +1,5 @@
 package vn.hrmpig.support;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 
 import org.junit.jupiter.api.AfterEach;
@@ -10,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -49,7 +46,6 @@ public abstract class AbstractApiIntegrationTest extends IntegrationTestSupport 
   @BeforeEach
   void initFixture() {
     when(storage.defaultBucket()).thenReturn("test-bucket");
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
     owner = HrFixture.owner();
     fx = new HrFixture(port, accounts, passwordEncoder, json, organization);
   }
