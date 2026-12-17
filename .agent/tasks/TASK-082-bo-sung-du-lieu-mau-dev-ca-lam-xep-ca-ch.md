@@ -7,7 +7,7 @@ priority: P2
 tags: []
 size: M
 template: 4
-goal_ref: G?
+goal_ref: G2
 change: 
 depends_on: []
 assignee:
@@ -31,62 +31,125 @@ done:
      unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
 
 ## 1. Understand
-<!-- In your own words: the problem, who is affected, expected outcome. Link the source: issue / request / doc / plugin spec
-     (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
-     Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
-     from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
+Source: backlog `TASK-082` trong `.agent/memory/STATE.md` (tạo ngày 2026-12-16 sau khi merge M1 gồm `TASK-030`, `TASK-036`), tiếp nối khung dữ liệu mẫu dev của `TASK-050` và `TASK-062`; liên quan `US-15`, `US-16`, `US-17`, `US-18`, `US-19`, `US-20`, `US-21`, `US-22`, `BR-06`, `BR-09`, `BR-12`, `BR-14`, `BR-19` và tài liệu sống `docs/modules/notification.md`, `docs/modules/attendance.md`, `docs/modules/workflow.md`.
+
+### Khảo sát hiện trạng thực tế trên `develop` (đã đọc toàn bộ 14 lớp `DevSeedStep` và `DevSeedIntegrationTest`)
+Cơ chế seed dev (`DevSeedRunner`, `@DevSeedOnly`) chạy một giao dịch duy nhất dưới quyền `ROLE_SYSTEM_ADMIN` khi `APP_SEED_DEMO=true`, `APP_COOKIE_SECURE=false` và DB chưa có công ty. Hiện đã có 14 bước seed theo thứ tự `order()`: `OrganizationDevSeed (10)` → `IdentityDevSeed (20)` → `EmployeeDevSeed (30)` → `LeaveDevSeed (35)` → `UnitHeadDevSeed (40)` → `AttendanceDevSeed (45)` → `AssetDevSeed (55)` · `DocumentDevSeed (55)` → `AdvanceDevSeed (60)` · `OnboardingDevSeed (60)` · `PayrollDevSeed (60)` · `RequestDevSeed (60)` → `CorrespondenceDevSeed (70)` → `CalendarDevSeed (85)`.
+
+Đối chiếu đủ 6 hạng mục trong tiêu đề `TASK-082`:
+
+| Hạng mục | Hiện trạng đã seed trên `develop` | Khoảng trống thực sự |
+|---|---|---|
+| 1. **Ca làm** (`att_shift`, `att_holiday`, `att_location`, `att_import_mapping`) | `AttendanceDevSeed` (`order = 45`, `TASK-032`/`TASK-034`/`TASK-062`) đã seed đủ cho mỗi công ty (`PIG`, `FEED`): 2 ca (`Hành chính` 08:00–17:00 có `officeWeek()`, `Đêm` 22:00–06:00), 2 ngày lễ (`01/01`, `30/04`), 1 vùng chấm công (`att_location` CIDR nội bộ + GPS mẫu), 1 mẫu cột nhập máy chấm công (`Máy chấm công chuẩn (ZKTeco)`). `DevSeedIntegrationTest.seededShiftsAndHolidaysExist` assert cứng `att_shift = 2`, `att_holiday = 2`. | Không có khoảng trống chặn trải nghiệm dev. |
+| 2. **Xếp ca** (`att_shift_assignment`) | `AttendanceDevSeed` đã seed 1 phân ca đơn vị `UNIT` (ca `Hành chính` cho `managedUnit`: `HN-KD` kế thừa xuống `HN-KD-MB`, `BN-SX` của `FEED`) từ `LocalDate.of(year, 1, 1)`. `DevSeedIntegrationTest` assert cứng `att_shift_assignment = 1`. | **Lỗi biên đầu năm:** `fromDate = LocalDate.of(year, 1, 1)` lệch với cửa sổ chấm công `today.minusMonths(2)` — nếu khởi động dev vào tháng 1–2 thì tháng liền trước không có ca hiệu lực. (Chưa có gán ca riêng cấp `EMPLOYEE`, nhưng giữ nguyên 1 phân ca đơn vị để không phá assertion hiện có.) |
+| 3. **Chấm công** (`att_punch`, `att_timesheet`, `att_timesheet_day`) | `AttendanceDevSeed` đã seed lượt chấm công (`att_punch`) 2 tháng gần nhất (`today - 2 months` → `today - 1 day`) cho toàn bộ nhân sự đang làm thuộc `managedUnit` với đủ 4 tình huống: đúng giờ, đi muộn (`08:30`), về sớm (`16:15`), thiếu check-out. | **Chưa seed bảng công tháng (`att_timesheet`, `att_timesheet_day` — `TASK-036`, `US-22`).** Mở `/timesheets` hoặc `/my-timesheet` ngay sau khi dựng dev nhận `404 TIMESHEET_NOT_FOUND` cho đến khi HR bấm tính lại thủ công. |
+| 4. **Hợp đồng** (`emp_contract`) | `EmployeeDevSeed` (`order = 30`, `TASK-050`) đã seed 20 hợp đồng/công ty (`HD-<CODE>-001..020`) qua `ContractService.add`: `INDEFINITE` (chẵn), `FIXED_TERM` 1 năm (lẻ), và mỗi người thứ 5 (`4` HĐ/công ty) hết hạn sau 20 ngày để cấp dữ liệu cho danh sách "Sắp hết hạn", lịch tự động và bảng tổng quan HR; kèm 1 điều chuyển, 1 kiêm nhiệm, 1 trường tuỳ chỉnh (`Size áo`). | Chỉ thiếu loại `ContractType.PROBATION` (1/3 giá trị `BR-06`) — không chặn trải nghiệm dev; giữ nguyên để không làm lệch phân bổ dữ liệu của báo cáo/dashboard hiện có. |
+| 5. **Đơn từ** (`wf_request_type`, `wf_request`, `wf_delegation`) | `RequestTypeTemplateService` tự tạo đủ 10 loại đơn (7 chuẩn `BR-09` + 3 hệ thống). `RequestDevSeed` (`order = 60`, `TASK-062`) đã seed 4 đơn `ANNUAL_LEAVE` đủ 4 trạng thái (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`); `AdvanceDevSeed` (`TASK-061`) seed thêm 3 đơn `ADVANCE_PURCHASE` (`PENDING`). | **Chưa seed uỷ quyền duyệt (`wf_delegation` — `TASK-030`, `US-15`)** nên màn hình `/delegations` trống ở cả `quanly` lẫn `hr`. Ngoài ra, `RequestDevSeed` đang dùng `LocalDate.now()` thay vì `Clock` với múi giờ `Asia/Ho_Chi_Minh` (dễ lệch ngày trên CI UTC — bài học `TASK-085`). |
+| 6. **Thông báo** (`ntf_announcement`, `ntf_notification`) | **Chưa có `NotificationDevSeed`.** `ntf_announcement` có **0 dòng** ở cả `PIG` và `FEED` (`/announcements` trống hoàn toàn). `ntf_notification` chỉ có vài thông báo workflow phát sinh bất đồng bộ sau commit cho `quanly`/`nhanvien`; không có thông báo loại `ANNOUNCEMENT`, không có mẫu cho `admin`/`hr`, và không có dữ liệu tỉ lệ đọc (`readCount`). | **Khoảng trống lớn nhất:** thiếu hoàn toàn `NotificationDevSeed` (`order = 90`) cho module `notification` (`TASK-030`, `US-16`, `US-17`, `BR-19`). |
+
+**Mục tiêu kỳ vọng:** Lấp đúng các khoảng trống thực tế đã đo được (`NotificationDevSeed` cho thông báo nội bộ & chuông thông báo; bảng công tháng `DRAFT` liền trước + sửa mốc `fromDate` trong `AttendanceDevSeed`; uỷ quyền duyệt sắp tới + `Clock` VN trong `RequestDevSeed`), giữ an toàn tuyệt đối cho môi trường staging/prod (`@DevSeedOnly`), không đụng `payroll` (`TASK-075`) hay `asset`, và không phá bất kỳ `*IntegrationTest` hiện có nào.
 
 ## 2. Clarifications
-<!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
-     then tick it too and add "n/a: <why>" after it (e.g. "- [x] Integrations — n/a: no external calls"). An unticked box blocks verify. Add task-specific items as needed;
-     removing a standard one only warns.
-     Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
-     raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
-     only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — `DevSeedRunner` chạy toàn bộ `DevSeedStep` lúc khởi động dev dưới tài khoản quản trị hệ thống (`ROLE_SYSTEM_ADMIN`, ngữ cảnh `TenantContext.wholeGroup`). `TimesheetService.recompute` qua `AttendanceGuard.checkTimesheetUpdate` (hợp lệ với `systemAdmin`). Thông báo mẫu ghi nhận tác giả thật của công ty (`hr.<company>` cho thông báo công ty, `quanly.<company>` cho thông báo đơn vị), tương tự cách làm của `AssetDevSeed`, `CalendarDevSeed`, `CorrespondenceDevSeed`.
+- [x] Data & validation — Tất cả dữ liệu tuân ràng buộc DB & nghiệp vụ hiện hành: tiêu đề thông báo ≤ 200 ký tự, nội dung HTML lọc qua `HtmlSanitizer.clean`, `ntf_notification` dùng `NotificationService.truncate` (tiêu đề ≤ 200, nội dung ≤ 500), ràng buộc `ck_ntf_announcement_target` (`COMPANY` → `target_unit_id null`, `UNIT` → `target_unit_id != null`), `wf_delegation` thoả `to_date >= from_date`, `delegator <> delegate` và GiST không chồng ngày (`BR-12`), bảng công tháng đi qua `TimesheetService.recompute` nên tuân đầy đủ luật công chuẩn/đi muộn/về sớm (`TASK-036`).
+- [x] Edge cases — (1) Chạy lại khi DB đã có công ty: `DevSeedRunner` bỏ qua toàn bộ; đồng thời `NotificationDevSeed` kiểm `announcements.findByCompanyIdOrderByPublishedAtDesc(companyId, PageRequest.of(0, 1)).isEmpty()` và `RequestDevSeed` kiểm `delegations.existsOverlap(...)` để idempotent ngay cả khi gọi trực tiếp. (2) Thiếu `APP_SEED_PASSWORD` (`TASK-050` AC5): `IdentityDevSeed` bỏ qua tạo tài khoản nên `accountId == null` → `NotificationDevSeed` và phần uỷ quyền của `RequestDevSeed` kiểm `accountId == null` và bỏ qua công ty an toàn, không làm rollback các bước khác. (3) Khởi động dev vào tháng 1–2: `ShiftAssignment.fromDate` đặt `LocalDate.of(today.minusMonths(2).getYear(), 1, 1)` nên tháng liền trước luôn có phân ca hiệu lực. (4) Lỗi giữa chừng: rollback toàn bộ trong một transaction `REQUIRES_NEW` của `DevSeedRunner`.
+- [x] Errors — Không có người dùng cuối tương tác trực tiếp với seeder; lỗi trong bất kỳ bước nào được `DevSeedRunner` ghi log `ERROR`, rollback toàn bộ transaction và không chặn ứng dụng khởi động (`TASK-050` AC7).
+- [x] Numbers — Khối lượng bổ sung rất nhẹ: mỗi công ty demo thêm 2 `ntf_announcement` + 6 `ntf_notification` (4 `COMPANY` + 2 `UNIT`), 1 `att_timesheet` (`DRAFT`, ~20 NV × ~30 ngày ≈ 600 dòng `att_timesheet_day` batch upsert), 1 `wf_delegation`. Thời gian bổ sung ước tính < 0.5 giây, giữ tổng thời gian seed dev < 15 giây (`TASK-050`).
+- [x] State — `ntf_announcement` đã xuất bản (`publishedAt = now - 2d / now - 1d`), `ntf_notification` có cả mục đã đọc (`readAt != null`) và chưa đọc (`readAt = null`) kèm `emailSentAt = publishedAt`; `att_timesheet` trạng thái `DRAFT` (chưa chốt nên không khoá kỳ, không trừ phép); `wf_delegation` trạng thái `ACTIVE` với khoảng ngày tương lai (`today + 14` → `today + 17`) nên chưa kích hoạt chuyển hướng các đơn `PENDING` hiện tại.
+- [x] Integrations — Không gọi dịch vụ ngoài. `NotificationDevSeed` không phát sự kiện outbox `NotificationEmailRequested` (tránh gửi email giả hàng loạt vào Mailpit và tránh race bất đồng bộ `NotificationEmailListener` trong Testcontainers), không đính kèm tệp S3/ClamAV. `TimesheetService.recompute` dùng dữ liệu nội bộ trong cùng transaction `DevSeedRunner`.
+- [x] Scope — Chỉ bổ sung phần dữ liệu mẫu còn thiếu trong `notification`, `attendance`, `workflow` (thuần backend `@DevSeedOnly` + test + docs sống); loại trừ rõ ràng `payroll` (`TASK-075`), `asset`, frontend, migration DB, OpenAPI và mọi dữ liệu staging/prod (xem mục Out of scope).
+
+ASSUMPTION: Giữ nguyên số lượng ca làm (`2`), ngày lễ (`2`), phân ca đơn vị (`1`), hợp đồng (`20`/công ty gồm `4` HĐ sắp hết hạn) và `4` đơn `ANNUAL_LEAVE` hiện có ở `AttendanceDevSeed`, `EmployeeDevSeed`, `RequestDevSeed` (không thêm hợp đồng `PROBATION`, phân ca cá nhân `EMPLOYEE`, hay loại đơn khác ngoài phép năm) để không làm đổi các assertion đếm sẵn và tránh phình phạm vi không cần thiết.
+ASSUMPTION: `NotificationDevSeed` lưu trực tiếp `Announcement` và `Notification` qua repository với `emailSentAt = publishedAt` (không phát sự kiện outbox email và không đính kèm tệp S3/ClamAV) nhằm tránh ngập Mailpit lúc khởi động dev và tránh race bất đồng bộ / lệ thuộc Garage trong test tích hợp.
+ASSUMPTION: `AttendanceDevSeed` chỉ lập **1 bảng công tháng nháp (`DRAFT`) của tháng liền trước** (`YearMonth.now(VN_ZONE).minusMonths(1)`) — không chốt `CLOSED` — để có trọn tháng chấm công mà không khoá kỳ hay trừ quỹ phép mẫu của `LeaveDevSeed`.
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
 
 ## Acceptance criteria
-<!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
-     Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given … When … Then …
+- [ ] AC1 — Given DB trống, `APP_SEED_DEMO=true` và `APP_SEED_PASSWORD` hợp lệ When `DevSeedRunner` chạy Then mỗi công ty demo (`PIG`, `FEED`) có 2 `ntf_announcement` (1 `COMPANY` do `hr` đăng gửi 4 tài khoản đang làm với 2 đã đọc / 2 chưa đọc; 1 `UNIT` nhắm `managedUnit` do `quanly` đăng gửi 2 tài khoản cây đơn vị với 1 đã đọc / 1 chưa đọc), nội dung HTML đã lọc `HtmlSanitizer`, và toàn bộ `ntf_notification` mẫu có `email_sent_at != null` (không phát sự kiện outbox email).
+- [ ] AC2 — Given dữ liệu mẫu đã seed như AC1 When gọi API `/announcements` và `/notifications` bằng tài khoản demo của công ty (`hr`, `quanly`, `nhanvien`, `admin`) Then `hr` thấy đủ 2 thông báo kèm `readCount` (`2` và `1`), `nhanvien` thấy cả 2 thông báo cùng thông báo `ANNOUNCEMENT` chưa đọc ở chuông, còn `admin` và `hr` không có dòng `ntf_notification` của thông báo `UNIT`.
+- [ ] AC3 — Given DB trống và `APP_SEED_DEMO=true` When `DevSeedRunner` chạy Then mỗi công ty demo có 1 `att_timesheet` trạng thái `DRAFT` cho tháng liền trước (`YearMonth.now(VN_ZONE).minusMonths(1)`) với `att_timesheet_day` tính từ `att_punch`, `att_shift_assignment.from_date` bao phủ cửa sổ 2 tháng chấm công ngay cả trong tháng 1–2, và số lượng `att_shift` (`2`), `att_holiday` (`2`), `att_shift_assignment` (`1`) giữ nguyên.
+- [ ] AC4 — Given DB trống và `APP_SEED_DEMO=true` When `DevSeedRunner` chạy Then mỗi công ty demo có 1 `wf_delegation` trạng thái `ACTIVE` sắp tới (`from_date = today + 14`, `to_date = today + 17` theo `Asia/Ho_Chi_Minh`, `quanly` uỷ quyền cho `hr`), hiển thị ở `/delegations` của cả `quanly` và `hr`, và không làm đổi số đơn `PENDING` chờ `quanly` (`4` đơn/công ty).
+- [ ] AC5 — Given DB đã có công ty, hoặc gọi lặp `NotificationDevSeed`/`RequestDevSeed`, hoặc thiếu `APP_SEED_PASSWORD`, hoặc `APP_SEED_DEMO=false` When khởi động lại hoặc chạy seed Then không tạo dữ liệu trùng (idempotent), bỏ qua an toàn khi thiếu tài khoản demo (`accountId == null`), và không nạp bean `NotificationDevSeed` khi tắt cờ (`@DevSeedOnly`).
+- [ ] AC6 — Given thay đổi seed hoàn tất When chạy `ModularityTest`, `DevSeedIntegrationTest`, `DevSeedDisabledIntegrationTest` và `kit-run testcov` Then toàn bộ kiểm thử kiến trúc và tích hợp xanh, mọi assertion mới đều lọc trong phạm vi công ty demo (`PIG`, `FEED`) và không đụng module `payroll` hay `asset`.
 
 ## Out of scope
+- Không sửa `PayrollDevSeed`, module `payroll` (`TASK-075`), hay `AssetDevSeed` / module `asset` (tránh chồng chéo công việc song song).
+- Không seed dữ liệu ở staging/prod (`@DevSeedOnly` yêu cầu `app.seed.demo=true` và `server.servlet.session.cookie.secure=false`).
+- Không tải tệp đính kèm S3/ClamAV cho thông báo nội bộ mẫu và không bắn email outbox thật khi seed dev.
+- Không thay đổi schema DB (migration), hợp đồng OpenAPI (`docs/api/openapi.yaml`), giao diện frontend, hay bổ sung lệnh xoá/seed lại DB.
 
 ## 3. Solution
-<!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
-     one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+Tận dụng đúng kiến trúc `DevSeedStep` theo từng module (`docs/modules/shared.md`, `TASK-050`) — mỗi module chỉ chạm bảng/dịch vụ của chính mình, giữ nguyên đồ thị phụ thuộc DAG trong `.agent/rules/project/modules.md` (không cần migration, không đổi OpenAPI, không sửa production service):
+
+1. **Thêm `NotificationDevSeed` (`order = 90`, `@Component`, `@DevSeedOnly`)** tại `backend/src/main/java/vn/hrmpig/notification/internal/service/NotificationDevSeed.java`:
+   - Tiêm 5 dependency: `AnnouncementRepository`, `NotificationRepository`, `OrganizationFacade`, `EmployeeFacade`, `Clock` (≤ 5 tham số, đạt chuẩn PMD).
+   - Đặt `order = 90` (cuối chuỗi `DevSeedStep`, sau `CalendarDevSeed = 85`, khớp vị trí đáy DAG của module `notification`).
+   - Với mỗi `company` trong `context.companyCodes()`:
+     - Kiểm tra idempotency: nếu `!announcements.findByCompanyIdOrderByPublishedAtDesc(companyId, PageRequest.of(0, 1)).isEmpty()` → `continue`.
+     - Tra `hr`, `manager` (`DevSeedContext.MANAGER_PREFIX`), `staff` (`DevSeedContext.STAFF_PREFIX`) qua `employees.profile(context.accountHolder(company, prefix))`. Nếu thiếu `hr`/`manager` hoặc `accountId() == null` → `continue` (an toàn khi thiếu `APP_SEED_PASSWORD`).
+     - Lấy danh sách nhân sự đang làm hợp lệ qua `employees.activeEmployees(companyId)` theo đúng tiêu chí của `AnnouncementTargetResolver` (`accountId != null && working && (leavingOn == null || !leavingOn.isBefore(today))`).
+     - **Thông báo 1 (`COMPANY`):** tác giả `hr`, `publishedAt = now - 2 days`, nội dung HTML đã lọc qua `HtmlSanitizer.clean(...)`, gửi toàn bộ tài khoản hợp lệ của công ty (`4` người); lưu `Announcement` và các `Notification` (`NotificationKind.ANNOUNCEMENT`, `link = "/announcements/" + id`, `announcementId = id`, `emailSentAt = publishedAt`), đánh dấu `readAt = now - 1 day` cho `hr` và `manager` (`2/4` đã đọc), để `admin` và `staff` chưa đọc.
+     - **Thông báo 2 (`UNIT`):** nhắm `unitId = context.managedUnit(company)`, tên đơn vị lấy từ `organization.unitNames(List.of(unitId))`, tập người nhận lọc theo `organization.unitSubtree(unitId)` (`quanly` + `nhanvien` = `2` người), tác giả `manager`, `publishedAt = now - 1 day`, nội dung lọc `HtmlSanitizer.clean(...)`; lưu `Announcement` và `Notification` (`emailSentAt = publishedAt`), đánh dấu `readAt = publishedAt` cho `manager` (`1/2` đã đọc), để `staff` chưa đọc.
+2. **Mở rộng `AttendanceDevSeed` (`order = 45`)** tại `backend/src/main/java/vn/hrmpig/attendance/internal/service/AttendanceDevSeed.java`:
+   - Tiêm thêm `TimesheetService` (cùng module `vn.hrmpig.attendance`, nội bộ `internal.service.timesheet`).
+   - Đổi `ShiftAssignment.fromDate` từ `LocalDate.of(year, 1, 1)` sang `LocalDate.of(today.minusMonths(2).getYear(), 1, 1)` để khớp cửa sổ 2 tháng chấm công ngay cả khi dev chạy vào tháng 1–2.
+   - Đổi `punches.saveAll(batch)` thành `punches.saveAllAndFlush(batch)` rồi gọi `timesheetService.recompute(companyId, YearMonth.from(today).minusMonths(1))` để tính 1 bảng công tháng `DRAFT` cho tháng liền trước (đủ trọn tháng chấm công, không khoá kỳ, không trừ phép).
+3. **Mở rộng `RequestDevSeed` (`order = 60`)** tại `backend/src/main/java/vn/hrmpig/workflow/internal/service/RequestDevSeed.java`:
+   - Tiêm thêm `OrganizationFacade`, `DelegationRepository`, `Clock` (đặt `@SuppressWarnings("PMD.ExcessiveParameterList")` cho constructor 7 tham số theo quy ước sẵn có).
+   - Thay `LocalDate.now()` bằng `LocalDate.now(clock.withZone(VN_ZONE))` (`Asia/Ho_Chi_Minh`, đồng nhất với `TASK-085`).
+   - Sau khi seed 4 đơn `ANNUAL_LEAVE` (có guard `staff.accountId() == null || manager.accountId() == null`), seed thêm 1 `Delegation` sắp tới (`quanly` → `hr`, `fromDate = today.plusDays(14)`, `toDate = today.plusDays(17)`, `ACTIVE`) nếu `hr != null && hr.accountId() != null` và `!delegations.existsOverlap(companyId, manager.accountId(), fromDate, toDate)`.
+4. **Kiểm thử & tài liệu sống:**
+   - Thêm unit test `NotificationDevSeedTest` (chứng minh AC1, AC5 — idempotency, thiếu tài khoản, lọc nhân viên nghỉ việc, `order = 90`).
+   - Mở rộng `DevSeedIntegrationTest` (chứng minh AC1–AC6 — lọc chặt theo công ty `PIG`/`FEED` theo bài học `LESSONS.md` 2026-12-14, bổ sung các bảng mới vào `totals()` của `skipsWhenCompaniesExist`).
+   - Cập nhật tài liệu sống: `docs/modules/notification.md`, `docs/modules/attendance.md`, `docs/modules/workflow.md`, `docs/modules/shared.md`.
+
+**Ước lượng quy mô:** ~300–350 LOC (gồm cả unit + integration test và docs sống) — gọn trong ngân sách `size M` và triển khai rất nhanh sau khi kế hoạch được duyệt.
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+- **Gọi trực tiếp `AnnouncementService.publish(...)` trong `NotificationDevSeed`:** Bị loại vì 3 lý do: (1) `AnnouncementService.publish` lấy tác giả từ `guard.caller()` — trong `DevSeedRunner` là `admin@hrm.local` (không có hồ sơ nhân viên) nên tác giả hiển thị thành email thay vì HR/Quản lý của công ty; (2) gọi `createAndQueueEmails` phát hàng loạt sự kiện `NotificationEmailRequested` ra outbox, vừa làm ngập Mailpit khi dựng dev vừa tạo bất đồng bộ sau commit dễ gây race/nhiễu trong `DevSeedIntegrationTest`; (3) không cho đặt mốc `publishedAt` lệch nhau và trạng thái đã đọc mẫu (`readCount > 0`) để minh hoạ màn hình quản trị thông báo.
+- **Seed bảng công tháng đã chốt (`CLOSED`) hoặc tháng hiện tại:** Bị loại vì chốt tháng (`CLOSED`) sẽ khoá kỳ và trừ phép năm (ảnh hưởng quỹ phép mẫu của `LeaveDevSeed`), còn tháng hiện tại có thể mới có 0 ngày chấm công nếu dev khởi động vào ngày mùng 1 đầu tháng; tháng liền trước ở trạng thái `DRAFT` luôn có trọn 1 tháng chấm công mà vẫn an toàn.
+- **Seed uỷ quyền duyệt đang hiệu lực ngay hôm nay (`fromDate <= today <= toDate`):** Bị loại vì sẽ chuyển hướng các đơn `PENDING` hiện tại từ `quanly` sang `hr`, phá vỡ kịch bản demo "quản lý duyệt đơn nhân viên phòng mình" và phá assertion `seededRequestWaitsForManager` của `DevSeedIntegrationTest`. Uỷ quyền sắp tới (`today + 14`..`today + 17`) vừa có dữ liệu thật trên `/delegations` của cả `quanly` và `hr`, vừa không làm lệch luồng duyệt hôm nay.
+- **Chèn SQL cố định qua Flyway `R__seed`:** Bị loại theo quyết định `TASK-050` — bỏ qua `HtmlSanitizer`, kiểm tra nghiệp vụ `TimesheetService`, và mang rủi ro chạy nhầm trên staging/prod.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- **Backend — mới:**
+  - `backend/src/main/java/vn/hrmpig/notification/internal/service/NotificationDevSeed.java` (bảng `ntf_announcement`, `ntf_notification`)
+  - `backend/src/test/java/vn/hrmpig/notification/internal/service/NotificationDevSeedTest.java`
+- **Backend — sửa:**
+  - `backend/src/main/java/vn/hrmpig/attendance/internal/service/AttendanceDevSeed.java` (bảng `att_shift_assignment`, `att_timesheet`, `att_timesheet_day`)
+  - `backend/src/main/java/vn/hrmpig/workflow/internal/service/RequestDevSeed.java` (bảng `wf_delegation`, múi giờ `Clock`)
+  - `backend/src/test/java/vn/hrmpig/identity/internal/service/DevSeedIntegrationTest.java`
+- **Docs sống:**
+  - `docs/modules/notification.md`, `docs/modules/attendance.md`, `docs/modules/workflow.md`, `docs/modules/shared.md`, `docs/qa/TASK-082.md`
+- **Phụ thuộc bị ảnh hưởng:** Không đổi Public API (`*Facade`), không đổi ranh giới module trong `.agent/rules/project/modules.md`, không đụng `payroll` (`TASK-075`), `asset`, migration, OpenAPI hay frontend.
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- **Xung đột ngữ nghĩa với `*IntegrationTest` khác trên Postgres Testcontainer dùng chung (bài học `LESSONS.md` 2026-12-14 & 2026-12-16):**
+  - *Phát hiện & phòng ngừa:* Toàn bộ assertion mới trong `DevSeedIntegrationTest` chỉ đếm trong phạm vi `company_id in ('PIG', 'FEED')` và lọc đúng `kind = 'ANNOUNCEMENT'` / tháng `prevMonth`. Đã rà soát `AnnouncementIntegrationTest`, `NotificationIntegrationTest`, `TimesheetIntegrationTest`, `PunchLocationPurgeIntegrationTest`, `DelegationIntegrationTest`: mọi test khác đều tạo công ty mới cô lập theo `company_id` và không bật `app.seed.demo=true`. Chạy đầy đủ `.agent/scripts/kit-run testcov` để xác nhận.
+- **Deadlock `HikariPool` hoặc race bất đồng bộ từ `@ApplicationModuleListener` (`LESSONS.md` 2026-12-16):**
+  - *Phát hiện & phòng ngừa:* `NotificationDevSeed` không phát `NotificationEmailRequested` ra outbox (đặt sẵn `emailSentAt = publishedAt`), và `TimesheetService.recompute` chạy đồng bộ trên giao dịch hiện có của `DevSeedRunner` cho tháng liền trước (không trùng tháng của các đơn nghỉ phép tương lai trong `RequestDevSeed`).
+- **Lệch múi giờ UTC (CI) vs `Asia/Ho_Chi_Minh` (`TASK-085`):**
+  - *Phát hiện & phòng ngừa:* Tất cả phép tính ngày/tháng trong `NotificationDevSeed`, `AttendanceDevSeed`, `RequestDevSeed` và test đều neo rõ `ZoneId.of("Asia/Ho_Chi_Minh")` với `Clock`.
+- **Vi phạm PMD `ExcessiveParameterList` / `CyclomaticComplexity` (`LESSONS.md` 2026-12-13):**
+  - *Phát hiện & phòng ngừa:* Chạy `.agent/scripts/kit-run format_check lint` trước mỗi checkpoint; tách helper nhỏ trong `NotificationDevSeed`.
+- **Rollback:** Không có migration DB nên rollback tức thì bằng `kit-task rollback` hoặc tắt cờ `APP_SEED_DEMO=false`.
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. **Slice 1 (~170 LOC): `NotificationDevSeed` + `NotificationDevSeedTest` (TDD Red → Green cho AC1, AC5)** — viết `NotificationDevSeedTest` (red), cài đặt `NotificationDevSeed` (`order = 90`, `@DevSeedOnly`), xác minh `NotificationDevSeedTest` + `ModularityTest` + `kit-run format_check lint` xanh → checkpoint.
+2. **Slice 2 (~140 LOC): Mở rộng `AttendanceDevSeed` (bảng công tháng `DRAFT` liền trước + `fromDate` đầu năm), `RequestDevSeed` (uỷ quyền sắp tới + `Clock` VN) và `DevSeedIntegrationTest` (TDD Red → Green cho AC1–AC6)** — bổ sung test tích hợp ở `DevSeedIntegrationTest` (red), cập nhật `AttendanceDevSeed` và `RequestDevSeed` (green), xác minh `DevSeedIntegrationTest`, `DevSeedDisabledIntegrationTest`, `kit-run check` → checkpoint.
+3. **Slice 3 (~40 LOC): Tài liệu sống, đối soát QA, rà soát code & `kit-run testcov`** — cập nhật `docs/modules/{notification,attendance,workflow,shared}.md`, đánh dấu `pass` trên `docs/qa/TASK-082.md`, chạy `kit-review` + `kit-run testcov` + `kit-task verify` → checkpoint.
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-082.md (create: .agent/scripts/kit-new testplan TASK-082) — part of the plan the human approves (size S: before verify).
-     Tests are written and seen failing BEFORE the code. -->
+Xem ma trận ca kiểm thử chi tiết (TC-01…TC-08) tại [docs/qa/TASK-082.md](../../docs/qa/TASK-082.md). Các bài test (`NotificationDevSeedTest` và bổ sung trong `DevSeedIntegrationTest`) được viết và chứng kiến đỏ trước khi cài đặt code.
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. Slice 1: Viết `NotificationDevSeedTest` (red) → cài đặt `NotificationDevSeed` (`order = 90`, `@DevSeedOnly`) → chạy `NotificationDevSeedTest`, `ModularityTest`, `kit-run format_check lint` → `kit-task checkpoint`.
+2. Slice 2: Bổ sung ca kiểm thử vào `DevSeedIntegrationTest` (red) → cập nhật `AttendanceDevSeed` (`fromDate` + `TimesheetService.recompute` tháng liền trước `DRAFT`) và `RequestDevSeed` (`Clock` VN + 1 `wf_delegation` sắp tới) → chạy `kit-run check` + `DevSeedIntegrationTest` + `DevSeedDisabledIntegrationTest` → `kit-task checkpoint`.
+3. Slice 3: Cập nhật `docs/modules/{notification,attendance,workflow,shared}.md` và `docs/qa/TASK-082.md`, thực hiện `kit-review`, chạy `kit-run testcov` và `kit-task verify` → `kit-task checkpoint`.
 
 ## 7. Result
 <!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
@@ -110,6 +173,7 @@ done:
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 10:11 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-082.md
 - 2026-12-17 10:03 — started in worktree ../HRM-TASK-082 on feature/TASK-082-bo-sung-du-lieu-mau-dev-ca-lam-xep-ca-ch (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
