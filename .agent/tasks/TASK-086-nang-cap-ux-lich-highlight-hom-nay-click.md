@@ -148,6 +148,7 @@ Xem ma trận ca kiểm thử chi tiết tại [docs/qa/TASK-086.md](../../docs/
 - Thuần frontend, không có Flyway migration hay thay đổi OpenAPI contract → rollback an toàn bằng revert PR hoặc `kit-task rollback`.
 
 ## Progress log
+- 2026-12-17 11:58 — checkpoint cp-2: implement calendar UX upgrade, hourly time-grid, drag-drop, and useUnits dedupe
 - 2026-12-17 11:50 — checkpoint cp-1: plan and QA test matrix approved
 - 2026-12-17 11:50 — Plan approved by Tùng Nguyễn
 - 2026-12-17 11:41 — started in worktree ../HRM-TASK-086 on feature/TASK-086-nang-cap-ux-lich-highlight-hom-nay-click (base: origin/develop)

@@ -1,24 +1,24 @@
 import { Alert, DatePicker, Form, Input, Modal, Radio, Select, Switch, TimePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DATE_FORMAT, TIME_FORMAT, fromIsoDate, toIsoDate } from '../../../shared/ui/dates';
+import { useUnits } from '../../organization';
 import {
   calendarErrorKey,
   useCalendarEmployees,
-  useCalendarUnits,
   type CalendarAudienceType,
   type CalendarEventDetail,
   type CalendarEventRequest,
   type CalendarEventScope,
   type RecurrenceRule,
 } from '../api/useCalendarApi';
-import { toVnIsoInstant, vnDateKey, vnTimeText } from './calendarUtils';
+import { toVnIsoInstant, vnDateKey, vnTimeText, type DraftSlot } from './calendarUtils';
 
 interface EventFormModalProps {
   open: boolean;
   companyId: string | undefined;
-  anchorDate: Dayjs;
+  initialSlot: DraftSlot;
   canCreateCompany: boolean;
   editing: CalendarEventDetail | null;
   pending: boolean;
@@ -69,18 +69,21 @@ function editInitialValues(editing: CalendarEventDetail): FormValues {
   };
 }
 
-function defaultInitialValues(anchorDate: Dayjs): FormValues {
-  const baseDay = anchorDate.startOf('day');
+function defaultInitialValues(slot: DraftSlot): FormValues {
+  const baseDay = slot.date.startOf('day');
+  const startHour = slot.startHour ?? 9;
+  const endTime =
+    startHour >= 23 ? baseDay.hour(23).minute(59) : baseDay.hour(startHour + 1).minute(0);
   return {
     scope: 'PERSONAL',
     title: '',
     description: '',
     location: '',
-    allDay: false,
+    allDay: slot.allDay ?? false,
     startDate: baseDay,
-    startTime: baseDay.hour(9).minute(0),
+    startTime: baseDay.hour(startHour).minute(0),
     endDate: baseDay,
-    endTime: baseDay.hour(10).minute(0),
+    endTime,
     recurrenceRule: 'NONE',
     recurrenceUntil: undefined,
     remindMinutesBefore: 15,
@@ -247,7 +250,7 @@ function AudienceFields({
 }): ReactElement {
   const { t } = useTranslation();
   const loadInvitees = audienceType === 'TARGETED';
-  const units = useCalendarUnits(companyId, loadInvitees);
+  const units = useUnits(loadInvitees ? companyId : undefined);
   const employees = useCalendarEmployees(companyId, loadInvitees);
 
   return (
@@ -340,9 +343,19 @@ function CoreEventFields({
   );
 }
 
+function useSyncFormValues(
+  form: ReturnType<typeof Form.useForm<FormValues>>[0],
+  initialValues: FormValues,
+): void {
+  useEffect(() => {
+    form.resetFields();
+    form.setFieldsValue(initialValues);
+  }, [form, initialValues]);
+}
+
 function EventFormBody({
   companyId,
-  anchorDate,
+  initialSlot,
   canCreateCompany,
   editing,
   submitError,
@@ -350,7 +363,7 @@ function EventFormBody({
   onSubmit,
 }: {
   companyId: string | undefined;
-  anchorDate: Dayjs;
+  initialSlot: DraftSlot;
   canCreateCompany: boolean;
   editing: CalendarEventDetail | null;
   submitError: Error | null;
@@ -359,6 +372,11 @@ function EventFormBody({
 }): ReactElement {
   const { t } = useTranslation();
   const [validationMsg, setValidationMsg] = useState<string | null>(null);
+  const initialValues = useMemo(
+    () => (editing ? editInitialValues(editing) : defaultInitialValues(initialSlot)),
+    [editing, initialSlot],
+  );
+  useSyncFormValues(form, initialValues);
   const scope = Form.useWatch('scope', form);
   const allDay = Form.useWatch('allDay', form);
   const recurrenceRule = Form.useWatch('recurrenceRule', form);
@@ -383,7 +401,7 @@ function EventFormBody({
       <Form<FormValues>
         form={form}
         layout="vertical"
-        initialValues={editing ? editInitialValues(editing) : defaultInitialValues(anchorDate)}
+        initialValues={initialValues}
         onFinish={handleFinish}
       >
         <ScopeField showSelector={canCreateCompany && !editing} />
@@ -396,10 +414,16 @@ function EventFormBody({
   );
 }
 
+function draftSlotKey(slot: DraftSlot): string {
+  const hour = slot.startHour !== undefined ? String(slot.startHour) : 'd';
+  const allDay = slot.allDay ? '1' : '0';
+  return `new-${slot.date.format('YYYY-MM-DD')}-${hour}-${allDay}`;
+}
+
 export function EventFormModal({
   open,
   companyId,
-  anchorDate,
+  initialSlot,
   canCreateCompany,
   editing,
   pending,
@@ -428,9 +452,9 @@ export function EventFormModal({
     >
       {open && (
         <EventFormBody
-          key={editing ? editing.id : `new-${anchorDate.format('YYYY-MM-DD')}`}
+          key={editing ? editing.id : draftSlotKey(initialSlot)}
           companyId={companyId}
-          anchorDate={anchorDate}
+          initialSlot={initialSlot}
           canCreateCompany={canCreateCompany}
           editing={editing}
           submitError={submitError}

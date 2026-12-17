@@ -2261,6 +2261,9 @@ export const vi = {
     views: { day: 'Ngày', week: 'Tuần', month: 'Tháng', today: 'Hôm nay' },
     actions: {
       create: 'Sự kiện',
+      createOnDate: 'Thêm lịch ngày {{date}}',
+      createAtSlot: 'Thêm lịch ngày {{date}} lúc {{time}}',
+      createAllDay: 'Thêm lịch cả ngày {{date}}',
       edit: 'Sửa sự kiện',
       delete: 'Xoá sự kiện',
       save: 'Lưu sự kiện',
@@ -2320,9 +2323,19 @@ export const vi = {
       deleteConfirm: 'Xoá sự kiện "{{title}}"?',
       deleteDescription: 'Thao tác này sẽ xoá sự kiện và mọi lượt lặp liên quan.',
     },
+    drag: {
+      confirmTitle: 'Chuyển "{{title}}" sang {{target}}?',
+      confirmDescription: 'Thời lượng và danh sách người tham dự của sự kiện sẽ được giữ nguyên.',
+      confirmRecurringDescription:
+        'Sự kiện lặp này sẽ dời toàn bộ chuỗi lặp (gồm ngày bắt đầu, kết thúc và hạn lặp nếu có).',
+      confirmAction: 'Chuyển lịch',
+      unchanged: '"{{title}}" đã ở đúng thời điểm này',
+      meetingReadOnly: 'Lịch họp gắn với đặt phòng — chỉnh sửa tại trang Phòng họp',
+    },
     done: {
       create: 'Đã tạo sự kiện "{{title}}"',
       update: 'Đã cập nhật sự kiện "{{title}}"',
+      move: 'Đã chuyển lịch sự kiện "{{title}}"',
       delete: 'Đã xoá sự kiện "{{title}}"',
     },
     empty: 'Chưa có sự kiện nào trong khoảng thời gian này',
@@ -2339,6 +2352,7 @@ export const vi = {
       invalidRecurrence: 'Cấu hình lặp sự kiện không hợp lệ',
       invalidAudience: 'Vui lòng chọn đơn vị hoặc nhân viên hợp lệ thuộc công ty',
       conflict: 'Sự kiện vừa được người khác thay đổi, vui lòng tải lại',
+      managedByBooking: 'Sự kiện gắn với lượt đặt phòng, vui lòng sửa tại trang Phòng họp',
       forbidden: 'Bạn không có quyền thao tác sự kiện công ty',
       notFound: 'Không tìm thấy sự kiện',
       failed: 'Không tải được dữ liệu lịch, vui lòng thử lại',
