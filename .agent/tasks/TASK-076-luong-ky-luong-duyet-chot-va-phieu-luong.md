@@ -15,7 +15,7 @@ branch: feature/TASK-076-luong-ky-luong-duyet-chot-va-phieu-luong
 worktree: ../HRM-TASK-076
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-17 23:02
 started: 2026-12-17
 done:
 ---
@@ -78,10 +78,10 @@ Source: US-34 (`docs/ba/stories/US-34-lap-ky-luong-va-ra-soat.md`), US-35 (`docs
 | 1 | Mẫu file chi lương ngân hàng gồm những cột nào và có cần cấu hình linh hoạt theo ngân hàng không? | Dùng mẫu cột chuẩn (`Mã NV`, `Họ tên`, `Số TK`, `Ngân hàng`, `Chi nhánh`, `Thực lĩnh`, `Nội dung CK`) kèm cấu hình cột linh hoạt theo từng ngân hàng (lưu cấu hình mẫu cột ngân hàng để HR chọn khi xuất Excel chi lương). | Tùng Nguyễn / 2026-12-17 |
 | 2 | Bộ số liệu đối chiếu để kiểm chứng `NFR-08` lấy từ nguồn nào? | Dùng bộ số liệu đối chiếu tổng hợp chuẩn luật Việt Nam hiện hành (BHXH 8%/BHYT 1,5%/BHTN 1%, giảm trừ bản thân / người phụ thuộc, thuế TNCN luỹ tiến 7 bậc theo bảng hiệu lực) để kiểm chứng khớp 100% tới đơn vị đồng; giữ cơ chế dễ dàng bổ sung file đối chiếu thật từ HR sau này. | Tùng Nguyễn / 2026-12-17 |
 
-- ASSUMPTION: Xuất PDF tiếng Việt dùng `openpdf:3.0.5` + `openpdf-fonts-extra:3.0.5` (Liberation Sans `IDENTITY_H`), sinh trực tiếp không lưu S3.
-- ASSUMPTION: NV chưa có hồ sơ lương vẫn tạo `pay_payslip` với lương `0` và cờ `missingSalaryProfile=true` để HR bổ sung rồi Tính lại.
-- ASSUMPTION: Chốt/mở lại kỳ lương cần `PAYROLL:APPROVE` + `SENSITIVE:VIEW` (toàn công ty); `PAYROLL_RUN` bắt buộc ≥ 1 bước duyệt hoạt động.
-- ASSUMPTION: `pay_run` chụp bất biến `timesheet_version`; không chặn mở lại bảng công, HR bấm Tính lại kỳ `DRAFT` để cập nhật.
+- CONFIRMED: Xuất PDF tiếng Việt dùng `openpdf:3.0.5` + `openpdf-fonts-extra:3.0.5` (Liberation Sans `IDENTITY_H`), sinh trực tiếp không lưu S3. (Tùng Nguyễn, 2026-12-17)
+- CONFIRMED: NV chưa có hồ sơ lương vẫn tạo `pay_payslip` với lương `0` và cờ `missingSalaryProfile=true` để HR bổ sung rồi Tính lại. (Tùng Nguyễn, 2026-12-17)
+- CONFIRMED: Chốt/mở lại kỳ lương cần `PAYROLL:APPROVE` + `SENSITIVE:VIEW` (toàn công ty); `PAYROLL_RUN` bắt buộc ≥ 1 bước duyệt hoạt động. (Tùng Nguyễn, 2026-12-17)
+- CONFIRMED: `pay_run` chụp bất biến `timesheet_version`; không chặn mở lại bảng công, HR bấm Tính lại kỳ `DRAFT` để cập nhật. (Tùng Nguyễn, 2026-12-17)
 
 ## Acceptance criteria
 - [ ] AC1 — Given bảng công tháng 3 đã chốt When tôi lập kỳ lương tháng 3 Then mọi nhân viên của công ty có dòng lương tính theo bảng công thức hiện hành
@@ -272,6 +272,8 @@ Xem ma trận kiểm thử đầy đủ (Core 6 Test Matrix, ánh xạ từng `A
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-17 23:02 — checkpoint cp-2: confirm 4 assumptions and plan-ok
+- 2026-12-17 23:02 — Plan approved by Tùng Nguyễn
 - 2026-12-17 22:59 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-076.md
 - 2026-12-17 22:47 — started in worktree ../HRM-TASK-076 on feature/TASK-076-luong-ky-luong-duyet-chot-va-phieu-luong (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
