@@ -1,7 +1,7 @@
 ---
 id: TASK-076
 title: Lương: kỳ lương, duyệt chốt và phiếu lương
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: [payroll, ui]
@@ -277,6 +277,7 @@ Hoàn thành trọn vẹn toàn bộ 12 slice (backend + Redis Streams + DB RLS/
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-18 01:16 — finished, PR to develop
 - 2026-12-18 01:11 — checkpoint cp-29: split TC-11/TC-12 automated test refs one per row in QA matrix
 - 2026-12-18 01:10 — checkpoint cp-28: record code and security review for TASK-076
 - 2026-12-18 01:10 — Review: BLOCKER 1 fixed (SmartLifecycle) · MAJOR 3 fixed (adjustment timesheet guard, PDF/header safety, FE modals/360px) · MINOR 2 noted — by code-reviewer [code aa67ba02a4e9]
