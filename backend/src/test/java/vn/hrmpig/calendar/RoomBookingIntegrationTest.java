@@ -235,36 +235,150 @@ class RoomBookingIntegrationTest extends RoomBookingTestBase {
   @Test
   void concurrentOverlapOnlyOneWins() throws Exception {
     String roomId = createRoom("Họp 1", false);
-    Map<String, Object> first = booking(roomId, "A", at(14, 0), at(15, 0), List.of(), null);
-    Map<String, Object> second = booking(roomId, "B", at(14, 30), at(15, 30), List.of(), null);
-    CountDownLatch go = new CountDownLatch(1);
     ExecutorService pool = Executors.newFixedThreadPool(2);
     try {
-      List<Callable<Integer>> calls = new ArrayList<>();
-      calls.add(() -> {
-        go.await();
-        return firstStaffClient
-            .post("/api/v1/companies/" + companyId + "/room-bookings", fx.write(first))
-            .statusCode();
-      });
-      calls.add(() -> {
-        go.await();
-        return secondStaffClient
-            .post("/api/v1/companies/" + companyId + "/room-bookings", fx.write(second))
-            .statusCode();
-      });
-      List<Future<Integer>> futures = new ArrayList<>();
-      for (Callable<Integer> c : calls) {
-        futures.add(pool.submit(c));
+      for (int round = 0; round < 5; round++) {
+        int startHour = 8 + round * 2;
+        Map<String, Object> first =
+            booking(roomId, "A-" + round, at(startHour, 0), at(startHour + 1, 0), List.of(), null);
+        Map<String, Object> second =
+            booking(
+                roomId, "B-" + round, at(startHour, 30), at(startHour + 1, 30), List.of(), null);
+        List<HttpResponse<String>> responses =
+            runConcurrently(
+                pool,
+                () ->
+                    firstStaffClient.post(
+                        "/api/v1/companies/" + companyId + "/room-bookings", fx.write(first)),
+                () ->
+                    secondStaffClient.post(
+                        "/api/v1/companies/" + companyId + "/room-bookings", fx.write(second)));
+        assertThat(responses)
+            .extracting(HttpResponse::statusCode)
+            .containsExactlyInAnyOrder(201, 409);
+        HttpResponse<String> loser =
+            responses.stream().filter(r -> r.statusCode() == 409).findFirst().orElseThrow();
+        JsonNode problem = fx.read(loser);
+        assertThat(problem.get("code").asString()).isEqualTo("CAL_BOOKING_CONFLICT");
+        assertThat(problem.get("suggestions")).isNotEmpty();
       }
-      go.countDown();
-      List<Integer> codes = new ArrayList<>();
-      for (Future<Integer> f : futures) {
-        codes.add(f.get());
-      }
-      assertThat(codes).containsExactlyInAnyOrder(201, 409);
     } finally {
       pool.shutdownNow();
     }
+  }
+
+  @Test
+  void concurrentMoveToSameSlotOnlyOneWins() throws Exception {
+    String roomId = createRoom("Họp 1", false);
+    JsonNode bookingA = fx.read(book(firstStaffClient, roomId, at(8, 0), at(9, 0), List.of()));
+    JsonNode bookingB = fx.read(book(secondStaffClient, roomId, at(10, 0), at(11, 0), List.of()));
+    String idA = bookingA.get("id").asString();
+    String idB = bookingB.get("id").asString();
+    Map<String, Object> moveA =
+        booking(
+            roomId, "Move A", at(14, 0), at(15, 0), List.of(), bookingA.get("version").asLong());
+    Map<String, Object> moveB =
+        booking(
+            roomId, "Move B", at(14, 30), at(15, 30), List.of(), bookingB.get("version").asLong());
+    ExecutorService pool = Executors.newFixedThreadPool(2);
+    try {
+      List<HttpResponse<String>> responses =
+          runConcurrently(
+              pool,
+              () -> firstStaffClient.put("/api/v1/room-bookings/" + idA, fx.write(moveA)),
+              () -> secondStaffClient.put("/api/v1/room-bookings/" + idB, fx.write(moveB)));
+      assertThat(responses)
+          .extracting(HttpResponse::statusCode)
+          .containsExactlyInAnyOrder(200, 409);
+      HttpResponse<String> loser =
+          responses.stream().filter(r -> r.statusCode() == 409).findFirst().orElseThrow();
+      JsonNode problem = fx.read(loser);
+      assertThat(problem.get("code").asString()).isEqualTo("CAL_BOOKING_CONFLICT");
+      assertThat(problem.get("suggestions")).isNotEmpty();
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
+  void concurrentCrossRoomSwapDoesNotDeadlock() throws Exception {
+    String roomA = createRoom("Họp 1", false);
+    String roomB = createRoom("Họp 2", false);
+    JsonNode bookingA = fx.read(book(firstStaffClient, roomA, at(8, 0), at(9, 0), List.of()));
+    JsonNode bookingB = fx.read(book(secondStaffClient, roomB, at(8, 0), at(9, 0), List.of()));
+    String idA = bookingA.get("id").asString();
+    String idB = bookingB.get("id").asString();
+    long versionA = bookingA.get("version").asLong();
+    long versionB = bookingB.get("version").asLong();
+    String currentRoomA = roomA;
+    String currentRoomB = roomB;
+    ExecutorService pool = Executors.newFixedThreadPool(2);
+    try {
+      for (int round = 0; round < 3; round++) {
+        String targetA = currentRoomB;
+        String targetB = currentRoomA;
+        int startHour = 10 + round * 2;
+        Map<String, Object> swapA =
+            booking(
+                targetA,
+                "Swap A-" + round,
+                at(startHour, 0),
+                at(startHour + 1, 0),
+                List.of(),
+                versionA);
+        Map<String, Object> swapB =
+            booking(
+                targetB,
+                "Swap B-" + round,
+                at(startHour, 0),
+                at(startHour + 1, 0),
+                List.of(),
+                versionB);
+        List<HttpResponse<String>> responses =
+            runConcurrently(
+                pool,
+                () -> firstStaffClient.put("/api/v1/room-bookings/" + idA, fx.write(swapA)),
+                () -> secondStaffClient.put("/api/v1/room-bookings/" + idB, fx.write(swapB)));
+        assertThat(responses).extracting(HttpResponse::statusCode).containsExactly(200, 200);
+        versionA = fx.read(responses.get(0)).get("version").asLong();
+        versionB = fx.read(responses.get(1)).get("version").asLong();
+        currentRoomA = targetA;
+        currentRoomB = targetB;
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  private static List<HttpResponse<String>> runConcurrently(
+      ExecutorService pool,
+      Callable<HttpResponse<String>> first,
+      Callable<HttpResponse<String>> second)
+      throws Exception {
+    CountDownLatch ready = new CountDownLatch(2);
+    CountDownLatch go = new CountDownLatch(1);
+    List<Callable<HttpResponse<String>>> tasks =
+        List.of(
+            () -> {
+              ready.countDown();
+              go.await();
+              return first.call();
+            },
+            () -> {
+              ready.countDown();
+              go.await();
+              return second.call();
+            });
+    List<Future<HttpResponse<String>>> futures = new ArrayList<>(2);
+    for (Callable<HttpResponse<String>> task : tasks) {
+      futures.add(pool.submit(task));
+    }
+    ready.await();
+    go.countDown();
+    List<HttpResponse<String>> results = new ArrayList<>(2);
+    for (Future<HttpResponse<String>> future : futures) {
+      results.add(future.get());
+    }
+    return results;
   }
 }
