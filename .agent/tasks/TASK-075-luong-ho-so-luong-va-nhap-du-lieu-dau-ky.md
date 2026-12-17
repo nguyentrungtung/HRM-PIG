@@ -181,6 +181,7 @@ Xem chi tiết tại [docs/qa/TASK-075.md](../../docs/qa/TASK-075.md) (12 ca ki�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 10:35 — checkpoint cp-4: Slice 3: asset opening import, OpenAPI, schema.d.ts
 - 2026-12-17 10:30 — checkpoint cp-3: Slice 2: salary opening import, PayrollFacade, DryRun
 - 2026-12-17 10:20 — checkpoint cp-2: Slice 1: salary DB, CRUD, AES-GCM encryption, audit
 - 2026-12-17 10:04 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-075.md (approved)

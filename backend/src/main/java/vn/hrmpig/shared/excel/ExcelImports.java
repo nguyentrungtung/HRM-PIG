@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CellType;
@@ -42,6 +43,7 @@ public final class ExcelImports {
 
   private static final DateTimeFormatter VN_DATE =
       DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT);
+  private static final Pattern GROUPED_COMMA = Pattern.compile("^\\d{1,3}(,\\d{3})+$");
 
   private ExcelImports() {}
 
@@ -189,6 +191,30 @@ public final class ExcelImports {
     try {
       return new BigDecimal(text.replace(',', '.'));
     } catch (NumberFormatException e) {
+      return null;
+    }
+  }
+
+  /**
+   * A non-negative whole number in {@code [0, max]} (accepts comma-grouped thousands like {@code
+   * 10,000,000}); null when invalid or out of range.
+   */
+  public static Long wholeLong(String text, long max) {
+    if (text == null) {
+      return null;
+    }
+    String cleaned = text.strip().replace(" ", "");
+    BigDecimal num =
+        GROUPED_COMMA.matcher(cleaned).matches()
+            ? new BigDecimal(cleaned.replace(",", ""))
+            : number(cleaned);
+    if (num == null || num.signum() < 0 || num.stripTrailingZeros().scale() > 0) {
+      return null;
+    }
+    try {
+      long value = num.longValueExact();
+      return value <= max ? value : null;
+    } catch (ArithmeticException ex) {
       return null;
     }
   }

@@ -4353,6 +4353,54 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "404": { $ref: "#/components/responses/Problem" }
+  /asset-opening-import-template:
+    get:
+      tags: [asset]
+      operationId: downloadAssetOpeningImportTemplate
+      summary: Excel template for opening assets
+      description: >-
+        The .xlsx template with header columns and sheet "Hướng dẫn" describing each column (US-53, BR-44).
+        Requires an authenticated caller.
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/assets/opening-imports:
+    post:
+      tags: [asset]
+      operationId: importOpeningAssets
+      summary: Import opening assets from Excel (idempotent upsert)
+      description: >-
+        US-53, BR-44. Requires ASSETS:CREATE in the company (403); assigned employees must lie inside caller data scope.
+        File <= 10 MB, <= 5 000 rows, strict dd/MM/yyyy dates. All-or-nothing: any invalid row aborts with 422
+        COMMON_IMPORT_ROWS_INVALID and writes zero rows. Re-importing updates idempotently by (company_id, upper(code))
+        and appends AssetEvent only when holder/placement actually changes.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "200":
+          description: Every row was upserted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImportResult" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
   /asset-types:
     get:
       tags: [asset]

@@ -1,6 +1,5 @@
 package vn.hrmpig.payroll.internal.service;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -11,7 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +55,6 @@ public class SalaryOpeningImportService {
 
   private static final long MAX_VND = 999_999_999_999L;
   private static final int MAX_DEPENDENTS = 50;
-  private static final Pattern GROUPED_COMMA = Pattern.compile("^\\d{1,3}(,\\d{3})+$");
 
   private static final List<String[]> COLUMNS =
       List.of(
@@ -232,7 +229,7 @@ public class SalaryOpeningImportService {
       }
       return 0L;
     }
-    Long value = parseWholeLong(raw, MAX_VND);
+    Long value = ExcelImports.wholeLong(raw, MAX_VND);
     if (value == null) {
       errors.add(new RowError(row.number(), column, "Cần số nguyên VND từ 0 đến " + MAX_VND));
       return 0L;
@@ -245,7 +242,7 @@ public class SalaryOpeningImportService {
     if (raw == null) {
       return 0;
     }
-    Long value = parseWholeLong(raw, MAX_DEPENDENTS);
+    Long value = ExcelImports.wholeLong(raw, MAX_DEPENDENTS);
     if (value == null) {
       errors.add(new RowError(row.number(), DEPENDENTS, "Cần số nguyên từ 0 đến 50"));
       return 0;
@@ -263,23 +260,6 @@ public class SalaryOpeningImportService {
       errors.add(new RowError(row.number(), column, "Tối đa " + maxLen + " ký tự"));
     }
     return clean;
-  }
-
-  private static Long parseWholeLong(String raw, long max) {
-    String cleaned = raw.strip().replace(" ", "");
-    BigDecimal num =
-        GROUPED_COMMA.matcher(cleaned).matches()
-            ? new BigDecimal(cleaned.replace(",", ""))
-            : ExcelImports.number(cleaned);
-    if (num == null || num.signum() < 0 || num.stripTrailingZeros().scale() > 0) {
-      return null;
-    }
-    try {
-      long v = num.longValueExact();
-      return v <= max ? v : null;
-    } catch (ArithmeticException ex) {
-      return null;
-    }
   }
 
   private void upsert(UUID groupId, UUID companyId, CallerAccess caller, Parsed p) {
