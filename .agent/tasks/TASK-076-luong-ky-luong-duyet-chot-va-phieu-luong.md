@@ -1,7 +1,7 @@
 ---
 id: TASK-076
 title: Lương: kỳ lương, duyệt chốt và phiếu lương
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G4
 change: 
 depends_on: [TASK-074, TASK-075, TASK-067]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-076-luong-ky-luong-duyet-chot-va-phieu-luong
+worktree: ../HRM-TASK-076
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-17
 done:
 ---
 # TASK-076 — Lương: kỳ lương, duyệt chốt và phiếu lương
@@ -126,6 +126,7 @@ Source: US-34 (`docs/ba/stories/US-34-lap-ky-luong-va-ra-soat.md`), US-35 (`docs
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 22:47 — started in worktree ../HRM-TASK-076 on feature/TASK-076-luong-ky-luong-duyet-chot-va-phieu-luong (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
