@@ -47,12 +47,12 @@ done:
 | 3 | Giới hạn chuẩn code & trợ năng? | CONFIRMED: 0 `style={}`, 0 class mã màu cứng trong `.tsx`, tách option builder thuần TS (`max-lines-per-function: 60`), WCAG 2.1 AA sáng/tối + responsive 360px + fallback kích thước jsdom (`320×220`) + `depcruise` cấm import trực tiếp `echarts` ngoài `shared/ui/charts/**`. | Tùng Nguyễn, 2026-12-17 |
 
 ## Acceptance criteria
-- [ ] AC1 — Given người dùng có quyền `REPORTS:VIEW` mở `/` hoặc `/reports/dashboard` với dữ liệu nhân sự hợp lệ When dữ liệu tải xong Then 3 biểu đồ cơ cấu tương tác (Horizontal Bar cho đơn vị với Top 8 + "Khác" + nút "Xem tất cả" khi >8 đơn vị; Donut có tổng ở tâm và chú giải cho giới tính và loại hợp đồng dùng màu ngữ nghĩa rủi ro cho `Chưa có HĐ`), thẻ KPI "Tổng nhân sự" hiển thị delta so với `opening`, và biểu đồ combo xu hướng 6 tháng hiển thị đầy đủ bằng ECharts `SVGRenderer`.
-- [ ] AC2 — Given người dùng có quyền `REPORTS:VIEW` xem khối `Cơ cấu theo đơn vị` When bấm vào thanh đơn vị trên biểu đồ hoặc kích hoạt liên kết `<Link>` tương ứng bằng bàn phím Then ứng dụng điều hướng tới `/directory?unitId=<id>&companyId=<cid>` (không tạo phần tử lồng nhau vi phạm a11y).
-- [ ] AC3 — Given backend xử lý `GET /api/v1/reports/dashboard` cho tài khoản phạm vi `GROUP`, `COMPANY` hoặc `UNIT` (kèm hoặc không kèm `unitId`) When tính thống kê từ dữ liệu đã nạp Then `monthlyTrend` trả về đúng 6 tháng liên tiếp kết thúc tại `month` đã chọn (`opening`, `joined`, `left`, `closing`, `turnoverRatePct` khớp logic `HeadcountCalculator`), tôn trọng đúng `DataScope` và `unitFilter`, không phát sinh thêm truy vấn DB.
-- [ ] AC4 — Given người dùng đổi chế độ sáng/tối, bật `prefers-reduced-motion: reduce`, hoặc mở ở chiều rộng 360px When xem Home Dashboard Then màu biểu đồ cập nhật theo `tokens.ts`/`darkTokens`, hiệu ứng chuyển động tắt (`animation: false`), không tràn ngang, và quét `@axe-core/playwright` đạt 0 lỗi WCAG 2.1 AA ở cả chế độ sáng và tối.
-- [ ] AC5 — Given nhân viên thường không có `REPORTS:VIEW` mở `/` When trang tải xong Then chỉ hiển thị lối tắt cá nhân với 0 request `/api/v1/reports/dashboard`, đồng thời trạng thái rỗng/lỗi của HR Dashboard hoạt động đúng khi đổi sang kỳ trống hoặc khi API lỗi 500.
-- [ ] AC6 — Given lệnh `kit-run arch`, `kit-run api`, `kit-run build` và `package-lock.test.ts` chạy When kiểm tra kiến trúc và hợp đồng Then `dependency-cruiser` chặn mọi import `echarts` trực tiếp ngoài `src/shared/ui/charts/**`, `openapi.yaml` hợp lệ (không breaking change `oasdiff`), `package-lock.json` vượt `npx npm@10 ci --dry-run`, và `echarts` không nằm trong chunk chính `index-*.js`.
+- [x] AC1 — Given người dùng có quyền `REPORTS:VIEW` mở `/` hoặc `/reports/dashboard` với dữ liệu nhân sự hợp lệ When dữ liệu tải xong Then 3 biểu đồ cơ cấu tương tác (Horizontal Bar cho đơn vị với Top 8 + "Khác" + nút "Xem tất cả" khi >8 đơn vị; Donut có tổng ở tâm và chú giải cho giới tính và loại hợp đồng dùng màu ngữ nghĩa rủi ro cho `Chưa có HĐ`), thẻ KPI "Tổng nhân sự" hiển thị delta so với `opening`, và biểu đồ combo xu hướng 6 tháng hiển thị đầy đủ bằng ECharts `SVGRenderer`.
+- [x] AC2 — Given người dùng có quyền `REPORTS:VIEW` xem khối `Cơ cấu theo đơn vị` When bấm vào thanh đơn vị trên biểu đồ hoặc kích hoạt liên kết `<Link>` tương ứng bằng bàn phím Then ứng dụng điều hướng tới `/directory?unitId=<id>&companyId=<cid>` (không tạo phần tử lồng nhau vi phạm a11y).
+- [x] AC3 — Given backend xử lý `GET /api/v1/reports/dashboard` cho tài khoản phạm vi `GROUP`, `COMPANY` hoặc `UNIT` (kèm hoặc không kèm `unitId`) When tính thống kê từ dữ liệu đã nạp Then `monthlyTrend` trả về đúng 6 tháng liên tiếp kết thúc tại `month` đã chọn (`opening`, `joined`, `left`, `closing`, `turnoverRatePct` khớp logic `HeadcountCalculator`), tôn trọng đúng `DataScope` và `unitFilter`, không phát sinh thêm truy vấn DB.
+- [x] AC4 — Given người dùng đổi chế độ sáng/tối, bật `prefers-reduced-motion: reduce`, hoặc mở ở chiều rộng 360px When xem Home Dashboard Then màu biểu đồ cập nhật theo `tokens.ts`/`darkTokens`, hiệu ứng chuyển động tắt (`animation: false`), không tràn ngang, và quét `@axe-core/playwright` đạt 0 lỗi WCAG 2.1 AA ở cả chế độ sáng và tối.
+- [x] AC5 — Given nhân viên thường không có `REPORTS:VIEW` mở `/` When trang tải xong Then chỉ hiển thị lối tắt cá nhân với 0 request `/api/v1/reports/dashboard`, đồng thời trạng thái rỗng/lỗi của HR Dashboard hoạt động đúng khi đổi sang kỳ trống hoặc khi API lỗi 500.
+- [x] AC6 — Given lệnh `kit-run arch`, `kit-run api`, `kit-run build` và `package-lock.test.ts` chạy When kiểm tra kiến trúc và hợp đồng Then `dependency-cruiser` chặn mọi import `echarts` trực tiếp ngoài `src/shared/ui/charts/**`, `openapi.yaml` hợp lệ (không breaking change `oasdiff`), `package-lock.json` vượt `npx npm@10 ci --dry-run`, và `echarts` không nằm trong chunk chính `index-*.js`.
 
 ## Out of scope
 - Không đổi thiết kế 4 danh sách vận hành (`DashboardWidgetsSection`) thành biểu đồ.
@@ -118,25 +118,35 @@ Xem [docs/qa/TASK-087.md](../../docs/qa/TASK-087.md).
 5. Cập nhật tài liệu sống (`docs/modules/reporting.md`, `docs/architecture/ui-design-system.md`, `docs/qa/TASK-087.md`), chạy `kit-run testcov`, review qua `@verifier`, sync `origin/develop`, `kit-task verify`, `kit-task finish`.
 
 ## 7. Result
-<!-- Filled before finish -->
+- **Thay đổi đã thực hiện:**
+  - **ADR-0025 & Guardrail:** Chấp nhận `docs/adr/0025-thu-vien-bieu-do-frontend-echarts.md`, cài `echarts` bằng `npm@10` (thêm 3 gói, vượt `npx npm@10 ci --dry-run` và `package-lock.test.ts`), thêm luật `no-direct-echarts` trong `frontend/.dependency-cruiser.cjs`.
+  - **Backend & Hợp đồng OpenAPI (0 SQL thêm, 0 migration):** Mở rộng `EmployeeDashboardStats`, `DashboardStatsCalculator` (`TrendCounter` tính chuỗi 6 tháng liên tiếp từ dữ liệu đã nạp, tuân thủ `DataScope` & `unitFilter`), `HrDashboardResponse`, `HrDashboardService`, `docs/api/openapi.yaml` (`MonthlyHeadcountTrendPoint` + `HrDashboardResponse.monthlyTrend`), sinh lại `frontend/src/shared/api/schema.d.ts`.
+  - **Design tokens & Shared Charts:** Thêm bảng màu biểu đồ sáng/tối (`tokens.chart` / `darkTokens.chart`, ≥ 4.5:1 trên `surface` kiểm tự động trong `theme.test.ts`) và dựng wrapper `frontend/src/shared/ui/charts/` (`echarts.ts` modular `SVGRenderer` + `AriaComponent` + `langVI`, `chartTheme.ts`, `EChart.tsx` với fallback jsdom `280×220`, tắt animation khi `reducedMotion`, `ResizeObserver` & `dispose()`).
+  - **Home Dashboard UI:** Nâng cấp `DashboardStructureSection` (`UnitBreakdownChart` cột ngang Top 8 + `"Khác"` + nút `"Xem tất cả"`/`"Thu gọn"` + click thanh & `<Link>` drill-down; `StructureDonutCard` cho Giới tính và Loại HĐ với màu ngữ nghĩa rủi ro cho `Chưa có HĐ`), thêm `DashboardTrendChart` (combo Bar+Line 6 tháng + bảng `sr-only`), thêm delta so với `opening` trên KPI `"Tổng nhân sự"`, cập nhật i18n `vi.ts`/`en.ts` và E2E `frontend/e2e/dashboard.spec.ts`.
+- **Xác minh:**
+  - Backend: `mvn spotless:apply checkstyle:check pmd:check test -Dtest=DashboardStatsCalculatorTest,HrDashboardServiceTest,ModularityTest,ArchitectureTest` và `kit-run testcov` (bao gồm `HrDashboardIntegrationTest`).
+  - OpenAPI: `.agent/scripts/kit-run api && .agent/scripts/kit-run apigen` và `KIT_CI_EVENT=pr KIT_CI_BASE=develop .agent/scripts/kit-ci api` (0 cảnh báo Spectral, 0 breaking change `oasdiff`).
+  - Frontend: `prettier`, `eslint --max-warnings=0`, `tsc --noEmit`, `depcruise` (0 vi phạm), `package-lock.test.ts`, `npx npm@10 ci --dry-run`, `vite build` (`echarts` chỉ nằm trong chunk lazy `reporting-*.js`, không nằm trong `index-*.js`), `kit-run testcov`, và Playwright `npx playwright test e2e/dashboard.spec.ts` (2/2 xanh, 0 lỗi WCAG 2.1 AA ở sáng/tối và 360px không tràn ngang).
+- **Follow-ups:** Không có task phát sinh bắt buộc.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/reporting.md` |
+| Data model (migrations → data-model doc) | n/a — không thêm/sửa bảng DB hay migration Flyway; `monthlyTrend` tính trên dữ liệu nhân sự/phân công đã tải trong bộ nhớ |
+| API contract | `docs/api/openapi.yaml`, `frontend/src/shared/api/schema.d.ts` |
+| Security / personal data | n/a — giữ nguyên phân quyền `REPORTS:VIEW`, `DataScope` và che tệp nhạy cảm theo `BR-23`, không xử lý thêm PII mới |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ miền mới |
+| Architecture / module boundaries | `docs/architecture/ui-design-system.md`, `frontend/.dependency-cruiser.cjs` |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — cải tiến trực quan hóa biểu đồ cho US-48 / FR-58 / BR-38 đã bàn giao ở TASK-077, không đổi yêu cầu nghiệp vụ gốc |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` |
+| ADR | `docs/adr/0025-thu-vien-bieu-do-frontend-echarts.md`, `.agent/memory/DECISIONS.md` |
 
 ## Risks / rollback notes
 - 0 Flyway migration; trường `monthlyTrend` là additive-only trên `GET /api/v1/reports/dashboard`. Có thể revert PR hoặc `kit-task rollback` sạch mà không ảnh hưởng dữ liệu hay API cũ.
 
 ## Progress log
+- 2026-12-17 12:53 — checkpoint cp-5: Slice 5: sync origin/develop (PR #74), regenerate OpenAPI schema, update living docs & QA plan
 - 2026-12-17 12:12 — checkpoint cp-4: Slice 4: interactive Home Dashboard ECharts (unit bar, gender/contract donuts, 6m trend, KPI delta) + E2E axe
 - 2026-12-17 11:59 — checkpoint cp-3: Slice 3: install echarts, chart tokens, depcruise guard & shared EChart wrapper
 - 2026-12-17 11:54 — checkpoint cp-2: Slice 2: backend 6-month monthlyTrend (0 extra SQL) + OpenAPI + apigen
