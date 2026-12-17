@@ -21,6 +21,8 @@ export interface MenuLink {
   label: string;
   /** Authority needed in the working company (none: everyone); the system administrator sees everything. */
   authority?: string;
+  /** Custom visibility predicate when a page bundles multiple independent permissions. */
+  canShow?: (me: CurrentAccount | null | undefined, companyId: string | undefined) => boolean;
 }
 
 export interface MenuGroup {
@@ -60,7 +62,10 @@ const MENU: readonly MenuEntry[] = [
       {
         to: paths.employeeImports,
         label: 'employee.import.title',
-        authority: 'EMPLOYEES:CREATE',
+        canShow: (me, companyId) =>
+          can(me, companyId, 'EMPLOYEES:CREATE') ||
+          can(me, companyId, 'ASSETS:CREATE') ||
+          (can(me, companyId, 'PAYROLL:CREATE') && can(me, companyId, 'SENSITIVE:VIEW')),
       },
       {
         to: paths.employeeCustomFields,
@@ -216,8 +221,10 @@ export function visibleMenu(
   me: CurrentAccount | null | undefined,
   companyId: string | undefined,
 ): MenuEntry[] {
-  const allowed = (link: MenuLink): boolean =>
-    link.authority === undefined || can(me, companyId, link.authority);
+  const allowed = (link: MenuLink): boolean => {
+    if (link.canShow) return link.canShow(me, companyId);
+    return link.authority === undefined || can(me, companyId, link.authority);
+  };
   return MENU.flatMap((entry): MenuEntry[] => {
     if (!('items' in entry)) {
       return allowed(entry) ? [entry] : [];

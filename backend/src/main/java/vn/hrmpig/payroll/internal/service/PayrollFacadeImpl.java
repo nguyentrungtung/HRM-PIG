@@ -1,6 +1,7 @@
 package vn.hrmpig.payroll.internal.service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.payroll.EffectiveEmployeeSalary;
 import vn.hrmpig.payroll.EffectiveTaxTablesDto;
 import vn.hrmpig.payroll.EffectiveTaxTablesDto.FamilyDeductionTable;
 import vn.hrmpig.payroll.EffectiveTaxTablesDto.InsuranceLine;
@@ -46,6 +48,7 @@ class PayrollFacadeImpl implements PayrollFacade {
   private final FormulaSetRepository formulaSets;
   private final TaxTableService taxTables;
   private final OvertimeRateService overtimeRates;
+  private final EmployeeSalaryService employeeSalaries;
   private final FormulaSetValidator validator;
   private final FormulaEvaluator evaluator;
   private final TaxCalculator taxCalculator;
@@ -56,6 +59,7 @@ class PayrollFacadeImpl implements PayrollFacade {
       FormulaSetRepository formulaSets,
       TaxTableService taxTables,
       OvertimeRateService overtimeRates,
+      EmployeeSalaryService employeeSalaries,
       FormulaSetValidator validator,
       FormulaEvaluator evaluator,
       TaxCalculator taxCalculator,
@@ -63,6 +67,7 @@ class PayrollFacadeImpl implements PayrollFacade {
     this.formulaSets = formulaSets;
     this.taxTables = taxTables;
     this.overtimeRates = overtimeRates;
+    this.employeeSalaries = employeeSalaries;
     this.validator = validator;
     this.evaluator = evaluator;
     this.taxCalculator = taxCalculator;
@@ -133,6 +138,24 @@ class PayrollFacadeImpl implements PayrollFacade {
     return validated.items().stream()
         .map(item -> toEvaluatedLine(item, eval.byCode().get(item.code())))
         .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<EffectiveEmployeeSalary> effectiveSalary(
+      UUID companyId, UUID employeeId, LocalDate asOf) {
+    return employeeSalaries
+        .findEffective(companyId, employeeId, asOf)
+        .map(s ->
+            new EffectiveEmployeeSalary(
+                s.getId(),
+                s.getEmployeeId(),
+                s.getEffectiveFrom(),
+                s.getBaseSalary(),
+                s.getInsuranceSalary(),
+                s.getTaxableAllowance(),
+                s.getNonTaxableAllowance(),
+                s.getDependentsCount()));
   }
 
   private static EvaluatedLine toEvaluatedLine(ValidatedItem item, ItemResult res) {
