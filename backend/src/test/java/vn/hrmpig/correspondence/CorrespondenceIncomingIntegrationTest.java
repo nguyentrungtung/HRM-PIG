@@ -94,11 +94,10 @@ class CorrespondenceIncomingIntegrationTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setUp() {
-    reset(mail, scanner, storage);
+    reset(scanner, storage);
     fakeBucket.clear();
     when(storage.defaultBucket()).thenReturn("test-bucket");
     doNothing().when(scanner).scan(anyString(), any());
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
     doNothing().when(storage).delete(anyString(), anyString());
     org.mockito.Mockito.doAnswer(
             inv -> {

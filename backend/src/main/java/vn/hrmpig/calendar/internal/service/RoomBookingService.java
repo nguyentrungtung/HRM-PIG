@@ -44,10 +44,10 @@ import vn.hrmpig.workflow.RequestDecided;
 import vn.hrmpig.workflow.WorkflowFacade;
 
 /**
- * Books meeting rooms (US-40, US-41, UC-24, BR-33). Overlaps are refused with free-slot
- * suggestions; the database exclusion constraint settles concurrent requests. Rooms that need
- * approval keep a PENDING booking (slot held) routed through the {@code MEETING_ROOM_BOOKING}
- * request type.
+ * Books meeting rooms (US-40, US-41, UC-24, BR-33). Writes lock the room row ({@code FOR UPDATE})
+ * so concurrent requests check overlaps in order without GiST exclusion deadlocks, with the
+ * database exclusion constraint kept as a safety net. Rooms that need approval keep a PENDING
+ * booking (slot held) routed through the {@code MEETING_ROOM_BOOKING} request type.
  */
 @Service
 @SuppressWarnings({"PMD.GodClass", "PMD.CyclomaticComplexity"})
@@ -101,7 +101,7 @@ public class RoomBookingService {
     guard.checkCompanyView(companyId);
     CallerAccess caller = guard.caller();
     EmployeeProfile booker = bookerProfile(caller, companyId);
-    MeetingRoom room = bookableRoom(companyId, request.roomId());
+    MeetingRoom room = lockBookableRoom(companyId, request.roomId());
     BookingSlotRules.validate(request.startAt(), request.endAt(), clock.instant());
     List<UUID> invitees = checkInvitees(companyId, request.attendeeEmployeeIds());
     ensureFree(room.getId(), request.startAt(), request.endAt(), null);
@@ -134,11 +134,9 @@ public class RoomBookingService {
     }
     ensureEditable(booking);
     StaleEdits.check(request.version(), booking.getVersion());
-    boolean roomChanged = !booking.getRoomId().equals(request.roomId());
+    final boolean roomChanged = !booking.getRoomId().equals(request.roomId());
     MeetingRoom room =
-        roomChanged
-            ? bookableRoom(booking.getCompanyId(), request.roomId())
-            : loadRoom(booking.getRoomId());
+        lockTargetRoom(booking.getCompanyId(), booking.getRoomId(), request.roomId());
     final boolean timeChanged =
         !booking.getStartAt().equals(request.startAt())
             || !booking.getEndAt().equals(request.endAt());
@@ -197,6 +195,7 @@ public class RoomBookingService {
    */
   @Transactional
   public void cancelUpcomingInRoom(UUID roomId) {
+    rooms.lockById(roomId);
     Instant now = clock.instant();
     Instant horizon = now.plus(UPCOMING_HORIZON);
     for (RoomBooking booking : bookings.findLiveInRoom(roomId, now, horizon)) {
@@ -364,8 +363,21 @@ public class RoomBookingService {
                 "Only employees of the company can book rooms"));
   }
 
-  private MeetingRoom bookableRoom(UUID companyId, UUID roomId) {
-    MeetingRoom room = loadRoom(roomId);
+  private MeetingRoom lockTargetRoom(UUID companyId, UUID currentRoomId, UUID targetRoomId) {
+    if (currentRoomId.equals(targetRoomId)) {
+      return lockRoom(currentRoomId);
+    }
+    if (currentRoomId.compareTo(targetRoomId) < 0) {
+      lockRoom(currentRoomId);
+      return lockBookableRoom(companyId, targetRoomId);
+    }
+    MeetingRoom target = lockBookableRoom(companyId, targetRoomId);
+    lockRoom(currentRoomId);
+    return target;
+  }
+
+  private MeetingRoom lockBookableRoom(UUID companyId, UUID roomId) {
+    MeetingRoom room = lockRoom(roomId);
     if (!room.getCompanyId().equals(companyId)) {
       throw new BusinessException(CalendarErrorCode.ROOM_NOT_FOUND, "Room not found");
     }
@@ -373,6 +385,13 @@ public class RoomBookingService {
       throw new BusinessException(CalendarErrorCode.ROOM_INACTIVE, "Room is not in use");
     }
     return room;
+  }
+
+  private MeetingRoom lockRoom(UUID roomId) {
+    return rooms
+        .lockById(roomId)
+        .orElseThrow(
+            () -> new BusinessException(CalendarErrorCode.ROOM_NOT_FOUND, "Room not found"));
   }
 
   private MeetingRoom loadRoom(UUID roomId) {
