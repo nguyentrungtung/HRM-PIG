@@ -15,5 +15,8 @@ public final class RedisKeys {
   /** Distributed locks (ShedLock, ADR-0005). */
   public static final String LOCK_PREFIX = "lock:";
 
+  /** Pub/Sub channels for real-time cross-instance fan-out (ADR-0024). */
+  public static final String PUBSUB_PREFIX = "hrm:pubsub:";
+
   private RedisKeys() {}
 }

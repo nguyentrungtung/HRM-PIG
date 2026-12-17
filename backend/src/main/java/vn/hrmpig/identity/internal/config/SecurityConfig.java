@@ -1,5 +1,6 @@
 package vn.hrmpig.identity.internal.config;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -46,7 +47,9 @@ class SecurityConfig {
         .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()).spa())
         .securityContext(context -> context.securityContextRepository(contextRepository))
         .authorizeHttpRequests(auth ->
-            auth.requestMatchers(
+            auth.dispatcherTypeMatchers(DispatcherType.ASYNC)
+                .permitAll()
+                .requestMatchers(
                     HttpMethod.GET, "/api/v1/health", "/api/v1/auth/csrf", "/actuator/health/**")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/activate")
@@ -80,6 +83,9 @@ class SecurityConfig {
       ErrorCode errorCode,
       String detail)
       throws IOException {
+    if (response.isCommitted()) {
+      return;
+    }
     ProblemDetail problem = ProblemDetails.of(errorCode, detail, request);
     Map<String, Object> body = new LinkedHashMap<>();
     body.put("type", problem.getType() == null ? "about:blank" : problem.getType().toString());

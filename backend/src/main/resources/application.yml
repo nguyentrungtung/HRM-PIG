@@ -137,6 +137,12 @@ app:
     reminder-cron: ${CALENDAR_REMINDER_CRON:0 * * * * *}
   correspondence: # TASK-071: daily 08:00 overdue assignment reminder scan under ShedLock
     overdue-cron: ${CORRESPONDENCE_OVERDUE_CRON:0 0 8 * * *}
+  notification: # TASK-088 / ADR-0024: SSE stream timings (< 300s nginx, < 360s Traefik) & caps
+    sse:
+      timeout: ${NOTIFICATION_SSE_TIMEOUT:PT4M}
+      heartbeat-interval: ${NOTIFICATION_SSE_HEARTBEAT:PT25S}
+      max-connections-per-account: ${NOTIFICATION_SSE_MAX_PER_ACCOUNT:5}
+      max-total-connections: ${NOTIFICATION_SSE_MAX_TOTAL:2000}
 
 ---
 spring:

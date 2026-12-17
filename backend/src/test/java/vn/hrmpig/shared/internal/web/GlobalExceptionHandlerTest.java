@@ -16,12 +16,17 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Valid;
 import jakarta.validation.Validation;
 import jakarta.validation.constraints.NotBlank;
+import java.io.IOException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -31,6 +36,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 
@@ -108,6 +116,39 @@ class GlobalExceptionHandlerTest {
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.code").value("COMMON_VALIDATION_FAILED"))
         .andExpect(jsonPath("$.errors[0].field").value("name"));
+  }
+
+  @Test
+  void ignoresCommittedSseAsyncExceptionsCleanly() {
+    GlobalExceptionHandler handler = new GlobalExceptionHandler();
+
+    MockHttpServletRequest sseRequest = new MockHttpServletRequest("GET", "/stream");
+    sseRequest.addHeader(HttpHeaders.ACCEPT, MediaType.TEXT_EVENT_STREAM_VALUE);
+    MockHttpServletResponse sseResponse = new MockHttpServletResponse();
+    sseResponse.setContentType(MediaType.TEXT_EVENT_STREAM_VALUE);
+    ServletWebRequest sseWebRequest = new ServletWebRequest(sseRequest, sseResponse);
+
+    assertThat(
+            handler.handleAsyncRequestTimeoutException(
+                new AsyncRequestTimeoutException(),
+                new HttpHeaders(),
+                HttpStatus.SERVICE_UNAVAILABLE,
+                sseWebRequest))
+        .isNull();
+    assertThat(
+            handler.handleAsyncRequestNotUsableException(
+                new AsyncRequestNotUsableException("broken pipe", new IOException("Broken pipe")),
+                sseWebRequest))
+        .isNull();
+
+    MockHttpServletRequest committedRequest = new MockHttpServletRequest("GET", "/stream");
+    MockHttpServletResponse committedResponse = new MockHttpServletResponse();
+    committedResponse.setCommitted(true);
+    ServletWebRequest committedWebRequest =
+        new ServletWebRequest(committedRequest, committedResponse);
+
+    assertThat(handler.handleUnexpected(new IOException("ClientAbort"), committedWebRequest))
+        .isNull();
   }
 
   @RestController

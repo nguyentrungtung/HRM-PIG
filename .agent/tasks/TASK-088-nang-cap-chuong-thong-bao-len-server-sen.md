@@ -157,6 +157,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-10) tại [docs/qa/TASK-088
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 11:55 — checkpoint cp-2: Slice 1: RedisPubSub, async security/exception handling, AccountService lock revoke, nginx SSE
 - 2026-12-17 11:49 — checkpoint cp-1: plan §1-§4 + ADR-0024 + docs/qa/TASK-088.md
 - 2026-12-17 11:49 — Plan approved by Tùng Nguyễn
 - 2026-12-17 11:41 — started in worktree ../HRM-TASK-088 on feature/TASK-088-nang-cap-chuong-thong-bao-len-server-sen (base: origin/develop)
