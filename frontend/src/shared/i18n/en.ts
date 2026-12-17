@@ -2291,6 +2291,9 @@ export const en: Messages = {
     views: { day: 'Day', week: 'Week', month: 'Month', today: 'Today' },
     actions: {
       create: 'Event',
+      createOnDate: 'Add to {{date}}',
+      createAtSlot: 'Add to {{date}} at {{time}}',
+      createAllDay: 'Add all-day on {{date}}',
       edit: 'Edit event',
       delete: 'Delete event',
       save: 'Save event',
@@ -2350,9 +2353,19 @@ export const en: Messages = {
       deleteConfirm: 'Delete event "{{title}}"?',
       deleteDescription: 'This removes the event and all of its recurring occurrences.',
     },
+    drag: {
+      confirmTitle: 'Move "{{title}}" to {{target}}?',
+      confirmDescription: 'Event duration and attendees will be preserved.',
+      confirmRecurringDescription:
+        'Moving this recurring event shifts the entire series (including start, end, and repeat-until date if set).',
+      confirmAction: 'Move event',
+      unchanged: '"{{title}}" is already scheduled here',
+      meetingReadOnly: 'Meeting linked to a room booking — edit on the Meeting rooms page',
+    },
     done: {
       create: 'Created event "{{title}}"',
       update: 'Updated event "{{title}}"',
+      move: 'Moved event "{{title}}"',
       delete: 'Deleted event "{{title}}"',
     },
     empty: 'No events scheduled in this period',
@@ -2369,6 +2382,8 @@ export const en: Messages = {
       invalidRecurrence: 'Invalid recurrence rule',
       invalidAudience: 'Please choose valid invitees within the company',
       conflict: 'Event was updated by someone else; reload and try again',
+      managedByBooking:
+        'This event is managed by a room booking; update it on the Meeting rooms page',
       forbidden: 'You do not have permission to manage company events',
       notFound: 'Event not found',
       failed: 'Could not load calendar data, please try again',

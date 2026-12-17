@@ -15,7 +15,6 @@ export type CalendarEventScope = components['schemas']['CalendarEventScope'];
 export type CalendarAudienceType = components['schemas']['CalendarAudienceType'];
 export type RecurrenceRule = components['schemas']['RecurrenceRule'];
 export type EventSourceType = components['schemas']['EventSourceType'];
-export type CompanyUnitOption = components['schemas']['Unit'];
 export type EmployeeSummaryOption = components['schemas']['EmployeeListItem'];
 type Problem = components['schemas']['Problem'];
 
@@ -28,8 +27,6 @@ export const calendarKeys = {
     layers: readonly EventSourceType[],
   ) => [...calendarKeys.all, 'feed', companyId ?? '', from, to, ...layers] as const,
   detail: (id: string | undefined) => [...calendarKeys.all, 'detail', id ?? ''] as const,
-  units: (companyId: string | undefined) =>
-    [...calendarKeys.all, 'units', companyId ?? ''] as const,
   employees: (companyId: string | undefined) =>
     [...calendarKeys.all, 'employees', companyId ?? ''] as const,
 };
@@ -38,6 +35,7 @@ const ERR_KEYS: Partial<Record<string, string>> = {
   CAL_INVALID_TIME_RANGE: 'calendar.errors.invalidTimeRange',
   CAL_INVALID_RECURRENCE: 'calendar.errors.invalidRecurrence',
   CAL_INVALID_AUDIENCE: 'calendar.errors.invalidAudience',
+  CAL_EVENT_MANAGED_BY_BOOKING: 'calendar.errors.managedByBooking',
   COMMON_CONFLICT: 'calendar.errors.conflict',
   COMMON_FORBIDDEN: 'calendar.errors.forbidden',
   COMMON_NOT_FOUND: 'calendar.errors.notFound',
@@ -74,16 +72,18 @@ export function useCalendarEvents(
   });
 }
 
+export async function fetchCalendarEvent(id: string): Promise<CalendarEventDetail> {
+  const { data, error, response } = await api.GET('/calendar/events/{id}', {
+    params: { path: { id } },
+  });
+  return data ?? fail(response, error);
+}
+
 export function useCalendarEvent(id: string | undefined): UseQueryResult<CalendarEventDetail> {
   return useQuery({
     queryKey: calendarKeys.detail(id),
     enabled: id !== undefined,
-    queryFn: async () => {
-      const { data, error, response } = await api.GET('/calendar/events/{id}', {
-        params: { path: { id: id ?? '' } },
-      });
-      return data ?? fail(response, error);
-    },
+    queryFn: () => fetchCalendarEvent(id ?? ''),
   });
 }
 
@@ -101,6 +101,9 @@ export function useCreateCalendarEvent(
       return data ?? fail(response, error);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: calendarKeys.all }),
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: calendarKeys.all });
+    },
   });
 }
 
@@ -120,6 +123,9 @@ export function useUpdateCalendarEvent(): UseMutationResult<
       return data ?? fail(response, error);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: calendarKeys.all }),
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: calendarKeys.all });
+    },
   });
 }
 
@@ -136,21 +142,8 @@ export function useDeleteCalendarEvent(): UseMutationResult<void, Error, string>
       }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: calendarKeys.all }),
-  });
-}
-
-export function useCalendarUnits(
-  companyId: string | undefined,
-  enabled: boolean,
-): UseQueryResult<CompanyUnitOption[]> {
-  return useQuery({
-    queryKey: calendarKeys.units(companyId),
-    enabled: companyId !== undefined && enabled,
-    queryFn: async () => {
-      const { data, error, response } = await api.GET('/companies/{companyId}/units', {
-        params: { path: { companyId: companyId ?? '' } },
-      });
-      return data ?? fail(response, error);
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: calendarKeys.all });
     },
   });
 }
