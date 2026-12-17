@@ -23,18 +23,17 @@ import { richTextMax } from '../../../shared/ui/formRules';
 import { RichTextInput } from '../../../shared/ui/RichTextInput';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
+import { useUnits, type Unit } from '../../organization';
 import { useWorkingCompany } from '../../workspace';
 import {
   MAX_ANNOUNCEMENT_BYTES,
   MAX_ANNOUNCEMENT_FILES,
   notificationErrorKey,
   useAnnouncements,
-  useCompanyUnits,
   usePublishAnnouncement,
   useUploadAnnouncementAttachment,
   type AnnouncementAttachment,
   type AnnouncementItem,
-  type CompanyUnit,
 } from '../api/useNotificationApi';
 
 interface PublishValues {
@@ -131,7 +130,7 @@ function PublishFields({
   units,
 }: {
   form: FormInstance<PublishValues>;
-  units: CompanyUnit[];
+  units: Unit[];
 }): ReactElement {
   const { t } = useTranslation();
   const targetType = Form.useWatch('targetType', form);
@@ -202,7 +201,7 @@ function PublishModal({
   onClose: () => void;
 }): ReactElement {
   const { t } = useTranslation();
-  const units = useCompanyUnits(companyId);
+  const units = useUnits(companyId);
   const [files, setFiles] = useState<AnnouncementAttachment[]>([]);
   const [form] = Form.useForm<PublishValues>();
   const { submit, pending, error } = usePublishSubmit(companyId, files, onClose);

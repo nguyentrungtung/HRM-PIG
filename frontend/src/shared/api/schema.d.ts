@@ -3231,6 +3231,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Real-time Server-Sent Events stream for the current account's notifications in the company
+         * @description Opens a long-lived text/event-stream connection (ADR-0024) delivering named SSE events (`connected`, `notification` with JSON `NotificationStreamEvent` carrying no PII, and periodic heartbeat comments). Rotates cleanly after 4 minutes and closes immediately on logout, session expiry, revocation, or account lock.
+         */
+        get: operations["streamNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notifications/{id}/read": {
         parameters: {
             query?: never;
@@ -6733,6 +6753,16 @@ export interface components {
         };
         ReadAllResponse: {
             updated: number;
+        };
+        /** @enum {string} */
+        NotificationStreamReason: "CREATED" | "READ";
+        NotificationStreamEvent: {
+            reason: components["schemas"]["NotificationStreamReason"];
+            kind?: components["schemas"]["NotificationKind"] | null;
+            /** Format: uuid */
+            notificationId?: string | null;
+            /** Format: date-time */
+            occurredAt: string;
         };
         /** @enum {string} */
         AnnouncementTargetType: "COMPANY" | "UNIT";
@@ -13549,6 +13579,35 @@ export interface operations {
             };
             401: components["responses"]["Problem"];
             404: components["responses"]["Problem"];
+        };
+    };
+    streamNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                companyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-Sent Events stream (`connected`, `notification`, heartbeat comments) */
+            200: {
+                headers: {
+                    /** @description Disables reverse-proxy response buffering */
+                    "X-Accel-Buffering"?: "no";
+                    /** @description Disables response caching and transformations */
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["NotificationStreamEvent"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            503: components["responses"]["Problem"];
         };
     };
     markNotificationRead: {
