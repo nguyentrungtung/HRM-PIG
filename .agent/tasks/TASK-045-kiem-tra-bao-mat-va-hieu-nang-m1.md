@@ -93,11 +93,11 @@ Source: `docs/plan/ROADMAP.md` (TASK-008, 2026-12-09); `docs/security/THREAT-MOD
 - CONFIRMED: Trong `TASK-045`, ngoài các bản vá `SEC-14` (`WorkbookGuard` + `MAX_ROWS` cho nhập chấm công, `ExcelExports.safeCellValue` cho xuất bảng công/báo cáo lỗi, test XXE), sửa luôn lỗi đồng thời trùng giây ở `WebPunchService` (tránh `500` PostgreSQL aborted transaction dưới tải `AC2`) và chuỗi thông báo cũ `20 MB` → `200 MB` trong `GlobalExceptionHandler` (`BR-22`). (Tùng Nguyễn, 2026-12-17)
 
 ## Acceptance criteria
-- [ ] AC1 — Given bản staging M1 (stack Traefik HTTPS cục bộ hoặc VPS staging) When chạy `kit-sec-scan dast` Then không có cảnh báo High chưa xử lý
-- [ ] AC2 — Given k6 (`perf/smoke.js`) với 5.000 lượt chấm công/15 phút When chạy `kit-run perf` Then p95 < 1 s, lỗi < 1% (NFR-02)
-- [ ] AC3 — Given danh sách SEC-01…SEC-20 When rà soát Then mọi mục áp dụng cho M1 có test tự động chứng minh hoặc ghi rõ lý do hoãn trong `docs/security/THREAT-MODEL.md`
-- [ ] AC4 — Given tệp nhập chấm công `.xlsx`/`.csv` là zip bomb, chứa XXE hoặc vượt giới hạn dòng, hoặc dữ liệu xuất bảng công / báo cáo lỗi Excel bắt đầu bằng `= + - @ \t \r` When nhập hoặc xuất Excel Then hệ thống từ chối tệp độc hại (`422`) không giải entity ngoài và thoát công thức mọi ô chuỗi khi xuất (`SEC-14`)
-- [ ] AC5 — Given một nhân viên gửi hai yêu cầu `POST /api/v1/attendance/punches` trong cùng một giây When xử lý đồng thời Then không phát sinh lỗi `500` và chỉ lưu một bản ghi hợp lệ (`NFR-02`)
+- [x] AC1 — Given bản staging M1 (stack Traefik HTTPS cục bộ hoặc VPS staging) When chạy `kit-sec-scan dast` Then không có cảnh báo High chưa xử lý
+- [x] AC2 — Given k6 (`perf/smoke.js`) với 5.000 lượt chấm công/15 phút When chạy `kit-run perf` Then p95 < 1 s, lỗi < 1% (NFR-02)
+- [x] AC3 — Given danh sách SEC-01…SEC-20 When rà soát Then mọi mục áp dụng cho M1 có test tự động chứng minh hoặc ghi rõ lý do hoãn trong `docs/security/THREAT-MODEL.md`
+- [x] AC4 — Given tệp nhập chấm công `.xlsx`/`.csv` là zip bomb, chứa XXE hoặc vượt giới hạn dòng, hoặc dữ liệu xuất bảng công / báo cáo lỗi Excel bắt đầu bằng `= + - @ \t \r` When nhập hoặc xuất Excel Then hệ thống từ chối tệp độc hại (`422`) không giải entity ngoài và thoát công thức mọi ô chuỗi khi xuất (`SEC-14`)
+- [x] AC5 — Given một nhân viên gửi hai yêu cầu `POST /api/v1/attendance/punches` trong cùng một giây When xử lý đồng thời Then không phát sinh lỗi `500` và chỉ lưu một bản ghi hợp lệ (`NFR-02`)
 
 ## Out of scope
 - Tính lương, hồ sơ lương, nhập dữ liệu đầu kỳ lương/tài sản và đối chiếu 100% số liệu lương `NFR-08` (thuộc `TASK-075`, `TASK-076`, `TASK-079`).
@@ -157,6 +157,7 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
   - `backend/src/main/java/vn/hrmpig/attendance/internal/service/punch/TimekeeperCsvParser.java` (giới hạn dòng `MAX_ROWS` đọc tuần tự)
   - `backend/src/main/java/vn/hrmpig/attendance/internal/service/timesheet/TimesheetExporter.java` (dùng `ExcelExports.safeCellValue`)
   - `backend/src/main/java/vn/hrmpig/attendance/internal/service/punch/WebPunchService.java` (chèn `att_punch` idempotent `ON CONFLICT DO NOTHING`)
+  - `backend/src/main/java/vn/hrmpig/attendance/internal/repository/AttendancePunchRepository.java` (truy vấn tra bản ghi trùng giây theo chỉ mục duy nhất)
 - **Backend — `shared` & `employee` (`SEC-14`, `BR-22`):**
   - `backend/src/main/java/vn/hrmpig/shared/excel/ExcelSheets.java` (`errorReport` dùng `ExcelExports.safeCellValue`)
   - `backend/src/main/java/vn/hrmpig/employee/internal/service/importing/ImportWorkbooks.java` (`errorReport` dùng `ExcelExports.safeCellValue`)
@@ -173,7 +174,8 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
   - `perf/smoke.js`
   - `deploy/test-prod-stack.sh` (bổ sung `check_documents_rate_limit`)
   - `frontend/nginx.conf` *(chỉ chỉnh nếu ZAP baseline phát hiện cảnh báo thiếu header cần vá)*
-  - `.agent/project.yaml` (chỉ mở rộng biến `-e PERF_*` trên dòng `cmd_perf`)
+  - `.agent/project.yaml` (mở rộng biến `-e PERF_*` và `--add-host=host.docker.internal:host-gateway` trên `cmd_perf`)
+  - `.agent/scripts/kit-sec-scan` (thêm `--add-host=host.docker.internal:host-gateway` cho Docker ZAP để phân giải `host.docker.internal` trên môi trường dùng DNS tuỳ chỉnh)
 - **Tài liệu sống & QA:**
   - `docs/security/THREAT-MODEL.md`
   - `docs/qa/TASK-045.md`
@@ -197,16 +199,41 @@ Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`,
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. **Slice 1 (`kit/TASK-045/cp-3`):** Viết 5 nhóm test đỏ TDD (`TimekeeperFileParserTest`, `TimesheetExporterTest`, `ExcelImportsSafetyTest`, `EmployeeSheetParserTest`, `GlobalExceptionHandlerTest`), xác nhận thất bại đúng lý do, sau đó bổ sung `WorkbookGuard.inflatesWithin` + `MAX_ROWS=50_000` (`.xlsx`/`.csv`), `ExcelExports.safeCellValue` cho `TimesheetExporter`/`ExcelSheets.errorReport`/`ImportWorkbooks.errorReport`, sửa thông báo `20 MB` → `200 MB` trong `GlobalExceptionHandler`. Xanh toàn bộ test, Spotless, Checkstyle, PMD, ArchUnit.
+2. **Slice 2 (`kit/TASK-045/cp-4`):** Viết test đỏ `AttendancePunchIntegrationTest::sameSecondDoublePunchIsIdempotentWithoutServerError` (tái hiện chính xác `HTTP 500` aborted transaction) và `SecurityHeadersIntegrationTest` (`GET /api/v1/employees/{id}`, `GET /api/v1/auth/me`, chống wildcard CORS, `CacheNames` phi-PII). Chuyển `WebPunchService` sang `INSERT INTO att_punch ... ON CONFLICT (company_id, employee_id, punched_at) DO NOTHING` qua `JdbcTemplate` + tra lại qua `AttendancePunchRepository.findByCompanyIdAndEmployeeIdAndPunchedAt`. Xanh toàn bộ test + lint.
+3. **Slice 3 (`kit/TASK-045/cp-5`):** Hoàn thiện `perf/smoke.js` (`nfr02` / `burst` / `smoke`, fail-fast thiếu `PERF_PASSWORD`, preflight warmup, `summaryTrendStats` gồm `p(99)`), cập nhật `cmd_perf` và `kit-sec-scan` (`--add-host=host.docker.internal:host-gateway`), bổ sung `check_documents_rate_limit` trong `deploy/test-prod-stack.sh`. Chạy thực tế `deploy/check-ports.sh`, `deploy/test-prod-stack.sh`, `kit-secrets-scan --all`, `npm audit`, `kit-sec-scan sbom`, OWASP ZAP DAST (stack staging HTTPS cô lập) và k6 `PERF_MODE=burst` (5.001 lượt / 100s trên sizing prod).
+4. **Slice 4:** Cập nhật tài liệu sống `docs/security/THREAT-MODEL.md` (`T-01`…`T-21`, `SEC-01`…`SEC-20`, `R-05`/`R-06`, bảng kết quả M1) và `docs/qa/TASK-045.md`, chạy `kit-run testcov`, `kit-run docs`, `kit-run trace`, `kit-run ops`, review hai trục bảo mật & mã nguồn, rồi `kit-task verify` và `kit-task finish`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), living docs updated
-     (docs/architecture, README, or active plugin docs such as openspec/specs or docs/api), follow-ups created as new tasks.
-     A feature that needs no doc change says so explicitly: "Docs: none — <why>". -->
+### Thay đổi chính
+- **Bảo mật nhập/xuất Excel (`SEC-14`) & thông báo dung lượng (`BR-22`):**
+  - `TimekeeperFileParser.java`: kiểm giới hạn byte đọc (20 MB), kiểm zip bomb qua `WorkbookGuard.inflatesWithin(..., 40 MB)` và giới hạn 50.000 dòng dữ liệu; `TimekeeperCsvParser.java` đọc luồng từng dòng có giới hạn 50.000 dòng dữ liệu (trần 200.000 dòng vật lý chống DoS dòng trắng).
+  - `TimesheetExporter.java`, `ExcelSheets.java`, `ImportWorkbooks.java`: thoát formula injection (`= + - @ \t \r`) bằng `ExcelExports.safeCellValue(...)`.
+  - `GlobalExceptionHandler.java`: cập nhật thông báo `MaxUploadSizeExceededException` thành `"File exceeds 200 MB limit"` (`DOC_FILE_TOO_LARGE`).
+- **Đồng thời chấm công web (`NFR-02`, `AC5`):**
+  - `WebPunchService.java` + `AttendancePunchRepository.java`: chèn idempotent bằng `INSERT INTO att_punch (...) VALUES (...) ON CONFLICT (company_id, employee_id, punched_at) DO NOTHING` (giữ nguyên RLS qua `TenantAwareDataSource`) và đọc lại bản ghi hiện có khi trùng giây, loại bỏ hoàn toàn lỗi `500` PostgreSQL aborted transaction.
+- **Kịch bản kiểm thử bảo mật, edge & hiệu năng (`AC1`, `AC2`, `AC3`):**
+  - `perf/smoke.js`: hỗ trợ `PERF_MODE=nfr02` (mặc định: 334/phút × 15 phút), `burst` (50/giây × 100 giây = 5.000 lượt), `smoke` (5/giây × 30 giây), fail-fast khi thiếu `PERF_PASSWORD`, dùng pool 6 tài khoản seed, ngưỡng `http_req_failed < 0.01`, `p(95) < 1000 ms`, `checks > 0.99`.
+  - `deploy/test-prod-stack.sh`: bổ sung `check_documents_rate_limit` xác minh `429` trên `/api/v1/documents/**` (`rate-limit-files` 30 req/phút/IP).
+  - `.agent/project.yaml` (`cmd_perf`) & `.agent/scripts/kit-sec-scan`: thêm `--add-host=host.docker.internal:host-gateway` và chuyển tiếp `PERF_*` cho container Docker.
+  - Test tự động mới/mở rộng: `TimekeeperFileParserTest`, `TimesheetExporterTest`, `SecurityHeadersIntegrationTest`, `ExcelImportsSafetyTest`, `EmployeeSheetParserTest`, `AttendancePunchIntegrationTest`, `GlobalExceptionHandlerTest`.
+
+### Kết quả đo thực tế (2026-12-17)
+- **DAST OWASP ZAP Baseline (`kit-sec-scan dast https://localhost:18443/` trên stack staging HTTPS cục bộ, `APP_COOKIE_SECURE=true`):** `High: 0`, `Medium: 1` (`10055` CSP `style-src 'unsafe-inline'` cho Ant Design; `script-src 'self'` không inline), `Low: 4` (3× `90004` COEP/COOP/CORP + 1× `2` Private IP Disclosure false positive từ placeholder `192.168.1.0`), `Informational: 5`, `PASS: 61`, `FAIL: 0`.
+- **Hiệu năng k6 (`kit-run perf` qua Traefik HTTPS):**
+  - `PERF_MODE=burst` (50 req/s × 100s, sizing prod `compose.prod.yaml` `2 vCPU / 2 GB` backend): `5.001` lượt chấm công hoàn tất (`0` dropped), `5.140` tổng HTTP reqs, `http_req_failed = 0,00%` (0/5.140), `checks = 100,00%` (10.122/10.122), `p(50) = 15,36 ms` (`punch: 15,45 ms`), `p(95) = 120,68 ms` (`punch: 121,24 ms`), `p(99) = 252,78 ms`, `max = 427,45 ms`.
+  - `PERF_MODE=smoke` (5 req/s × 30s, sizing staging `compose.staging.yaml` `1 vCPU / 1 GB`): `0,00%` lỗi (0/175), `punch p(50) = 44,16 ms`, `p(95) = 62,42 ms`, `p(99) = 115,95 ms`.
+- **Biên mạng & chuỗi cung ứng:** `deploy/check-ports.sh` (`SEC-16 ports OK`), `IMAGE_TAG=task045 bash deploy/test-prod-stack.sh` (9/9 PASS), `kit-secrets-scan --all` (`0 leaks`), `cd frontend && npm audit --audit-level=high --omit=dev` (`0 vulnerabilities`), `kit-sec-scan sbom` (183 thành phần, 0 copyleft mạnh).
+- **Kiểm thử tự động & độ phủ (`kit-run testcov`, `kit-run docs`, `kit-run trace`, `kit-run ops`):** Backend `mvn verify` **400/400 test xanh** (JaCoCo `90,94%` Line · `90,33%` Instruction · `71,84%` Branch); Frontend **74/74 file, 433/433 test xanh** (`c8` đạt ngưỡng 70%); `kit-run docs` 104/104 sơ đồ xanh; `kit-run trace` 0 lỗi; `kit-run ops` 8/8 kiểm tra xanh.
+- **Tài liệu sống đã cập nhật:** `docs/security/THREAT-MODEL.md` (cập nhật toàn bộ `T-01`…`T-21`, `SEC-01`…`SEC-20`, `R-05`/`R-06`, bảng tổng kết nghiệm thu M1), `docs/qa/TASK-045.md` (`TC-01`…`TC-11` toàn bộ `pass`). Không thay đổi schema DB hay OpenAPI contract.
 
 ## Risks / rollback notes
+- **Rollback:** Không có Flyway migration và không đổi hợp đồng OpenAPI; rollback toàn bộ thay đổi code sạch sẽ qua `git revert` / `kit-task rollback`.
+- **Hạng mục thủ công con người trước go-live M1:** (1) pháp chế/DPO xác nhận `R-02` & `R-03`, người phụ trách ký đóng `R-05`; (2) kích hoạt snapshot hằng ngày VPS + sao lưu offline 3 khoá mã hoá + diễn tập khôi phục (`R-06`, `docs/platform/runbooks/deploy-va-rollback-prod.md §3.2`); (3) nếu thuê VPS staging có DNS công cộng, chạy lặp `kit-sec-scan dast` và `kit-run perf` trên VPS đó; (4) thực hiện `TASK-063` TC-10 (upload 199 MB, theo dõi `docker stats`); (5) tuỳ chọn mở chore riêng ghim commit SHA các action `@v4` trong `.github/workflows/ci.yml`.
+- **Lưu ý vận hành Redis:** `compose.{staging,prod}.yaml` đặt `--maxmemory 256mb --maxmemory-policy allkeys-lru` dùng chung session + 4 cache phi-PII; cần theo dõi mức sử dụng RAM Redis (`used_memory`) khi nhân sự vượt 1.000 người để tránh đẩy phiên sớm.
 
 ## Progress log
+- 2026-12-18 00:03 — checkpoint cp-6: Slice 4: THREAT-MODEL, QA, LESSONS, review fixes and testcov green
 - 2026-12-17 23:46 — checkpoint cp-5: Slice 3: k6 NFR-02 script, documents 429 check, DAST and burst verified
 - 2026-12-17 23:00 — checkpoint cp-4: Slice 2: idempotent WebPunchService and SecurityHeadersIntegrationTest
 - 2026-12-17 22:55 — checkpoint cp-3: Slice 1: SEC-14 Excel hardening and 200 MB upload limit message

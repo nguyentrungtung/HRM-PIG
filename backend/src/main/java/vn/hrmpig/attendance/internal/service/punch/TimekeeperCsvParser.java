@@ -40,6 +40,10 @@ final class TimekeeperCsvParser {
   }
 
   private static String readHeaderLine(BufferedReader reader, int headerIdx) throws IOException {
+    if (headerIdx < 0) {
+      throw new BusinessException(
+          AttendanceErrorCode.INVALID_IMPORT_MAPPING, "Header row not found in CSV");
+    }
     String line = null;
     for (int i = 0; i <= headerIdx; i++) {
       line = reader.readLine();

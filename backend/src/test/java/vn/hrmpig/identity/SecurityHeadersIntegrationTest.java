@@ -50,7 +50,7 @@ import vn.hrmpig.support.IntegrationTestSupport;
 class SecurityHeadersIntegrationTest extends IntegrationTestSupport {
 
   private static final String PASSWORD = "sec-headers-password-123"; // kit:allow-secret
-  private static final AtomicLong SEQ = new AtomicLong(970_000_000_000L);
+  private static final AtomicLong SEQ = new AtomicLong(996_000_000_000L);
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;
