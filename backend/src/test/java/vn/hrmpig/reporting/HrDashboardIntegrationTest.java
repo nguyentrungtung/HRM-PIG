@@ -165,6 +165,19 @@ class HrDashboardIntegrationTest extends IntegrationTestSupport {
     assertThat(body.get("pendingRequests").get("totalCount").asLong()).isEqualTo(1);
     assertThat(body.get("pendingRequests").get("items").get(0).get("employeeId").asString())
         .isEqualTo(emp4);
+
+    // 6-month trend ends at currentMonth with identical KPI counts and no Company B leak
+    JsonNode trend = body.get("monthlyTrend");
+    assertThat(trend).hasSize(6);
+    assertThat(trend.get(0).get("month").asString())
+        .isEqualTo(YearMonth.from(today).minusMonths(5).toString());
+    JsonNode latestTrend = trend.get(5);
+    assertThat(latestTrend.get("month").asString()).isEqualTo(currentMonth);
+    assertThat(latestTrend.get("opening").asLong()).isEqualTo(3);
+    assertThat(latestTrend.get("joined").asLong()).isEqualTo(1);
+    assertThat(latestTrend.get("left").asLong()).isEqualTo(1);
+    assertThat(latestTrend.get("closing").asLong()).isEqualTo(3);
+    assertThat(latestTrend.get("turnoverRatePct").asDouble()).isEqualTo(33.33);
   }
 
   @Test
@@ -217,6 +230,8 @@ class HrDashboardIntegrationTest extends IntegrationTestSupport {
     assertThat(body.get("birthdays").get("totalCount").asLong()).isEqualTo(1);
     assertThat(body.get("birthdays").get("items").get(0).get("employeeId").asString())
         .isEqualTo(salesEmp);
+    assertThat(body.get("monthlyTrend")).hasSize(6);
+    assertThat(body.get("monthlyTrend").get(5).get("closing").asLong()).isEqualTo(1);
     assertThat(body.get("pendingRequests").get("accessible").asBoolean()).isTrue();
     assertThat(body.get("pendingRequests").get("totalCount").asLong()).isEqualTo(1);
     assertThat(body.get("pendingRequests").get("items").get(0).get("employeeId").asString())

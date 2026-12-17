@@ -274,7 +274,23 @@ class EmployeeFacadeImpl implements EmployeeFacade, UnitHeadDirectory {
     Set<UUID> companyIds = query.companyIds();
     if (companyIds == null || companyIds.isEmpty()) {
       return new EmployeeDashboardStats(
-          0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, List.of(), 0, List.of(), 0, List.of());
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          List.of(),
+          0,
+          List.of(),
+          0,
+          List.of(),
+          DashboardStatsCalculator.emptyTrend(query.start()));
     }
     List<DashboardEmployeeRow> empRows = employees.findDashboardRows(companyIds);
     List<AssignmentRow> assignRows = assignments.findPrimaryRows(companyIds);

@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 
 import java.net.http.HttpResponse;
@@ -74,8 +73,6 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
 
   @BeforeEach
   void setUp() {
-    reset(mail);
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
     owner =
         new JdbcTemplate(
             new DriverManagerDataSource(

@@ -18,6 +18,7 @@ import vn.hrmpig.document.ExpiringDocumentsSummary;
 import vn.hrmpig.employee.EmployeeDashboardStats;
 import vn.hrmpig.employee.EmployeeDashboardStats.BirthdayEntry;
 import vn.hrmpig.employee.EmployeeDashboardStats.DashboardQuery;
+import vn.hrmpig.employee.EmployeeDashboardStats.MonthlyTrendPoint;
 import vn.hrmpig.employee.EmployeeDashboardStats.UnitCount;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.ExpiringContractItem;
@@ -36,6 +37,7 @@ import vn.hrmpig.reporting.internal.dto.HrDashboardResponse.DashboardPendingRequ
 import vn.hrmpig.reporting.internal.dto.HrDashboardResponse.ExpiringContractsWidget;
 import vn.hrmpig.reporting.internal.dto.HrDashboardResponse.ExpiringDocumentsWidget;
 import vn.hrmpig.reporting.internal.dto.HrDashboardResponse.GenderBreakdown;
+import vn.hrmpig.reporting.internal.dto.HrDashboardResponse.MonthlyHeadcountTrendPoint;
 import vn.hrmpig.reporting.internal.dto.HrDashboardResponse.PendingRequestsWidget;
 import vn.hrmpig.reporting.internal.dto.HrDashboardResponse.UnitStructureItem;
 import vn.hrmpig.reporting.internal.service.ReportingGuard.DashboardScope;
@@ -194,6 +196,7 @@ public class HrDashboardService {
     ExpiringDocumentsWidget expiringDocuments = mapExpiringDocuments(docSummary, bounds.today());
     BirthdaysWidget birthdays = mapBirthdays(empStats, unitMap);
     PendingRequestsWidget pendingRequests = mapPendingRequests(wfSummary);
+    List<MonthlyHeadcountTrendPoint> monthlyTrend = mapMonthlyTrend(empStats.monthlyTrend());
 
     return new HrDashboardResponse(
         bounds.month().toString(),
@@ -211,7 +214,24 @@ public class HrDashboardService {
         expiringContracts,
         expiringDocuments,
         birthdays,
-        pendingRequests);
+        pendingRequests,
+        monthlyTrend);
+  }
+
+  private static List<MonthlyHeadcountTrendPoint> mapMonthlyTrend(List<MonthlyTrendPoint> points) {
+    if (points == null) {
+      return List.of();
+    }
+    return points.stream()
+        .map(p ->
+            new MonthlyHeadcountTrendPoint(
+                p.month(),
+                p.opening(),
+                p.joined(),
+                p.left(),
+                p.closing(),
+                ReportingPeriodSupport.turnoverRatePct(p.opening(), p.left(), p.closing())))
+        .toList();
   }
 
   private static Scope resolveEffectiveScope(DashboardScope scope) {

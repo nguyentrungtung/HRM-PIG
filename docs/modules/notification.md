@@ -18,7 +18,7 @@ Chuông thông báo realtime trong ứng dụng qua Server-Sent Events (`ADR-002
 | Backend | `backend/src/main/java/vn/hrmpig/notification/` (`NotificationFacade` + `internal/{controller,service,repository,entity,dto}`, gồm `NotificationSseService`, `NotificationSseRegistry`, `NotificationSseConnection`) |
 | Frontend | `frontend/src/features/notification/` — `NotificationBell` (trên header, kết nối `useNotificationStream` SSE + fallback polling 60s), `/notifications`, `/announcements`, `/announcements/:id` |
 | Migration | `V202612161410__notification_module.sql` (`ntf_announcement`, `ntf_announcement_attachment`, `ntf_notification`) |
-| Test | `NotificationIntegrationTest`, `NotificationSseIntegrationTest`, `NotificationSseRegistryTest`, `AnnouncementIntegrationTest`, `notification.test.tsx`; ca kiểm thử [TASK-030](../qa/TASK-030.md), [TASK-088](../qa/TASK-088.md) |
+| Test | `NotificationDevSeedTest`, `NotificationIntegrationTest`, `NotificationSseIntegrationTest`, `NotificationSseRegistryTest`, `NotificationSseServiceTest`, `AnnouncementIntegrationTest`, `DevSeedIntegrationTest`, `notification.test.tsx`; ca kiểm thử [TASK-030](../qa/TASK-030.md), [TASK-082](../qa/TASK-082.md), [TASK-088](../qa/TASK-088.md) |
 
 ## Dữ liệu
 Bảng `ntf_announcement` (thông báo nội bộ), `ntf_announcement_attachment` (tệp đính kèm `announcement_id + attachment_id`), `ntf_notification` (thông báo cá nhân, `kind`, `read_at`, `email_sent_at`). Chi tiết: [data-model](../architecture/data-model.md). Cả ba bảng đều bật RLS theo `app_company_visible(group_id, company_id)`.
@@ -56,3 +56,9 @@ Hợp đồng: tag `notification` trong [openapi.yaml](../api/openapi.yaml).
 - Giới hạn & ổn định proxy (`app.notification.sse.*`): xoay vòng emitter sau `4m` (< `300s` Nginx và `360s` Traefik `writeTimeout`), heartbeat cục bộ mỗi `25s`, tối đa `5` kết nối/tài khoản (FIFO đóng cũ nhất) và trần `2000` (`503 NTF_STREAM_CAPACITY_EXCEEDED`), header `X-Accel-Buffering: no`, `Cache-Control: no-cache, no-transform` cùng location riêng trong `frontend/nginx.conf`.
 - Đóng kết nối tức thì khi `SessionDestroyedEvent` nổ (đăng xuất, hết hạn phiên, thu hồi phiên, hoặc khoá tài khoản `AccountService.lock`) và khi ứng dụng nhận `ContextClosedEvent` / `@PreDestroy` (không giữ Tomcat graceful shutdown).
 - Frontend `useNotificationStream` tắt polling `60s` khi SSE đang kết nối, tự fallback về polling `60s` + backoff `2s → 30s` khi đứt kết nối, thăm dò `unread-count` để xử lý `401` → `/login` không lặp vô hạn, và resync ngay khi nhận `connected`. Không hiển thị toast mặc định.
+
+## Dữ liệu mẫu dev (`NotificationDevSeed`, TASK-082)
+- `NotificationDevSeed` (`@DevSeedOnly`, `order = 90`, cuối chuỗi `DevSeedStep`) tạo cho mỗi công ty demo (`PIG`, `FEED`) 2 `ntf_announcement` đã lọc qua `HtmlSanitizer.clean`:
+  1. Thông báo toàn công ty (`COMPANY`, tác giả `hr`, `publishedAt = now - 2d`) gửi tới toàn bộ tài khoản đang làm hợp lệ (4 người; đánh dấu đã đọc `now - 1d` cho `hr` và `quanly`, để `admin` và `nhanvien` chưa đọc).
+  2. Thông báo đơn vị (`UNIT`, nhắm `managedUnit`, tác giả `quanly`, `publishedAt = now - 1d`) gửi tới các tài khoản đang làm thuộc `organization.unitSubtree(managedUnit)` (3 người `hr`, `quanly`, `nhanvien`, loại `admin` ở đơn vị cha; đánh dấu đã đọc `publishedAt` cho `quanly`).
+- Lưu trực tiếp `Announcement` và `Notification` (`kind = ANNOUNCEMENT`, `emailSentAt = publishedAt`) nên không phát sự kiện outbox email lúc dựng dev và không phụ thuộc S3/ClamAV. Idempotent theo công ty và bỏ qua an toàn khi thiếu tài khoản demo (`APP_SEED_PASSWORD` rỗng).
