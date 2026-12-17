@@ -1,33 +1,68 @@
 import { Skeleton } from 'antd';
-import { lazy, Suspense, type ReactElement } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { can, useMe } from '../features/identity';
+import { can, useMe, type CurrentAccount } from '../features/identity';
 import { useWorkingCompany } from '../features/workspace';
 import { paths } from '../shared/paths';
 
+type ReportingLoader = () => Promise<{ HrDashboardPage: ComponentType }>;
+
+const defaultReportingLoader: ReportingLoader = () => import('../features/reporting');
+let reportingLoader: ReportingLoader = defaultReportingLoader;
+
+/** Test seam for observing dashboard chunk prefetching without stubbing dynamic import. */
+export function setReportingLoaderForTest(loader: ReportingLoader | undefined): void {
+  reportingLoader = loader ?? defaultReportingLoader;
+}
+
+function loadHrDashboard(): Promise<{ HrDashboardPage: ComponentType }> {
+  return reportingLoader();
+}
+
 const LazyHrDashboardPage = lazy(async () => {
-  const mod = await import('../features/reporting');
+  const mod = await loadHrDashboard();
   return { default: mod.HrDashboardPage };
 });
+
+function hasAnyReportsView(me: CurrentAccount | null | undefined): boolean {
+  if (!me) {
+    return false;
+  }
+  return me.systemAdmin || me.companies.some((c) => c.permissions.includes('REPORTS:VIEW'));
+}
+
+function canShowDashboard(
+  me: CurrentAccount | null | undefined,
+  companyId: string | undefined,
+): boolean {
+  if (!me) {
+    return false;
+  }
+  if (me.systemAdmin || can(me, companyId, 'REPORTS:VIEW')) {
+    return true;
+  }
+  return me.scope.wholeGroup && me.companies.some((c) => c.permissions.includes('REPORTS:VIEW'));
+}
 
 /** Home screen: shows HR dashboard for callers with REPORTS:VIEW, otherwise personal shortcuts. */
 export function HomePage(): ReactElement {
   const { t } = useTranslation();
   const me = useMe();
   const working = useWorkingCompany();
+  const prefetch = hasAnyReportsView(me.data);
+
+  useEffect(() => {
+    if (prefetch) {
+      void loadHrDashboard().catch(() => undefined);
+    }
+  }, [prefetch]);
 
   if (me.isPending || working.isPending) {
     return <Skeleton active paragraph={{ rows: 4 }} className="p-4 sm:p-6" />;
   }
 
-  const canDashboard =
-    me.data?.systemAdmin === true ||
-    can(me.data, working.companyId, 'REPORTS:VIEW') ||
-    (me.data?.scope.wholeGroup === true &&
-      me.data.companies.some((c) => c.permissions.includes('REPORTS:VIEW')));
-
-  if (canDashboard) {
+  if (canShowDashboard(me.data, working.companyId)) {
     return (
       <Suspense fallback={<Skeleton active paragraph={{ rows: 6 }} className="p-4 sm:p-6" />}>
         <LazyHrDashboardPage />

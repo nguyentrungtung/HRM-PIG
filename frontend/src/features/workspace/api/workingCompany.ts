@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { useMe } from '../../identity';
 import { useCompanies, type Company } from './companies';
 
@@ -40,23 +40,30 @@ export function useWorkingCompany(): WorkingCompany {
   const stored = useSyncExternalStore(subscribe, () =>
     window.localStorage.getItem(storageKey(accountId)),
   );
-  const companies = me.data?.systemAdmin
-    ? (all.data ?? [])
-    : (all.data ?? []).filter((company) =>
-        me.data?.companies.some((held) => held.companyId === company.id),
-      );
+  const companies = useMemo(() => {
+    const list = all.data ?? [];
+    if (me.data?.systemAdmin) {
+      return list;
+    }
+    return list.filter((company) =>
+      me.data?.companies.some((held) => held.companyId === company.id),
+    );
+  }, [all.data, me.data]);
   const companyId = companies.some((company) => company.id === stored)
     ? (stored ?? undefined)
     : companies[0]?.id;
-  return {
-    companyId,
-    companies,
-    setCompanyId: (chosen) => {
+  const setCompanyId = useCallback(
+    (chosen: string) => {
       window.localStorage.setItem(storageKey(accountId), chosen);
       listeners.forEach((listener) => {
         listener();
       });
     },
-    isPending: me.isPending || all.isPending,
-  };
+    [accountId],
+  );
+  const isPending = me.isPending || all.isPending;
+  return useMemo(
+    () => ({ companyId, companies, setCompanyId, isPending }),
+    [companyId, companies, setCompanyId, isPending],
+  );
 }
