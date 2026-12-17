@@ -1,7 +1,7 @@
 ---
 id: TASK-092
 title: Handoff cuối ngày 2026-12-17: cập nhật STATE, ROADMAP, báo cáo ngày và đối soát tài liệu
-status: in-progress
+status: review
 type: docs
 priority: P2
 tags: []
@@ -123,6 +123,7 @@ Xem [docs/qa/TASK-092.md](../../docs/qa/TASK-092.md) (tạo bằng `.agent/scrip
 Chỉ sửa tài liệu và tệp trạng thái `.md`; nếu cần hoàn tác có thể dùng `git revert` trên merge commit PR mà không ảnh hưởng mã nguồn hay CSDL.
 
 ## Progress log
+- 2026-12-17 19:58 — finished, PR to develop
 - 2026-12-17 19:55 — checkpoint cp-2: Record verifier LGTM review and fix number format nit
 - 2026-12-17 19:55 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 · NIT 1 fixed (1.594 kB Vietnamese thousands separator) — by verifier [code 7f0b16ecc84e]
 - 2026-12-17 19:54 — checkpoint cp-1: Handoff: update STATE, daily 2026-12-17, ROADMAP and living docs
