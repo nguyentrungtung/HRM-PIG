@@ -1,7 +1,7 @@
 ---
 id: TASK-071
 title: Công văn đến và công văn đi
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-16 20:59
 started: 2026-12-16
-done:
+done: 2026-12-17
 ---
 # TASK-071 — Công văn đến và công văn đi
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
