@@ -7,10 +7,14 @@ import static org.mockito.Mockito.when;
 
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +35,9 @@ import vn.hrmpig.document.internal.service.VirusScannerPort;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.shared.tenant.CurrentTenant;
+import vn.hrmpig.shared.tenant.TenantContext;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.HrFixture;
 import vn.hrmpig.support.IntegrationTestSupport;
@@ -57,6 +64,9 @@ class EmployeeSalaryIntegrationTest extends IntegrationTestSupport {
   @Autowired private AccountRepository accounts;
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private JsonMapper json;
+  @Autowired private PayrollFacade payrollFacade;
+  @Autowired private OrganizationFacade organization;
+  @Autowired private CurrentTenant tenant;
 
   @MockitoBean private JavaMailSender mail;
   @MockitoBean private VirusScannerPort scanner;
@@ -175,6 +185,94 @@ class EmployeeSalaryIntegrationTest extends IntegrationTestSupport {
     HttpResponse<String> before = hr.get(salariesUrl(companyId, empOneId) + "?asOf=2025-12-31");
     assertThat(before.statusCode()).isEqualTo(200);
     assertThat(json.readTree(before.body()).get("effective").isNull()).isTrue();
+
+    // PayrollFacade.effectiveSalary returns effective salary for March (10M) & April (12M)
+    UUID cid = UUID.fromString(companyId);
+    UUID eid = UUID.fromString(empOneId);
+    TenantContext ctx = new TenantContext(organization.groupId(), Set.of(cid), false);
+    Optional<EffectiveEmployeeSalary> marFacade =
+        tenant.callAs(
+            ctx, () -> payrollFacade.effectiveSalary(cid, eid, LocalDate.of(2026, 3, 31)));
+    assertThat(marFacade).isPresent();
+    assertThat(marFacade.get().baseSalary()).isEqualTo(10_000_000L);
+    Optional<EffectiveEmployeeSalary> aprFacade =
+        tenant.callAs(
+            ctx, () -> payrollFacade.effectiveSalary(cid, eid, LocalDate.of(2026, 4, 30)));
+    assertThat(aprFacade).isPresent();
+    assertThat(aprFacade.get().baseSalary()).isEqualTo(12_000_000L);
+
+    // DryRunService resolves SALARY variables for authorized caller and hides them without
+    // SENSITIVE:VIEW
+    List<Map<String, Object>> draftItems =
+        List.of(
+            Map.of(
+                "code",
+                "tong_luong",
+                "name",
+                "Tổng lương",
+                "kind",
+                "TAXABLE_INCOME",
+                "displayOrder",
+                1,
+                "expression",
+                "luong_co_ban + phu_cap"));
+    HttpResponse<String> dryApr =
+        hr.post(
+            "/api/v1/companies/" + companyId + "/payroll-formula-sets/dry-run",
+            json.writeValueAsString(
+                Map.of("employeeId", empOneId, "month", "2026-04", "items", draftItems)));
+    assertThat(dryApr.statusCode()).as(dryApr.body()).isEqualTo(200);
+    JsonNode dryAprNode = json.readTree(dryApr.body());
+    assertThat(dryAprNode.get("items").get(0).get("amount").asLong()).isEqualTo(13_500_000L);
+    assertThat(varSource(dryAprNode, "luong_co_ban")).isEqualTo("SALARY");
+
+    HttpResponse<String> dryMar =
+        hr.post(
+            "/api/v1/companies/" + companyId + "/payroll-formula-sets/dry-run",
+            json.writeValueAsString(
+                Map.of("employeeId", empOneId, "month", "2026-03", "items", draftItems)));
+    assertThat(dryMar.statusCode()).isEqualTo(200);
+    assertThat(json.readTree(dryMar.body()).get("items").get(0).get("amount").asLong())
+        .isEqualTo(11_000_000L);
+
+    // Manual override wins over SALARY
+    HttpResponse<String> dryOverride =
+        hr.post(
+            "/api/v1/companies/" + companyId + "/payroll-formula-sets/dry-run",
+            json.writeValueAsString(
+                Map.of(
+                    "employeeId",
+                    empOneId,
+                    "month",
+                    "2026-04",
+                    "items",
+                    draftItems,
+                    "variableOverrides",
+                    Map.of("luong_co_ban", 20_000_000L))));
+    assertThat(dryOverride.statusCode()).isEqualTo(200);
+    JsonNode dryOvNode = json.readTree(dryOverride.body());
+    assertThat(dryOvNode.get("items").get(0).get("amount").asLong()).isEqualTo(21_500_000L);
+    assertThat(varSource(dryOvNode, "luong_co_ban")).isEqualTo("MANUAL");
+
+    // Caller with PAYROLL:VIEW but NO SENSITIVE:VIEW must NOT receive real salary from DB
+    HttpResponse<String> dryNoSens =
+        payrollNoSensitive.post(
+            "/api/v1/companies/" + companyId + "/payroll-formula-sets/dry-run",
+            json.writeValueAsString(
+                Map.of("employeeId", empOneId, "month", "2026-04", "items", draftItems)));
+    assertThat(dryNoSens.statusCode()).isEqualTo(200);
+    JsonNode dryNoSensNode = json.readTree(dryNoSens.body());
+    assertThat(dryNoSensNode.get("items").get(0).get("amount").asLong()).isZero();
+    assertThat(varSource(dryNoSensNode, "luong_co_ban")).isEqualTo("DEFAULT");
+  }
+
+  private static String varSource(JsonNode dryRun, String code) {
+    for (JsonNode v : dryRun.get("resolvedVariables")) {
+      if (code.equals(v.get("code").asString())) {
+        return v.get("source").asString();
+      }
+    }
+    throw new AssertionError("Variable not found: " + code);
   }
 
   @Test
