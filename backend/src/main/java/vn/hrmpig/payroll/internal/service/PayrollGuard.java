@@ -6,6 +6,7 @@ import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.identity.CurrentAccess;
+import vn.hrmpig.identity.DataScope.CompanyReach;
 import vn.hrmpig.identity.Feature;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
@@ -39,6 +40,20 @@ class PayrollGuard {
     CallerAccess caller = require(companyId, action);
     if (!caller.canViewSensitive(companyId)) {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "Missing SENSITIVE:VIEW");
+    }
+    return caller;
+  }
+
+  /** Requires {@code PAYROLL:<action>}, {@code SENSITIVE:VIEW}, and company-wide data scope. */
+  CallerAccess requireCompanySensitive(UUID companyId, Action action) {
+    CallerAccess caller = requireSensitive(companyId, action);
+    if (caller.systemAdmin() || caller.scope().wholeGroup()) {
+      return caller;
+    }
+    CompanyReach reach = caller.scope().companies().get(companyId);
+    if (reach == null || !reach.wholeCompany()) {
+      throw new BusinessException(
+          CommonErrorCode.FORBIDDEN, "Company-wide scope is required for payroll runs");
     }
     return caller;
   }

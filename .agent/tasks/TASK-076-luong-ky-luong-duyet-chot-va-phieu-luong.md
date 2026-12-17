@@ -272,6 +272,7 @@ Xem ma trận kiểm thử đầy đủ (Core 6 Test Matrix, ánh xạ từng `A
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-17 23:19 — checkpoint cp-8: add PayrollCalculationWorker (500-emp batches) and run guards
 - 2026-12-17 23:18 — checkpoint cp-7: add PayrollCalculationEngine and NFR-08 single-VND verification
 - 2026-12-17 23:15 — checkpoint cp-6: add cross-module attendance, workflow PAYROLL_RUN, and notification ports
 - 2026-12-17 23:10 — checkpoint cp-5: add Payslip entity/repo and extend RLS test for payroll run tables
