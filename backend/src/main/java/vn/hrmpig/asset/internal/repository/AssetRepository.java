@@ -1,5 +1,6 @@
 package vn.hrmpig.asset.internal.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -27,4 +28,9 @@ public interface AssetRepository
 
   /** Assets an employee holds, by code. */
   List<Asset> findByHolderEmployeeIdOrderByCodeAsc(UUID holderEmployeeId);
+
+  /** Assets of {@code companyId} matching any upper-cased code in {@code upperCodes}. */
+  @Query("select a from Asset a where a.companyId = :companyId and upper(a.code) in :upperCodes")
+  List<Asset> findByCompanyIdAndUpperCodeIn(
+      @Param("companyId") UUID companyId, @Param("upperCodes") Collection<String> upperCodes);
 }

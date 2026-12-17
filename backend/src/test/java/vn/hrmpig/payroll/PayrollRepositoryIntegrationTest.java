@@ -15,9 +15,12 @@ import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.organization.internal.dto.CompanyRequest;
 import vn.hrmpig.organization.internal.service.CompanyService;
 import vn.hrmpig.payroll.internal.dto.TaxTableType;
+import vn.hrmpig.payroll.internal.entity.EmployeeSalary;
 import vn.hrmpig.payroll.internal.entity.FormulaSet;
 import vn.hrmpig.payroll.internal.entity.OvertimeRate;
+import vn.hrmpig.payroll.internal.entity.SalaryValues;
 import vn.hrmpig.payroll.internal.entity.TaxTable;
+import vn.hrmpig.payroll.internal.repository.EmployeeSalaryRepository;
 import vn.hrmpig.payroll.internal.repository.FormulaSetRepository;
 import vn.hrmpig.payroll.internal.repository.OvertimeRateRepository;
 import vn.hrmpig.payroll.internal.repository.TaxTableRepository;
@@ -46,6 +49,7 @@ class PayrollRepositoryIntegrationTest extends IntegrationTestSupport {
   @Autowired private FormulaSetRepository formulaSets;
   @Autowired private TaxTableRepository taxTables;
   @Autowired private OvertimeRateRepository overtimeRates;
+  @Autowired private EmployeeSalaryRepository employeeSalaries;
 
   @Test
   void isolatesPayrollDataAcrossCompaniesViaRls() {
@@ -103,6 +107,31 @@ class PayrollRepositoryIntegrationTest extends IntegrationTestSupport {
         () ->
             tx.executeWithoutResult(
                 s -> overtimeRates.saveAndFlush(new OvertimeRate(groupId, companyA))));
+    UUID empIdA = UUID.randomUUID();
+    UUID salaryIdA =
+        tenant.callAs(
+            ctxA,
+            () ->
+                tx.execute(s ->
+                    employeeSalaries
+                        .saveAndFlush(
+                            new EmployeeSalary(
+                                groupId,
+                                companyA,
+                                empIdA,
+                                new SalaryValues(
+                                    LocalDate.of(2026, 1, 1),
+                                    10_000_000L,
+                                    10_000_000L,
+                                    0L,
+                                    0L,
+                                    null,
+                                    0,
+                                    "0011223344",
+                                    "VCB",
+                                    null,
+                                    null)))
+                        .getId()));
 
     tenant.runAs(
         ctxB,
@@ -114,6 +143,11 @@ class PayrollRepositoryIntegrationTest extends IntegrationTestSupport {
               assertThat(taxTables.findByCompanyIdOrderByTableTypeAscEffectiveFromDesc(companyA))
                   .isEmpty();
               assertThat(overtimeRates.findByCompanyId(companyA)).isEmpty();
+              assertThat(employeeSalaries.findById(salaryIdA)).isEmpty();
+              assertThat(
+                      employeeSalaries.findTop200ByCompanyIdAndEmployeeIdOrderByEffectiveFromDesc(
+                          companyA, empIdA))
+                  .isEmpty();
               assertThat(BigDecimal.ONE).isNotNull();
             }));
   }
