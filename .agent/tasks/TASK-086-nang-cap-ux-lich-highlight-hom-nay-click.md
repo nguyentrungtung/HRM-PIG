@@ -54,13 +54,13 @@ done:
 | 4 | Thư viện kéo-thả, quyền, chuỗi lặp, hộp thoại xác nhận và phạm vi backend? | CONFIRMED: Dùng Native HTML5 DnD (0 dependency mới); chỉ cho kéo `PERSONAL_EVENT` (chủ sở hữu) và `COMPANY_EVENT` khi có `CALENDAR:UPDATE` (sửa bẫy `CALENDAR:DELETE`-only); các lớp chỉ đọc không kéo được (`MEETING` có tooltip trỏ `/meeting-rooms`); sự kiện lặp chọn Phương án A (cho phép kéo, dời toàn bộ chuỗi gồm `startAt`, `endAt`, `recurrenceUntil` với cảnh báo rõ trong `useConfirm({ tone: 'primary' })`); luôn xác nhận bằng `useConfirm({ tone: 'primary' })` khi đổi ô và `notify.info` khi thả cùng ô; FE-only không sửa backend/OpenAPI. | Tùng Nguyễn, 2026-12-17 |
 
 ## Acceptance criteria
-- [ ] AC1 — Given người dùng mở `/calendar` ở chế độ Tháng, Tuần hoặc Ngày (kể cả khi kỳ lịch không có sự kiện nào) ở chế độ sáng hoặc tối When ngày hôm nay theo múi giờ `Asia/Ho_Chi_Minh` nằm trong phạm vi hiển thị Then lưới vẫn được render đầy đủ kèm thông báo trạng thái trống không chặn thao tác, ô/cột hôm nay nổi bật bằng `bg-primary-bg`, `ring-primary`, nhãn số ngày `bg-primary text-on-primary`, nhãn `"Hôm nay"` và `aria-current="date"`, đạt chuẩn axe WCAG 2.1 AA và tôn trọng `reducedMotion`.
-- [ ] AC2 — Given người dùng đang xem lịch Tháng When người dùng click vào vùng trống của một ô ngày (hoặc kích hoạt nút `+` cùng cấp bằng bàn phím) Then `EventFormModal` mở ra với `startDate` và `endDate` điền sẵn đúng ngày đó (`09:00–10:00`) mà không thay đổi `anchor` của lưới.
-- [ ] AC3 — Given người dùng đang xem lịch Tuần hoặc Ngày When người dùng click vào một ô khung giờ (vd `14:00`) hoặc ô dải cả ngày Then `EventFormModal` mở ra điền sẵn đúng ngày và khung giờ `14:00–15:00` (hoặc `allDay = true` khi click dải cả ngày) và đóng/mở lại trên ô khác vẫn cập nhật đúng giá trị khởi tạo.
-- [ ] AC4 — Given một ô lịch có sự kiện hoặc nhãn `+N sự kiện` When người dùng click vào pill sự kiện hoặc `+N sự kiện` Then pill mở `EventDetailDrawer` (và `+N sự kiện` chuyển sang chế độ Ngày của ngày đó) mà không mở `EventFormModal`.
-- [ ] AC5 — Given sự kiện `PERSONAL_EVENT` của chính chủ hoặc `COMPANY_EVENT` khi người dùng có `CALENDAR:UPDATE` When người dùng kéo-thả sự kiện sang ngày/khung giờ khác Then ô đích được highlight khi di chuột qua, thả mở hộp thoại `useConfirm({ tone: 'primary' })`, xác nhận gửi 1 `GET` + 1 `PUT /calendar/events/{id}` bảo toàn thời lượng/giờ VN và `version`, làm mới lưới và hiện toast thành công; thả lại đúng vị trí cũ chỉ hiện `notify.info` và không gọi API.
-- [ ] AC6 — Given sự kiện lặp (`recurrenceRule !== 'NONE'`, có hoặc không có `recurrenceUntil`) When người dùng kéo-thả một lần xuất hiện sang ngày/giờ khác Then hộp thoại `useConfirm` cảnh báo rõ toàn bộ chuỗi lặp sẽ được dời và khi xác nhận hệ thống dời `startAt`, `endAt` và `recurrenceUntil` (nếu có) theo cùng độ lệch; khi máy chủ trả `409 COMMON_CONFLICT` trang hiện thông báo lỗi và tải lại lịch.
-- [ ] AC7 — Given sự kiện thuộc lớp chỉ đọc (`MEETING`, `LEAVE`, `HOLIDAY`, `BIRTHDAY`, `CONTRACT_EXPIRY`, `DOCUMENT_EXPIRY`) hoặc `COMPANY_EVENT` do người dùng chỉ có `CALENDAR:VIEW` / `CALENDAR:DELETE` (không có `CALENDAR:UPDATE`) xem When hiển thị trên lịch và mở ngăn chi tiết Then sự kiện không có thuộc tính kéo-thả (`draggable=false`), `MEETING` có tooltip chỉ dẫn sửa ở `/meeting-rooms`, và nút `Sửa sự kiện` không hiện cho người thiếu `CALENDAR:UPDATE`; đồng thời `EventFormModal` dùng `useUnits` từ `../../organization` thay cho `useCalendarUnits`.
+- [x] AC1 — Given người dùng mở `/calendar` ở chế độ Tháng, Tuần hoặc Ngày (kể cả khi kỳ lịch không có sự kiện nào) ở chế độ sáng hoặc tối When ngày hôm nay theo múi giờ `Asia/Ho_Chi_Minh` nằm trong phạm vi hiển thị Then lưới vẫn được render đầy đủ kèm thông báo trạng thái trống không chặn thao tác, ô/cột hôm nay nổi bật bằng `bg-primary-bg`, `ring-primary`, nhãn số ngày `bg-primary text-on-primary`, nhãn `"Hôm nay"` và `aria-current="date"`, đạt chuẩn axe WCAG 2.1 AA và tôn trọng `reducedMotion`.
+- [x] AC2 — Given người dùng đang xem lịch Tháng When người dùng click vào vùng trống của một ô ngày (hoặc kích hoạt nút `+` cùng cấp bằng bàn phím) Then `EventFormModal` mở ra với `startDate` và `endDate` điền sẵn đúng ngày đó (`09:00–10:00`) mà không thay đổi `anchor` của lưới.
+- [x] AC3 — Given người dùng đang xem lịch Tuần hoặc Ngày When người dùng click vào một ô khung giờ (vd `14:00`) hoặc ô dải cả ngày Then `EventFormModal` mở ra điền sẵn đúng ngày và khung giờ `14:00–15:00` (hoặc `allDay = true` khi click dải cả ngày) và đóng/mở lại trên ô khác vẫn cập nhật đúng giá trị khởi tạo.
+- [x] AC4 — Given một ô lịch có sự kiện hoặc nhãn `+N sự kiện` When người dùng click vào pill sự kiện hoặc `+N sự kiện` Then pill mở `EventDetailDrawer` (và `+N sự kiện` chuyển sang chế độ Ngày của ngày đó) mà không mở `EventFormModal`.
+- [x] AC5 — Given sự kiện `PERSONAL_EVENT` của chính chủ hoặc `COMPANY_EVENT` khi người dùng có `CALENDAR:UPDATE` When người dùng kéo-thả sự kiện sang ngày/khung giờ khác Then ô đích được highlight khi di chuột qua, thả mở hộp thoại `useConfirm({ tone: 'primary' })`, xác nhận gửi 1 `GET` + 1 `PUT /calendar/events/{id}` bảo toàn thời lượng/giờ VN và `version`, làm mới lưới và hiện toast thành công; thả lại đúng vị trí cũ chỉ hiện `notify.info` và không gọi API.
+- [x] AC6 — Given sự kiện lặp (`recurrenceRule !== 'NONE'`, có hoặc không có `recurrenceUntil`) When người dùng kéo-thả một lần xuất hiện sang ngày/giờ khác Then hộp thoại `useConfirm` cảnh báo rõ toàn bộ chuỗi lặp sẽ được dời và khi xác nhận hệ thống dời `startAt`, `endAt` và `recurrenceUntil` (nếu có) theo cùng độ lệch; khi máy chủ trả `409 COMMON_CONFLICT` trang hiện thông báo lỗi và tải lại lịch.
+- [x] AC7 — Given sự kiện thuộc lớp chỉ đọc (`MEETING`, `LEAVE`, `HOLIDAY`, `BIRTHDAY`, `CONTRACT_EXPIRY`, `DOCUMENT_EXPIRY`) hoặc `COMPANY_EVENT` do người dùng chỉ có `CALENDAR:VIEW` / `CALENDAR:DELETE` (không có `CALENDAR:UPDATE`) xem When hiển thị trên lịch và mở ngăn chi tiết Then sự kiện không có thuộc tính kéo-thả (`draggable=false`), `MEETING` có tooltip chỉ dẫn sửa ở `/meeting-rooms`, và nút `Sửa sự kiện` không hiện cho người thiếu `CALENDAR:UPDATE`; đồng thời `EventFormModal` dùng `useUnits` từ `../../organization` thay cho `useCalendarUnits`.
 
 ## Out of scope
 - Ngoại lệ từng buổi đơn lẻ trong chuỗi lặp (`recurrence exception` / bảng DB mới).
@@ -129,25 +129,35 @@ Xem ma trận ca kiểm thử chi tiết tại [docs/qa/TASK-086.md](../../docs/
 5. Chạy E2E Playwright (light/dark/axe) + `kit-run testcov`, cập nhật tài liệu sống (`docs/modules/calendar.md`, `docs/qa/TASK-086.md`, §7) và review độc lập với `@verifier`.
 
 ## 7. Result
-<!-- Sẽ điền đầy đủ trước bước verify/finish -->
+- **Thay đổi hành vi & mã nguồn:**
+  - **Highlight hôm nay (`Asia/Ho_Chi_Minh`):** Bổ sung biến CSS dẫn xuất từ Ant Design (`--color-primary-bg`, `--color-on-primary`) trong `frontend/src/shared/ui/tailwind.css`; thêm `vnTodayKey()` dùng múi giờ VN trong `calendarUtils.ts`; làm nổi bật ô/cột hôm nay (`bg-primary-bg`, `ring-2 ring-inset ring-primary`, nhãn ngày `bg-primary text-on-primary`, huy hiệu `"Hôm nay"`, `aria-current="date"`, `motion-reduce:transition-none`) trên cả Tháng, Tuần và Ngày kể cả kỳ lịch trống (luôn giữ lưới kèm dòng trạng thái trống `role="status"`).
+  - **Click ô/khung giờ tạo sự kiện & lưới giờ Tuần/Ngày:** Thêm `CalendarTimeGrid.tsx` (dải cả ngày + 24 hàng giờ `00:00–23:00`, tự cuộn tới `07:00`) cho cả Tuần và Ngày; tách `OccurrenceButton.tsx` chặn nổi bọt (`stopPropagation`) và thêm nút bàn phím cùng cấp không vi phạm `nested-interactive`; nâng cấp `EventFormModal.tsx` nhận `initialSlot` (`DraftSlot`) + đồng bộ `form.resetFields()` / `form.setFieldsValue()` khi mở lại modal mà không đổi `anchor`; click `+N sự kiện` chuyển sang chế độ Ngày.
+  - **Kéo-thả đổi lịch & phân quyền chặt:** Thêm `useCalendarDrag.ts` và bộ hàm thuần `canDragOccurrence`, `isNoOpMove`, `computeMovedSchedule`, `buildMoveRequest` (Native HTML5 DnD, 0 dependency mới). Chỉ kéo được `PERSONAL_EVENT` (chính chủ) và `COMPANY_EVENT` khi có `CALENDAR:UPDATE` (đồng thời tách nút Sửa/Xoá trong `EventDetailDrawer.tsx` theo `CALENDAR:UPDATE`/`CALENDAR:DELETE`); các lớp chỉ đọc không kéo được (`MEETING` có `<Tooltip>` chỉ dẫn sửa ở `/meeting-rooms`). Xác nhận qua `useConfirm({ tone: 'primary' })` (có cảnh báo dời toàn bộ chuỗi lặp khi `recurrenceRule !== 'NONE'`), thả cùng vị trí báo `notify.info`, gọi `fetchCalendarEvent` lấy `version` mới nhất + `PUT /calendar/events/{id}`, invalidate lưới khi lỗi `409 COMMON_CONFLICT`, sửa lời gọi `useNotify` truyền khoá i18n trực tiếp, thêm mã lỗi `CAL_EVENT_MANAGED_BY_BOOKING`.
+  - **Gộp hook dùng chung:** Xoá `useCalendarUnits` trùng lặp trong `useCalendarApi.ts` và dùng `useUnits` từ `../../organization` trong `EventFormModal.tsx`.
+- **Kiểm chứng:**
+  - `npx prettier --check`, `npx tsc --noEmit`, `npx eslint --max-warnings=0`, `npx depcruise src --config .dependency-cruiser.cjs`: 0 lỗi, 0 cảnh báo.
+  - Vitest (`src/features/calendar/`): 4/4 tệp, 17/17 ca kiểm thử pass (gồm TC-01..TC-07 và toàn bộ test cũ TASK-069/TASK-070).
+  - Playwright E2E (`e2e/calendar.spec.ts`): 2/2 pass (TC-08: light & dark mode + `reducedMotion: 'reduce'` + 0 vi phạm axe WCAG 2.1 AA, click ô/khung giờ tạo mới, kéo-thả đổi lịch chuỗi lặp).
+  - `c8 --check-coverage --lines 70 npm test` + `npm run build`: 65/65 tệp, 383/383 tests pass, coverage đạt ngưỡng (≥ 70%), build sản xuất sạch; `kit-run trace` 0 lỗi.
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
 |---|---|
-| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | |
-| Data model (migrations → data-model doc) | |
-| API contract | |
-| Security / personal data | |
-| Glossary (`docs/GLOSSARY.md`) | |
-| Architecture / module boundaries | |
-| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | |
-| ADR | |
+| Module doc (`docs/modules/<module>.md`, or the spec of an active spec plugin) | `docs/modules/calendar.md` |
+| Data model (migrations → data-model doc) | n/a — thuần frontend, không thay đổi schema hay migration |
+| API contract | n/a — tái sử dụng nguyên trạng `GET/PUT /api/v1/calendar/events/{id}` trong `docs/api/openapi.yaml` |
+| Security / personal data | n/a — không thêm trường dữ liệu cá nhân hay điểm cuối mới; siết kiểm `CALENDAR:UPDATE` phía UI khớp backend |
+| Glossary (`docs/GLOSSARY.md`) | n/a — không bổ sung thuật ngữ nghiệp vụ mới |
+| Architecture / module boundaries | n/a — giữ nguyên biên feature `calendar` (chỉ import public API `useUnits` từ `features/organization/index.ts`, `depcruise` pass) |
+| BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — nâng cấp UX trên các yêu cầu US-44/US-45/FR-54/FR-55/BR-36 đã ghi nhận ở TASK-069 |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — chưa có BLOCKER/MAJOR (sẽ cập nhật nếu vòng review độc lập phát hiện) |
+| ADR | n/a — tuân thủ ADR-0012 (CSS vars từ tokens.ts) và không thêm thư viện mới |
 
 ## Risks / rollback notes
 - Thuần frontend, không có Flyway migration hay thay đổi OpenAPI contract → rollback an toàn bằng revert PR hoặc `kit-task rollback`.
 
 ## Progress log
+- 2026-12-17 12:11 — checkpoint cp-3: update calendar docs, QA matrix, and verify full frontend coverage and E2E
 - 2026-12-17 11:58 — checkpoint cp-2: implement calendar UX upgrade, hourly time-grid, drag-drop, and useUnits dedupe
 - 2026-12-17 11:50 — checkpoint cp-1: plan and QA test matrix approved
 - 2026-12-17 11:50 — Plan approved by Tùng Nguyễn
