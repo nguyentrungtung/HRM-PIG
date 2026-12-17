@@ -3,7 +3,7 @@ title: Module attendance
 category: reference         # tutorial | how-to | reference | explanation (Diataxis)
 status: approved
 owner: TASK-034
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 # Module attendance
 
@@ -16,7 +16,7 @@ Quản lý cấu hình ca làm, ngày nghỉ hằng tuần, ngày lễ, gán ca 
 | Code | `backend/src/main/java/vn/hrmpig/attendance/` |
 | UI | `frontend/src/features/attendance/` (`/shifts`, `/my-attendance`, `/attendance-imports`) |
 | Migrations | `V202612121030__attendance_schedules.sql`, `V202612122200__attendance_punches_and_import.sql`, `V202612162110__document_mandatory_and_attendance_location_purge.sql` |
-| Tests | `ShiftScheduleResolverTest`, `WorkCalendarCalculatorTest`, `LocationMatcherTest`, `AttendanceScheduleIntegrationTest`, `AttendancePunchIntegrationTest`, `AttendanceImportIntegrationTest`, `PunchLocationPurgeIntegrationTest`, `attendance.test.tsx`, `attendance-punch.test.tsx` |
+| Tests | `ShiftScheduleResolverTest`, `WorkCalendarCalculatorTest`, `LocationMatcherTest`, `AttendanceDevSeedTest`, `AttendanceScheduleIntegrationTest`, `AttendancePunchIntegrationTest`, `AttendanceImportIntegrationTest`, `PunchLocationPurgeIntegrationTest`, `DevSeedIntegrationTest`, `attendance.test.tsx`, `attendance-punch.test.tsx`; ca kiểm thử [TASK-082](../qa/TASK-082.md) |
 
 ## Data
 - `att_shift`: ca làm theo công ty `(company_id, lower(name))` unique, `start_time <> end_time`, `break_minutes 0..720`, `late_grace_minutes` và `early_leave_grace_minutes 0..120`, khoá lạc quan `@Version`. Không cho xoá ca đang có bản ghi trong `att_shift_assignment` (`409 ATT_SHIFT_IN_USE`).
@@ -44,7 +44,7 @@ Quản lý cấu hình ca làm, ngày nghỉ hằng tuần, ngày lễ, gán ca 
 ## Events and integrations
 - `AttendanceFacade` cung cấp `resolveShift`, `resolvePunchWorkDate`, `standardWorkdays`, `holidays` (TASK-069 cho module `calendar`) và `employeeMonthSummary` (`EmployeeTimesheetSummary` — số công chuẩn, công thực tế, công phép, công lễ, giờ làm thêm ngày thường/nghỉ tuần/lễ kèm `timesheetStatus`, TASK-074 cho `payroll`) cho các module sau (`TASK-034`, `TASK-036`, `TASK-069`, `TASK-074`).
 - Đọc/cập nhật `weeklyDaysOff`, khoá dòng công ty (`lockCompany`) và truy vấn chuỗi đơn vị cha (`unitAncestry`) qua `OrganizationFacade`; đọc thông tin nhân viên qua `EmployeeFacade`.
-- `AttendanceDevSeed` (`@DevSeedOnly`, `order = 45`) seed 2 ca mẫu ("Hành chính" `08:00–17:00`, "Đêm" `22:00–06:00`), 2 ngày lễ, gán ca Hành chính cho đơn vị mẫu, 1 `AttendanceLocation` mặc định (mạng nội bộ + GPS mẫu) và 1 mẫu cột `Máy chấm công chuẩn (ZKTeco)`.
+- `AttendanceDevSeed` (`@DevSeedOnly`, `order = 45`) seed 2 ca mẫu ("Hành chính" `08:00–17:00`, "Đêm" `22:00–06:00`), 2 ngày lễ, gán ca Hành chính cho đơn vị mẫu với `fromDate = LocalDate.of(today.minusMonths(2).getYear(), 1, 1)` (bao phủ cửa sổ chấm công 2 tháng cả khi chạy vào tháng 1–2), 1 `AttendanceLocation` mặc định (mạng nội bộ + GPS mẫu), 1 mẫu cột `Máy chấm công chuẩn (ZKTeco)`, 2 tháng lượt chấm công (`att_punch`, flush trước khi tính công) và 1 bảng công tháng nháp (`DRAFT`) của tháng liền trước (`YearMonth.from(today).minusMonths(1)`) qua `TimesheetService.recompute` (`TASK-082`).
 
 ## Business rules as decided
 - **Kế thừa và ưu tiên gán ca (`TASK-032 Q3`, BR-14):** Ca hiệu lực ngày `D` của nhân viên xác định theo thứ tự: **Gán riêng nhân viên > Đơn vị trực tiếp > Đơn vị cha gần nhất** trên cây `unitAncestry`.

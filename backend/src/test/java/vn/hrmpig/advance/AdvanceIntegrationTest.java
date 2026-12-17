@@ -92,7 +92,6 @@ class AdvanceIntegrationTest extends IntegrationTestSupport {
     fakeBucket.clear();
     when(storage.defaultBucket()).thenReturn("test-bucket");
     doNothing().when(scanner).scan(anyString(), any());
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
     doNothing().when(storage).delete(anyString(), anyString());
     org.mockito.Mockito.doAnswer(
             inv -> {

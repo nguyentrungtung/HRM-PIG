@@ -5,6 +5,7 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,7 @@ import vn.hrmpig.attendance.internal.repository.AttendancePunchRepository;
 import vn.hrmpig.attendance.internal.repository.HolidayRepository;
 import vn.hrmpig.attendance.internal.repository.ShiftAssignmentRepository;
 import vn.hrmpig.attendance.internal.repository.ShiftRepository;
+import vn.hrmpig.attendance.internal.service.timesheet.TimesheetService;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.organization.OrganizationFacade;
@@ -36,10 +38,11 @@ import vn.hrmpig.shared.devseed.DevSeedOnly;
 import vn.hrmpig.shared.devseed.DevSeedStep;
 
 /**
- * Demo shifts, holidays, unit shift assignment and 2-month attendance punches (TASK-032, TASK-062):
- * seeds "Hành chính" (08:00–17:00), "Đêm" (22:00–06:00), public holidays, assigns "Hành chính" to
- * each company's managed unit, and generates punches for its active staff with normal, late,
- * early-leave and missing-checkout days.
+ * Demo shifts, holidays, unit shift assignment, 2-month attendance punches and previous-month draft
+ * timesheet (TASK-032, TASK-036, TASK-062, TASK-082): seeds "Hành chính" (08:00–17:00), "Đêm"
+ * (22:00–06:00), public holidays, assigns "Hành chính" to each company's managed unit covering the
+ * full 2-month punch window, generates punches for its active staff with normal, late, early-leave
+ * and missing-checkout days, and computes the previous month's draft timesheet.
  */
 @Component
 @DevSeedOnly
@@ -53,6 +56,7 @@ class AttendanceDevSeed implements DevSeedStep {
   private final AttendanceLocationRepository locations;
   private final AttendanceImportMappingRepository importMappings;
   private final AttendancePunchRepository punches;
+  private final TimesheetService timesheetService;
   private final EmployeeFacade employees;
   private final OrganizationFacade organization;
   private final Clock clock;
@@ -65,6 +69,7 @@ class AttendanceDevSeed implements DevSeedStep {
       AttendanceLocationRepository locations,
       AttendanceImportMappingRepository importMappings,
       AttendancePunchRepository punches,
+      TimesheetService timesheetService,
       EmployeeFacade employees,
       OrganizationFacade organization,
       Clock clock) {
@@ -74,6 +79,7 @@ class AttendanceDevSeed implements DevSeedStep {
     this.locations = locations;
     this.importMappings = importMappings;
     this.punches = punches;
+    this.timesheetService = timesheetService;
     this.employees = employees;
     this.organization = organization;
     this.clock = clock;
@@ -88,16 +94,18 @@ class AttendanceDevSeed implements DevSeedStep {
   public void seed(DevSeedContext context) {
     UUID groupId = organization.groupId();
     LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
-    int year = today.getYear();
+    YearMonth prevMonth = YearMonth.from(today).minusMonths(1);
     for (String company : context.companyCodes()) {
       UUID companyId = context.company(company);
       UUID unitId = context.managedUnit(company);
-      seedCompanySetup(groupId, companyId, unitId, year);
+      seedCompanySetup(groupId, companyId, unitId, today);
       seedTwoMonthsPunches(groupId, companyId, unitId, today);
+      timesheetService.recompute(companyId, prevMonth);
     }
   }
 
-  private void seedCompanySetup(UUID groupId, UUID companyId, UUID unitId, int year) {
+  private void seedCompanySetup(UUID groupId, UUID companyId, UUID unitId, LocalDate today) {
+    int year = today.getYear();
     final Shift dayShift =
         shifts.save(
             new Shift(
@@ -119,17 +127,13 @@ class AttendanceDevSeed implements DevSeedStep {
                 "Đêm", LocalTime.of(22, 0), LocalTime.of(6, 0), 30, 10, 10, List.of())));
     holidays.save(new Holiday(groupId, companyId, LocalDate.of(year, 1, 1), "Tết Dương lịch"));
     holidays.save(new Holiday(groupId, companyId, LocalDate.of(year, 4, 30), "Ngày Chiến thắng"));
+    LocalDate assignmentFrom = LocalDate.of(today.minusMonths(2).getYear(), 1, 1);
     assignments.save(
         new ShiftAssignment(
             groupId,
             companyId,
             new AssignmentSettings(
-                dayShift.getId(),
-                AssignmentTargetType.UNIT,
-                unitId,
-                null,
-                LocalDate.of(year, 1, 1),
-                null)));
+                dayShift.getId(), AssignmentTargetType.UNIT, unitId, null, assignmentFrom, null)));
     AttendanceLocation loc = new AttendanceLocation(groupId, companyId, unitId);
     loc.update(
         List.of("127.0.0.1/32", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"),
@@ -173,7 +177,7 @@ class AttendanceDevSeed implements DevSeedStep {
         addDayPunches(batch, groupId, companyId, emp, day, workDayIndex);
       }
     }
-    punches.saveAll(batch);
+    punches.saveAllAndFlush(batch);
   }
 
   private static boolean isOffDay(LocalDate day, Set<LocalDate> holidayDates) {

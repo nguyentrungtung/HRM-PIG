@@ -73,11 +73,11 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
 - Thời gian: tiêm `Clock` (`ClockConfig`), không gọi `now()` trực tiếp.
 - Nhập Excel (`shared/excel/ExcelImports`, `TASK-067`): ô công thức (`CellType.FORMULA`) đọc giá trị đã lưu trong tệp (cached result, không chạy `FormulaEvaluator`); ô công thức lỗi hoặc chưa có giá trị lưu được coi là trống.
 
-## Dữ liệu mẫu dev (TASK-050)
+## Dữ liệu mẫu dev (TASK-050, TASK-082)
 - Chỉ tồn tại khi `APP_SEED_DEMO=true` **và** cookie phiên không Secure (`APP_COOKIE_SECURE=false`, tức dev http) —
   `DevSeedEnabled`; staging/prod giữ `APP_SEED_DEMO=false`.
-- Mỗi module cài một `DevSeedStep` (`@DevSeedOnly`, thứ tự: organization 10, identity 20, employee 30, leave 35, attendance 45, document 55, workflow 60), seed **dữ liệu của
-  chính nó qua service của nó**, nên kiểm quyền, mã hoá, cấp mã và nhật ký chạy như nhập thật. Request phải qua
+- Mỗi module cài một `DevSeedStep` (`@DevSeedOnly`, thứ tự: organization 10, identity 20, employee 30, leave 35, unit-head 40, attendance 45, asset/document 55, advance/onboarding/payroll/workflow 60, correspondence 70, calendar 85, notification 90), seed **dữ liệu của
+  chính nó** (ưu tiên qua service của nó, hoặc trực tiếp qua repository khi cần giữ đúng tác giả/thời điểm lịch sử và tránh bắn email outbox thật như `NotificationDevSeed`), nên kiểm quyền, mã hoá, cấp mã và nhật ký chạy đúng quy tắc nghiệp vụ. Request gửi qua service phải qua
   `DevSeedValidation.valid` vì seed gọi service trực tiếp, bỏ qua `@Valid` của controller.
 - `DevSeedContext` truyền id giữa các bước và quy ước email tài khoản mẫu (`<tiền tố>.<mã công ty>@hrm.local`).
 - Chỉ seed khi DB chưa có công ty nào; khởi động lại không thêm bản thứ hai.
