@@ -135,6 +135,12 @@ const MENU: readonly MenuEntry[] = [
     label: 'layout.groups.payroll',
     icon: DollarOutlined,
     items: [
+      {
+        to: paths.payrollRuns,
+        label: 'payroll.nav.runs',
+        canShow: (me, companyId) =>
+          can(me, companyId, 'PAYROLL:VIEW') && can(me, companyId, 'SENSITIVE:VIEW'),
+      },
       { to: paths.payrollFormulas, label: 'payroll.nav.formulas', authority: 'PAYROLL:VIEW' },
       { to: paths.payrollDryRun, label: 'payroll.nav.dryRun', authority: 'PAYROLL:VIEW' },
       { to: paths.payrollTaxTables, label: 'payroll.nav.taxTables', authority: 'PAYROLL:VIEW' },

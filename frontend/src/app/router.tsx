@@ -186,6 +186,12 @@ const page = {
   payrollTaxTables: (async () => ({
     Component: (await import('../features/payroll')).TaxTablesPage,
   })) satisfies Lazy,
+  payrollRuns: (async () => ({
+    Component: (await import('../features/payroll')).PayrollRunsPage,
+  })) satisfies Lazy,
+  payrollRunDetail: (async () => ({
+    Component: (await import('../features/payroll')).PayrollRunDetailPage,
+  })) satisfies Lazy,
 };
 
 export const routes: RouteObject[] = [
@@ -445,6 +451,18 @@ export const routes: RouteObject[] = [
         path: paths.payrollTaxTables,
         lazy: page.payrollTaxTables,
         handle: { crumb: 'payroll.nav.taxTables' },
+      },
+      {
+        path: paths.payrollRuns,
+        handle: { crumb: 'payroll.nav.runs' },
+        children: [
+          { index: true, lazy: page.payrollRuns },
+          {
+            path: ':id',
+            lazy: page.payrollRunDetail,
+            handle: { crumb: 'payroll.nav.runDetail' },
+          },
+        ],
       },
       {
         path: paths.systemStatus,
