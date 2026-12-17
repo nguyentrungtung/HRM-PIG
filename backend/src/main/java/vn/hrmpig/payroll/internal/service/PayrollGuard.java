@@ -34,6 +34,15 @@ class PayrollGuard {
     return caller;
   }
 
+  /** Requires both {@code PAYROLL:<action>} and {@code SENSITIVE:VIEW} in {@code companyId}. */
+  CallerAccess requireSensitive(UUID companyId, Action action) {
+    CallerAccess caller = require(companyId, action);
+    if (!caller.canViewSensitive(companyId)) {
+      throw new BusinessException(CommonErrorCode.FORBIDDEN, "Missing SENSITIVE:VIEW");
+    }
+    return caller;
+  }
+
   void checkEmployeeReachable(CallerAccess caller, UUID companyId, EmployeeSummary employee) {
     if (!companyId.equals(employee.companyId())
         || !caller.reaches(companyId, employee.unitId(), employee.accountId())) {

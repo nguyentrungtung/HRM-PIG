@@ -5836,6 +5836,101 @@ paths:
         "401": { $ref: "#/components/responses/Problem" }
         "403": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/employees/{employeeId}/salaries:
+    get:
+      tags: [payroll]
+      operationId: listEmployeeSalaries
+      summary: List effective-dated salary history and current effective salary of an employee
+      description: Requires PAYROLL:VIEW and SENSITIVE:VIEW in the company, with the employee inside caller data scope (BR-03). Logs VIEW_SENSITIVE in audit_log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: asOf, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Employee salary overview and history ordered newest effectiveFrom first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeSalaryOverviewResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [payroll]
+      operationId: createEmployeeSalary
+      summary: Create an effective-dated salary record for an employee
+      description: Requires PAYROLL:CREATE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Encrypts sensitive fields and logs CREATE in audit_log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeSalaryRequest" }
+      responses:
+        "201":
+          description: Created employee salary record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeSalaryResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/employees/{employeeId}/salaries/{salaryId}:
+    put:
+      tags: [payroll]
+      operationId: updateEmployeeSalary
+      summary: Update an effective-dated salary record for an employee
+      description: Requires PAYROLL:UPDATE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Uses optimistic locking and logs UPDATE in audit_log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: salaryId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeSalaryRequest" }
+      responses:
+        "200":
+          description: Updated employee salary record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployeeSalaryResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+    delete:
+      tags: [payroll]
+      operationId: deleteEmployeeSalary
+      summary: Delete an effective-dated salary record for an employee
+      description: Requires PAYROLL:DELETE and SENSITIVE:VIEW in the company, with the employee inside caller data scope. Logs DELETE in audit_log.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: salaryId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
   /companies/{companyId}/calendar/events:
     get:
       tags: [calendar]
@@ -9685,6 +9780,68 @@ components:
         id: { type: string, format: uuid }
         code: { type: string }
         fullName: { type: string }
+    EmployeeSalaryRequest:
+      type: object
+      required: [effectiveFrom, baseSalary, insuranceSalary]
+      properties:
+        effectiveFrom: { type: string, format: date }
+        baseSalary: { type: integer, format: int64, minimum: 0, maximum: 999999999999 }
+        insuranceSalary: { type: integer, format: int64, minimum: 0, maximum: 999999999999 }
+        taxableAllowance: { type: [integer, "null"], format: int64, minimum: 0, maximum: 999999999999 }
+        nonTaxableAllowance: { type: [integer, "null"], format: int64, minimum: 0, maximum: 999999999999 }
+        allowanceDetail: { type: [string, "null"], maxLength: 500 }
+        dependentsCount: { type: [integer, "null"], minimum: 0, maximum: 50 }
+        bankAccount: { type: [string, "null"], maxLength: 50 }
+        bankName: { type: [string, "null"], maxLength: 120 }
+        bankBranch: { type: [string, "null"], maxLength: 120 }
+        note: { type: [string, "null"], maxLength: 500 }
+        version: { type: [integer, "null"], format: int64 }
+    EmployeeSalaryResponse:
+      type: object
+      required:
+        - id
+        - companyId
+        - employeeId
+        - effectiveFrom
+        - baseSalary
+        - insuranceSalary
+        - taxableAllowance
+        - nonTaxableAllowance
+        - dependentsCount
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        effectiveFrom: { type: string, format: date }
+        baseSalary: { type: integer, format: int64 }
+        insuranceSalary: { type: integer, format: int64 }
+        taxableAllowance: { type: integer, format: int64 }
+        nonTaxableAllowance: { type: integer, format: int64 }
+        allowanceDetail: { type: [string, "null"] }
+        dependentsCount: { type: integer }
+        bankAccount: { type: [string, "null"] }
+        bankName: { type: [string, "null"] }
+        bankBranch: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        version: { type: integer, format: int64 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    EmployeeSalaryOverviewResponse:
+      type: object
+      required: [employeeId, asOf, history]
+      properties:
+        employeeId: { type: string, format: uuid }
+        asOf: { type: string, format: date }
+        effective:
+          oneOf:
+            - { $ref: "#/components/schemas/EmployeeSalaryResponse" }
+            - { type: "null" }
+        history:
+          type: array
+          items: { $ref: "#/components/schemas/EmployeeSalaryResponse" }
     CalendarEventScope:
       type: string
       enum: [COMPANY, PERSONAL]

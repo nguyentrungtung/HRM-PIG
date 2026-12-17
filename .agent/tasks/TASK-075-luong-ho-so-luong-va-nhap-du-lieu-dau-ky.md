@@ -181,6 +181,7 @@ Xem chi tiết tại [docs/qa/TASK-075.md](../../docs/qa/TASK-075.md) (12 ca ki�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 10:20 — checkpoint cp-2: Slice 1: salary DB, CRUD, AES-GCM encryption, audit
 - 2026-12-17 10:04 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-075.md (approved)
 - 2026-12-17 10:04 — Plan approved by Tùng Nguyễn
 - 2026-12-17 09:56 — started in worktree ../HRM-TASK-075 on feature/TASK-075-luong-ho-so-luong-va-nhap-du-lieu-dau-ky (base: origin/develop)
