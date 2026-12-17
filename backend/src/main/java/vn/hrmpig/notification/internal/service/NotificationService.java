@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.notification.internal.dto.NotificationResponse;
+import vn.hrmpig.notification.internal.dto.NotificationStreamEvent;
+import vn.hrmpig.notification.internal.dto.NotificationStreamReason;
 import vn.hrmpig.notification.internal.dto.ReadAllResponse;
 import vn.hrmpig.notification.internal.dto.UnreadCountResponse;
 import vn.hrmpig.notification.internal.entity.Notification;
@@ -93,8 +95,14 @@ public class NotificationService {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "No right to modify notification");
     }
     if (notification.getReadAt() == null) {
-      notification.markRead(clock.instant());
+      Instant now = clock.instant();
+      notification.markRead(now);
       notification = notifications.saveAndFlush(notification);
+      publishSignal(
+          notification.getCompanyId(),
+          Set.of(caller.accountId()),
+          new NotificationStreamEvent(
+              NotificationStreamReason.READ, notification.getKind(), notification.getId(), now));
     }
     return toResponse(notification);
   }
@@ -106,8 +114,38 @@ public class NotificationService {
     if (!organization.companyVisible(companyId)) {
       throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
     }
-    int updated = notifications.markAllRead(companyId, caller.accountId(), clock.instant());
+    Instant now = clock.instant();
+    int updated = notifications.markAllRead(companyId, caller.accountId(), now);
+    if (updated > 0) {
+      publishSignal(
+          companyId,
+          Set.of(caller.accountId()),
+          new NotificationStreamEvent(NotificationStreamReason.READ, null, null, now));
+    }
     return new ReadAllResponse(updated);
+  }
+
+  /** Marks the announcement's recipient notification read and emits a read sync signal. */
+  Instant markAnnouncementRead(UUID announcementId, UUID recipientAccountId) {
+    return notifications
+        .findByAnnouncementIdAndRecipientAccountId(announcementId, recipientAccountId)
+        .map(notification -> {
+          if (notification.getReadAt() == null) {
+            Instant now = clock.instant();
+            notification.markRead(now);
+            notification = notifications.saveAndFlush(notification);
+            publishSignal(
+                notification.getCompanyId(),
+                Set.of(recipientAccountId),
+                new NotificationStreamEvent(
+                    NotificationStreamReason.READ,
+                    notification.getKind(),
+                    notification.getId(),
+                    now));
+          }
+          return notification.getReadAt();
+        })
+        .orElse(null);
   }
 
   /** Count of unread notifications for {@code accountId} inside {@code companyId}. */
@@ -141,6 +179,17 @@ public class NotificationService {
     for (UUID id : createdIds) {
       events.publishEvent(new NotificationEmailRequested(companyId, List.of(id)));
     }
+    UUID singleId = createdIds.size() == 1 ? createdIds.getFirst() : null;
+    publishSignal(
+        companyId,
+        Set.copyOf(uniqueRecipients),
+        new NotificationStreamEvent(
+            NotificationStreamReason.CREATED, details.kind(), singleId, clock.instant()));
+  }
+
+  private void publishSignal(
+      UUID companyId, Set<UUID> recipientAccountIds, NotificationStreamEvent event) {
+    events.publishEvent(new NotificationStreamSignal(companyId, recipientAccountIds, event));
   }
 
   void markEmailSent(UUID notificationId, Instant at) {

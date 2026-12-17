@@ -1,11 +1,9 @@
 package vn.hrmpig.notification.internal.service;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -39,7 +37,7 @@ public class AnnouncementQueryService {
   private final OrganizationFacade organization;
   private final AnnouncementAttachments attachments;
   private final NotificationGuard guard;
-  private final Clock clock;
+  private final NotificationService notificationService;
 
   AnnouncementQueryService(
       AnnouncementRepository announcements,
@@ -47,13 +45,13 @@ public class AnnouncementQueryService {
       OrganizationFacade organization,
       AnnouncementAttachments attachments,
       NotificationGuard guard,
-      Clock clock) {
+      NotificationService notificationService) {
     this.announcements = announcements;
     this.notifications = notifications;
     this.organization = organization;
     this.attachments = attachments;
     this.guard = guard;
-    this.clock = clock;
+    this.notificationService = notificationService;
   }
 
   /** Lists announcements visible to the caller in {@code companyId}. */
@@ -89,17 +87,7 @@ public class AnnouncementQueryService {
   public AnnouncementDetailResponse get(UUID id) {
     CallerAccess caller = guard.caller();
     Announcement announcement = loadAuthorized(id, caller);
-    Optional<Notification> recipientRow =
-        notifications.findByAnnouncementIdAndRecipientAccountId(id, caller.accountId());
-    Instant readAt = null;
-    if (recipientRow.isPresent()) {
-      Notification notification = recipientRow.get();
-      if (notification.getReadAt() == null) {
-        notification.markRead(clock.instant());
-        notification = notifications.saveAndFlush(notification);
-      }
-      readAt = notification.getReadAt();
-    }
+    Instant readAt = notificationService.markAnnouncementRead(id, caller.accountId());
     int readCount =
         canManage(caller, announcement)
             ? Math.toIntExact(notifications.countByAnnouncementIdAndReadAtIsNotNull(id))
