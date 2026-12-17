@@ -16,6 +16,7 @@ import vn.hrmpig.payroll.internal.dto.PitPayload;
 import vn.hrmpig.payroll.internal.dto.PitPayload.PitBracketPayload;
 import vn.hrmpig.payroll.internal.dto.TaxTableType;
 import vn.hrmpig.payroll.internal.entity.OvertimeRate;
+import vn.hrmpig.payroll.internal.entity.SalaryValues;
 import vn.hrmpig.payroll.internal.repository.OvertimeRateRepository;
 import vn.hrmpig.payroll.internal.service.formula.FormulaItemSpec;
 import vn.hrmpig.shared.devseed.DevSeedContext;
@@ -35,6 +36,7 @@ class PayrollDevSeed implements DevSeedStep {
   private final FormulaSetService formulaSets;
   private final TaxTableService taxTables;
   private final OvertimeRateRepository overtimeRates;
+  private final EmployeeSalaryService employeeSalaries;
   private final OrganizationFacade organization;
   private final Clock clock;
 
@@ -42,11 +44,13 @@ class PayrollDevSeed implements DevSeedStep {
       FormulaSetService formulaSets,
       TaxTableService taxTables,
       OvertimeRateRepository overtimeRates,
+      EmployeeSalaryService employeeSalaries,
       OrganizationFacade organization,
       Clock clock) {
     this.formulaSets = formulaSets;
     this.taxTables = taxTables;
     this.overtimeRates = overtimeRates;
+    this.employeeSalaries = employeeSalaries;
     this.organization = organization;
     this.clock = clock;
   }
@@ -63,7 +67,50 @@ class PayrollDevSeed implements DevSeedStep {
     for (String company : context.companyCodes()) {
       UUID companyId = context.company(company);
       seedCompany(groupId, companyId, effectiveStart);
+      seedSampleSalaries(context, groupId, company, companyId, effectiveStart);
     }
+  }
+
+  private void seedSampleSalaries(
+      DevSeedContext context,
+      UUID groupId,
+      String companyCode,
+      UUID companyId,
+      LocalDate effectiveStart) {
+    UUID managerId = context.accountHolder(companyCode, DevSeedContext.MANAGER_PREFIX);
+    employeeSalaries.seedMilestone(
+        groupId,
+        companyId,
+        managerId,
+        new SalaryValues(
+            effectiveStart,
+            22_000_000L,
+            18_000_000L,
+            2_000_000L,
+            730_000L,
+            "Phụ cấp trách nhiệm 2.000.000, ăn trưa 730.000",
+            1,
+            "1903000112233",
+            "Techcombank",
+            "Chi nhánh Hà Nội",
+            "Lương đầu năm mẫu"));
+    UUID staffId = context.accountHolder(companyCode, DevSeedContext.STAFF_PREFIX);
+    employeeSalaries.seedMilestone(
+        groupId,
+        companyId,
+        staffId,
+        new SalaryValues(
+            effectiveStart,
+            12_000_000L,
+            10_000_000L,
+            1_000_000L,
+            730_000L,
+            "Phụ cấp đi lại 1.000.000, ăn trưa 730.000",
+            0,
+            "0011002233445",
+            "Vietcombank",
+            "Chi nhánh Sở giao dịch",
+            "Mức lương khởi điểm"));
   }
 
   private void seedCompany(UUID groupId, UUID companyId, LocalDate effectiveStart) {

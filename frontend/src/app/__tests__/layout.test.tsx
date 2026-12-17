@@ -376,6 +376,16 @@ describe('visibleMenu', () => {
       '/accounts',
     ]);
 
+    expect(labels(account({ companies: rights(['ASSETS:CREATE']) }))).toContain(
+      '/employees/imports',
+    );
+    expect(labels(account({ companies: rights(['PAYROLL:CREATE', 'SENSITIVE:VIEW']) }))).toContain(
+      '/employees/imports',
+    );
+    expect(labels(account({ companies: rights(['PAYROLL:CREATE']) }))).not.toContain(
+      '/employees/imports',
+    );
+
     expect(labels(account({ systemAdmin: true, companies: [] }))).toEqual([
       '/',
       '/me',

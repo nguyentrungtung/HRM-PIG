@@ -152,6 +152,42 @@ function ContractImport({ companyId }: { companyId: string }): ReactElement | nu
   );
 }
 
+/** Opening employee salary profiles from Excel (TASK-075 AC4, US-53), requires SENSITIVE:VIEW. */
+function SalaryOpeningImport({ companyId }: { companyId: string }): ReactElement | null {
+  const { t } = useTranslation();
+  const me = useMe();
+  if (!can(me.data, companyId, 'PAYROLL:CREATE') || !can(me.data, companyId, 'SENSITIVE:VIEW')) {
+    return null;
+  }
+  return (
+    <div className="mt-6">
+      <ExcelImportPanel
+        title={t('employee.salaryImport.title')}
+        hint={t('employee.salaryImport.hint')}
+        templateUrl="/api/v1/salary-opening-import-template"
+        uploadPath={`/companies/${encodeURIComponent(companyId)}/employee-salaries/opening-imports`}
+      />
+    </div>
+  );
+}
+
+/** Opening assets from Excel (TASK-075 AC5, US-53), requires ASSETS:CREATE. */
+function AssetOpeningImport({ companyId }: { companyId: string }): ReactElement | null {
+  const { t } = useTranslation();
+  const me = useMe();
+  if (!can(me.data, companyId, 'ASSETS:CREATE')) return null;
+  return (
+    <div className="mt-6">
+      <ExcelImportPanel
+        title={t('employee.assetImport.title')}
+        hint={t('employee.assetImport.hint')}
+        templateUrl="/api/v1/asset-opening-import-template"
+        uploadPath={`/companies/${encodeURIComponent(companyId)}/assets/opening-imports`}
+      />
+    </div>
+  );
+}
+
 /** Import employee records from the Excel template (US-06): upload, progress, result or errors. */
 export function EmployeeImportPage(): ReactElement {
   const { t } = useTranslation();
@@ -190,6 +226,8 @@ export function EmployeeImportPage(): ReactElement {
         {job.data && <JobState job={job.data} />}
       </div>
       <ContractImport companyId={companyId} />
+      <SalaryOpeningImport companyId={companyId} />
+      <AssetOpeningImport companyId={companyId} />
     </section>
   );
 }

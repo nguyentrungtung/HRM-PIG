@@ -3,7 +3,7 @@ title: Module asset
 category: reference
 status: active
 owner: backend
-updated: 2026-12-13
+updated: 2026-12-17
 ---
 # Module `asset` (`vn.hrmpig.asset`)
 
@@ -30,12 +30,14 @@ Quản lý tài sản, máy móc của công ty theo luồng đơn giản (`US-3
 - `POST /api/v1/assets/{id}/assignment` (Trong kho → Đang dùng; đúng một trong `employeeId` / `unitId`), `/return` (Đang dùng → Trong kho / Hỏng / Mất theo `condition`), `/status` (`MARK_BROKEN`, `MARK_LOST`, `REPAIRED`, `DISPOSE` — thanh lý cần `ASSETS:DELETE` và không còn người giữ).
 - `GET /api/v1/assets/{id}/events` (lịch sử), `GET/POST /api/v1/assets/{id}/photo` (JPEG/PNG ≤ 5 MB; xem ảnh cần `ASSETS:VIEW` hoặc là người giữ).
 - `GET /api/v1/assets/mine`: tài sản người gọi đang giữ (chỉ cần đăng nhập).
+- `GET /api/v1/asset-opening-import-template`, `POST /api/v1/companies/{companyId}/assets/opening-imports` (`TASK-075`, `US-53`, `BR-44`): nhập tài sản đầu kỳ từ Excel (`ASSETS:CREATE` + `CallerAccess.reaches` cho nhân viên được gắn); all-or-nothing (422 `COMMON_IMPORT_ROWS_INVALID`), upsert idempotent theo `(company_id, upper(code))`, chỉ đổi trạng thái và ghi `ast_asset_event` mới khi người giữ/vị trí thực sự thay đổi, đồng thời ghi `audit_log`.
 
 ## 5. Giao diện (`frontend/src/features/asset`)
 - `/assets`: danh sách, lọc, thêm, quản lý loại, chọn tối đa 240 tài sản → "In tem".
 - `/assets/labels?ids=…`: tờ A4 3 × 8 = 24 tem (70 × 37 mm), mỗi tem có QR (URL `/assets/{id}`), mã và tên; in bằng hộp thoại in của trình duyệt (`labels.css`, `@page A4`).
 - `/assets/{id}`: trang QR mở tới — chi tiết, ảnh, thao tác giao / thu hồi / đổi trạng thái, lịch sử. Không có quyền → "Không có quyền xem tài sản này" (403 cùng công ty, 404 công ty khác do RLS).
 - `/my-assets`: "Tài sản của tôi", chỉ xem.
+- `/employees/imports` (panel `Nhập tài sản đang cấp phát đầu kỳ`, hiện khi có `ASSETS:CREATE`): tải file mẫu và nhập tài sản đầu kỳ.
 
 ## 6. Điểm dễ sai
 - Trang in tem gọi `GET /assets?ids=` theo lô 50 id: 240 UUID trong một query string vượt giới hạn header 8 KB của Tomcat.

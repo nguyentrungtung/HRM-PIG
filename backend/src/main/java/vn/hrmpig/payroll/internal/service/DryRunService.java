@@ -16,6 +16,9 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.attendance.AttendanceFacade;
 import vn.hrmpig.attendance.EmployeeTimesheetSummary;
+import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.audit.AuditEntry;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeSummary;
 import vn.hrmpig.identity.Action;
@@ -30,6 +33,7 @@ import vn.hrmpig.payroll.internal.dto.FormulaItemResponse;
 import vn.hrmpig.payroll.internal.dto.InsurancePayload;
 import vn.hrmpig.payroll.internal.dto.InsurancePayload.InsuranceItemPayload;
 import vn.hrmpig.payroll.internal.dto.PitPayload;
+import vn.hrmpig.payroll.internal.entity.EmployeeSalary;
 import vn.hrmpig.payroll.internal.entity.FormulaSet;
 import vn.hrmpig.payroll.internal.repository.FormulaSetRepository;
 import vn.hrmpig.payroll.internal.service.TaxTableService.EffectiveTables;
@@ -53,6 +57,13 @@ import vn.hrmpig.shared.CommonErrorCode;
 public class DryRunService {
 
   private static final BigDecimal HUNDRED = new BigDecimal("100");
+  private static final List<String> SALARY_DRY_RUN_FIELDS =
+      List.of(
+          "baseSalary",
+          "insuranceSalary",
+          "taxableAllowance",
+          "nonTaxableAllowance",
+          "dependentsCount");
   private static final TypeReference<List<FormulaItemResponse>> ITEMS_TYPE =
       new TypeReference<>() {};
 
@@ -62,6 +73,8 @@ public class DryRunService {
   private final FormulaSetRepository formulaSets;
   private final TaxTableService taxTables;
   private final OvertimeRateService overtimeRates;
+  private final EmployeeSalaryService employeeSalaries;
+  private final AuditFacade audit;
   private final FormulaSetValidator validator;
   private final FormulaEvaluator evaluator;
   private final TaxCalculator taxCalculator = new TaxCalculator();
@@ -75,6 +88,8 @@ public class DryRunService {
       FormulaSetRepository formulaSets,
       TaxTableService taxTables,
       OvertimeRateService overtimeRates,
+      EmployeeSalaryService employeeSalaries,
+      AuditFacade audit,
       FormulaSetValidator validator,
       FormulaEvaluator evaluator,
       JsonMapper json) {
@@ -84,13 +99,15 @@ public class DryRunService {
     this.formulaSets = formulaSets;
     this.taxTables = taxTables;
     this.overtimeRates = overtimeRates;
+    this.employeeSalaries = employeeSalaries;
+    this.audit = audit;
     this.validator = validator;
     this.evaluator = evaluator;
     this.json = json;
   }
 
   /** Evaluates either inline draft items or a saved formula set without persisting anything. */
-  @Transactional(readOnly = true)
+  @Transactional
   public DryRunResponse dryRun(UUID companyId, DryRunRequest request) {
     CallerAccess caller = guard.require(companyId, Action.VIEW);
     EmployeeSummary employee = loadScopedEmployee(caller, companyId, request.employeeId());
@@ -98,7 +115,7 @@ public class DryRunService {
     ValidatedFormulaSet validated = resolveFormulaSet(companyId, request);
 
     ResolvedInputs resolved =
-        resolveInputs(companyId, employee.id(), month, request.variableOverrides());
+        resolveInputs(caller, companyId, employee.id(), month, request.variableOverrides());
 
     requireEffectiveConfigTables(validated, resolved, month);
     UnaryOperator<BigDecimal> pitCalc = buildPitCalculator(resolved.tables(), month);
@@ -114,15 +131,56 @@ public class DryRunService {
       EffectiveTables tables) {}
 
   private ResolvedInputs resolveInputs(
-      UUID companyId, UUID employeeId, YearMonth month, Map<String, BigDecimal> overrides) {
+      CallerAccess caller,
+      UUID companyId,
+      UUID employeeId,
+      YearMonth month,
+      Map<String, BigDecimal> overrides) {
     Map<String, BigDecimal> env = new LinkedHashMap<>();
     Map<String, String> sources = new LinkedHashMap<>();
-    String timesheetStatus =
+    final String timesheetStatus =
         populateAttendanceVariables(companyId, employeeId, month, env, sources);
     EffectiveTables tables = taxTables.findEffectiveTables(companyId, month);
     populateConfigVariables(companyId, tables, env, sources);
+    populateSalaryVariables(caller, companyId, employeeId, month, env, sources);
     applyManualOverrides(overrides, env, sources);
     return new ResolvedInputs(env, sources, timesheetStatus, tables);
+  }
+
+  private void populateSalaryVariables(
+      CallerAccess caller,
+      UUID companyId,
+      UUID employeeId,
+      YearMonth month,
+      Map<String, BigDecimal> env,
+      Map<String, String> sources) {
+    if (!caller.canViewSensitive(companyId)) {
+      return;
+    }
+    Optional<EmployeeSalary> effective =
+        employeeSalaries.findEffective(companyId, employeeId, month.atEndOfMonth());
+    if (effective.isEmpty()) {
+      return;
+    }
+    EmployeeSalary s = effective.get();
+    put(env, sources, "luong_co_ban", BigDecimal.valueOf(s.getBaseSalary()), "SALARY");
+    put(env, sources, "luong_dong_bh", BigDecimal.valueOf(s.getInsuranceSalary()), "SALARY");
+    put(env, sources, "phu_cap", BigDecimal.valueOf(s.getTaxableAllowance()), "SALARY");
+    put(
+        env,
+        sources,
+        "phu_cap_khong_chiu_thue",
+        BigDecimal.valueOf(s.getNonTaxableAllowance()),
+        "SALARY");
+    put(env, sources, "so_nguoi_phu_thuoc", BigDecimal.valueOf(s.getDependentsCount()), "SALARY");
+    audit.record(
+        new AuditEntry(
+            companyId,
+            new AuditEntry.Actor(caller.accountId(), caller.email()),
+            AuditAction.VIEW_SENSITIVE,
+            EmployeeSalaryService.ENTITY_TYPE,
+            employeeId,
+            SALARY_DRY_RUN_FIELDS));
   }
 
   private EmployeeSummary loadScopedEmployee(CallerAccess caller, UUID companyId, UUID employeeId) {
