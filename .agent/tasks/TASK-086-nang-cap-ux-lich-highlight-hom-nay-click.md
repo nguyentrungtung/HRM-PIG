@@ -1,7 +1,7 @@
 ---
 id: TASK-086
 title: Nâng cấp UX Lịch: highlight hôm nay, click ô tạo sự kiện và kéo thả đổi lịch
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: [frontend, calendar, ux, accessibility]
@@ -157,6 +157,7 @@ Xem ma trận ca kiểm thử chi tiết tại [docs/qa/TASK-086.md](../../docs/
 - Thuần frontend, không có Flyway migration hay thay đổi OpenAPI contract → rollback an toàn bằng revert PR hoặc `kit-task rollback`.
 
 ## Progress log
+- 2026-12-17 13:36 — finished, PR to develop
 - 2026-12-17 13:08 — checkpoint cp-5: record verifier review and post-merge testcov verification
 - 2026-12-17 13:08 — Review: BLOCKER 0 (1 fixed: EventFormModal edit reset on re-render) · MAJOR 0 (1 fixed: isolated drag mutation, closable/cleared moveError, 404 invalidate) · MINOR 2 fixed (scrollRef relative, §3 wording) — by verifier [code 0436f7cfb608]
 - 2026-12-17 12:32 — checkpoint cp-4: fix review BLOCKER/MAJOR/MINOR findings and add TC-09 regression tests
