@@ -13,9 +13,11 @@ import vn.hrmpig.workflow.internal.dto.RequestApproverResponse;
 import vn.hrmpig.workflow.internal.dto.RequestResponse;
 import vn.hrmpig.workflow.internal.dto.RequestStepResponse;
 import vn.hrmpig.workflow.internal.entity.RequestStatus;
+import vn.hrmpig.workflow.internal.entity.RequestTypeStatus;
 import vn.hrmpig.workflow.internal.entity.RequestTypeTemplate;
 import vn.hrmpig.workflow.internal.entity.StepState;
 import vn.hrmpig.workflow.internal.repository.RequestRepository;
+import vn.hrmpig.workflow.internal.repository.RequestTypeRepository;
 
 /** Delegates {@link WorkflowFacade} to internal workflow services. */
 @Service
@@ -24,6 +26,7 @@ class WorkflowFacadeImpl implements WorkflowFacade {
   private final RequestService requestService;
   private final RequestDecisionService decisionService;
   private final RequestRepository requests;
+  private final RequestTypeRepository requestTypes;
   private final ApprovedRequestReader approved;
   private final WorkflowGuard guard;
 
@@ -31,11 +34,13 @@ class WorkflowFacadeImpl implements WorkflowFacade {
       RequestService requestService,
       RequestDecisionService decisionService,
       RequestRepository requests,
+      RequestTypeRepository requestTypes,
       ApprovedRequestReader approved,
       WorkflowGuard guard) {
     this.requestService = requestService;
     this.decisionService = decisionService;
     this.requests = requests;
+    this.requestTypes = requestTypes;
     this.approved = approved;
     this.guard = guard;
   }
@@ -50,6 +55,17 @@ class WorkflowFacadeImpl implements WorkflowFacade {
   @Transactional(readOnly = true)
   public List<PendingRequest> pendingRequests(UUID companyId, LocalDate from, LocalDate to) {
     return approved.pending(companyId, from, to);
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public boolean hasConfiguredRoute(UUID companyId, String templateCode) {
+    RequestTypeTemplate template = RequestTypeTemplate.valueOf(templateCode);
+    return requestTypes
+        .findByCompanyIdAndTemplateCode(companyId, template)
+        .filter(type -> type.getStatus() == RequestTypeStatus.ACTIVE)
+        .map(type -> !type.getSteps().isEmpty())
+        .orElse(false);
   }
 
   @Override

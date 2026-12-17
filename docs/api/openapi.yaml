@@ -44,6 +44,8 @@ tags:
     description: Payroll formula sets (AST), dry-run evaluation, overtime multipliers, and effective-dated insurance/PIT/deduction tables (US-30, US-31, US-32, BR-26, BR-27, BR-28)
   - name: calendar
     description: Company/personal calendar events, recurrence, BR-36 auto-events, and reminders (US-44, US-45)
+  - name: correspondence
+    description: Annual registers, incoming registration/assignments/overdue reminders, and outgoing approval/numbering/publishing (US-42, US-43, UC-25, UC-26)
 paths:
   /health:
     get:
@@ -6248,6 +6250,460 @@ paths:
         "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
         "422": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/correspondence/registers:
+    get:
+      tags: [correspondence]
+      operationId: listCorrespondenceRegisters
+      summary: List correspondence registers of a company
+      description: Requires CORRESPONDENCE:VIEW in the company; optionally filters by direction and year.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: direction, in: query, required: false, schema: { $ref: "#/components/schemas/LetterDirection" } }
+        - { name: year, in: query, required: false, schema: { type: integer, minimum: 2000, maximum: 2100 } }
+      responses:
+        "200":
+          description: Registers of the company
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/CorrespondenceRegisterResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [correspondence]
+      operationId: createCorrespondenceRegister
+      summary: Create an annual correspondence register
+      description: Requires company-scoped CORRESPONDENCE:CREATE. Keeps at most one active default register per (company, direction, year).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRegisterRequest" }
+      responses:
+        "201":
+          description: Register created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrespondenceRegisterResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /correspondence/registers/{id}:
+    put:
+      tags: [correspondence]
+      operationId: updateCorrespondenceRegister
+      summary: Update a correspondence register
+      description: Requires company-scoped CORRESPONDENCE:UPDATE; checks optimistic lock version.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateRegisterRequest" }
+      responses:
+        "200":
+          description: Register updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrespondenceRegisterResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/correspondence/incoming:
+    get:
+      tags: [correspondence]
+      operationId: listIncomingLetters
+      summary: List incoming letters of a company
+      description: Requires CORRESPONDENCE:VIEW. Filtered by data scope (EMPLOYEE sees only assigned incoming letters).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: registerId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: year, in: query, required: false, schema: { type: integer } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/LetterStatus" } }
+        - { name: overdueOnly, in: query, required: false, schema: { type: boolean } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Size" }
+      responses:
+        "200":
+          description: Page of incoming letters
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncomingLetterPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [correspondence]
+      operationId: registerIncomingLetter
+      summary: Register a new incoming letter and assign sequential arrival number
+      description: Requires company-scoped CORRESPONDENCE:CREATE (AC1).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterIncomingRequest" }
+      responses:
+        "201":
+          description: Incoming letter registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncomingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /correspondence/incoming/{id}:
+    get:
+      tags: [correspondence]
+      operationId: getIncomingLetter
+      summary: Get incoming letter details and handling assignments
+      description: Readable by company HR, managers in scope, or assigned employees.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Incoming letter details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncomingLetterDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [correspondence]
+      operationId: updateIncomingLetter
+      summary: Update incoming letter metadata or scan before completion
+      description: Requires company-scoped CORRESPONDENCE:UPDATE. Arrival number and register remain immutable; locked once COMPLETED.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateIncomingRequest" }
+      responses:
+        "200":
+          description: Incoming letter updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncomingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /correspondence/incoming/{id}/assign:
+    post:
+      tags: [correspondence]
+      operationId: assignIncomingLetter
+      summary: Assign an incoming letter to an employee with instruction and due date
+      description: Requires CORRESPONDENCE:UPDATE and data-scope reach over the assignee (AC2).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssignLetterRequest" }
+      responses:
+        "200":
+          description: Incoming letter assigned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncomingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /correspondence/incoming/{id}/assignments/{assignmentId}/complete:
+    post:
+      tags: [correspondence]
+      operationId: completeIncomingAssignment
+      summary: Complete a handling assignment turn on an incoming letter
+      description: Allowed for the assignee or unit manager/HR with CORRESPONDENCE:UPDATE; closes the letter when no pending turns remain.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: assignmentId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompleteAssignmentRequest" }
+      responses:
+        "200":
+          description: Assignment completed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IncomingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/correspondence/outgoing:
+    get:
+      tags: [correspondence]
+      operationId: listOutgoingLetters
+      summary: List outgoing letters of a company
+      description: Requires CORRESPONDENCE:VIEW. Filtered by data scope (EMPLOYEE sees self-authored letters).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: registerId, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: year, in: query, required: false, schema: { type: integer } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/LetterStatus" } }
+        - { name: mineOnly, in: query, required: false, schema: { type: boolean } }
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { $ref: "#/components/parameters/Page" }
+        - { $ref: "#/components/parameters/Size" }
+      responses:
+        "200":
+          description: Page of outgoing letters
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutgoingLetterPage" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    post:
+      tags: [correspondence]
+      operationId: createOutgoingDraft
+      summary: Create an outgoing correspondence draft
+      description: Requires CORRESPONDENCE:CREATE. Starts in DRAFT without assigning an outgoing number (BR-35).
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateOutgoingDraftRequest" }
+      responses:
+        "201":
+          description: Outgoing draft created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutgoingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /correspondence/outgoing/{id}:
+    get:
+      tags: [correspondence]
+      operationId: getOutgoingLetter
+      summary: Get outgoing letter details and approval timeline
+      description: Readable by author, unit manager in scope, or company HR.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Outgoing letter details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutgoingLetterDetailResponse" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+    put:
+      tags: [correspondence]
+      operationId: updateOutgoingDraft
+      summary: Update an editable outgoing draft
+      description: Allowed for the author or company HR while status is DRAFT.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateOutgoingDraftRequest" }
+      responses:
+        "200":
+          description: Outgoing draft updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutgoingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /correspondence/outgoing/{id}/submit:
+    post:
+      tags: [correspondence]
+      operationId: submitOutgoingLetter
+      summary: Submit or resubmit an outgoing draft for workflow approval
+      description: Requires OUTGOING_LETTER to have an active configured approval route (422 COR_APPROVAL_ROUTE_NOT_CONFIGURED otherwise).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutgoingActionRequest" }
+      responses:
+        "200":
+          description: Outgoing letter submitted for approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutgoingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /correspondence/outgoing/{id}/cancel:
+    post:
+      tags: [correspondence]
+      operationId: cancelOutgoingLetter
+      summary: Withdraw a pending submission back to DRAFT or cancel a DRAFT
+      description: Allowed for the author or company HR before approval numbering.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutgoingActionRequest" }
+      responses:
+        "200":
+          description: Outgoing letter updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutgoingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+  /correspondence/outgoing/{id}/publish:
+    post:
+      tags: [correspondence]
+      operationId: publishOutgoingLetter
+      summary: Publish a numbered outgoing letter with a signed scan
+      description: Requires company-scoped CORRESPONDENCE:UPDATE on a NUMBERED letter and a valid scan attachment (422 COR_SCAN_REQUIRED otherwise).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PublishOutgoingRequest" }
+      responses:
+        "200":
+          description: Outgoing letter published
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutgoingLetterDetailResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+  /companies/{companyId}/correspondence/attachments:
+    post:
+      tags: [correspondence]
+      operationId: uploadCorrespondenceAttachment
+      summary: Upload and virus-scan a correspondence scan or draft file
+      description: Requires CORRESPONDENCE:CREATE or CORRESPONDENCE:UPDATE. Max 20 MB; magic-byte and ClamAV scanned.
+      parameters:
+        - { name: companyId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/CorrespondenceAttachmentKind" } }
+      security:
+        - sessionCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        "201":
+          description: Attachment stored
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CorrespondenceAttachmentResponse" }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+  /correspondence/letters/{id}/attachments/{attachmentId}:
+    get:
+      tags: [correspondence]
+      operationId: readCorrespondenceAttachment
+      summary: Download or preview an attachment linked to a correspondence letter
+      description: Checks read access on the letter and verifies the attachment belongs to it.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: attachmentId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Binary attachment stream
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
 components:
   responses:
     Problem:
@@ -6396,7 +6852,7 @@ components:
     Feature:
       type: string
       description: Function group (BR-02)
-      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES, CALENDAR, ONBOARDING, PRIVACY]
+      enum: [ORGANIZATION, EMPLOYEES, REQUESTS, REQUEST_TYPES, ATTENDANCE, TIMESHEETS, PAYROLL, DOCUMENTS, ANNOUNCEMENTS, REPORTS, AUDIT_LOGS, USERS, ASSETS, ADVANCES, CALENDAR, ONBOARDING, CORRESPONDENCE, PRIVACY]
     PermissionAction:
       type: string
       enum: [VIEW, CREATE, UPDATE, DELETE, APPROVE]
@@ -6606,7 +7062,7 @@ components:
     RequestTypeTemplate:
       type: string
       description: BR-09 template
-      enum: [ANNUAL_LEAVE, UNPAID_LEAVE, STATUTORY_LEAVE, LATE_EARLY, ATTENDANCE_EXPLANATION, OVERTIME, BUSINESS_TRIP, ADVANCE_PURCHASE]
+      enum: [ANNUAL_LEAVE, UNPAID_LEAVE, STATUTORY_LEAVE, LATE_EARLY, ATTENDANCE_EXPLANATION, OVERTIME, BUSINESS_TRIP, ADVANCE_PURCHASE, OUTGOING_LETTER]
     FieldType:
       type: string
       enum: [TEXT, NUMBER, DATE, DATE_RANGE, SELECT, FILE]
@@ -8399,7 +8855,7 @@ components:
         approvalReminderHours: { type: integer, minimum: 1, maximum: 168 }
     NotificationKind:
       type: string
-      enum: [REQUEST_ASSIGNED, REQUEST_REMINDER, REQUEST_APPROVED, REQUEST_REJECTED, ANNOUNCEMENT, EVENT_REMINDER]
+      enum: [REQUEST_ASSIGNED, REQUEST_REMINDER, REQUEST_APPROVED, REQUEST_REJECTED, ANNOUNCEMENT, EVENT_REMINDER, CORRESPONDENCE_ASSIGNED, CORRESPONDENCE_REMINDER]
     NotificationResponse:
       type: object
       required: [id, kind, title, body, link, createdAt]
@@ -9267,5 +9723,271 @@ components:
       required: [reason]
       properties:
         reason: { type: string, minLength: 1, maxLength: 500 }
+    LetterDirection:
+      type: string
+      enum: [INCOMING, OUTGOING]
+    LetterStatus:
+      type: string
+      enum: [NEW, IN_PROGRESS, COMPLETED, DRAFT, PENDING_APPROVAL, NUMBERED, PUBLISHED, CANCELLED]
+    LetterAssignmentStatus:
+      type: string
+      enum: [PENDING, COMPLETED]
+    CorrespondenceAttachmentKind:
+      type: string
+      enum: [SCAN, DRAFT]
+    CorrespondenceAttachmentResponse:
+      type: object
+      required: [id, originalName, contentType, sizeBytes]
+      properties:
+        id: { type: string, format: uuid }
+        originalName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+    CreateRegisterRequest:
+      type: object
+      required: [direction, name, year]
+      properties:
+        direction: { $ref: "#/components/schemas/LetterDirection" }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        code: { type: [string, "null"], maxLength: 30 }
+        year: { type: integer, minimum: 2000, maximum: 2100 }
+        isDefault: { type: [boolean, "null"] }
+    UpdateRegisterRequest:
+      type: object
+      required: [name, active, isDefault, version]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        code: { type: [string, "null"], maxLength: 30 }
+        active: { type: boolean }
+        isDefault: { type: boolean }
+        version: { type: integer, format: int64, minimum: 0 }
+    CorrespondenceRegisterResponse:
+      type: object
+      required: [id, direction, name, year, currentNumber, active, isDefault, version]
+      properties:
+        id: { type: string, format: uuid }
+        direction: { $ref: "#/components/schemas/LetterDirection" }
+        name: { type: string }
+        code: { type: [string, "null"] }
+        year: { type: integer }
+        currentNumber: { type: integer }
+        active: { type: boolean }
+        isDefault: { type: boolean }
+        version: { type: integer, format: int64 }
+    RegisterIncomingRequest:
+      type: object
+      required: [registerId, originalNumber, documentDate, receivedDate, sender, subject]
+      properties:
+        registerId: { type: string, format: uuid }
+        originalNumber: { type: string, minLength: 1, maxLength: 100 }
+        documentDate: { type: string, format: date }
+        receivedDate: { type: string, format: date }
+        sender: { type: string, minLength: 1, maxLength: 255 }
+        subject: { type: string, minLength: 1, maxLength: 500 }
+        content: { type: [string, "null"], maxLength: 2000 }
+        scanAttachmentId: { type: [string, "null"], format: uuid }
+    UpdateIncomingRequest:
+      type: object
+      required: [originalNumber, documentDate, receivedDate, sender, subject, version]
+      properties:
+        originalNumber: { type: string, minLength: 1, maxLength: 100 }
+        documentDate: { type: string, format: date }
+        receivedDate: { type: string, format: date }
+        sender: { type: string, minLength: 1, maxLength: 255 }
+        subject: { type: string, minLength: 1, maxLength: 500 }
+        content: { type: [string, "null"], maxLength: 2000 }
+        scanAttachmentId: { type: [string, "null"], format: uuid }
+        version: { type: integer, format: int64, minimum: 0 }
+    AssignLetterRequest:
+      type: object
+      required: [assigneeEmployeeId, instruction, dueDate]
+      properties:
+        assigneeEmployeeId: { type: string, format: uuid }
+        instruction: { type: string, minLength: 1, maxLength: 1000 }
+        dueDate: { type: string, format: date }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    CompleteAssignmentRequest:
+      type: object
+      properties:
+        resultNote: { type: [string, "null"], maxLength: 1000 }
+    LetterAssignmentResponse:
+      type: object
+      required: [id, position, assignedByAccountId, assignedByName, assigneeEmployeeId, assigneeAccountId, assigneeName, instruction, dueDate, status, overdue]
+      properties:
+        id: { type: string, format: uuid }
+        position: { type: integer }
+        assignedByAccountId: { type: string, format: uuid }
+        assignedByName: { type: string }
+        assigneeEmployeeId: { type: string, format: uuid }
+        assigneeAccountId: { type: string, format: uuid }
+        assigneeName: { type: string }
+        instruction: { type: string }
+        dueDate: { type: string, format: date }
+        status: { $ref: "#/components/schemas/LetterAssignmentStatus" }
+        overdue: { type: boolean }
+        resultNote: { type: [string, "null"] }
+        completedAt: { type: [string, "null"], format: date-time }
+        remindedAt: { type: [string, "null"], format: date-time }
+    IncomingLetterSummaryResponse:
+      type: object
+      required: [id, registerId, registerName, year, number, formattedNumber, originalNumber, documentDate, receivedDate, sender, subject, status, hasOverdueAssignment, version]
+      properties:
+        id: { type: string, format: uuid }
+        registerId: { type: string, format: uuid }
+        registerName: { type: string }
+        year: { type: integer }
+        number: { type: integer }
+        formattedNumber: { type: string }
+        originalNumber: { type: string }
+        documentDate: { type: string, format: date }
+        receivedDate: { type: string, format: date }
+        sender: { type: string }
+        subject: { type: string }
+        status: { $ref: "#/components/schemas/LetterStatus" }
+        hasOverdueAssignment: { type: boolean }
+        nextDueDate: { type: [string, "null"], format: date }
+        currentAssignees: { type: [string, "null"] }
+        version: { type: integer, format: int64 }
+    IncomingLetterPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: "#/components/schemas/IncomingLetterSummaryResponse" }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    IncomingLetterDetailResponse:
+      type: object
+      required: [id, companyId, registerId, registerName, year, number, formattedNumber, originalNumber, documentDate, receivedDate, sender, subject, status, hasOverdueAssignment, assignments, createdAt, updatedAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        registerId: { type: string, format: uuid }
+        registerName: { type: string }
+        year: { type: integer }
+        number: { type: integer }
+        formattedNumber: { type: string }
+        originalNumber: { type: string }
+        documentDate: { type: string, format: date }
+        receivedDate: { type: string, format: date }
+        sender: { type: string }
+        subject: { type: string }
+        content: { type: [string, "null"] }
+        scanAttachmentId: { type: [string, "null"], format: uuid }
+        scanAttachmentName: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/LetterStatus" }
+        hasOverdueAssignment: { type: boolean }
+        assignments:
+          type: array
+          items: { $ref: "#/components/schemas/LetterAssignmentResponse" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+    CreateOutgoingDraftRequest:
+      type: object
+      required: [registerId, subject, recipient]
+      properties:
+        registerId: { type: string, format: uuid }
+        subject: { type: string, minLength: 1, maxLength: 500 }
+        content: { type: [string, "null"], maxLength: 2000 }
+        recipient: { type: string, minLength: 1, maxLength: 255 }
+        draftAttachmentId: { type: [string, "null"], format: uuid }
+    UpdateOutgoingDraftRequest:
+      type: object
+      required: [subject, recipient, version]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 500 }
+        content: { type: [string, "null"], maxLength: 2000 }
+        recipient: { type: string, minLength: 1, maxLength: 255 }
+        draftAttachmentId: { type: [string, "null"], format: uuid }
+        version: { type: integer, format: int64, minimum: 0 }
+    OutgoingActionRequest:
+      type: object
+      properties:
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    PublishOutgoingRequest:
+      type: object
+      properties:
+        scanAttachmentId: { type: [string, "null"], format: uuid }
+        version: { type: [integer, "null"], format: int64, minimum: 0 }
+    ApprovalStepResponse:
+      type: object
+      required: [position, kind, state, approverNames]
+      properties:
+        position: { type: integer }
+        kind: { type: string }
+        state: { type: string }
+        approverNames: { type: array, items: { type: string } }
+        decidedByName: { type: [string, "null"] }
+        decidedAt: { type: [string, "null"], format: date-time }
+        reason: { type: [string, "null"] }
+    OutgoingLetterSummaryResponse:
+      type: object
+      required: [id, registerId, registerName, year, subject, recipient, authorName, status, createdAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        registerId: { type: string, format: uuid }
+        registerName: { type: string }
+        year: { type: integer }
+        number: { type: [integer, "null"] }
+        formattedNumber: { type: [string, "null"] }
+        subject: { type: string }
+        recipient: { type: string }
+        authorEmployeeId: { type: [string, "null"], format: uuid }
+        authorAccountId: { type: [string, "null"], format: uuid }
+        authorName: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/LetterStatus" }
+        numberedAt: { type: [string, "null"], format: date-time }
+        publishedAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
+    OutgoingLetterPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: "#/components/schemas/OutgoingLetterSummaryResponse" }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    OutgoingLetterDetailResponse:
+      type: object
+      required: [id, companyId, registerId, registerName, year, subject, recipient, status, approvalSteps, createdAt, updatedAt, version]
+      properties:
+        id: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        registerId: { type: string, format: uuid }
+        registerName: { type: string }
+        year: { type: integer }
+        number: { type: [integer, "null"] }
+        formattedNumber: { type: [string, "null"] }
+        subject: { type: string }
+        content: { type: [string, "null"] }
+        recipient: { type: string }
+        authorEmployeeId: { type: [string, "null"], format: uuid }
+        authorAccountId: { type: [string, "null"], format: uuid }
+        authorName: { type: [string, "null"] }
+        workflowRequestId: { type: [string, "null"], format: uuid }
+        lastRejectionReason: { type: [string, "null"] }
+        numberedAt: { type: [string, "null"], format: date-time }
+        publishedAt: { type: [string, "null"], format: date-time }
+        publishedByAccountId: { type: [string, "null"], format: uuid }
+        publishedByName: { type: [string, "null"] }
+        draftAttachmentId: { type: [string, "null"], format: uuid }
+        draftAttachmentName: { type: [string, "null"] }
+        scanAttachmentId: { type: [string, "null"], format: uuid }
+        scanAttachmentName: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/LetterStatus" }
+        approvalSteps:
+          type: array
+          items: { $ref: "#/components/schemas/ApprovalStepResponse" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        version: { type: integer, format: int64 }
 security:
   - sessionCookie: []

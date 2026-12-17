@@ -34,6 +34,10 @@ public enum Feature {
   CALENDAR,
   /** Onboarding and offboarding checklist templates and checklists (US-46, US-47; TASK-072). */
   ONBOARDING,
+  /**
+   * Incoming and outgoing correspondence registers, routing and numbering (US-42, US-43; TASK-071).
+   */
+  CORRESPONDENCE,
   /** Re-identification of pseudonymized records and privacy retention rules (US-52, BR-43). */
   PRIVACY
 }
