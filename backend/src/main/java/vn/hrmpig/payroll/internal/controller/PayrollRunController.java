@@ -27,6 +27,7 @@ import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.PayslipSummaryResponse;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.ReopenRunRequest;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.RunActionRequest;
 import vn.hrmpig.payroll.internal.dto.PayrollRunDtos.UpdateAdjustmentRequest;
+import vn.hrmpig.payroll.internal.service.MyPayslipService;
 import vn.hrmpig.payroll.internal.service.PayrollExportService;
 import vn.hrmpig.payroll.internal.service.PayrollExportService.ExportFile;
 import vn.hrmpig.payroll.internal.service.PayrollRunService;
@@ -45,14 +46,17 @@ public class PayrollRunController {
   private final PayrollRunService service;
   private final PayslipAdjustmentService adjustments;
   private final PayrollExportService exports;
+  private final MyPayslipService myPayslips;
 
   PayrollRunController(
       PayrollRunService service,
       PayslipAdjustmentService adjustments,
-      PayrollExportService exports) {
+      PayrollExportService exports,
+      MyPayslipService myPayslips) {
     this.service = service;
     this.adjustments = adjustments;
     this.exports = exports;
+    this.myPayslips = myPayslips;
   }
 
   /** Lists monthly payroll runs of {@code companyId}. */
@@ -91,6 +95,13 @@ public class PayrollRunController {
   public PayslipDetailResponse getPayslip(
       @PathVariable UUID companyId, @PathVariable UUID runId, @PathVariable UUID payslipId) {
     return service.getPayslip(companyId, runId, payslipId);
+  }
+
+  /** Downloads a Unicode Vietnamese PDF of one employee's payslip inside {@code runId} for HR. */
+  @GetMapping("/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}/pdf")
+  public ResponseEntity<byte[]> exportPayslipPdf(
+      @PathVariable UUID companyId, @PathVariable UUID runId, @PathVariable UUID payslipId) {
+    return MyPayslipController.pdfResponse(myPayslips.exportHrPdf(companyId, runId, payslipId));
   }
 
   /** Updates bonus / other deduction on one payslip and recalculates immediately (AC3). */
