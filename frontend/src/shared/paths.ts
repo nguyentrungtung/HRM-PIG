@@ -76,5 +76,8 @@ export const paths = {
   payrollFormulas: '/payroll-formula-sets',
   payrollDryRun: '/payroll-formula-sets/dry-run',
   payrollTaxTables: '/payroll-tax-tables',
+  payrollRuns: '/payroll-runs',
+  payrollRun: (id: string): string => `/payroll-runs/${encodeURIComponent(id)}`,
+  myPayslips: '/my-payslips',
   systemStatus: '/system-status',
 } as const;
