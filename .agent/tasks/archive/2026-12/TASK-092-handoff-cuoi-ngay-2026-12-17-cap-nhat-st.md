@@ -1,7 +1,7 @@
 ---
 id: TASK-092
 title: Handoff cuối ngày 2026-12-17: cập nhật STATE, ROADMAP, báo cáo ngày và đối soát tài liệu
-status: review
+status: done
 type: docs
 priority: P2
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-17
 plan_approved:
 started: 2026-12-17
-done:
+done: 2026-12-18
 ---
 # TASK-092 — Handoff cuối ngày 2026-12-17: cập nhật STATE, ROADMAP, báo cáo ngày và đối soát tài liệu
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
