@@ -173,6 +173,7 @@ Xem ma trận ca kiểm thử chi tiết (TC-01…TC-08) tại [docs/qa/TASK-082
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 12:13 — checkpoint cp-4: Slice 2: AttendanceDevSeed, RequestDevSeed + IT
 - 2026-12-17 11:57 — checkpoint cp-3: Slice 1: NotificationDevSeed + unit tests
 - 2026-12-17 11:47 — checkpoint cp-2: plan-ok: confirm 3 assumptions + approve TASK-082
 - 2026-12-17 11:47 — Plan approved by Tùng Nguyễn

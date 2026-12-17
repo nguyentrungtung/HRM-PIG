@@ -3,9 +3,16 @@ package vn.hrmpig.identity.internal.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
+import java.net.http.HttpResponse;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -54,6 +61,7 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
       "seed-password-for-tests"; // test-only fixture, kit:allow-secret
 
   private static final List<String> DEMO_COMPANIES = List.of("PIG", "FEED");
+  private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
   private static final String IN_DEMO_COMPANIES =
       " company_id in (select id from org_company where code in ('PIG', 'FEED'))";
 
@@ -63,6 +71,7 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private CompanyService companies;
   @Autowired private JsonMapper json;
+  @Autowired private Clock clock;
   @MockitoBean private JavaMailSender mail;
   @MockitoBean private VirusScannerPort scanner;
   @MockitoBean private FileStoragePort storage;
@@ -239,6 +248,203 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
     }
   }
 
+  @Test
+  void seededAnnouncementsAndNotificationsRespectCompanyAndUnitScope() {
+    for (String code : DEMO_COMPANIES) {
+      String company = companyId(code);
+      String adminEmail = DevSeedContext.accountEmail("admin", code);
+      assertThat(count("select count(*) from ntf_announcement where company_id = ?::uuid", company))
+          .as(code)
+          .isEqualTo(2);
+      assertThat(
+              count(
+                  "select count(*) from ntf_announcement where company_id = ?::uuid"
+                      + " and target_type = 'COMPANY' and target_unit_id is null"
+                      + " and recipient_count = 4",
+                  company))
+          .as(code + " COMPANY")
+          .isEqualTo(1);
+      assertThat(
+              count(
+                  "select count(*) from ntf_announcement where company_id = ?::uuid"
+                      + " and target_type = 'UNIT' and target_unit_id is not null"
+                      + " and recipient_count = 3",
+                  company))
+          .as(code + " UNIT")
+          .isEqualTo(1);
+      assertThat(
+              count(
+                  "select count(*) from ntf_notification where company_id = ?::uuid"
+                      + " and kind = 'ANNOUNCEMENT'",
+                  company))
+          .as(code + " announcement notifications")
+          .isEqualTo(7);
+      assertThat(
+              count(
+                  "select count(*) from ntf_notification where company_id = ?::uuid"
+                      + " and kind = 'ANNOUNCEMENT' and email_sent_at is null",
+                  company))
+          .as(code + " no queued email")
+          .isZero();
+      assertThat(
+              count(
+                  "select count(*) from ntf_notification n"
+                      + " join ntf_announcement a on a.id = n.announcement_id"
+                      + " join iam_account acc on acc.id = n.recipient_account_id"
+                      + " where n.company_id = ?::uuid and a.target_type = 'UNIT'"
+                      + " and acc.email = ?",
+                  company,
+                  adminEmail))
+          .as(code + " admin excluded from UNIT")
+          .isZero();
+    }
+
+    String pigId = companyId("PIG");
+    Map<String, Integer> readCountsByType = new HashMap<>();
+    String unitAnnouncementId = null;
+    try (ApiClient hr = new ApiClient(port).login("hr.pig@hrm.local", SEED_PASSWORD)) {
+      HttpResponse<String> response = hr.get("/api/v1/companies/" + pigId + "/announcements");
+      assertThat(response.statusCode()).isEqualTo(200);
+      JsonNode content = json.readTree(response.body()).get("content");
+      assertThat(content).hasSize(2);
+      for (JsonNode item : content) {
+        String targetType = item.get("targetType").asString();
+        readCountsByType.put(targetType, item.get("readCount").asInt());
+        if ("UNIT".equals(targetType)) {
+          unitAnnouncementId = item.get("id").asString();
+        }
+      }
+    }
+    assertThat(readCountsByType).containsEntry("COMPANY", 2).containsEntry("UNIT", 1);
+    assertThat(unitAnnouncementId).isNotNull();
+
+    try (ApiClient staff = new ApiClient(port).login("nhanvien.pig@hrm.local", SEED_PASSWORD)) {
+      HttpResponse<String> annRes = staff.get("/api/v1/companies/" + pigId + "/announcements");
+      assertThat(annRes.statusCode()).isEqualTo(200);
+      assertThat(json.readTree(annRes.body()).get("content")).hasSize(2);
+
+      HttpResponse<String> ntfRes =
+          staff.get("/api/v1/companies/" + pigId + "/notifications?unreadOnly=true");
+      assertThat(ntfRes.statusCode()).isEqualTo(200);
+      int unreadAnnouncements = 0;
+      for (JsonNode item : json.readTree(ntfRes.body()).get("content")) {
+        if ("ANNOUNCEMENT".equals(item.get("kind").asString())) {
+          unreadAnnouncements++;
+        }
+      }
+      assertThat(unreadAnnouncements).isEqualTo(2);
+    }
+
+    try (ApiClient admin = new ApiClient(port).login("admin.pig@hrm.local", SEED_PASSWORD)) {
+      HttpResponse<String> ntfRes = admin.get("/api/v1/companies/" + pigId + "/notifications");
+      assertThat(ntfRes.statusCode()).isEqualTo(200);
+      Set<String> seenAnnouncementIds = new HashSet<>();
+      for (JsonNode item : json.readTree(ntfRes.body()).get("content")) {
+        if ("ANNOUNCEMENT".equals(item.get("kind").asString())) {
+          seenAnnouncementIds.add(item.get("announcementId").asString());
+        }
+      }
+      assertThat(seenAnnouncementIds).hasSize(1).doesNotContain(unitAnnouncementId);
+    }
+  }
+
+  @Test
+  void seededDraftTimesheetCoversPreviousMonthForDemoCompanies() {
+    LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
+    YearMonth prevMonth = YearMonth.from(today).minusMonths(1);
+    String prevMonthFirstDay = prevMonth.atDay(1).toString();
+    String twoMonthsAgo = today.minusMonths(2).toString();
+    for (String code : DEMO_COMPANIES) {
+      String company = companyId(code);
+      assertThat(
+              count(
+                  "select count(*) from att_timesheet where company_id = ?::uuid"
+                      + " and month = ?::date and status = 'DRAFT'",
+                  company,
+                  prevMonthFirstDay))
+          .as(code + " draft timesheet")
+          .isEqualTo(1);
+      assertThat(
+              count(
+                  "select count(*) from att_timesheet_day d"
+                      + " join att_timesheet t on t.id = d.timesheet_id"
+                      + " where t.company_id = ?::uuid and t.month = ?::date"
+                      + " and d.work_units > 0",
+                  company,
+                  prevMonthFirstDay))
+          .as(code + " worked days")
+          .isPositive();
+      assertThat(
+              count(
+                  "select count(*) from att_timesheet_day d"
+                      + " join att_timesheet t on t.id = d.timesheet_id"
+                      + " where t.company_id = ?::uuid and t.month = ?::date"
+                      + " and (d.late_minutes > 0 or d.early_minutes > 0)",
+                  company,
+                  prevMonthFirstDay))
+          .as(code + " late or early days")
+          .isPositive();
+      assertThat(
+              count(
+                  "select count(*) from att_shift_assignment where company_id = ?::uuid"
+                      + " and from_date <= ?::date",
+                  company,
+                  twoMonthsAgo))
+          .as(code + " shift assignment covers 2-month window")
+          .isEqualTo(1);
+    }
+
+    String pigId = companyId("PIG");
+    try (ApiClient hr = new ApiClient(port).login("hr.pig@hrm.local", SEED_PASSWORD)) {
+      HttpResponse<String> response =
+          hr.get("/api/v1/companies/" + pigId + "/timesheets/" + prevMonth);
+      assertThat(response.statusCode()).isEqualTo(200);
+      JsonNode body = json.readTree(response.body());
+      assertThat(body.get("status").asString()).isEqualTo("DRAFT");
+      assertThat(body.get("rows").size()).isPositive();
+    }
+  }
+
+  @Test
+  void seededUpcomingDelegationVisibleWithoutRedirectingCurrentRequests() {
+    LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
+    String fromDate = today.plusDays(14).toString();
+    String toDate = today.plusDays(17).toString();
+    for (String code : DEMO_COMPANIES) {
+      String company = companyId(code);
+      assertThat(
+              count(
+                  "select count(*) from wf_delegation where company_id = ?::uuid"
+                      + " and status = 'ACTIVE' and from_date = ?::date and to_date = ?::date",
+                  company,
+                  fromDate,
+                  toDate))
+          .as(code + " upcoming delegation")
+          .isEqualTo(1);
+    }
+
+    String pigId = companyId("PIG");
+    try (ApiClient manager = new ApiClient(port).login("quanly.pig@hrm.local", SEED_PASSWORD)) {
+      HttpResponse<String> response = manager.get("/api/v1/companies/" + pigId + "/delegations");
+      assertThat(response.statusCode()).isEqualTo(200);
+      JsonNode given = json.readTree(response.body()).get("given");
+      assertThat(given).hasSize(1);
+      assertThat(given.get(0).get("status").asString()).isEqualTo("ACTIVE");
+      assertThat(given.get(0).get("fromDate").asString()).isEqualTo(fromDate);
+      assertThat(given.get(0).get("toDate").asString()).isEqualTo(toDate);
+    }
+
+    try (ApiClient hr = new ApiClient(port).login("hr.pig@hrm.local", SEED_PASSWORD)) {
+      HttpResponse<String> response = hr.get("/api/v1/companies/" + pigId + "/delegations");
+      assertThat(response.statusCode()).isEqualTo(200);
+      JsonNode received = json.readTree(response.body()).get("received");
+      assertThat(received).hasSize(1);
+      assertThat(received.get(0).get("status").asString()).isEqualTo("ACTIVE");
+      assertThat(received.get(0).get("fromDate").asString()).isEqualTo(fromDate);
+      assertThat(received.get(0).get("toDate").asString()).isEqualTo(toDate);
+    }
+  }
+
   private void managerSeesExactlyTheUnit(String company, String unitCode) {
     Set<String> expected =
         new HashSet<>(
@@ -324,8 +530,12 @@ class DevSeedIntegrationTest extends IntegrationTestSupport {
         count("select count(*) from emp_employee"),
         count("select count(*) from lv_balance"),
         count("select count(*) from att_punch"),
+        count("select count(*) from att_timesheet"),
         count("select count(*) from wf_request"),
-        count("select count(*) from doc_folder"));
+        count("select count(*) from wf_delegation"),
+        count("select count(*) from doc_folder"),
+        count("select count(*) from ntf_announcement"),
+        count("select count(*) from ntf_notification where kind = 'ANNOUNCEMENT'"));
   }
 
   private static DevSeedStep step(int order, Consumer<DevSeedContext> work) {
