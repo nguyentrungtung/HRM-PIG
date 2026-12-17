@@ -146,6 +146,8 @@ Xem [docs/qa/TASK-087.md](../../docs/qa/TASK-087.md).
 - 0 Flyway migration; trường `monthlyTrend` là additive-only trên `GET /api/v1/reports/dashboard`. Có thể revert PR hoặc `kit-task rollback` sạch mà không ảnh hưởng dữ liệu hay API cũ.
 
 ## Progress log
+- 2026-12-17 14:19 — checkpoint cp-7: sync origin/develop (PR #75 TASK-089) and refresh review fingerprint
+- 2026-12-17 14:19 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (optional bar-click unit assertion) · NIT 1 fixed (280x220 wording synced; re-fingerprinted after clean merge of origin/develop PR #75 TASK-089 with zero code edits) — by verifier [code d8034f2e5700]
 - 2026-12-17 14:11 — finished, PR to develop
 - 2026-12-17 13:28 — checkpoint cp-6: record verifier LGTM review and sync 280x220 wording
 - 2026-12-17 13:28 — Review: BLOCKER 0 · MAJOR 0 · MINOR 1 (optional bar-click unit assertion) · NIT 1 fixed (280x220 wording synced; all 41 files verified: ADR-0025, 6m monthlyTrend, ECharts wrapper, reporting UI, E2E axe, docs) — by verifier [code ee1a1910af54]
