@@ -31,63 +31,169 @@ done:
      unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
 
 ## 1. Understand
-<!-- In your own words: the problem, who is affected, expected outcome. Link the source: issue / request / doc / plugin spec
-     (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
-     Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
-     from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
-Kiểm tra bảo mật và hiệu năng trước go-live M1. Giai đoạn: M1 (docs/plan/ROADMAP.md).
+Kiểm tra bảo mật toàn diện (OWASP ASVS L2 theo `ADR-0014`, rà soát `SEC-01`…`SEC-20`, quét DAST OWASP ZAP) và đo kiểm hiệu năng cao điểm chấm công (`NFR-02`: 5.000 lượt/15 phút, `p95 < 1 s`, tỉ lệ lỗi `< 1%`) trước khi đưa mốc M1 lên vận hành thật. Người chịu ảnh hưởng là toàn bộ nhân sự, HR, quản trị và đội vận hành khi mở hệ thống ra Internet qua HTTPS.
 
-Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.md, ADR liên quan.
+Source: `docs/plan/ROADMAP.md` (TASK-008, 2026-12-09); `docs/security/THREAT-MODEL.md` (`SEC-01`…`SEC-20`, `R-01`…`R-05`); `docs/security/PII-REGISTER.md`; `docs/ba/REQUIREMENTS.md` (`NFR-01`, `NFR-02`, `NFR-03`, `NFR-04`, `BR-18`, `BR-22`, `BR-39`…`BR-43`); `docs/platform/PLATFORM.md` (`R-05`, `R-06`); `docs/architecture/SOLUTION.md`; `ADR-0003`, `ADR-0004`, `ADR-0006`, `ADR-0011`, `ADR-0013`, `ADR-0014`, `ADR-0015`, `ADR-0016`, `ADR-0023`.
+
+### Hiện trạng đã đọc và đo trực tiếp trên nhánh cơ sở (`origin/develop` @ `61df99d`)
+
+1. **Đối chiếu thực tế `SEC-01`…`SEC-20` giữa `docs/security/THREAT-MODEL.md` và mã nguồn/test hiện có:**
+   - **Đã triển khai & có test tự động nhưng `THREAT-MODEL.md` đang ghi cũ (`planned`/`partial`):**
+     - `SEC-01`, `SEC-03` (`T-01`): `LoginService.java`, `PasswordHashingConfig.java` (Argon2id 19456 KiB), `PasswordPolicy.java` (~10.000 MK phổ biến SecLists) — đã test trong `AuthIntegrationTest`, `LoginServiceTest`, `PasswordPolicyTest`, `PasswordChangeIntegrationTest`.
+     - `SEC-04`, `SEC-05` (`T-02`, `T-03`): Cookie `SESSION` `HttpOnly; SameSite=Lax; Secure` (`application.yml` L70–76), đổi session id khi login/đổi MK (`AuthController.java` L94–96, L154), CSRF cookie-to-header (`SecurityConfig.java` L46) — đã test trong `AuthIntegrationTest`, `SessionManagementIntegrationTest`.
+     - `SEC-07`, `SEC-08`, `SEC-09` (`T-04`, `T-05`): RLS + `TenantAwareDataSource` + `CallerAccess` + `RoleGuard` — đã test trong `TenantIsolationIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`, `EmployeeIntegrationTest`, `DocumentIntegrationTest`, `DocumentLibraryIntegrationTest`, `AttendancePunchIntegrationTest`, `RequestDecisionIntegrationTest`, `AuditLogQueryIntegrationTest`, `HeadcountReportIntegrationTest`.
+     - `SEC-10`, `SEC-12` (`T-06`): `FieldCipher` (AES-256-GCM) + `BlindIndex` (HMAC) + che `****1234` + audit xuất báo cáo — đã test trong `FieldCipherTest`, `EmployeeIntegrationTest`, `AuditLogQueryIntegrationTest`, `HeadcountReportIntegrationTest`.
+     - `SEC-13` (`T-07`, `T-08` đang ghi `planned` cũ!): Đã triển khai đủ trong `TASK-038`/`040`/`063` — `FileValidator`, `MagicBytesDetector`, `ZipContentDetector`, `ClamAvScanner` (`zINSTREAM` 64 KB fail-closed, `CLAMD_CONF_StreamMaxLength: 210M`), `UploadSteps` (streaming ≤ 200 MB), `GarageS3Storage` (UUID key, presign 300s), `DocumentController` (`Content-Disposition: attachment` trừ previewable) — đã test trong `FileValidatorTest`, `ClamAvScannerTest`, `GarageS3StorageTest`, `DocumentIntegrationTest`, `DocumentLibraryIntegrationTest`.
+     - `SEC-15` (`T-10`): `audit_log` chỉ thêm (`revoke update, delete, truncate on audit_log from hrm_app` ở `V202612101900__audit_log.sql`) + `ip_address` — đã test trong `AuditLogIntegrationTest`, `AuditLogQueryIntegrationTest`, `ClientIpFilterTest`.
+     - `SEC-16` (`T-13`): `compose/compose.{staging,prod}.yaml` chỉ mở `traefik` 80/443, dữ liệu ở mạng `internal: true`; chạy trực tiếp `bash deploy/check-ports.sh` trả `SEC-16 ports OK`; `TenantIsolationIntegrationTest::applicationIsNotTheTableOwner` xác nhận `hrm_app` không phải chủ bảng.
+     - `SEC-18` (`T-15`): Đã merge từ `TASK-073` — `PseudonymizationIntegrationTest`, `ReidentificationIntegrationTest`, `DocumentRetentionIntegrationTest`, `PunchLocationPurgeIntegrationTest`, `ReidCipherTest`.
+     - `SEC-20` (`T-19` đang ghi `planned` cũ!): Đã triển khai trong `TASK-023` + `TASK-078` + `AdminSeeder` + runbook `deploy-va-rollback-prod.md §3.5` — đã test trong `LoginAlertIntegrationTest`, `PasswordChangeIntegrationTest` (`changePasswordSendsAlertEmail`, `mailFailureDoesNotBlockPasswordChange`), `SessionManagementIntegrationTest`, `AdminSeederTest`.
+     - `T-16` (link mời 1 lần 32 byte SHA-256 trong `OneTimeTokens.java`, test `AccountIntegrationTest`) và `T-18` (chấm công IP/GPS trong `WebPunchService.java`, test `AttendancePunchIntegrationTest`, `LocationMatcherTest`) cũng đang bị ghi `planned` cũ.
+   - **Lỗ hổng / thiếu kiểm thử thực sự cần xử lý trong `TASK-045`:**
+     - `SEC-14` (`T-09` — 3 lỗ hổng đo được trực tiếp):
+       1. `backend/src/main/java/vn/hrmpig/attendance/internal/service/punch/TimekeeperFileParser.java` L50 mở `new XSSFWorkbook(input)` trực tiếp **không gọi `WorkbookGuard.inflatesWithin(...)`** và cả `TimekeeperFileParser` lẫn `TimekeeperCsvParser` **không giới hạn số dòng** (`ExcelImports` và `WiseEyeMatrixParser` đã có `WorkbookGuard`, `EmployeeSheetParser` có `checkInflatedSize` + `MAX_ROWS=5000`).
+       2. Chưa có unit test payload **XXE** (`<!DOCTYPE ... <!ENTITY xxe SYSTEM ...>`) chứng minh POI 5.4.1 trong `ExcelImports`, `EmployeeSheetParser`, `TimekeeperFileParser` từ chối/không giải external entity.
+       3. `TimesheetExporter.java` L279, `ExcelSheets.java` L65–66 (`errorReport`), và `ImportWorkbooks.java` L74–75 (`errorReport`) ghi chuỗi ra Excel trực tiếp bằng `setCellValue(...)` **không gọi `ExcelExports.safeCellValue(...)`** (nguy cơ formula injection nếu họ tên/đơn vị/thông báo lỗi bắt đầu bằng `= + - @ \t \r`).
+     - `SEC-02` (`T-01`, `T-12`): `deploy/traefik/dynamic.yml` đã cấu hình đủ `rate-limit-login` (10/p), `rate-limit-activate` (5/p), `rate-limit-files` (30/p), nhưng `deploy/test-prod-stack.sh` mới test `429` cho `/login` (TC-05) và `/activate` (TC-08), **chưa test `429` cho tuyến tài liệu `/documents`**. Phần "quên mật khẩu 3/giờ/tài khoản" chưa áp dụng vì endpoint quên mật khẩu chưa triển khai ở M1 (`docs/modules/identity.md` L17).
+     - `SEC-05`, `SEC-06`, `SEC-11` (`T-02`, `T-06`): Traefik đã đặt đầy đủ header bảo mật và đã test ở `deploy/test-prod-stack.sh` (TC-02, TC-07); `CacheNames.java` chỉ có 4 cache phi-PII (`org-unit-tree`, `role-permissions`, `company-settings`, `leave-types`), chỉ `AccessService.java` dùng `@Cacheable`; quét lệnh `LOG.*`/`log.*` trong `identity/`, `employee/`, `document/`, `audit/` không thấy ghi PII/mật khẩu/token. Tuy nhiên **chưa có integration test backend** khẳng định `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store` trên `/api/v1/employees/{id}/sensitive` và từ chối wildcard CORS. Ngoài ra `GlobalExceptionHandler.java` L121 vẫn ghi chuỗi cũ `"File exceeds 20 MB limit"` (lệch với `BR-22` = 200 MB).
+     - `SEC-19` (`T-17`): `cd.yml` đã ghim SHA toàn bộ action + build provenance/SBOM + Trivy image `HIGH,CRITICAL`; `ci.yml` chạy Semgrep + Trivy fs `HIGH,CRITICAL` + `kit-sec-scan sbom`; đo trực tiếp `cd frontend && npm audit --audit-level=high --omit=dev` trả `found 0 vulnerabilities`. Còn 2 sai lệch với câu chữ `SEC-19` trong `ci.yml`: các action `actions/checkout@v4`, `setup-java@v4`, `setup-node@v4`, `upload-artifact@v4` chưa ghim commit SHA, và CI dùng Trivy fs thay cho OWASP dependency-check Maven + `npm audit`. Do `AGENTS.md §3` cấm tự ý sửa CI gates, mục này đề xuất người dùng quyết định ở §2.
+   - **Mục hoãn có lý do / thuộc M2 (`TASK-079`) / rủi ro đã chấp nhận:**
+     - `SEC-17` (`T-14` đang ghi `planned` cũ): Đã chốt tại `docs/platform/PLATFORM.md` Q7, §7, §10 (`R-06`, Tùng Nguyễn, 2026-12-09) — không xây script backup mức ứng dụng, dùng snapshot hằng ngày của nhà cung cấp VPS + bản sao offline 3 khoá mã hoá + diễn tập khôi phục trước go-live (`deploy-va-rollback-prod.md §3.2`).
+     - `R-01` (MFA) & `T-11` (công thức/kỳ lương): Đã giao cho mốc M2 (`TASK-076`, `TASK-079`).
+     - `R-02` (không quản lý consent) & `R-03` (lưu vĩnh viễn + bút danh hoá): Cần pháp chế/DPO xác nhận trước go-live M1 (ngoài phạm vi code).
+
+2. **Hiện trạng endpoint chấm công & kịch bản hiệu năng (`AC2`, `NFR-02`):**
+   - `perf/smoke.js` hiện là khung mẫu gọi `GET ${BASE}/health` (`5 VUs × 30s`) — **sai đường dẫn** vì `HealthController.java` phục vụ `GET /api/v1/health`.
+   - Endpoint chấm công web thực tế (`AttendancePunchController.java`, `WebPunchService.java`): `GET /api/v1/auth/csrf` → `POST /api/v1/auth/login` (cấp cookie `SESSION`, header `X-XSRF-TOKEN`) → `POST /api/v1/attendance/punches` với body `{"latitude": 21.028511, "longitude": 105.804817}` → `201 Created`.
+   - Trong dữ liệu seed dev (`OrganizationDevSeed`, `EmployeeDevSeed`, `AttendanceDevSeed`), có **6 tài khoản** thuộc `managedUnit` có sẵn `AttendanceLocation` (`127.0.0.1/32`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` và GPS `21.028511, 105.804817` bán kính 200 m): `hr.pig@hrm.local`, `quanly.pig@hrm.local`, `nhanvien.pig@hrm.local`, `hr.feed@hrm.local`, `quanly.feed@hrm.local`, `nhanvien.feed@hrm.local` (≤ 6 lần login trong `setup()`, không chạm ngưỡng `rate-limit-login` = 10/phút/IP của Traefik).
+   - **Lỗi đồng thời phát hiện ở `WebPunchService.java` L98–109:** `att_punch` có ràng buộc `uq_att_punch_emp_time (company_id, employee_id, punched_at)` với `punched_at` cắt xuống giây. Khi cùng 1 nhân viên gửi 2 request trong cùng 1 giây, `punches.saveAndFlush(entity)` ném `DataIntegrityViolationException` bên trong `@Transactional`, làm PostgreSQL chuyển transaction sang trạng thái `aborted` → câu truy vấn fallback ở L101–108 bị lỗi `500` thay vì trả idempotent. Cần sửa để chịu tải cao điểm `NFR-02` và bấm đúp của người dùng.
+
+3. **Hiện trạng công cụ cục bộ (đo ngày 2026-12-17):**
+   - `docker`: `28.4.0` đang chạy (0 container đang mở); `gitleaks`: `/opt/homebrew/bin/gitleaks`.
+   - `k6`, `syft`, `trivy`, `zap.sh`: chưa cài native → `kit-run perf` fallback sang `grafana/k6:0.57.0` qua Docker, `kit-sec-scan sbom` fallback sang `anchore/syft:v1.18.1`, `kit-sec-scan dast` chạy `ghcr.io/zaproxy/zaproxy:stable`.
+   - `.agent/scripts/kit-sec-scan` L26 tự thay `localhost`/`127.0.0.1` → `host.docker.internal`, do đó stack staging cục bộ cho DAST cần `APP_DOMAIN=host.docker.internal` để khớp router rule của Traefik.
+   - `.agent/project.yaml` L51 (`cmd_perf`) hiện chỉ truyền `-e BASE_URL` vào container `grafana/k6` — cần bổ sung chuyển tiếp biến cấu hình không nhạy cảm (`PERF_MODE`, `PERF_USERS`, `PERF_PASSWORD`, `PERF_INSECURE_SKIP_TLS`) để không hardcode mật khẩu trong `perf/smoke.js`.
 
 ## 2. Clarifications
-<!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
-     then tick it too and add "n/a: <why>" after it (e.g. "- [x] Integrations — n/a: no external calls"). An unticked box blocks verify. Add task-specific items as needed;
-     removing a standard one only warns.
-     Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
-     raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
-     only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — Người vận hành/QA/Dev chạy script DAST (`kit-sec-scan dast`), k6 (`kit-run perf`), `deploy/test-prod-stack.sh`; tài khoản dùng trong k6 là tài khoản nhân viên/HR/quản lý có liên kết hồ sơ ở đơn vị đã cấu hình `AttendanceLocation` (chấm công `POST /api/v1/attendance/punches` chỉ yêu cầu đã đăng nhập + hồ sơ liên kết + trong vùng IP/GPS theo `US-20`, `BR-18`); endpoint nhạy cảm kiểm tra quyền `SENSITIVE:VIEW` (`BR-03`).
+- [x] Data & validation — Dữ liệu thử k6 và DAST hoàn toàn là dữ liệu tổng hợp (synthetic/seed dev, tuân thủ `.agent/rules/security/data-protection.md`), không dùng dữ liệu thật. File nhập chấm công `.xlsx` bị giới hạn kích thước giải nén `WorkbookGuard.MAX_INFLATED_BYTES` (40 MB) và số dòng `MAX_ROWS` (50.000 dòng cho máy chấm công — đủ ~1.000 nhân viên × 50 lượt/tháng, đồng thời chặn DoS bộ nhớ; file CSV tương tự); file upload tối đa 200 MB (`BR-22`).
+- [x] Edge cases — Hai yêu cầu `POST /api/v1/attendance/punches` của cùng nhân viên trong cùng 1 giây phải idempotent (không `500`); file `.xlsx` chứa zip bomb hoặc `DOCTYPE/ENTITY` XXE phải bị từ chối sạch; ô xuất Excel có chuỗi bắt đầu bằng `=`, `+`, `-`, `@`, `\t`, `\r` phải được thoát bằng dấu `'`; gọi API từ `Origin: https://evil.example` không được trả `Access-Control-Allow-Origin: *`.
+- [x] Errors — File chấm công độc hại/quá dòng/XXE trả RFC 9457 `422 ATT_INVALID_IMPORT_FILE`; chấm công ngoài vùng IP/GPS trả `422 ATT_OUTSIDE_ALLOWED_AREA`; vượt rate limit Traefik trả `429 Too Many Requests`; quá dung lượng multipart trả `400 DOC_FILE_TOO_LARGE` (thông báo 200 MB); `perf/smoke.js` thiếu `PERF_PASSWORD` dừng sớm với thông báo hướng dẫn rõ ràng, không gửi mật khẩu rỗng hàng loạt làm khoá tài khoản.
+- [x] Numbers — Theo `NFR-02`: 5.000 lượt chấm công trong 15 phút (`334 req/phút ≈ 5,56 req/s`), `p(95) < 1000 ms`, tỉ lệ lỗi `< 1%`; rate limit `SEC-02`: login 10/phút/IP, activate 5/phút/IP, tài liệu 30/phút/IP; giải nén workbook tối đa 40 MB (`WorkbookGuard.MAX_INFLATED_BYTES`); giới hạn dòng nhập chấm công 50.000 dòng/file; upload tối đa 200 MB (`BR-22`).
+- [x] State — Không thêm trạng thái nghiệp vụ mới; cập nhật trạng thái kiểm soát bảo mật trong `docs/security/THREAT-MODEL.md` phản ánh đúng thực tế M1 (`implemented` / `partial` / hoãn có lý do).
+- [x] Integrations — Traefik v3 (`deploy/traefik/dynamic.yml`) làm reverse proxy HTTPS/headers/rate-limit trước `frontend` và `backend`; container `ghcr.io/zaproxy/zaproxy:stable` (DAST), `anchore/syft:v1.18.1` (SBOM), `grafana/k6:0.57.0` (k6) chạy cục bộ qua Docker nhắm vào stack nội bộ, tuyệt đối không trỏ ra production hoặc dịch vụ bên thứ ba.
+- [x] Scope — Chỉ rà soát, vá lỗ hổng bảo mật/đồng thời phát hiện được và đo tải cho mốc M1 (`AC1`–`AC5`). Không bao gồm nghiệp vụ/đối chiếu lương M2 (`TASK-075`, `TASK-076`, `TASK-079`), không triển khai VPS production thật, không thêm MFA (`R-01`), không làm tính năng quên mật khẩu qua email, không thay đổi CI workflow `.github/workflows/ci.yml` khi chưa có xác nhận người dùng.
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
 
+- ASSUMPTION: Do chưa có VPS staging thật có DNS công cộng (`docs/platform/PLATFORM.md` Q11), `AC1` (`kit-sec-scan dast`) và `AC2` (`kit-run perf`) sẽ chạy và nghiệm thu trên stack staging cục bộ cô lập bằng Docker Compose (`compose.yaml` + `compose/compose.staging.yaml`, dữ liệu seed giả, `APP_DOMAIN=host.docker.internal`), và ghi rõ bước chạy lặp lại trên VPS staging thật (nếu thuê) là hạng mục thủ công trước go-live.
+- ASSUMPTION: `perf/smoke.js` cài mặc định `PERF_MODE=nfr02` chạy đúng tải `NFR-02` (5.000 lượt chấm công trong 15 phút = `334 req/phút`, `p95 < 1 s`, lỗi `< 1%`), kèm `PERF_MODE=burst` (5.000 lượt nén trong 100 giây ở `50 req/s` — gấp ~9 lần tải `NFR-02`) và `PERF_MODE=smoke` (`5 req/s × 30s`). Trong lần xác minh của `TASK-045`, chạy `PERF_MODE=burst` (5.000 lượt thật ở tải gấp 9 lần) là đủ bằng chứng thực thi cho `AC2` (hoặc giữ chạy đủ 15 phút `nfr02` nếu người dùng muốn đo nguyên phiên 15 phút).
+- ASSUMPTION: Giữ nguyên `.github/workflows/ci.yml` theo `AGENTS.md §3` (không tự sửa CI gates); ghi nhận trong `THREAT-MODEL.md` (`T-17`, `SEC-19`) rằng CI đang dùng `trivy fs` (`HIGH,CRITICAL`) + `semgrep` + CycloneDX SBOM thay cho OWASP dependency-check Maven (cần NVD API key), bổ sung bằng chứng chạy `npm audit` cục bộ (0 lỗ hổng), và đề xuất người dùng quyết định có tạo chore riêng để ghim commit SHA các action `@v4` trong `ci.yml` hay không.
+- ASSUMPTION: Trong `TASK-045`, ngoài các bản vá `SEC-14` (`WorkbookGuard` + `MAX_ROWS` cho nhập chấm công, `ExcelExports.safeCellValue` cho xuất bảng công/báo cáo lỗi, test XXE), sửa luôn lỗi đồng thời trùng giây ở `WebPunchService` (tránh `500` PostgreSQL aborted transaction dưới tải `AC2`) và chuỗi thông báo cũ `20 MB` → `200 MB` trong `GlobalExceptionHandler` (`BR-22`).
+
 ## Acceptance criteria
-<!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
-     Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given bản staging M1 When chạy `kit-sec-scan dast` Then không có cảnh báo High chưa xử lý
-- [ ] AC2 — Given k6 với 5.000 lượt chấm công/15 phút When chạy `kit-run perf` Then p95 < 1 s, lỗi < 1% (NFR-02)
-- [ ] AC3 — Given danh sách SEC-01…SEC-20 When rà soát Then mọi mục áp dụng cho M1 có test hoặc ghi rõ lý do hoãn
+- [ ] AC1 — Given bản staging M1 (stack Traefik HTTPS cục bộ hoặc VPS staging) When chạy `kit-sec-scan dast` Then không có cảnh báo High chưa xử lý
+- [ ] AC2 — Given k6 (`perf/smoke.js`) với 5.000 lượt chấm công/15 phút When chạy `kit-run perf` Then p95 < 1 s, lỗi < 1% (NFR-02)
+- [ ] AC3 — Given danh sách SEC-01…SEC-20 When rà soát Then mọi mục áp dụng cho M1 có test tự động chứng minh hoặc ghi rõ lý do hoãn trong `docs/security/THREAT-MODEL.md`
+- [ ] AC4 — Given tệp nhập chấm công `.xlsx`/`.csv` là zip bomb, chứa XXE hoặc vượt giới hạn dòng, hoặc dữ liệu xuất bảng công / báo cáo lỗi Excel bắt đầu bằng `= + - @ \t \r` When nhập hoặc xuất Excel Then hệ thống từ chối tệp độc hại (`422`) không giải entity ngoài và thoát công thức mọi ô chuỗi khi xuất (`SEC-14`)
+- [ ] AC5 — Given một nhân viên gửi hai yêu cầu `POST /api/v1/attendance/punches` trong cùng một giây When xử lý đồng thời Then không phát sinh lỗi `500` và chỉ lưu một bản ghi hợp lệ (`NFR-02`)
 
 ## Out of scope
+- Tính lương, hồ sơ lương, nhập dữ liệu đầu kỳ lương/tài sản và đối chiếu 100% số liệu lương `NFR-08` (thuộc `TASK-075`, `TASK-076`, `TASK-079`).
+- Rà soát bảo mật/hiệu năng riêng cho các module M2 và đánh giá lại MFA `R-01` (thuộc `TASK-079`).
+- Tính năng quên mật khẩu / đặt lại mật khẩu qua email (chưa triển khai ở M1 theo `docs/modules/identity.md`; phần rate limit 3/giờ/tài khoản của `SEC-02` hoãn theo tính năng này).
+- Triển khai thực tế lên VPS production, cấp DNS/Let's Encrypt, bật snapshot VPS, ký xác nhận pháp lý `R-02`/`R-03` (các đầu việc vận hành & pháp chế của con người theo `docs/platform/runbooks/deploy-va-rollback-prod.md §3`).
+- Sửa đổi CI gates trong `.github/workflows/ci.yml` (chỉ đề xuất theo `AGENTS.md §3`).
 
 ## 3. Solution
-<!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
-     one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+Thực hiện theo trình tự TDD (viết test đỏ trước, vá mã tối thiểu xanh sau, chạy kiểm thử bảo mật & hiệu năng thực tế trên stack Docker cô lập, cuối cùng cập nhật tài liệu sống `THREAT-MODEL.md`):
+
+1. **Vá các hở thực đo được ở `SEC-14` (Excel import/export) & `GlobalExceptionHandler` (`SEC-11`/`BR-22`):**
+   - Trong `TimekeeperFileParser.java`: đọc toàn bộ byte có giới hạn (`MAX_FILE_BYTES`), kiểm tra `WorkbookGuard.inflatesWithin(bytes, WorkbookGuard.MAX_INFLATED_BYTES)` trước khi mở `new XSSFWorkbook(new ByteArrayInputStream(bytes))`, và chặn số dòng dữ liệu vượt `MAX_ROWS` (`50_000`) với `BusinessException(AttendanceErrorCode.INVALID_IMPORT_FILE, ...)`.
+   - Trong `TimekeeperCsvParser.java`: đọc theo dòng có giới hạn tối đa `MAX_ROWS` (`50_000`) thay vì `reader.lines().toList()` không biên (tránh OOM khi file CSV hàng trăm nghìn dòng).
+   - Trong `TimesheetExporter.java` L279, `ExcelSheets.java` L65–66 (`errorReport`), và `ImportWorkbooks.java` L74–75 (`errorReport`): bọc giá trị chuỗi bằng `ExcelExports.safeCellValue(...)` (tái sử dụng tiện ích có sẵn từ `TASK-025`) để thoát `= + - @ \t \r`.
+   - Trong `GlobalExceptionHandler.java` L121: đổi thông báo `MaxUploadSizeExceededException` từ `"File exceeds 20 MB limit"` sang `"File exceeds 200 MB limit"` khớp `BR-22` (`ADR-0023`).
+   - Bổ sung unit test XXE (`<!DOCTYPE ... <!ENTITY xxe SYSTEM "file:///...">`), zip bomb, giới hạn dòng và formula escape trong `TimekeeperFileParserTest` (mới), `TimesheetExporterTest` (mới), `ExcelImportsSafetyTest`, và `EmployeeSheetParserTest`.
+
+2. **Vá lỗi đồng thời trùng giây ở `WebPunchService.java` (`AC2`, `AC5`, `NFR-02`):**
+   - Thay `punches.saveAndFlush(entity)` + `catch DataIntegrityViolationException` bên trong cùng PostgreSQL transaction (vốn làm transaction bị `aborted` và gây `500` khi gọi fallback `findBy...`) bằng thao tác chèn idempotent an toàn trên PostgreSQL: dùng `JdbcTemplate` thực thi `INSERT INTO att_punch (...) VALUES (...) ON CONFLICT (company_id, employee_id, punched_at) DO NOTHING` rồi trả lại bản ghi đã lưu hoặc bản ghi hiện có cho `(company_id, employee_id, punched_at)`. Giữ nguyên toàn bộ kiểm tra quyền, `LocationMatcher`, `periodLock`, và `PunchResponse` như hiện tại.
+   - Bổ sung integration test `sameSecondDoublePunchIsIdempotentWithoutServerError` trong `AttendancePunchIntegrationTest`.
+
+3. **Bổ sung kiểm chứng `SEC-02`, `SEC-05`, `SEC-06`, `SEC-11` và chạy DAST (`AC1`):**
+   - Tạo `SecurityHeadersIntegrationTest.java` kiểm tra trực tiếp lớp backend: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store` trên `/api/v1/employees/{id}/sensitive`, không trả wildcard CORS với `Origin: https://evil.example`, và khẳng định `CacheNames` không khai báo cache dữ liệu nhạy cảm.
+   - Mở rộng `deploy/test-prod-stack.sh` thêm hàm `check_documents_rate_limit` kiểm chứng `rate-limit-files` (30 req/phút/IP → trả `429`) trên tuyến `/api/v1/documents/...`, chạy đầy đủ `deploy/check-ports.sh` và `deploy/test-prod-stack.sh`.
+   - Dựng stack staging cục bộ cô lập qua Traefik HTTPS (`APP_DOMAIN=host.docker.internal` khớp rewrite của `.agent/scripts/kit-sec-scan`), chạy `.agent/scripts/kit-sec-scan dast https://localhost:18443/`. Nếu ZAP baseline báo cảnh báo `High` (hoặc `Medium` thực sự liên quan cấu hình header ở `frontend/nginx.conf` / `deploy/traefik/dynamic.yml`), xử lý dứt điểm và quét lại đến khi 0 cảnh báo `High`.
+
+4. **Xây dựng và chạy kịch bản hiệu năng k6 cho `NFR-02` (`AC2`):**
+   - Viết lại `perf/smoke.js` cho hệ thống thật:
+     - `setup()`: dùng pool 6 tài khoản mẫu (`hr.pig`, `quanly.pig`, `nhanvien.pig`, `hr.feed`, `quanly.feed`, `nhanvien.feed`, ghi đè được qua `PERF_USERS`), đọc `PERF_PASSWORD` từ biến môi trường (dừng sớm nếu trống), gọi `GET /api/v1/auth/csrf` → `POST /api/v1/auth/login` để lấy cặp `(SESSION, XSRF-TOKEN)` cho từng tài khoản (≤ 6 lần login, không chạm `rate-limit-login` 10/phút/IP).
+     - `default` / scenario `attendance_checkin`: xoay vòng 6 phiên tài khoản theo `VU`/`iter`, gửi `POST /api/v1/attendance/punches` kèm `X-XSRF-TOKEN` và toạ độ GPS hợp lệ `{"latitude": 21.028511, "longitude": 105.804817}`, định kỳ gọi kèm `GET /api/v1/health`.
+     - Hỗ trợ `PERF_MODE`: `nfr02` (mặc định: `constant-arrival-rate` `334/1m` trong `15m` ≈ 5.010 lượt/15 phút), `burst` (`50/1s` trong `100s` = 5.000 lượt nén gấp 9×), `smoke` (`5/1s` trong `30s`).
+     - Khai báo `thresholds`: `http_req_failed: ['rate<0.01']`, `http_req_duration: ['p(95)<1000']`, `http_req_duration{name:punch}: ['p(95)<1000']`, `checks: ['rate>0.99']`.
+     - Hỗ trợ `insecureSkipTLSVerify: __ENV.PERF_INSECURE_SKIP_TLS === 'true'` khi chạy qua Traefik local self-signed TLS.
+   - Cập nhật dòng `cmd_perf` trong `.agent/project.yaml` để nhánh Docker fallback chuyển tiếp đủ biến `-e BASE_URL -e PERF_MODE -e PERF_USERS -e PERF_PASSWORD -e PERF_INSECURE_SKIP_TLS` vào `grafana/k6:0.57.0`.
+   - Chạy thực tế `kit-run perf` trên stack cục bộ cô lập và lưu số liệu đo thật (`total reqs`, `p50/p95/p99`, `error rate`) vào §7 Result.
+
+5. **Kiểm tra chuỗi cung ứng (`SEC-19`) & cập nhật tài liệu sống `docs/security/THREAT-MODEL.md` (`AC3`):**
+   - Chạy `.agent/scripts/kit-secrets-scan --all`, `.agent/scripts/kit-sec-scan sbom`, `cd frontend && npm audit --audit-level=high --omit=dev`.
+   - Cập nhật bảng `STRIDE` (`T-01`…`T-21`) và bảng `Security requirements` (`SEC-01`…`SEC-20`) trong `docs/security/THREAT-MODEL.md` với trạng thái thực tế, dẫn chứng tên test/script cụ thể cho từng mục M1 và ghi rõ lý do hoãn các mục ngoài M1 (`quên MK`, `SEC-17`/`R-06`, `R-01` MFA, `T-11` M2). Ghi rõ hạng mục con người cần ký trước go-live (`R-02`, `R-03`, đóng/ký `R-05`).
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+1. **Dùng `TransactionTemplate(REQUIRES_NEW)` trong `WebPunchService` thay vì native `INSERT ... ON CONFLICT DO NOTHING`:**
+   - Bị loại vì mỗi lần trùng giây phải mở kết nối JDBC thứ hai từ pool (`maximum-pool-size=5` ở môi trường test/dev, dễ gây cạn pool dưới tải đồng thời cao `NFR-02`) và vẫn tạo lỗi `ERROR: duplicate key` rác trong log PostgreSQL. `INSERT ... ON CONFLICT (company_id, employee_id, punched_at) DO NOTHING` dùng đúng 1 transaction, không gây lỗi log DB và nhất quán với `AttendanceImportService.java` L54 đã dùng sẵn trong cùng module.
+2. **Dùng 1 tài khoản duy nhất (hoặc tạo mới 5.000 tài khoản qua API) trong `perf/smoke.js`:**
+   - 1 tài khoản duy nhất không phản ánh nhiều người dùng đồng thời và 100% request trong cùng giây đều đụng unique constraint `uq_att_punch_emp_time`. Ngược lại, tạo 5.000 tài khoản mới và đăng nhập 5.000 lần sẽ đụng `rate-limit-login` (10/phút/IP) và chậm do Argon2id (19 MiB/hash × 5.000). Dùng pool 6 tài khoản có sẵn từ `DevSeed` (ghi đè được qua `PERF_USERS` cho staging) vừa nằm dưới ngưỡng login rate limit Traefik, vừa đảm bảo mỗi tài khoản chỉ gửi < 1 req/s ở mức `NFR-02` (5,56 req/s ÷ 6 ≈ 0,93 req/s/tài khoản) mà vẫn cho phép test nén `burst` 50 req/s nhờ `WebPunchService` idempotent.
+3. **Bổ sung bộ rate-limit trong bộ nhớ Spring Boot thay cho Traefik ở `SEC-02`:**
+   - Bị loại vì Traefik đã là điểm vào duy nhất ở staging/prod (`compose/compose.{staging,prod}.yaml`, `ADR-0014`, `TASK-044`), bảo vệ trước khi request tới JVM và đã có sẵn `rate-limit-login`, `rate-limit-activate`, `rate-limit-files`. Chỉ khi làm tính năng quên mật khẩu (giới hạn theo tài khoản 3/giờ/tài khoản ở giai đoạn sau) mới cần bộ đếm Redis phía backend.
+4. **Sửa trực tiếp `.github/workflows/ci.yml` để ghim SHA và thêm OWASP dependency-check Maven:**
+   - Bị loại trong phạm vi tự thực hiện của task vì vi phạm `AGENTS.md §3` ("Do not edit guardrails: ... CI gates. Propose changes instead") và OWASP dependency-check cần NVD API key trên GitHub Actions. Thay vào đó đề xuất tường minh trong §2 để người dùng phê duyệt hoặc mở chore riêng.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+Không đụng chạm bất kỳ file nào của `TASK-075` (`payroll`, `asset`, `EmployeePage.tsx`, `docs/ba/RTM.md`):
+- **Backend — `attendance` (`SEC-14`, `AC2`/`AC5`):**
+  - `backend/src/main/java/vn/hrmpig/attendance/internal/service/punch/TimekeeperFileParser.java` (`WorkbookGuard.inflatesWithin` + `MAX_ROWS`)
+  - `backend/src/main/java/vn/hrmpig/attendance/internal/service/punch/TimekeeperCsvParser.java` (giới hạn dòng `MAX_ROWS` đọc tuần tự)
+  - `backend/src/main/java/vn/hrmpig/attendance/internal/service/timesheet/TimesheetExporter.java` (dùng `ExcelExports.safeCellValue`)
+  - `backend/src/main/java/vn/hrmpig/attendance/internal/service/punch/WebPunchService.java` (chèn `att_punch` idempotent `ON CONFLICT DO NOTHING`)
+- **Backend — `shared` & `employee` (`SEC-14`, `BR-22`):**
+  - `backend/src/main/java/vn/hrmpig/shared/excel/ExcelSheets.java` (`errorReport` dùng `ExcelExports.safeCellValue`)
+  - `backend/src/main/java/vn/hrmpig/employee/internal/service/importing/ImportWorkbooks.java` (`errorReport` dùng `ExcelExports.safeCellValue`)
+  - `backend/src/main/java/vn/hrmpig/shared/internal/web/GlobalExceptionHandler.java` (sửa chuỗi thông báo `20 MB` → `200 MB`)
+- **Tests tự động:**
+  - `backend/src/test/java/vn/hrmpig/attendance/internal/service/punch/TimekeeperFileParserTest.java` *(mới)*
+  - `backend/src/test/java/vn/hrmpig/attendance/internal/service/timesheet/TimesheetExporterTest.java` *(mới)*
+  - `backend/src/test/java/vn/hrmpig/identity/SecurityHeadersIntegrationTest.java` *(mới)*
+  - `backend/src/test/java/vn/hrmpig/shared/excel/ExcelImportsSafetyTest.java`
+  - `backend/src/test/java/vn/hrmpig/employee/internal/service/importing/EmployeeSheetParserTest.java`
+  - `backend/src/test/java/vn/hrmpig/attendance/AttendancePunchIntegrationTest.java`
+  - `backend/src/test/java/vn/hrmpig/shared/internal/web/GlobalExceptionHandlerTest.java`
+- **Hiệu năng, hạ tầng kiểm thử & cấu hình lệnh:**
+  - `perf/smoke.js`
+  - `deploy/test-prod-stack.sh` (bổ sung `check_documents_rate_limit`)
+  - `frontend/nginx.conf` *(chỉ chỉnh nếu ZAP baseline phát hiện cảnh báo thiếu header cần vá)*
+  - `.agent/project.yaml` (chỉ mở rộng biến `-e PERF_*` trên dòng `cmd_perf`)
+- **Tài liệu sống & QA:**
+  - `docs/security/THREAT-MODEL.md`
+  - `docs/qa/TASK-045.md`
+- **Không đổi schema DB, không đổi OpenAPI contract, không thêm thư viện mới.**
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- **Rủi ro 1 — `kit-sec-scan dast` trên Docker macOS gặp chứng chỉ tự ký hoặc lệch `Host` Traefik:** Phát hiện ngay khi chạy bước DAST; giảm thiểu bằng cách dựng stack staging cục bộ với `APP_DOMAIN=host.docker.internal` (khớp rewrite của `kit-sec-scan` L26) và kiểm tra mã thoát + file `.agent/local/zap-baseline.html`. Không chạm stack dev hay prod thật.
+- **Rủi ro 2 — `cmd_perf` với `--network host` trên Docker Desktop macOS không tới được `127.0.0.1`:** Giảm thiểu bằng cách dùng `BASE_URL=http://host.docker.internal:<port>` khi chạy qua container `grafana/k6` và ghi rõ hướng dẫn ở đầu `perf/smoke.js` + `docs/qa/TASK-045.md`.
+- **Rủi ro 3 — `TimesheetExporter` thoát công thức làm thay đổi giá trị chuỗi có dấu `-` ở đầu (nếu có):** Ký hiệu chấm công hợp lệ (`X`, `P`, `L`, `X/2`, `P/X`) và họ tên tiếng Việt không bắt đầu bằng `-`, còn giá trị số đã ghi qua `setCellValue(double)` (không đi qua hàm `cell(..., String)`). Kiểm tra bằng toàn bộ bộ test `TimesheetIntegrationTest` và `TimesheetExporterTest` để đảm bảo không hồi quy.
+- **Rủi ro 4 — `WebPunchService` dùng `JdbcTemplate` native `INSERT` bỏ qua JPA `@Entity` lifecycle hoặc RLS:** Vì `TenantAwareDataSource` gắn `app.company_id` trên chính connection của transaction hiện tại, `JdbcTemplate` dùng chung `DataSource` vẫn chịu RLS; cần điền đủ cột (`id`, `group_id`, `company_id`, `employee_id`, `punched_at`, `work_date`, `source`, `client_ip`, `latitude`, `longitude`, `created_at`, `created_by`) và kiểm bằng toàn bộ `AttendancePunchIntegrationTest` + `PunchLocationPurgeIntegrationTest`.
+- **Rủi ro 5 — Hạng mục ngoài code trước go-live (`R-02`, `R-03`, `TASK-063` TC-10 upload 199 MB, VPS snapshot `R-06`):** Không thể thay bằng unit test; giảm thiểu bằng việc ghi rõ vào checklist go-live trong `THREAT-MODEL.md` và báo cáo kết quả cho người duyệt. Rollback toàn bộ thay đổi code của task rất đơn giản bằng `kit-task rollback` (không có migration DB hay thay đổi API).
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. **Slice 1 — Test đỏ & vá `SEC-14` + `GlobalExceptionHandler` (~220 LOC):** Viết test đỏ cho `TimekeeperFileParserTest`, `TimesheetExporterTest`, XXE & errorReport ở `ExcelImportsSafetyTest` và `EmployeeSheetParserTest`, `GlobalExceptionHandlerTest` → triển khai `WorkbookGuard` + `MAX_ROWS`, `ExcelExports.safeCellValue`, sửa chuỗi `200 MB` → `kit-run check` xanh → checkpoint.
+2. **Slice 2 — Test đỏ & vá `WebPunchService` trùng giây + `SecurityHeadersIntegrationTest` (~180 LOC):** Viết test đỏ `sameSecondDoublePunchIsIdempotentWithoutServerError` và `SecurityHeadersIntegrationTest` (`nosniff`, `X-Frame-Options`, `no-store`, chống wildcard CORS, `CacheNames`) → sửa `WebPunchService` idempotent bằng `ON CONFLICT DO NOTHING` → `kit-run check` xanh → checkpoint.
+3. **Slice 3 — Kịch bản k6 `perf/smoke.js`, `deploy/test-prod-stack.sh` (`rate-limit-files`) & chạy thực tế DAST + k6 + SBOM (~220 LOC):** Cập nhật `perf/smoke.js`, `.agent/project.yaml` (`cmd_perf`), `deploy/test-prod-stack.sh`; chạy thực tế `deploy/check-ports.sh`, `deploy/test-prod-stack.sh`, `kit-sec-scan sbom`, `npm audit`, `kit-secrets-scan --all`, `kit-sec-scan dast` (vá header nếu ZAP báo High), và `kit-run perf` → ghi số liệu đo thực tế → checkpoint.
+4. **Slice 4 — Cập nhật `docs/security/THREAT-MODEL.md`, hoàn thiện `docs/qa/TASK-045.md`, `kit-run testcov`, review & `kit-task verify` (~120 LOC docs):** Cập nhật đầy đủ bảng `STRIDE` & `SEC-01`…`SEC-20`, đánh dấu AC, chạy `kit-run testcov`, `kit-run docs`, `kit-review` / `kit-security` và `kit-task verify`.
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-045.md (create: .agent/scripts/kit-new testplan TASK-045) — part of the plan the human approves (size S: before verify).
-     Tests are written and seen failing BEFORE the code. -->
+- Kế hoạch kiểm thử chi tiết (Core 6 + ánh xạ `AC1`–`AC5`, `TC-01`–`TC-11`): [docs/qa/TASK-045.md](../../docs/qa/TASK-045.md)
 
 ## 5. Implementation steps
 <!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
@@ -101,6 +207,7 @@ Source: docs/plan/ROADMAP.md (TASK-008, 2026-12-09); docs/architecture/SOLUTION.
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-17 10:12 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-045.md
 - 2026-12-17 10:03 — started in worktree ../HRM-TASK-045 on feature/TASK-045-kiem-tra-bao-mat-va-hieu-nang-truoc-go-l (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-09 — created
