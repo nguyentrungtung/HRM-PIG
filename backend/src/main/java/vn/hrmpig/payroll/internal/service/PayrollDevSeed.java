@@ -125,7 +125,7 @@ class PayrollDevSeed implements DevSeedStep {
             "BHYT (NLĐ)",
             FormulaItemKind.DEDUCTION,
             5,
-            "min(luong_dong_bh, tran_bhxh_bhyt) * ty_le_bhyt_nld"),
+            "min(luong_dong_bh, tran_bhyt) * ty_le_bhyt_nld"),
         new FormulaItemSpec(
             "bhtn_nld",
             "BHTN (NLĐ)",

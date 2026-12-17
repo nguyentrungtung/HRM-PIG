@@ -132,4 +132,18 @@ class FormulaValidatorTest {
             assertThat(((BusinessException) ex).getErrorCode())
                 .isEqualTo(PayrollErrorCode.FORMULA_SET_TOO_LARGE));
   }
+
+  @Test
+  void preservesOriginalExpressionAlignedWithAstOffsets() {
+    FormulaSetValidator.ValidatedFormulaSet validated =
+        validator.validate(
+            List.of(
+                new FormulaItemSpec(
+                    "padded", "Có khoảng trắng", FormulaItemKind.TAXABLE_INCOME, 1, "  1")));
+
+    FormulaSetValidator.ValidatedItem item = validated.items().getFirst();
+    assertThat(item.expression()).isEqualTo("  1");
+    assertThat(item.ast().start()).isEqualTo(2);
+    assertThat(item.ast().end()).isEqualTo(3);
+  }
 }

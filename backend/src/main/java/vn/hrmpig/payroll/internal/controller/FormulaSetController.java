@@ -17,10 +17,12 @@ import vn.hrmpig.payroll.internal.dto.DryRunRequest;
 import vn.hrmpig.payroll.internal.dto.DryRunResponse;
 import vn.hrmpig.payroll.internal.dto.FormulaSetResponse;
 import vn.hrmpig.payroll.internal.dto.FormulaSetSummaryResponse;
+import vn.hrmpig.payroll.internal.dto.PayrollEmployeeOption;
 import vn.hrmpig.payroll.internal.dto.SaveFormulaSetRequest;
 import vn.hrmpig.payroll.internal.dto.SystemVariableResponse;
 import vn.hrmpig.payroll.internal.service.DryRunService;
 import vn.hrmpig.payroll.internal.service.FormulaSetService;
+import vn.hrmpig.payroll.internal.service.PayrollEmployeeLookupService;
 import vn.hrmpig.shared.PageResponse;
 
 /** REST endpoints for payroll system variables, formula versions, and dry-run (US-30, US-31). */
@@ -30,10 +32,21 @@ class FormulaSetController {
 
   private final FormulaSetService formulaSets;
   private final DryRunService dryRunService;
+  private final PayrollEmployeeLookupService employeeLookup;
 
-  FormulaSetController(FormulaSetService formulaSets, DryRunService dryRunService) {
+  FormulaSetController(
+      FormulaSetService formulaSets,
+      DryRunService dryRunService,
+      PayrollEmployeeLookupService employeeLookup) {
     this.formulaSets = formulaSets;
     this.dryRunService = dryRunService;
+    this.employeeLookup = employeeLookup;
+  }
+
+  @GetMapping("/companies/{companyId}/payroll-employees")
+  List<PayrollEmployeeOption> listEmployees(
+      @PathVariable UUID companyId, @RequestParam(required = false) String q) {
+    return employeeLookup.search(companyId, q);
   }
 
   @GetMapping("/companies/{companyId}/payroll-variables")

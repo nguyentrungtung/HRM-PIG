@@ -16,8 +16,12 @@ export function RequireAuth({ children }: { children: ReactNode }): ReactElement
   useEffect(
     () =>
       onUnauthorized(() => {
-        // a reload of /auth/me already in flight must not bring the ended session back
-        void queryClient.cancelQueries({ queryKey: identityKeys.me() }).then(() => {
+        // Clear all cached domain queries alongside auth/me so a later login never sees stale state.
+        void queryClient.cancelQueries().then(() => {
+          queryClient.removeQueries({
+            predicate: (query) =>
+              query.queryKey[0] !== identityKeys.all[0] || query.queryKey[1] !== 'me',
+          });
           queryClient.setQueryData(identityKeys.me(), null);
         });
       }),

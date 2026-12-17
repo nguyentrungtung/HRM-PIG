@@ -319,63 +319,76 @@ function toDraftItems(
   }));
 }
 
+interface DraftState {
+  items: FormulaItemRequest[];
+  baseVersionNumber: number | null;
+}
+
+function swapItems(
+  items: FormulaItemRequest[],
+  index: number,
+  delta: -1 | 1,
+): FormulaItemRequest[] {
+  const copy = [...items];
+  const current = copy[index];
+  const swap = copy[index + delta];
+  if (!current || !swap) return items;
+  copy[index] = swap;
+  copy[index + delta] = current;
+  return copy;
+}
+
 function useFormulaDraft(companyId: string) {
   const { t } = useTranslation();
   const notify = useNotify();
   const activeQuery = useActiveFormulaSet(companyId);
   const saveMutation = useSaveFormulaSet(companyId);
-  const [draftOverride, setDraftOverride] = useState<FormulaItemRequest[] | null>(null);
+  const [draft, setDraft] = useState<DraftState | null>(null);
   const [note, setNote] = useState('');
-  const draftItems = draftOverride ?? toDraftItems(activeQuery.data?.items);
+  const draftItems = draft?.items ?? toDraftItems(activeQuery.data?.items);
+  const baseVersion = draft ? draft.baseVersionNumber : (activeQuery.data?.versionNumber ?? null);
 
-  const moveItem = (index: number, delta: -1 | 1): void => {
-    const copy = [...draftItems];
-    const current = copy[index];
-    const swap = copy[index + delta];
-    if (!current || !swap) return;
-    copy[index] = swap;
-    copy[index + delta] = current;
-    setDraftOverride(renumber(copy));
+  const applyDraft = (updater: (current: FormulaItemRequest[]) => FormulaItemRequest[]): void => {
+    setDraft({ items: renumber(updater(draftItems)), baseVersionNumber: baseVersion });
   };
 
   const saveVersion = (): void => {
     if (draftItems.length === 0) return;
-    saveMutation.mutate(
-      {
-        expectedVersionNumber: activeQuery.data?.versionNumber ?? null,
-        note: note.trim() || null,
-        items: renumber(draftItems),
+    const body = {
+      expectedVersionNumber: baseVersion,
+      note: note.trim() || null,
+      items: renumber(draftItems),
+    };
+    saveMutation.mutate(body, {
+      onSuccess: (res) => {
+        notify.success(t('payroll.formulas.done.saved', { version: res.versionNumber }));
+        setDraft(null);
+        setNote('');
       },
-      {
-        onSuccess: (res) => {
-          notify.success(t('payroll.formulas.done.saved', { version: res.versionNumber }));
-          setDraftOverride(null);
-          setNote('');
-        },
-      },
-    );
+    });
   };
 
   return {
     activeQuery,
     saveMutation,
     draftItems,
-    isDirty: draftOverride !== null,
+    isDirty: draft !== null,
     note,
     setNote,
-    moveItem,
+    moveItem: (index: number, delta: -1 | 1) => {
+      applyDraft((items) => swapItems(items, index, delta));
+    },
     saveVersion,
     upsertItem: (editingCode: string | null, item: FormulaItemRequest) => {
-      const next = editingCode
-        ? draftItems.map((it) => (it.code === editingCode ? item : it))
-        : [...draftItems, item];
-      setDraftOverride(renumber(next));
+      applyDraft((items) =>
+        editingCode ? items.map((it) => (it.code === editingCode ? item : it)) : [...items, item],
+      );
     },
     removeItem: (code: string) => {
-      setDraftOverride(renumber(draftItems.filter((it) => it.code !== code)));
+      applyDraft((items) => items.filter((it) => it.code !== code));
     },
     resetDraft: () => {
-      setDraftOverride(null);
+      setDraft(null);
     },
   };
 }
@@ -496,17 +509,17 @@ function useFormulaOverlays() {
   };
 }
 
-/** Manages versioned payroll formula items of the working company (US-30, BR-26). */
-export function FormulaSetsPage(): ReactElement | null {
+function FormulaSetsContent({
+  companyId,
+  canUpdate,
+}: {
+  companyId: string;
+  canUpdate: boolean;
+}): ReactElement {
   const navigate = useNavigate();
-  const { companyId } = useWorkingCompany();
-  const me = useMe();
   const variablesQuery = usePayrollVariables(companyId);
-  const draft = useFormulaDraft(companyId ?? '');
+  const draft = useFormulaDraft(companyId);
   const ui = useFormulaOverlays();
-  if (!companyId) return null;
-
-  const canUpdate = can(me.data, companyId, 'PAYROLL:UPDATE');
   const loadError = isFormulaSetNotFound(draft.activeQuery.error) ? null : draft.activeQuery.error;
   return (
     <div className="min-w-0 max-w-full">
@@ -549,5 +562,24 @@ export function FormulaSetsPage(): ReactElement | null {
         onCloseHistory={ui.closeHistory}
       />
     </div>
+  );
+}
+
+/** Manages versioned payroll formula items of the working company (US-30, BR-26). */
+export function FormulaSetsPage(): ReactElement | null {
+  const { t } = useTranslation();
+  const { companyId } = useWorkingCompany();
+  const me = useMe();
+  if (!companyId) return null;
+  if (me.isLoading) return <Skeleton active paragraph={{ rows: 3 }} />;
+  if (!can(me.data, companyId, 'PAYROLL:VIEW')) {
+    return <Alert type="error" showIcon title={t('payroll.errors.forbidden')} />;
+  }
+  return (
+    <FormulaSetsContent
+      key={companyId}
+      companyId={companyId}
+      canUpdate={can(me.data, companyId, 'PAYROLL:UPDATE')}
+    />
   );
 }

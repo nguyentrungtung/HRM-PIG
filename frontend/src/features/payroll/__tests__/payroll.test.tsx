@@ -97,7 +97,7 @@ function installFetchMock(handlers: readonly Handler[]): void {
   });
 }
 
-function renderWithApp(initialPath: string, children: ReactNode): void {
+function renderWithApp(initialPath: string, children: ReactNode): QueryClient {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -106,6 +106,7 @@ function renderWithApp(initialPath: string, children: ReactNode): void {
       <MemoryRouter initialEntries={[initialPath]}>{children}</MemoryRouter>
     </AppProviders>,
   );
+  return client;
 }
 
 const VARS = [
@@ -281,14 +282,8 @@ describe('payroll formula & dry-run UI', () => {
       (path) => (path === '/auth/me' ? meResponse(['PAYROLL:VIEW']) : undefined),
       (path) => (path.endsWith('/payroll-variables') ? jsonResponse(VARS) : undefined),
       (path) =>
-        path.startsWith('/employees')
-          ? jsonResponse({
-              content: [{ id: EMP_ID, code: 'PIG00001', fullName: 'Nguyễn Văn X' }],
-              page: 0,
-              size: 20,
-              totalElements: 1,
-              totalPages: 1,
-            })
+        path.endsWith('/payroll-employees')
+          ? jsonResponse([{ id: EMP_ID, code: 'PIG00001', fullName: 'Nguyễn Văn X' }])
           : undefined,
       (path, _u, method, bodyText) => {
         if (path.endsWith('/payroll-formula-sets/dry-run') && method === 'POST') {
@@ -336,5 +331,110 @@ describe('payroll formula & dry-run UI', () => {
     expect(await screen.findByText('8.695.652 đ')).toBeInTheDocument();
     expect(screen.getByText(/luong_co_ban = 10\.000\.000/)).toBeInTheDocument();
     expect(screen.getByText(/không tạo kỳ lương hay phiếu lương nào/i)).toBeInTheDocument();
+  });
+
+  it('denies formula & dry-run pages without PAYROLL:VIEW and fires zero payroll requests', async () => {
+    const calledPayroll: string[] = [];
+    installFetchMock([
+      (path) => (path === '/auth/me' ? meResponse([]) : undefined),
+      (path) => {
+        if (path.includes('payroll')) calledPayroll.push(path);
+        return undefined;
+      },
+    ]);
+
+    renderWithApp(
+      paths.payrollFormulas,
+      <Routes>
+        <Route path={paths.payrollFormulas} element={<FormulaSetsPage />} />
+      </Routes>,
+    );
+    expect(
+      await screen.findByText('Bạn không có quyền thao tác chức năng tiền lương'),
+    ).toBeInTheDocument();
+
+    renderWithApp(
+      paths.payrollDryRun,
+      <Routes>
+        <Route path={paths.payrollDryRun} element={<FormulaDryRunPage />} />
+      </Routes>,
+    );
+    await waitFor(() => {
+      expect(screen.getAllByText('Bạn không có quyền thao tác chức năng tiền lương')).toHaveLength(
+        2,
+      );
+    });
+    expect(calledPayroll).toEqual([]);
+  });
+
+  it('clears FormulaItemModal inputs when reopening Add after Edit and keeps draft base version', async () => {
+    const user = userEvent.setup();
+    let activeVersion = 1;
+    let savedExpectedVersion: unknown = 'unset';
+
+    installFetchMock([
+      (path) => (path === '/auth/me' ? meResponse(['PAYROLL:VIEW', 'PAYROLL:UPDATE']) : undefined),
+      (path) => (path.endsWith('/payroll-variables') ? jsonResponse(VARS) : undefined),
+      (path) =>
+        path.endsWith('/payroll-formula-sets/active')
+          ? jsonResponse({
+              id: `fs-${String(activeVersion)}`,
+              companyId: COMPANY_ID,
+              versionNumber: activeVersion,
+              active: true,
+              note: null,
+              createdByName: 'HR',
+              createdAt: '2026-12-16T09:00:00Z',
+              items: [
+                {
+                  code: 'k1',
+                  name: 'Khoản 1',
+                  kind: 'TAXABLE_INCOME',
+                  displayOrder: 1,
+                  expression: 'luong_co_ban',
+                  ast: { type: 'var', name: 'luong_co_ban', start: 0, end: 12 },
+                },
+              ],
+            })
+          : undefined,
+      (path, _u, method, bodyText) => {
+        if (path.endsWith('/payroll-formula-sets') && method === 'POST') {
+          const parsed = JSON.parse(bodyText || '{}') as { expectedVersionNumber?: number | null };
+          savedExpectedVersion = parsed.expectedVersionNumber;
+          return problemResponse(409, 'PAYROLL_CONFLICT');
+        }
+        return undefined;
+      },
+    ]);
+
+    const client = renderWithApp(
+      paths.payrollFormulas,
+      <Routes>
+        <Route path={paths.payrollFormulas} element={<FormulaSetsPage />} />
+      </Routes>,
+    );
+
+    await screen.findByText('Khoản 1');
+    await user.click(screen.getByRole('button', { name: 'Sửa khoản lương' }));
+    const editDialog = await screen.findByRole('dialog');
+    await user.click(within(editDialog).getByRole('button', { name: 'Lưu' }));
+
+    await user.click(screen.getByRole('button', { name: /Thêm khoản lương/i }));
+    const addDialog = await screen.findByRole('dialog');
+    const codeInput = within(addDialog).getByLabelText(/Mã khoản/i);
+    expect(codeInput).toHaveValue('');
+    expect(codeInput).not.toBeDisabled();
+    await user.click(within(addDialog).getByRole('button', { name: 'Huỷ' }));
+
+    activeVersion = 2;
+    await client.invalidateQueries({ queryKey: ['payroll', 'acc-1', 'formula', 'active'] });
+    await waitFor(() => {
+      expect(screen.getByText(/Phiên bản 2/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Lưu phiên bản mới/i }));
+    await waitFor(() => {
+      expect(savedExpectedVersion).toBe(1);
+    });
   });
 });

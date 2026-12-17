@@ -16,7 +16,7 @@ Cấu hình bộ công thức tính lương phiên bản hoá trên cây AST JSO
 | Code | `backend/src/main/java/vn/hrmpig/payroll/` |
 | UI | `frontend/src/features/payroll/` (`/payroll-formula-sets`, `/payroll-formula-sets/dry-run`, `/payroll-tax-tables`) |
 | Migrations | `V202612161700__payroll_formula_and_tax.sql` |
-| Tests | `FormulaParserTest`, `FormulaValidatorTest`, `FormulaEvaluatorTest`, `FormulaPropertyTest`, `TaxCalculatorTest`, `FormulaSetServiceTest`, `DryRunServiceTest`, `PayrollIntegrationTest`, `PayrollRepositoryIntegrationTest`, `payroll.test.tsx`, `tax-tables.test.tsx`, `e2e/payroll.spec.ts` |
+| Tests | `FormulaParserTest`, `FormulaValidatorTest`, `FormulaEvaluatorTest`, `FormulaPropertyTest`, `TaxCalculatorTest`, `FormulaSetServiceTest`, `DryRunServiceTest`, `PayrollEmployeeLookupServiceTest`, `PayrollIntegrationTest`, `PayrollRepositoryIntegrationTest`, `MonthTotalsTest`, `TimesheetSummaryReaderTest`, `payroll.test.tsx`, `tax-tables.test.tsx`, `e2e/payroll.spec.ts` |
 
 ## Data
 - `pay_formula_set`: phiên bản bảng công thức theo công ty (`(company_id, version_number)` unique; partial unique index một bản ghi `active = true` mỗi công ty). Cột `items` kiểu `jsonb` lưu danh sách khoản lương (`code`, `name`, `kind`, `displayOrder`, `expression`, `ast` JSON theo [ADR-0007](../adr/0007-bo-may-cong-thuc-luong-tren-cay-json.md)). Bất biến sau khi lưu; lưu mới hoặc khôi phục tạo phiên bản tiếp theo dưới khoá dòng công ty.
@@ -26,20 +26,20 @@ Cấu hình bộ công thức tính lương phiên bản hoá trên cây AST JSO
 
 ## API and permissions
 - Đặc tả OpenAPI 3.1: tag `payroll` trong [openapi.yaml](../api/openapi.yaml):
-  - `GET /companies/{companyId}/payroll-variables`
+  - `GET /companies/{companyId}/payroll-variables`, `GET /companies/{companyId}/payroll-employees?q=...` (giới hạn 20 NV active theo phạm vi người gọi)
   - `GET /companies/{companyId}/payroll-formula-sets`, `GET /.../active`, `POST /...`, `POST /payroll-formula-sets/{id}/restore`
   - `POST /companies/{companyId}/payroll-formula-sets/dry-run` (chỉ đọc, `readOnly = true`)
   - `GET/POST /companies/{companyId}/payroll-tax-tables`, `GET /.../effective?month=YYYY-MM`, `PUT/DELETE /payroll-tax-tables/{id}`
   - `GET/PUT /companies/{companyId}/payroll-overtime-rates`
-- Phân quyền (`PayrollGuard`): `PAYROLL:VIEW` cho tra cứu/chạy thử, `PAYROLL:CREATE` cho tạo mốc bảng BH/thuế/giảm trừ mới, `PAYROLL:UPDATE` cho lưu/khôi phục công thức, cập nhật bảng BH/thuế/giảm trừ và hệ số OT, `PAYROLL:DELETE` cho xoá bảng BH/thuế. Khi chạy thử công thức cho một nhân viên, kiểm tra phạm vi dữ liệu qua `CallerAccess.reaches(companyId, employee.unitId(), employee.accountId())`.
+- Phân quyền (`PayrollGuard`): `PAYROLL:VIEW` cho tra cứu/chạy thử, `PAYROLL:CREATE` cho tạo mốc bảng BH/thuế/giảm trừ mới, `PAYROLL:UPDATE` cho lưu/khôi phục công thức, cập nhật bảng BH/thuế/giảm trừ và hệ số OT, `PAYROLL:DELETE` cho xoá bảng BH/thuế. Khi tìm nhân viên (`/payroll-employees`) hoặc chạy thử công thức cho một nhân viên, kiểm tra phạm vi dữ liệu qua `CallerAccess.reaches(companyId, employee.unitId(), employee.accountId())`.
 
 ## Events and integrations
-- `PayrollFacade` cung cấp `effectiveTables(companyId, month)` và `overtimeRates(companyId)` cho các module khác.
+- `PayrollFacade` cung cấp `effectiveTaxTables(companyId, month)` và `overtimeRates(companyId)` cho các module khác.
 - Đọc công chuẩn (`standardWorkdays`) và tổng hợp công tháng nhân viên (`employeeMonthSummary`, trả `EmployeeTimesheetSummary`) qua `AttendanceFacade`; đọc thông tin nhân viên qua `EmployeeFacade`; khoá dòng công ty qua `OrganizationFacade.lockCompany`.
 - `PayrollDevSeed` (`@DevSeedOnly`, `order = 60`) seed bộ công thức mẫu v1 (lương theo công, phụ cấp, OT, BHXH/BHYT/BHTN, thuế TNCN dùng `pit(...)`), 3 bảng hiệu lực (`INSURANCE`, `PIT_BRACKET`, `FAMILY_DEDUCTION`) và hệ số OT mặc định `150/200/300`.
 
 ## Business rules as decided
-- **Ngôn ngữ công thức AST (BR-26, [ADR-0007](../adr/0007-bo-may-cong-thuc-luong-tren-cay-json.md)):** Chỉ cho phép `+ - * /`, một ngôi `-`, so sánh trong điều kiện `if(cond, a, b)`, và hàm `min`, `max`, `round(x[, scale])`, `pit(thu_nhap_tinh_thue)`. Phép chia trung gian giữ scale 4 (`BigDecimal`), kết quả mỗi khoản làm tròn đồng (`HALF_UP`). Chu trình được phát hiện bằng DFS 3 màu và thứ tự tính xác định bằng Kahn topological sort.
+- **Ngôn ngữ công thức AST (BR-26, [ADR-0007](../adr/0007-bo-may-cong-thuc-luong-tren-cay-json.md)):** Chỉ cho phép `+ - * /`, một ngôi `-`, so sánh trong điều kiện `if(cond, a, b)`, và hàm `min`, `max`, `round(x[, scale])`, `pit(thu_nhap_tinh_thue)`. Phép chia trung gian giữ scale 4 (`BigDecimal`), phép nhân cắt scale ở 8 và chặn vượt quá `300` chữ số phần nguyên (`422 PAYROLL_FORMULA_OVERFLOW`), kết quả mỗi khoản làm tròn đồng (`HALF_UP`). Biến trần bảo hiểm tách riêng `tran_bhxh_bhyt` (`BHXH`) và `tran_bhyt` (`BHYT`). Chu trình được phát hiện bằng DFS 3 màu và thứ tự tính xác định bằng Kahn topological sort.
 - **Hàm `pit(...)` (TASK-074 Q1):** Đọc trực tiếp biểu thuế `PIT_BRACKET` hiệu lực tại tháng cần tính thay vì hard-code bậc thuế trong công thức.
 - **Hệ số OT tách khỏi chấm công (TASK-074 Q2, BR-27):** Lưu tại `pay_overtime_rate` dưới quyền `PAYROLL:UPDATE`, mặc định `150% / 200% / 300%` (Điều 98 BLLĐ 2019).
 - **Biểu thuế TNCN luỹ tiến (TASK-074 Q3, AC7):** Bậc đầu phải bắt đầu từ `0`, các bậc sau nối tiếp khít `next.fromAmount == prev.toAmount` (chặn cả chồng khoảng lẫn khoảng hở), chỉ bậc cao nhất có `toAmount = null`.

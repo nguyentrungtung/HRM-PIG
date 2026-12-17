@@ -30,6 +30,8 @@ import vn.hrmpig.shared.BusinessException;
 public class FormulaEvaluator {
 
   private static final int INTERMEDIATE_SCALE = 4;
+  private static final int MAX_INTEGER_DIGITS = 300;
+  private static final int MAX_MUL_SCALE = 8;
 
   /** Defensive copy of item inputs used. */
   public record ItemResult(
@@ -77,16 +79,18 @@ public class FormulaEvaluator {
       Map<String, BigDecimal> used,
       UnaryOperator<BigDecimal> pitCalculator) {
     return switch (node) {
-      case NumberNode n -> n.value();
+      case NumberNode n -> checkBounds(n.value(), itemCode);
       case VariableNode v -> {
-        BigDecimal value = env.getOrDefault(v.name(), BigDecimal.ZERO);
+        BigDecimal value = checkBounds(env.getOrDefault(v.name(), BigDecimal.ZERO), itemCode);
         used.put(v.name(), value);
         yield value;
       }
       case UnaryNegNode neg ->
-          evalNumeric(neg.operand(), itemCode, env, used, pitCalculator).negate();
+          checkBounds(
+              evalNumeric(neg.operand(), itemCode, env, used, pitCalculator).negate(), itemCode);
       case BinaryNode bin -> evalBinary(bin, itemCode, env, used, pitCalculator);
-      case CallNode call -> evalCall(call, itemCode, env, used, pitCalculator);
+      case CallNode call ->
+          checkBounds(evalCall(call, itemCode, env, used, pitCalculator), itemCode);
       case CompareNode ignored ->
           throw new IllegalStateException("Comparison node outside if condition");
       case LogicalNode ignored ->
@@ -103,19 +107,52 @@ public class FormulaEvaluator {
     BigDecimal left = evalNumeric(bin.left(), itemCode, env, used, pitCalculator);
     BigDecimal right = evalNumeric(bin.right(), itemCode, env, used, pitCalculator);
     return switch (bin.op()) {
-      case ADD -> left.add(right);
-      case SUB -> left.subtract(right);
-      case MUL -> left.multiply(right);
-      case DIV -> {
-        if (right.compareTo(BigDecimal.ZERO) == 0) {
-          throw new BusinessException(
-              PayrollErrorCode.DIVISION_BY_ZERO,
-              "Division by zero in formula item '" + itemCode + "'",
-              Map.of("itemCode", itemCode));
-        }
-        yield left.divide(right, INTERMEDIATE_SCALE, RoundingMode.HALF_UP);
-      }
+      case ADD -> checkBounds(left.add(right), itemCode);
+      case SUB -> checkBounds(left.subtract(right), itemCode);
+      case MUL -> safeMultiply(left, right, itemCode);
+      case DIV -> safeDivide(left, right, itemCode);
     };
+  }
+
+  private static BigDecimal safeMultiply(BigDecimal left, BigDecimal right, String itemCode) {
+    if (left.signum() != 0 && right.signum() != 0) {
+      long leftIntDigits = (long) left.precision() - left.scale();
+      long rightIntDigits = (long) right.precision() - right.scale();
+      if (leftIntDigits + rightIntDigits > MAX_INTEGER_DIGITS) {
+        throw overflow(itemCode);
+      }
+    }
+    BigDecimal product = left.multiply(right);
+    if (product.scale() > MAX_MUL_SCALE) {
+      product = product.setScale(MAX_MUL_SCALE, RoundingMode.HALF_UP);
+    }
+    return checkBounds(product, itemCode);
+  }
+
+  private static BigDecimal safeDivide(BigDecimal left, BigDecimal right, String itemCode) {
+    if (right.compareTo(BigDecimal.ZERO) == 0) {
+      throw new BusinessException(
+          PayrollErrorCode.DIVISION_BY_ZERO,
+          "Division by zero in formula item '" + itemCode + "'",
+          Map.of("itemCode", itemCode));
+    }
+    return checkBounds(left.divide(right, INTERMEDIATE_SCALE, RoundingMode.HALF_UP), itemCode);
+  }
+
+  private static BigDecimal checkBounds(BigDecimal value, String itemCode) {
+    if (value != null
+        && value.signum() != 0
+        && ((long) value.precision() - value.scale()) > MAX_INTEGER_DIGITS) {
+      throw overflow(itemCode);
+    }
+    return value;
+  }
+
+  private static BusinessException overflow(String itemCode) {
+    return new BusinessException(
+        PayrollErrorCode.FORMULA_OVERFLOW,
+        "Formula arithmetic overflow in item '" + itemCode + "'",
+        Map.of("itemCode", itemCode));
   }
 
   private BigDecimal evalCall(

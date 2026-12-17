@@ -103,7 +103,7 @@ export function OvertimeRatesTab({
         <Skeleton active paragraph={{ rows: 3 }} />
       ) : (
         <OvertimeForm
-          key={query.data.version ?? 'init'}
+          key={`${companyId}-${String(query.data.version ?? 'init')}`}
           rates={query.data}
           canUpdate={canUpdate}
           saving={mutation.isPending}

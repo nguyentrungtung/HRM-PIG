@@ -100,6 +100,7 @@ public class DryRunService {
     ResolvedInputs resolved =
         resolveInputs(companyId, employee.id(), month, request.variableOverrides());
 
+    requireEffectiveConfigTables(validated, resolved, month);
     UnaryOperator<BigDecimal> pitCalc = buildPitCalculator(resolved.tables(), month);
     EvaluationResult evaluation = evaluator.evaluate(validated, resolved.env(), pitCalc);
 
@@ -223,7 +224,10 @@ public class DryRunService {
         put(env, sources, "ty_le_bhxh_nld", ratio, "CONFIG");
         put(env, sources, "tran_bhxh_bhyt", item.capAmount(), "CONFIG");
       }
-      case "BHYT" -> put(env, sources, "ty_le_bhyt_nld", ratio, "CONFIG");
+      case "BHYT" -> {
+        put(env, sources, "ty_le_bhyt_nld", ratio, "CONFIG");
+        put(env, sources, "tran_bhyt", item.capAmount(), "CONFIG");
+      }
       case "BHTN" -> {
         put(env, sources, "ty_le_bhtn_nld", ratio, "CONFIG");
         put(env, sources, "tran_bhtn", item.capAmount(), "CONFIG");
@@ -246,6 +250,29 @@ public class DryRunService {
     for (SystemVariables.VariableDef def : SystemVariables.ALL) {
       if (!env.containsKey(def.code())) {
         put(env, sources, def.code(), BigDecimal.ZERO, "DEFAULT");
+      }
+    }
+  }
+
+  private static void requireEffectiveConfigTables(
+      ValidatedFormulaSet validated, ResolvedInputs resolved, YearMonth month) {
+    for (String ref : FormulaSetValidator.referencedVariables(validated)) {
+      if ("MANUAL".equals(resolved.sources().get(ref))) {
+        continue;
+      }
+      if (SystemVariables.INSURANCE_CONFIG_CODES.contains(ref)
+          && resolved.tables().insuranceRow() == null) {
+        throw new BusinessException(
+            PayrollErrorCode.TAX_TABLE_MISSING,
+            "No effective INSURANCE table for month " + month,
+            Map.of("tableType", "INSURANCE", "month", month.toString()));
+      }
+      if (SystemVariables.DEDUCTION_CONFIG_CODES.contains(ref)
+          && resolved.tables().deductionRow() == null) {
+        throw new BusinessException(
+            PayrollErrorCode.TAX_TABLE_MISSING,
+            "No effective FAMILY_DEDUCTION table for month " + month,
+            Map.of("tableType", "FAMILY_DEDUCTION", "month", month.toString()));
       }
     }
   }
