@@ -69,4 +69,23 @@ describe('buildTheme', () => {
       }
     }
   });
+
+  it('chart palette colours pass WCAG AA contrast on surface in both light and dark modes', () => {
+    for (const t of [tokens, darkTokens]) {
+      const swatches = [
+        t.chart.primary,
+        t.chart.info,
+        t.chart.success,
+        t.chart.warning,
+        t.chart.danger,
+        t.chart.accent,
+        t.chart.teal,
+        t.chart.neutral,
+        ...t.chart.series,
+      ];
+      for (const hex of swatches) {
+        expect(contrast(hex, t.color.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
 });

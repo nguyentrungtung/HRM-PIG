@@ -137,6 +137,7 @@ Xem [docs/qa/TASK-087.md](../../docs/qa/TASK-087.md).
 - 0 Flyway migration; trường `monthlyTrend` là additive-only trên `GET /api/v1/reports/dashboard`. Có thể revert PR hoặc `kit-task rollback` sạch mà không ảnh hưởng dữ liệu hay API cũ.
 
 ## Progress log
+- 2026-12-17 11:59 — checkpoint cp-3: Slice 3: install echarts, chart tokens, depcruise guard & shared EChart wrapper
 - 2026-12-17 11:54 — checkpoint cp-2: Slice 2: backend 6-month monthlyTrend (0 extra SQL) + OpenAPI + apigen
 - 2026-12-17 11:49 — checkpoint cp-1: Slice 1: ADR-0025 accepted, task plan & QA testplan
 - 2026-12-17 11:49 — Plan approved by Tùng Nguyễn

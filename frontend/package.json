@@ -37,6 +37,7 @@
     "@tiptap/starter-kit": "^3.35.2",
     "antd": "^6.7.3",
     "dayjs": "^1.11.23",
+    "echarts": "^6.1.0",
     "i18next": "^27.2.11",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
