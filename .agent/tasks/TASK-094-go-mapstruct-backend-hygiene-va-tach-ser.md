@@ -265,6 +265,7 @@ Chiến lược TDD Red-to-Green:
 - Mỗi slice đều có restore point (`kit-task checkpoint`) và không đụng schema DB hay hợp đồng API nên có thể quay lui an toàn bằng `.agent/scripts/kit-task rollback` về bất kỳ checkpoint xanh nào hoặc về `kit/TASK-094/base`.
 
 ## Progress log
+- 2026-12-18 11:29 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — fixed ambiguous role=tooltip flake in meetingRooms.test.tsx:229 [code 93658b2990d7]
 - 2026-12-18 11:08 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — develop sync (PR #83+#84) and ADR-0026 accepted verified: dup, check, arch, docs pass [code 649ee18f9558]
 - 2026-12-18 09:50 — finished, PR to develop
 - 2026-12-18 09:43 — checkpoint cp-21: record code review and normalize QA test refs
