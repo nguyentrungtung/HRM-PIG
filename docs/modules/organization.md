@@ -3,7 +3,7 @@ title: Module organization — tập đoàn, công ty và cây đơn vị
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Module organization — tập đoàn, công ty và cây đơn vị
 
@@ -45,8 +45,7 @@ Bảng `org_group`, `org_company`, `org_unit` — chi tiết cột, ERD: [data-m
   đơn vị, service viết lại đường dẫn của cả cây con.
 - Mọi thao tác đổi hình dạng cây (thêm, chuyển, xoá) **khoá dòng công ty trước** (`CompanyService.lockForTreeChange`,
   SOLUTION §7b): hai lệnh chuyển chéo nhau chạy song song từng tạo vòng (LESSONS 2026-12-09).
-- Sau khi cây đổi, phát `UnitTreeChanged(companyId)`: identity xoá cache quyền để tính lại phạm vi UNIT. Cây đơn vị
-  không được cache (tên cache `org-unit-tree`, `company-settings` đã khai báo trong `CacheNames` nhưng chưa dùng).
+- Sau khi cây đổi, phát `UnitTreeChanged(companyId)`: identity xoá cache quyền để tính lại phạm vi UNIT. Hai cache `org-unit-tree` (30m) và `company-settings` (30m) (`ADR-0011`, `TASK-093`) được nối qua proxy `OrganizationCache` dùng snapshot `ArrayList` cho Jackson 3; mọi luồng đọc (`OrganizationFacadeImpl`, `UnitService.list`, `CompanyService.get`) đều kiểm tra RLS (`companies.existsById` / `companies.load`) **trước** khi đọc cache, `headNames` được giải ngoài cache để không cũ khi đổi tên trưởng đơn vị, và mọi đường ghi (`UnitService.create/update/move/delete`, `CompanyService.create/update`, `OrganizationFacadeImpl.updateWeeklyDaysOff/updateApprovalReminderHours`) đều evict cache sau commit (`transactionAware`).
 
 ## API
 Hợp đồng: tag `organization` trong [openapi.yaml](../api/openapi.yaml).

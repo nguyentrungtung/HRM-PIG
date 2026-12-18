@@ -3,7 +3,7 @@ title: Module notification — thông báo, email outbox và thông báo nội b
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Module notification — thông báo, email outbox và thông báo nội bộ
 
@@ -28,8 +28,8 @@ Bảng `ntf_announcement` (thông báo nội bộ), `ntf_announcement_attachment
 | Nội dung HTML thông báo nội bộ lọc XSS bằng `HtmlSanitizer.clean` | `AnnouncementService.publish` | 422 `NTF_EMPTY_CONTENT` nếu rỗng sau lọc |
 | Phạm vi `COMPANY` không truyền `targetUnitId`; `UNIT` lấy đơn vị thuộc cùng công ty và cây con (`unitSubtree`) | `AnnouncementTargetResolver` | 422 `NTF_INVALID_TARGET_UNIT` |
 | Chỉ gửi thông báo cho nhân viên đang làm có tài khoản (bỏ qua nhân viên đã nghỉ hoặc `leavingOn < today`) | `AnnouncementTargetResolver` | — |
-| Tối đa 5 tệp đính kèm / thông báo, mỗi tệp ≤ 20 MB (PDF, ảnh, Office DOC/XLS/PPT, TXT/CSV), quét ClamAV qua `AttachmentFacade` | `AnnouncementAttachments` | 422 `NTF_TOO_MANY_ATTACHMENTS`, 422 `NTF_ATTACHMENT_NOT_FOUND`, 400 `DOC_UNSUPPORTED_TYPE` |
-| Khi SMTP lỗi, thông báo trong ứng dụng vẫn lưu & hiển thị ngay; `NotificationEmailListener` chạy `@ApplicationModuleListener` đánh dấu `email_sent_at` từng người nhận (`REQUIRES_NEW`) và để outbox Spring Modulith thử lại chỉ người chưa gửi | `NotificationService` + `NotificationEmailListener` | — |
+| Tối đa 5 tệp đính kèm / thông báo, mỗi tệp ≤ 20 MB (PDF, ảnh, Office DOC/XLS/PPT, TXT/CSV), quét ClamAV qua `AttachmentFacade` (I/O ClamAV/S3 chạy ngoài DB TX; `AnnouncementQueryService.downloadAttachment` kiểm quyền + lazy `attachments` trong read-only TX ngắn trước khi đọc S3, `TASK-093`) | `AnnouncementAttachments`, `AnnouncementService`, `AnnouncementQueryService` | 422 `NTF_TOO_MANY_ATTACHMENTS`, 422 `NTF_ATTACHMENT_NOT_FOUND`, 400 `DOC_UNSUPPORTED_TYPE` |
+| Khi SMTP lỗi, thông báo trong ứng dụng vẫn lưu & hiển thị ngay; `NotificationEmailListener` chạy `@ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)` (SMTP ngoài DB TX, `TASK-093`), tải lô và đánh dấu `email_sent_at` từng email bằng `TransactionTemplate` ngắn kèm `TenantSessions.apply` để outbox Spring Modulith chỉ thử lại người chưa gửi | `NotificationService` + `NotificationEmailListener` | — |
 | Ai không phải người nhận và không có `ANNOUNCEMENTS:CREATE` bị chặn xem chi tiết & tải tệp | `AnnouncementQueryService.loadAuthorized` | 403 `COMMON_FORBIDDEN` |
 
 ## API

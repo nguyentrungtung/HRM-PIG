@@ -47,6 +47,15 @@ public final class OutboxTestSupport {
    * Waits until at least one {@code event_publication} matching {@code token} is {@code FAILED}.
    */
   public static void awaitFailedPublication(JdbcTemplate owner, String serializedToken) {
+    awaitFailedPublications(owner, serializedToken, 1);
+  }
+
+  /**
+   * Waits until at least {@code expectedCount} {@code event_publication} rows matching {@code
+   * serializedToken} have reached {@code status = 'FAILED'}.
+   */
+  public static void awaitFailedPublications(
+      JdbcTemplate owner, String serializedToken, int expectedCount) {
     await()
         .atMost(Duration.ofSeconds(10))
         .untilAsserted(() -> {
@@ -56,7 +65,7 @@ public final class OutboxTestSupport {
                       + " where status = 'FAILED' and serialized_event like ?",
                   Integer.class,
                   "%" + serializedToken + "%");
-          assertThat(failedCount).isNotNull().isGreaterThanOrEqualTo(1);
+          assertThat(failedCount).isNotNull().isGreaterThanOrEqualTo(expectedCount);
         });
   }
 

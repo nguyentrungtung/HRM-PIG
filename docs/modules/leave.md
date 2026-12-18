@@ -3,7 +3,7 @@ title: Module leave
 category: reference         # tutorial | how-to | reference | explanation (Diataxis)
 status: approved
 owner: TASK-032
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Module leave
 
@@ -34,7 +34,7 @@ Quản lý chính sách phép năm theo công ty, tính quỹ phép theo thâm n
   - Sửa chính sách / điều chỉnh quỹ phép: `ATTENDANCE:UPDATE` (chỉ HR và Quản trị có trong `RoleTemplate`).
 
 ## Events and integrations
-- `LeavePolicyService` lắng nghe `CompanyCreated` (cùng transaction) và chạy `ApplicationRunner` khi khởi động để bảo đảm mọi công ty đều có chính sách phép mặc định (`12` ngày, `+1` mỗi `5` năm, cộng dồn tháng, hạn tồn `31/03`).
+- `LeavePolicyService` lắng nghe `CompanyCreated` (cùng transaction) và chạy `ApplicationRunner` khi khởi động để bảo đảm mọi công ty đều có chính sách phép mặc định (`12` ngày, `+1` mỗi `5` năm, cộng dồn tháng, hạn tồn `31/03`). Đọc chính sách (`get`, `specFor`) dùng cache Redis `CacheNames.LEAVE_TYPES` (TTL 1h, `LeavePolicyCache`, `TASK-093`) sau khi kiểm tra khả năng thấy công ty theo RLS và evict tại `update` / `ensureDefault`.
 - `LeaveBalancePortAdapter` (`@Primary`) cài đặt `LeaveFacade` và `vn.hrmpig.workflow.LeaveBalancePort`, thay thế `DefaultLeaveBalance` tạm của `TASK-028` để module `workflow` kiểm tra số phép còn lại khi gửi đơn và trừ phép khi duyệt xong đơn `ANNUAL_LEAVE`.
 - Đọc thông tin nhân sự (`EmployeeSummary`, `hireDate`) qua `EmployeeFacade` và công ty qua `OrganizationFacade`.
 

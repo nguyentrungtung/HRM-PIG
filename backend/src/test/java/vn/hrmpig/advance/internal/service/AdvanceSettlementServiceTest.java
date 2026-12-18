@@ -22,6 +22,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.advance.internal.entity.Advance;
+import vn.hrmpig.advance.internal.entity.AdvanceReceipt;
 import vn.hrmpig.advance.internal.entity.AdvanceStatus;
 import vn.hrmpig.advance.internal.repository.AdvanceReceiptRepository;
 import vn.hrmpig.advance.internal.repository.AdvanceRepository;
@@ -96,6 +97,35 @@ class AdvanceSettlementServiceTest {
     verify(oversized, never()).getBytes();
     verifyNoInteractions(advances, advanceService, attachments, receipts);
     assertThat(txManager.events()).isEmpty();
+
+    MultipartFile empty = mock(MultipartFile.class);
+    when(empty.isEmpty()).thenReturn(true);
+    assertThatThrownBy(() -> service.uploadReceipt(UUID.randomUUID(), empty))
+        .isInstanceOf(BusinessException.class)
+        .extracting(ex -> ((BusinessException) ex).getErrorCode())
+        .isEqualTo(AdvanceErrorCode.ADVANCE_INVALID_RECEIPT);
+    verify(empty, never()).getBytes();
+  }
+
+  @Test
+  void readReceiptFetchesAttachmentContentOutsideDbTransaction() {
+    UUID advanceId = UUID.randomUUID();
+    UUID attachmentId = UUID.randomUUID();
+    Advance advance = mock(Advance.class);
+    when(advances.findById(advanceId)).thenReturn(Optional.of(advance));
+    when(receipts.findByAdvanceIdAndAttachmentId(advanceId, attachmentId))
+        .thenReturn(Optional.of(mock(AdvanceReceipt.class)));
+    when(attachments.read(attachmentId))
+        .thenAnswer(inv -> {
+          assertThat(txManager.isActive()).isFalse();
+          return Optional.of(
+              new AttachmentFacade.AttachmentContent(
+                  "bill.pdf", "application/pdf", "%PDF-1.4".getBytes()));
+        });
+
+    AttachmentFacade.AttachmentContent content = service.readReceipt(advanceId, attachmentId);
+    assertThat(content.filename()).isEqualTo("bill.pdf");
+    assertThat(txManager.events()).containsExactly("begin-ro", "commit");
   }
 
   @Test

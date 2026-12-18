@@ -1,6 +1,5 @@
 package vn.hrmpig.identity.internal.service;
 
-import java.util.UUID;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.mail.SimpleMailMessage;
@@ -51,7 +50,7 @@ class InvitationMailer {
           if (account == null || account.getStatus() != AccountStatus.PENDING) {
             return null;
           }
-          return new IssuedInvite(account.getId(), account.getEmail(), invitations.issue(account));
+          return new IssuedInvite(account.getEmail(), invitations.issue(account));
         });
     if (issued == null) {
       return;
@@ -75,20 +74,20 @@ class InvitationMailer {
     try {
       mail.send(message);
     } catch (RuntimeException ex) {
-      revokeQuietly(issued.accountId(), ex);
+      revokeQuietly(OneTimeTokens.hash(issued.token()), ex);
       throw ex;
     }
   }
 
-  private void revokeQuietly(UUID accountId, RuntimeException primary) {
+  private void revokeQuietly(String tokenHash, RuntimeException primary) {
     try {
-      writeTx.executeWithoutResult(status -> invitations.revokeByAccountId(accountId));
+      writeTx.executeWithoutResult(status -> invitations.revokeTokenHash(tokenHash));
     } catch (RuntimeException cleanupEx) {
       primary.addSuppressed(cleanupEx);
     }
   }
 
-  private record IssuedInvite(UUID accountId, String email, String token) {}
+  private record IssuedInvite(String email, String token) {}
 
   /**
    * Where e-mails come from and where their links point.

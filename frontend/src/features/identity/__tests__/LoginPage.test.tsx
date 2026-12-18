@@ -71,7 +71,7 @@ function renderLogin(at = '/login') {
 async function submit(email: string, password: string) {
   const user = userEvent.setup();
   if (email) await user.type(await screen.findByLabelText('Email'), email);
-  if (password) await user.type(screen.getByLabelText('Mật khẩu'), password);
+  if (password) await user.type(await screen.findByLabelText('Mật khẩu'), password);
   await user.click(await screen.findByRole('button', { name: 'Đăng nhập' }));
 }
 

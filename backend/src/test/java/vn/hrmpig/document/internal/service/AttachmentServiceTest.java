@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.document.AttachmentFacade;
 import vn.hrmpig.document.internal.entity.DocumentAttachment;
@@ -177,5 +180,37 @@ class AttachmentServiceTest {
         .isInstanceOf(DataIntegrityViolationException.class);
 
     verify(storage).delete(anyString(), anyString());
+  }
+
+  @Test
+  void deleteDefersStorageRemovalToAfterCommitWhenOuterTransactionIsActive() {
+    UUID id = UUID.randomUUID();
+    DocumentAttachment row =
+        new DocumentAttachment(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            "asset",
+            "employee-docs",
+            "attachments/outer-tx",
+            "photo.png",
+            "image/png",
+            10L,
+            UUID.randomUUID(),
+            Instant.now());
+    when(attachments.findById(id)).thenReturn(Optional.of(row));
+
+    TransactionSynchronizationManager.initSynchronization();
+    try {
+      service.delete(id);
+      verify(attachments).delete(row);
+      verify(storage, never()).delete(anyString(), anyString());
+      for (TransactionSynchronization sync :
+          TransactionSynchronizationManager.getSynchronizations()) {
+        sync.afterCommit();
+      }
+      verify(storage).delete("employee-docs", "attachments/outer-tx");
+    } finally {
+      TransactionSynchronizationManager.clearSynchronization();
+    }
   }
 }

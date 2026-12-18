@@ -9,7 +9,7 @@ create index if not exists ix_wf_request_company_status_from
     on wf_request (company_id, status, from_date, submitted_at);
 
 create index if not exists ix_wf_request_step_pending_reminder
-    on wf_request_step (opened_at)
+    on wf_request_step (opened_at) include (request_id)
     where state = 'PENDING' and reminded_at is null and opened_at is not null;
 
 create index if not exists ix_ntf_notification_announcement_recipient

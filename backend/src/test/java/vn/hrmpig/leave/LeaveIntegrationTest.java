@@ -29,8 +29,11 @@ import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.leave.internal.service.LeavePolicyService;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.cache.CacheNames;
+import vn.hrmpig.shared.tenant.CurrentTenant;
+import vn.hrmpig.shared.tenant.TenantContext;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
 
@@ -54,6 +57,8 @@ class LeaveIntegrationTest extends IntegrationTestSupport {
   @Autowired private JsonMapper json;
   @Autowired private OrganizationFacade organization;
   @Autowired private CacheManager cacheManager;
+  @Autowired private LeavePolicyService leavePolicyService;
+  @Autowired private CurrentTenant currentTenant;
   @MockitoBean private JavaMailSender mail;
 
   private final List<ApiClient> clients = new ArrayList<>();
@@ -283,7 +288,7 @@ class LeaveIntegrationTest extends IntegrationTestSupport {
     String companyA = createCompany();
     String companyB = createCompany();
     ApiClient hrA = userWithRole(companyA, "HR", null);
-    ApiClient hrB = userWithRole(companyB, "HR", null);
+    final ApiClient hrB = userWithRole(companyB, "HR", null);
 
     HttpResponse<String> initial = hrA.get("/api/v1/companies/" + companyA + "/leave-policy");
     assertThat(initial.statusCode()).isEqualTo(200);
@@ -307,6 +312,11 @@ class LeaveIntegrationTest extends IntegrationTestSupport {
     HttpResponse<String> afterUpdate = hrA.get("/api/v1/companies/" + companyA + "/leave-policy");
     assertThat(afterUpdate.statusCode()).isEqualTo(200);
     assertThat(read(afterUpdate).get("baseDays").asString()).isEqualTo("15.5");
+    currentTenant.runAs(
+        TenantContext.wholeGroup(organization.groupId()),
+        () ->
+            assertThat(leavePolicyService.specFor(UUID.fromString(companyA)).baseDays())
+                .isEqualByComparingTo("15.5"));
 
     // Cross-company caller must remain denied even while companyA's policy is warm in Redis cache
     assertThat(hrB.get("/api/v1/companies/" + companyA + "/leave-policy").statusCode())

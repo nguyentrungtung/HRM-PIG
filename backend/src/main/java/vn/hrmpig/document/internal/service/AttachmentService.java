@@ -9,6 +9,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.document.AttachmentFacade;
 import vn.hrmpig.document.internal.entity.DocumentAttachment;
@@ -101,7 +103,7 @@ class AttachmentService implements AttachmentFacade {
 
   @Override
   public Optional<AttachmentContent> read(UUID attachmentId) {
-    Optional<StoredRef> ref =
+    StoredRef ref =
         readOnlyTx.execute(status ->
             attachments
                 .findById(attachmentId)
@@ -110,12 +112,14 @@ class AttachmentService implements AttachmentFacade {
                         a.getStorageBucket(),
                         a.getStorageKey(),
                         a.getOriginalName(),
-                        a.getContentType())));
-    return ref == null
-        ? Optional.empty()
-        : ref.map(r ->
-            new AttachmentContent(
-                r.originalName(), r.contentType(), storage.get(r.bucket(), r.key())));
+                        a.getContentType()))
+                .orElse(null));
+    if (ref == null) {
+      return Optional.empty();
+    }
+    return Optional.of(
+        new AttachmentContent(
+            ref.originalName(), ref.contentType(), storage.get(ref.bucket(), ref.key())));
   }
 
   @Override
@@ -143,9 +147,20 @@ class AttachmentService implements AttachmentFacade {
                   return key;
                 })
                 .orElse(null));
-    if (deleted != null) {
-      storage.delete(deleted.bucket(), deleted.key());
+    if (deleted == null) {
+      return;
     }
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(
+          new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+              storage.delete(deleted.bucket(), deleted.key());
+            }
+          });
+      return;
+    }
+    storage.delete(deleted.bucket(), deleted.key());
   }
 
   private record StoredRef(String bucket, String key, String originalName, String contentType) {}

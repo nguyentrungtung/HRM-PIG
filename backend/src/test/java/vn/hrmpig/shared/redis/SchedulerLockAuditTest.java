@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import java.util.HashSet;
@@ -52,6 +53,12 @@ class SchedulerLockAuditTest {
         assertThat(method.isAnnotatedWith(SchedulerLock.class))
             .as(location + " must declare @SchedulerLock")
             .isTrue();
+        assertThat(javaClass.getModifiers())
+            .as(javaClass.getSimpleName() + " must not be final for ShedLock proxy")
+            .doesNotContain(JavaModifier.FINAL);
+        assertThat(method.getModifiers())
+            .as(location + " must be non-private and non-final for ShedLock proxy")
+            .doesNotContain(JavaModifier.PRIVATE, JavaModifier.FINAL);
         SchedulerLock lock = method.getAnnotationOfType(SchedulerLock.class);
         assertThat(lock.name()).as(location + " lock name").isNotBlank();
         assertThat(lockNames.add(lock.name()))

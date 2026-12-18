@@ -105,13 +105,14 @@ class MailerTransactionBoundaryTest {
             })
         .when(mail)
         .send(any(SimpleMailMessage.class));
+    String expectedHash = OneTimeTokens.hash("raw-token");
     doAnswer(
             inv -> {
               assertThat(txManager.isActive()).isTrue();
               return null;
             })
         .when(invitations)
-        .revokeByAccountId(accountId);
+        .revokeTokenHash(expectedHash);
 
     InvitationMailer mailer =
         new InvitationMailer(
@@ -125,7 +126,7 @@ class MailerTransactionBoundaryTest {
     assertThatThrownBy(() -> mailer.on(new AccountInvited(accountId)))
         .isInstanceOf(MailSendException.class);
 
-    verify(invitations).revokeByAccountId(accountId);
+    verify(invitations).revokeTokenHash(expectedHash);
     assertThat(txManager.events()).containsExactly("begin-rw", "commit", "begin-rw", "commit");
   }
 
@@ -135,14 +136,7 @@ class MailerTransactionBoundaryTest {
     AccountRepository accounts = mock(AccountRepository.class);
     Invitations invitations = mock(Invitations.class);
     RecordingTransactionManager txManager = new RecordingTransactionManager();
-
-    UUID accountId = UUID.randomUUID();
-    Account account = mock(Account.class);
-    when(account.getId()).thenReturn(accountId);
-    when(account.getEmail()).thenReturn("ok@hrm.local");
-    when(account.getStatus()).thenReturn(AccountStatus.PENDING);
-    when(accounts.findById(accountId)).thenReturn(Optional.of(account));
-    when(invitations.issue(account)).thenReturn("raw-token");
+    UUID accountId = pendingAccount(accounts, invitations, "ok@hrm.local");
     doAnswer(
             inv -> {
               assertThat(txManager.isActive()).isFalse();
@@ -162,7 +156,19 @@ class MailerTransactionBoundaryTest {
 
     mailer.on(new AccountInvited(accountId));
 
-    verify(invitations, never()).revokeByAccountId(any());
+    verify(invitations, never()).revokeTokenHash(any());
     assertThat(txManager.events()).containsExactly("begin-rw", "commit");
+  }
+
+  private static UUID pendingAccount(
+      AccountRepository accounts, Invitations invitations, String email) {
+    UUID accountId = UUID.randomUUID();
+    Account account = mock(Account.class);
+    when(account.getId()).thenReturn(accountId);
+    when(account.getEmail()).thenReturn(email);
+    when(account.getStatus()).thenReturn(AccountStatus.PENDING);
+    when(accounts.findById(accountId)).thenReturn(Optional.of(account));
+    when(invitations.issue(account)).thenReturn("raw-token");
+    return accountId;
   }
 }

@@ -39,7 +39,7 @@ class OutboxRetryConfig {
       initialDelayString = "${app.outbox.retry-interval:PT5M}",
       fixedDelayString = "${app.outbox.retry-interval:PT5M}")
   @SchedulerLock(name = "shared:outbox-retry", lockAtMostFor = "PT4M", lockAtLeastFor = "PT10S")
-  void resubmit() {
+  public void resubmit() {
     failed.resubmit(
         ResubmissionOptions.defaults()
             .withMinAge(minAge)

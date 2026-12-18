@@ -134,11 +134,42 @@ public class AssetOpeningImportService {
     UUID groupId = orgs.groupId();
     LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
     parsed.sort(Comparator.comparing(p -> p.code().toUpperCase(Locale.ROOT)));
+    upsertAll(groupId, companyId, caller, today, parsed, existingByUpper);
+    return parsed.size();
+  }
+
+  /**
+   * Flushes new parent {@link Asset} rows before inserting {@link AssetEvent} children so Hibernate
+   * {@code order_inserts} never executes child inserts ahead of newly created parents.
+   */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
+  private void upsertAll(
+      UUID groupId,
+      UUID companyId,
+      CallerAccess caller,
+      LocalDate today,
+      List<ParsedRow> parsed,
+      Map<String, Asset> existingByUpper) {
+    List<PendingNewEvent> newEvents = new ArrayList<>();
     for (ParsedRow item : parsed) {
-      upsert(groupId, companyId, caller, today, item, existingByUpper);
+      if (!existingByUpper.containsKey(item.code().toUpperCase(Locale.ROOT))) {
+        newEvents.add(stageNewAsset(groupId, companyId, today, item));
+      }
+    }
+    if (!newEvents.isEmpty()) {
+      assets.flush();
+      for (PendingNewEvent pending : newEvents) {
+        recordEvent(pending.asset(), pending.action(), null, pending.eventDate(), caller);
+        recordAudit(companyId, caller, AuditAction.CREATE, pending.asset().getId());
+      }
+    }
+    for (ParsedRow item : parsed) {
+      Asset existing = existingByUpper.get(item.code().toUpperCase(Locale.ROOT));
+      if (existing != null) {
+        updateExisting(companyId, caller, today, existing, item);
+      }
     }
     assets.flush();
-    return parsed.size();
   }
 
   private Function<UUID, Optional<EmployeeSummary>> holderLookup(List<EmployeeSummary> activeEmps) {
@@ -167,23 +198,8 @@ public class AssetOpeningImportService {
                 e -> AssetOpeningRowParser.key(e.code()), Function.identity(), (a, b) -> a));
   }
 
-  private void upsert(
-      UUID groupId,
-      UUID companyId,
-      CallerAccess caller,
-      LocalDate today,
-      ParsedRow item,
-      Map<String, Asset> existingByUpper) {
-    Asset existing = existingByUpper.get(item.code().toUpperCase(Locale.ROOT));
-    if (existing == null) {
-      createNew(groupId, companyId, caller, today, item);
-    } else {
-      updateExisting(companyId, caller, today, existing, item);
-    }
-  }
-
-  private void createNew(
-      UUID groupId, UUID companyId, CallerAccess caller, LocalDate today, ParsedRow item) {
+  private PendingNewEvent stageNewAsset(
+      UUID groupId, UUID companyId, LocalDate today, ParsedRow item) {
     Asset asset = new Asset(groupId, companyId, item.typeId(), item.code(), SOURCE_REF);
     asset.describe(item.typeId(), item.code(), toDetails(item, null));
     AssetEventAction action = AssetEventAction.CREATED;
@@ -193,10 +209,10 @@ public class AssetOpeningImportService {
       action = AssetEventAction.ASSIGNED;
       eventDate = item.assignedDate();
     }
-    Asset saved = assets.save(asset);
-    recordEvent(saved, action, null, eventDate, caller);
-    recordAudit(companyId, caller, AuditAction.CREATE, saved.getId());
+    return new PendingNewEvent(assets.save(asset), action, eventDate);
   }
+
+  private record PendingNewEvent(Asset asset, AssetEventAction action, LocalDate eventDate) {}
 
   private void updateExisting(
       UUID companyId, CallerAccess caller, LocalDate today, Asset existing, ParsedRow item) {
