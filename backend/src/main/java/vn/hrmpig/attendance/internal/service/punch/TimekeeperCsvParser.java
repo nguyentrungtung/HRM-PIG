@@ -19,34 +19,72 @@ import vn.hrmpig.shared.BusinessException;
 /** Parses UTF-8 .csv timekeeper exports according to an {@link AttendanceImportMapping}. */
 final class TimekeeperCsvParser {
 
+  private static final int MAX_PHYSICAL_LINES = 200_000;
+
   private TimekeeperCsvParser() {}
 
   static List<ParsedRow> parse(InputStream input, AttendanceImportMapping mapping) {
     try (BufferedReader reader =
         new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
-      List<String> lines = reader.lines().toList();
       int headerIdx = mapping.getHeaderRow() - 1;
-      if (headerIdx >= lines.size()) {
-        throw new BusinessException(
-            AttendanceErrorCode.INVALID_IMPORT_MAPPING, "Header row not found in CSV");
-      }
-      String headerLine = stripBom(lines.get(headerIdx));
+      String headerLine = readHeaderLine(reader, headerIdx);
       char sep = headerLine.contains(";") && !headerLine.contains(",") ? ';' : ',';
       ColumnIndexes cols =
           TimekeeperRowParser.resolveColumns(
               readHeaders(TimekeeperRowParser.splitCsv(headerLine, sep)), mapping);
-      List<ParsedRow> rows = new ArrayList<>();
-      for (int i = headerIdx + 1; i < lines.size(); i++) {
-        ParsedRow parsed = parseLine(i + 1, lines.get(i), sep, cols, mapping);
-        if (parsed != null) {
-          rows.add(parsed);
-        }
-      }
-      return rows;
+      return readDataRows(reader, headerIdx + 1, sep, cols, mapping);
     } catch (IOException ex) {
       throw new BusinessException(
-          AttendanceErrorCode.INVALID_IMPORT_FILE, "Could not read .csv file");
+          TimekeeperFileParser.UNPROCESSABLE_IMPORT_FILE, "Could not read .csv file");
     }
+  }
+
+  private static String readHeaderLine(BufferedReader reader, int headerIdx) throws IOException {
+    if (headerIdx < 0) {
+      throw new BusinessException(
+          AttendanceErrorCode.INVALID_IMPORT_MAPPING, "Header row not found in CSV");
+    }
+    String line = null;
+    for (int i = 0; i <= headerIdx; i++) {
+      line = reader.readLine();
+      if (line == null) {
+        throw new BusinessException(
+            AttendanceErrorCode.INVALID_IMPORT_MAPPING, "Header row not found in CSV");
+      }
+    }
+    return stripBom(line);
+  }
+
+  private static List<ParsedRow> readDataRows(
+      BufferedReader reader,
+      int headerRowNum,
+      char sep,
+      ColumnIndexes cols,
+      AttendanceImportMapping mapping)
+      throws IOException {
+    List<ParsedRow> rows = new ArrayList<>();
+    int lineNum = headerRowNum;
+    int physicalLines = 0;
+    String rawLine;
+    while ((rawLine = reader.readLine()) != null) {
+      lineNum++;
+      physicalLines++;
+      if (physicalLines > MAX_PHYSICAL_LINES) {
+        throw new BusinessException(
+            TimekeeperFileParser.UNPROCESSABLE_IMPORT_FILE,
+            "File exceeds maximum " + TimekeeperFileParser.MAX_ROWS + " data rows");
+      }
+      ParsedRow parsed = parseLine(lineNum, rawLine, sep, cols, mapping);
+      if (parsed != null) {
+        if (rows.size() >= TimekeeperFileParser.MAX_ROWS) {
+          throw new BusinessException(
+              TimekeeperFileParser.UNPROCESSABLE_IMPORT_FILE,
+              "File exceeds maximum " + TimekeeperFileParser.MAX_ROWS + " data rows");
+        }
+        rows.add(parsed);
+      }
+    }
+    return rows;
   }
 
   private static ParsedRow parseLine(

@@ -48,7 +48,7 @@ cmd_up: .agent/scripts/kit-compose up -d --build --wait
 cmd_down: .agent/scripts/kit-compose down
 cmd_logs: .agent/scripts/kit-compose logs --tail=200
 cmd_ops: .agent/scripts/kit-ops-lint
-cmd_perf: if command -v k6 >/dev/null 2>&1; then k6 run perf/smoke.js; else docker run --rm -i --network host -e BASE_URL grafana/k6:0.57.0 run - < perf/smoke.js; fi
+cmd_perf: if command -v k6 >/dev/null 2>&1; then k6 run perf/smoke.js; else docker run --rm -i --network host --add-host=host.docker.internal:host-gateway -e BASE_URL -e PERF_MODE -e PERF_USERS -e PERF_PASSWORD -e PERF_INSECURE_SKIP_TLS grafana/k6:0.57.0 run - < perf/smoke.js; fi
 cmd_sbom: .agent/scripts/kit-sec-scan sbom
 openspec_version: 2.1.1
 cmd_specs: .agent/scripts/kit-openspec validate --all --strict --no-interactive
