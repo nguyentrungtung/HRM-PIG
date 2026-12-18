@@ -1,7 +1,7 @@
 ---
 id: TASK-076
 title: Lương: kỳ lương, duyệt chốt và phiếu lương
-status: review
+status: done
 type: feature
 priority: P1
 tags: [payroll, ui]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-17 23:02
 started: 2026-12-17
-done:
+done: 2026-12-18
 ---
 # TASK-076 — Lương: kỳ lương, duyệt chốt và phiếu lương
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

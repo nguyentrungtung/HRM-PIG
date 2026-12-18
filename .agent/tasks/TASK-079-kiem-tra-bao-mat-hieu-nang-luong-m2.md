@@ -1,7 +1,7 @@
 ---
 id: TASK-079
 title: Kiểm tra bảo mật, hiệu năng, lương M2
-status: todo
+status: in-progress
 type: feature
 priority: P1
 tags: []
@@ -11,12 +11,12 @@ goal_ref: G4
 change: 
 depends_on: [TASK-070, TASK-071, TASK-072, TASK-073, TASK-076, TASK-077, TASK-078, TASK-045]
 assignee:
-branch:
-worktree:
+branch: feature/TASK-079-kiem-tra-bao-mat-hieu-nang-luong-m2
+worktree: ../HRM-TASK-079
 issue:
 created: 2026-12-16
 plan_approved:
-started:
+started: 2026-12-18
 done:
 ---
 # TASK-079 — Kiểm tra bảo mật, hiệu năng, lương M2
@@ -120,6 +120,7 @@ Source: NFR-08 (`docs/ba/REQUIREMENTS.md`), `docs/ba/RTM.md`, `docs/architecture
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-18 14:18 — started in worktree ../HRM-TASK-079 on feature/TASK-079-kiem-tra-bao-mat-hieu-nang-luong-m2 (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
 
