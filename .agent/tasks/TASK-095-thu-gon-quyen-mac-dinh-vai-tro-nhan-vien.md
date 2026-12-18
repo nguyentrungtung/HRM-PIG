@@ -134,6 +134,7 @@ Xem [docs/qa/TASK-095.md](../../docs/qa/TASK-095.md).
 - Rollback an toàn qua `kit-task revert TASK-095`; quản trị viên cũng luôn có thể bật/tắt lại bất kỳ quyền nào trên vai trò `Nhân viên` qua giao diện `Phân quyền → Vai trò`.
 
 ## Progress log
+- 2026-12-18 22:16 — Review: BLOCKER 0 · MAJOR 1 fixed (CodeRabbit startup cache evict) · MINOR 6 fixed · NIT 3 fixed — by code-reviewer & CodeRabbit [code 813fd10dca66]
 - 2026-12-18 22:16 — checkpoint cp-3: vá 2 góp ý CodeRabbit: xoá cache quyền khi khởi động và tăng version migration
 - 2026-12-18 22:00 — finished, PR to develop
 - 2026-12-18 21:47 — checkpoint cp-2: hoàn thiện ca kiểm thử QA cho TASK-095
