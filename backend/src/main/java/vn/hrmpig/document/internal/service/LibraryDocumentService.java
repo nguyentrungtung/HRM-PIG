@@ -42,8 +42,7 @@ public class LibraryDocumentService {
   private final DocumentFolderService folderService;
   private final FolderAccessResolver resolver;
   private final CurrentAccess currentAccess;
-  private final FileValidator validator;
-  private final VirusScannerPort scanner;
+  private final FileUploadPipeline uploadPipeline;
   private final FileStoragePort storage;
   private final TransactionTemplate tx;
   private final Clock clock;
@@ -57,8 +56,7 @@ public class LibraryDocumentService {
       DocumentFolderService folderService,
       FolderAccessResolver resolver,
       CurrentAccess currentAccess,
-      FileValidator validator,
-      VirusScannerPort scanner,
+      FileUploadPipeline uploadPipeline,
       FileStoragePort storage,
       TransactionTemplate tx,
       Clock clock) {
@@ -69,8 +67,7 @@ public class LibraryDocumentService {
     this.folderService = folderService;
     this.resolver = resolver;
     this.currentAccess = currentAccess;
-    this.validator = validator;
-    this.scanner = scanner;
+    this.uploadPipeline = uploadPipeline;
     this.storage = storage;
     this.tx = tx;
     this.clock = clock;
@@ -138,55 +135,49 @@ public class LibraryDocumentService {
     if (file == null || file.isEmpty()) {
       throw new BusinessException(DocumentErrorCode.DOC_EMPTY_FILE, "Uploaded file is required");
     }
-    UploadSource source = UploadSource.of(file);
-    FileValidator.ValidatedFile validated = validator.validate(file.getOriginalFilename(), source);
-    UploadSteps.scan(scanner, validated.safeFilename(), source);
-
-    String bucket = storage.defaultBucket();
     String key = "library/" + folder.getCompanyId() + "/" + folderId + "/" + UUID.randomUUID();
-    UploadSteps.put(storage, bucket, key, validated.contentType(), source);
+    return uploadPipeline.execute(
+        file.getOriginalFilename(),
+        UploadSource.of(file),
+        key,
+        uploaded -> persistUploadedVersion(folder, folderId, caller, uploaded));
+  }
 
-    try {
-      return tx.execute(status -> {
-        LibraryDocument doc =
-            documents
-                .findByFolderIdAndNameIgnoreCaseAndDeletedAtIsNull(
-                    folderId, validated.safeFilename())
-                .orElse(null);
-        int ver;
-        if (doc == null) {
-          doc =
-              documents.save(
-                  new LibraryDocument(
-                      folder.getGroupId(),
-                      folder.getCompanyId(),
-                      folderId,
-                      validated.safeFilename()));
-          ver = 1;
-        } else {
-          ver = doc.bumpVersion();
-          doc = documents.save(doc);
-        }
-        LibraryDocumentVersion savedVer =
-            versions.save(
-                new LibraryDocumentVersion(
-                    folder.getGroupId(),
-                    folder.getCompanyId(),
-                    doc.getId(),
-                    ver,
-                    bucket,
-                    key,
-                    validated.safeFilename(),
-                    validated.contentType(),
-                    source.size(),
-                    caller.accountId(),
-                    Instant.now(clock)));
-        return toResponse(doc, folder.getName(), savedVer);
-      });
-    } catch (RuntimeException ex) {
-      storage.delete(bucket, key);
-      throw ex;
+  private LibraryDocumentResponse persistUploadedVersion(
+      DocumentFolder folder,
+      UUID folderId,
+      CallerAccess caller,
+      FileUploadPipeline.UploadedObject uploaded) {
+    LibraryDocument doc =
+        documents
+            .findByFolderIdAndNameIgnoreCaseAndDeletedAtIsNull(folderId, uploaded.safeFilename())
+            .orElse(null);
+    int ver;
+    if (doc == null) {
+      doc =
+          documents.save(
+              new LibraryDocument(
+                  folder.getGroupId(), folder.getCompanyId(), folderId, uploaded.safeFilename()));
+      ver = 1;
+    } else {
+      ver = doc.bumpVersion();
+      doc = documents.save(doc);
     }
+    LibraryDocumentVersion savedVer =
+        versions.save(
+            new LibraryDocumentVersion(
+                folder.getGroupId(),
+                folder.getCompanyId(),
+                doc.getId(),
+                ver,
+                uploaded.bucket(),
+                uploaded.key(),
+                uploaded.safeFilename(),
+                uploaded.contentType(),
+                uploaded.sizeBytes(),
+                caller.accountId(),
+                Instant.now(clock)));
+    return toResponse(doc, folder.getName(), savedVer);
   }
 
   /** Lists all versions of an active document; requires {@code VIEW}. */

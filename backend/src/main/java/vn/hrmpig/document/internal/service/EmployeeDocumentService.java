@@ -38,8 +38,7 @@ public class EmployeeDocumentService {
   private final DocumentFileRepository files;
   private final DocumentTypeRepository types;
   private final DocumentAccessGuard guard;
-  private final FileValidator validator;
-  private final VirusScannerPort scanner;
+  private final FileUploadPipeline uploadPipeline;
   private final FileStoragePort storage;
   private final DocumentProperties properties;
   private final TransactionTemplate tx;
@@ -50,8 +49,7 @@ public class EmployeeDocumentService {
       DocumentFileRepository files,
       DocumentTypeRepository types,
       DocumentAccessGuard guard,
-      FileValidator validator,
-      VirusScannerPort scanner,
+      FileUploadPipeline uploadPipeline,
       FileStoragePort storage,
       DocumentProperties properties,
       TransactionTemplate tx,
@@ -59,8 +57,7 @@ public class EmployeeDocumentService {
     this.files = files;
     this.types = types;
     this.guard = guard;
-    this.validator = validator;
-    this.scanner = scanner;
+    this.uploadPipeline = uploadPipeline;
     this.storage = storage;
     this.properties = properties;
     this.tx = tx;
@@ -105,32 +102,39 @@ public class EmployeeDocumentService {
           return new UploadPrecheck(emp, docType);
         });
     UploadSource source = sourceOf(multipart);
-    FileValidator.ValidatedFile validated =
-        validator.validate(multipart.getOriginalFilename(), source);
-    UploadSteps.scan(scanner, validated.safeFilename(), source);
-
-    String bucket = storage.defaultBucket();
     String key = precheck.emp().companyId() + "/" + UUID.randomUUID();
-    UploadSteps.put(storage, bucket, key, validated.contentType(), source);
-
     String cleanNote = note == null || note.isBlank() ? null : note.trim();
-    DocumentFile candidate =
-        new DocumentFile(
-            precheck.emp().groupId(),
-            precheck.emp().companyId(),
-            precheck.emp().id(),
-            precheck.docType().getId(),
-            bucket,
+    DocumentFile saved =
+        uploadPipeline.execute(
+            multipart.getOriginalFilename(),
+            source,
             key,
-            validated.safeFilename(),
-            validated.contentType(),
-            source.size(),
-            issuedDate,
-            expiresAt,
-            cleanNote,
-            caller.accountId(),
-            Instant.now(clock));
-    DocumentFile saved = saveMetadataWithCleanup(candidate, caller, precheck.docType().getCode());
+            uploaded -> {
+              DocumentFile row =
+                  files.save(
+                      new DocumentFile(
+                          precheck.emp().groupId(),
+                          precheck.emp().companyId(),
+                          precheck.emp().id(),
+                          precheck.docType().getId(),
+                          uploaded.bucket(),
+                          uploaded.key(),
+                          uploaded.safeFilename(),
+                          uploaded.contentType(),
+                          uploaded.sizeBytes(),
+                          issuedDate,
+                          expiresAt,
+                          cleanNote,
+                          caller.accountId(),
+                          Instant.now(clock)));
+              guard.recordAudit(
+                  caller,
+                  row.getCompanyId(),
+                  AuditAction.CREATE,
+                  row.getId(),
+                  List.of(precheck.docType().getCode()));
+              return row;
+            });
     return toResponse(
         saved, precheck.docType(), caller, precheck.emp(), LocalDate.now(clock.withZone(ZONE)));
   }
@@ -221,21 +225,6 @@ public class EmployeeDocumentService {
       String filename, String contentType, boolean previewable, long size, InputStream stream) {}
 
   private record UploadPrecheck(EmployeeScopeLookup.EmployeeScope emp, DocumentType docType) {}
-
-  private DocumentFile saveMetadataWithCleanup(
-      DocumentFile candidate, CallerAccess caller, String docTypeCode) {
-    try {
-      return tx.execute(status -> {
-        DocumentFile saved = files.save(candidate);
-        guard.recordAudit(
-            caller, saved.getCompanyId(), AuditAction.CREATE, saved.getId(), List.of(docTypeCode));
-        return saved;
-      });
-    } catch (RuntimeException ex) {
-      storage.delete(candidate.getStorageBucket(), candidate.getStorageKey());
-      throw ex;
-    }
-  }
 
   private DocumentType resolveUploadType(CallerAccess caller, UUID companyId, UUID docTypeId) {
     DocumentType docType =

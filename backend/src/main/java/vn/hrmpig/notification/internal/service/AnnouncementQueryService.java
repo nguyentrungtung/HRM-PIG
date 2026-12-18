@@ -9,7 +9,9 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.document.AttachmentFacade;
 import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.identity.DataScope;
@@ -38,20 +40,25 @@ public class AnnouncementQueryService {
   private final AnnouncementAttachments attachments;
   private final NotificationGuard guard;
   private final NotificationService notificationService;
+  private final TransactionTemplate readOnlyTx;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   AnnouncementQueryService(
       AnnouncementRepository announcements,
       NotificationRepository notifications,
       OrganizationFacade organization,
       AnnouncementAttachments attachments,
       NotificationGuard guard,
-      NotificationService notificationService) {
+      NotificationService notificationService,
+      PlatformTransactionManager txManager) {
     this.announcements = announcements;
     this.notifications = notifications;
     this.organization = organization;
     this.attachments = attachments;
     this.guard = guard;
     this.notificationService = notificationService;
+    this.readOnlyTx = new TransactionTemplate(txManager);
+    this.readOnlyTx.setReadOnly(true);
   }
 
   /** Lists announcements visible to the caller in {@code companyId}. */
@@ -95,13 +102,17 @@ public class AnnouncementQueryService {
     return toDetail(announcement, readCount, readAt);
   }
 
-  /** Downloads an attachment belonging to {@code announcementId} after permission check. */
-  @Transactional(readOnly = true)
+  /** Downloads an attachment belonging to {@code announcementId} with S3 I/O outside DB TX. */
   public AttachmentFacade.AttachmentContent downloadAttachment(
       UUID announcementId, UUID attachmentId) {
     CallerAccess caller = guard.caller();
-    Announcement announcement = loadAuthorized(announcementId, caller);
-    return attachments.load(announcement, attachmentId);
+    readOnlyTx.executeWithoutResult(status -> {
+      Announcement announcement = loadAuthorized(announcementId, caller);
+      if (!announcement.hasAttachment(attachmentId)) {
+        throw new BusinessException(CommonErrorCode.NOT_FOUND, "Attachment not found");
+      }
+    });
+    return attachments.read(attachmentId);
   }
 
   static AnnouncementDetailResponse toDetail(

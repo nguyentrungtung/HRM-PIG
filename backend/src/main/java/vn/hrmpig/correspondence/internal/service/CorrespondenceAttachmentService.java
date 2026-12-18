@@ -5,7 +5,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.correspondence.LetterDirection;
 import vn.hrmpig.correspondence.internal.dto.AttachmentKind;
@@ -32,25 +33,29 @@ public class CorrespondenceAttachmentService {
   private final CorrespondenceAssignmentRepository assignments;
   private final OrganizationFacade orgs;
   private final CorrespondenceGuard guard;
+  private final TransactionTemplate readOnlyTx;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   CorrespondenceAttachmentService(
       AttachmentFacade attachments,
       CorrespondenceLetterRepository letters,
       CorrespondenceAssignmentRepository assignments,
       OrganizationFacade orgs,
-      CorrespondenceGuard guard) {
+      CorrespondenceGuard guard,
+      PlatformTransactionManager txManager) {
     this.attachments = attachments;
     this.letters = letters;
     this.assignments = assignments;
     this.orgs = orgs;
     this.guard = guard;
+    this.readOnlyTx = new TransactionTemplate(txManager);
+    this.readOnlyTx.setReadOnly(true);
   }
 
   /**
    * Validates file size before reading bytes, then delegates magic-byte check, ClamAV virus scan,
-   * and S3 storage to {@link AttachmentFacade}.
+   * and S3 storage to {@link AttachmentFacade} outside any DB transaction.
    */
-  @Transactional
   public CorrespondenceAttachmentResponse upload(
       UUID companyId, MultipartFile file, AttachmentKind kind) {
     if (!orgs.companyVisible(companyId)) {
@@ -89,10 +94,19 @@ public class CorrespondenceAttachmentService {
     }
   }
 
-  /** Reads an attachment attached to {@code letterId} after verifying caller read permission. */
-  @Transactional(readOnly = true)
+  /** Reads an attachment attached to {@code letterId}; S3 I/O runs outside DB transactions. */
   public AttachmentFacade.AttachmentContent read(UUID letterId, UUID attachmentId) {
     CallerAccess caller = guard.caller();
+    readOnlyTx.executeWithoutResult(
+        status -> verifyReadableAttachment(caller, letterId, attachmentId));
+    return attachments
+        .read(attachmentId)
+        .orElseThrow(() ->
+            new BusinessException(
+                CorrespondenceErrorCode.COR_ATTACHMENT_NOT_FOUND, "Attachment not found"));
+  }
+
+  private void verifyReadableAttachment(CallerAccess caller, UUID letterId, UUID attachmentId) {
     CorrespondenceLetter letter =
         letters
             .findById(letterId)
@@ -113,11 +127,6 @@ public class CorrespondenceAttachmentService {
       throw new BusinessException(
           CorrespondenceErrorCode.COR_ATTACHMENT_NOT_FOUND, "Attachment not linked to this letter");
     }
-    return attachments
-        .read(attachmentId)
-        .orElseThrow(() ->
-            new BusinessException(
-                CorrespondenceErrorCode.COR_ATTACHMENT_NOT_FOUND, "Attachment not found"));
   }
 
   AttachmentFacade.StoredAttachment requireValid(

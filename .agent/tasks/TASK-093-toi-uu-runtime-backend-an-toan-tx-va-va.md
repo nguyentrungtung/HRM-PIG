@@ -276,6 +276,7 @@ Xem ma trận kiểm thử chi tiết (Core 6 Test Matrix + ánh xạ đầy đ�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-18 08:51 — checkpoint cp-3: slice 1: FileUploadPipeline and attachment TX safety
 - 2026-12-18 08:45 — checkpoint cp-2: confirm 4 assumptions and plan-ok
 - 2026-12-18 08:45 — Plan approved by Tùng Nguyễn
 - 2026-12-18 01:35 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-093.md

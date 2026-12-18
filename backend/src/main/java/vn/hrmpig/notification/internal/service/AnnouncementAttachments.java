@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.document.AttachmentFacade;
 import vn.hrmpig.notification.internal.dto.AnnouncementAttachmentResponse;
-import vn.hrmpig.notification.internal.entity.Announcement;
 import vn.hrmpig.notification.internal.entity.AnnouncementAttachment;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
@@ -81,10 +80,7 @@ class AnnouncementAttachments {
         .toList();
   }
 
-  AttachmentFacade.AttachmentContent load(Announcement announcement, UUID attachmentId) {
-    if (!announcement.hasAttachment(attachmentId)) {
-      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Attachment not found");
-    }
+  AttachmentFacade.AttachmentContent read(UUID attachmentId) {
     return attachments
         .read(attachmentId)
         .orElseThrow(

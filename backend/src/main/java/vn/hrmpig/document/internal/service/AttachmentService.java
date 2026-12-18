@@ -7,7 +7,9 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.document.AttachmentFacade;
 import vn.hrmpig.document.internal.entity.DocumentAttachment;
 import vn.hrmpig.document.internal.repository.DocumentAttachmentRepository;
@@ -16,38 +18,44 @@ import vn.hrmpig.identity.CurrentAccess;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 
-/** Stores files for other modules: validate, scan, store in S3, record (ADR-0022). */
+/**
+ * Stores files for other modules: validate, scan, store in S3, record (ADR-0022). External I/O
+ * (ClamAV TCP, Garage S3 HTTP) runs outside DB transactions via {@link FileUploadPipeline} and
+ * {@link TransactionTemplate}.
+ */
 @Service
 class AttachmentService implements AttachmentFacade {
 
   private final DocumentAttachmentRepository attachments;
-  private final FileValidator validator;
-  private final VirusScannerPort scanner;
+  private final FileUploadPipeline uploadPipeline;
   private final FileStoragePort storage;
   private final OrganizationFacade orgs;
   private final CurrentAccess access;
+  private final TransactionTemplate readOnlyTx;
+  private final TransactionTemplate writeTx;
   private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   AttachmentService(
       DocumentAttachmentRepository attachments,
-      FileValidator validator,
-      VirusScannerPort scanner,
+      FileUploadPipeline uploadPipeline,
       FileStoragePort storage,
       OrganizationFacade orgs,
       CurrentAccess access,
+      PlatformTransactionManager txManager,
       Clock clock) {
     this.attachments = attachments;
-    this.validator = validator;
-    this.scanner = scanner;
+    this.uploadPipeline = uploadPipeline;
     this.storage = storage;
     this.orgs = orgs;
     this.access = access;
+    this.readOnlyTx = new TransactionTemplate(txManager);
+    this.readOnlyTx.setReadOnly(true);
+    this.writeTx = new TransactionTemplate(txManager);
     this.clock = clock;
   }
 
   @Override
-  @Transactional
   public StoredAttachment store(
       UUID companyId,
       String ownerModule,
@@ -61,43 +69,53 @@ class AttachmentService implements AttachmentFacade {
       throw new BusinessException(
           DocumentErrorCode.DOC_FILE_TOO_LARGE, "File exceeds " + maxBytes + " bytes");
     }
-    UploadSource source = UploadSource.of(bytes);
-    FileValidator.ValidatedFile validated = validator.validate(filename, source);
-    if (!allowedContentTypes.contains(validated.contentType())) {
-      throw new BusinessException(
-          DocumentErrorCode.DOC_UNSUPPORTED_TYPE, "File type is not accepted here");
-    }
-    UploadSteps.scan(scanner, validated.safeFilename(), source);
-    String bucket = storage.defaultBucket();
     String key = "attachments/" + companyId + "/" + UUID.randomUUID();
-    UploadSteps.put(storage, bucket, key, validated.contentType(), source);
-    DocumentAttachment saved =
-        attachments.save(
-            new DocumentAttachment(
-                orgs.groupId(),
-                companyId,
-                ownerModule,
-                bucket,
-                key,
-                validated.safeFilename(),
-                validated.contentType(),
-                source.size(),
-                caller.accountId(),
-                Instant.now(clock)));
-    return new StoredAttachment(
-        saved.getId(), saved.getOriginalName(), saved.getContentType(), saved.getSizeBytes());
+    return uploadPipeline.execute(
+        filename,
+        UploadSource.of(bytes),
+        validated -> {
+          if (!allowedContentTypes.contains(validated.contentType())) {
+            throw new BusinessException(
+                DocumentErrorCode.DOC_UNSUPPORTED_TYPE, "File type is not accepted here");
+          }
+        },
+        key,
+        uploaded -> {
+          DocumentAttachment saved =
+              attachments.save(
+                  new DocumentAttachment(
+                      orgs.groupId(),
+                      companyId,
+                      ownerModule,
+                      uploaded.bucket(),
+                      uploaded.key(),
+                      uploaded.safeFilename(),
+                      uploaded.contentType(),
+                      uploaded.sizeBytes(),
+                      caller.accountId(),
+                      Instant.now(clock)));
+          return new StoredAttachment(
+              saved.getId(), saved.getOriginalName(), saved.getContentType(), saved.getSizeBytes());
+        });
   }
 
   @Override
-  @Transactional(readOnly = true)
   public Optional<AttachmentContent> read(UUID attachmentId) {
-    return attachments
-        .findById(attachmentId)
-        .map(a ->
+    Optional<StoredRef> ref =
+        readOnlyTx.execute(status ->
+            attachments
+                .findById(attachmentId)
+                .map(a ->
+                    new StoredRef(
+                        a.getStorageBucket(),
+                        a.getStorageKey(),
+                        a.getOriginalName(),
+                        a.getContentType())));
+    return ref == null
+        ? Optional.empty()
+        : ref.map(r ->
             new AttachmentContent(
-                a.getOriginalName(),
-                a.getContentType(),
-                storage.get(a.getStorageBucket(), a.getStorageKey())));
+                r.originalName(), r.contentType(), storage.get(r.bucket(), r.key())));
   }
 
   @Override
@@ -113,14 +131,24 @@ class AttachmentService implements AttachmentFacade {
   }
 
   @Override
-  @Transactional
   public void delete(UUID attachmentId) {
-    attachments
-        .findById(attachmentId)
-        .ifPresent(a -> {
-          attachments.delete(a);
-          attachments.flush();
-          storage.delete(a.getStorageBucket(), a.getStorageKey());
-        });
+    StorageKey deleted =
+        writeTx.execute(status ->
+            attachments
+                .findById(attachmentId)
+                .map(a -> {
+                  StorageKey key = new StorageKey(a.getStorageBucket(), a.getStorageKey());
+                  attachments.delete(a);
+                  attachments.flush();
+                  return key;
+                })
+                .orElse(null));
+    if (deleted != null) {
+      storage.delete(deleted.bucket(), deleted.key());
+    }
   }
+
+  private record StoredRef(String bucket, String key, String originalName, String contentType) {}
+
+  private record StorageKey(String bucket, String key) {}
 }
