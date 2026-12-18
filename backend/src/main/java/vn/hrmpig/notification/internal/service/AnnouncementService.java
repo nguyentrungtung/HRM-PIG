@@ -46,8 +46,7 @@ public class AnnouncementService {
     this.clock = clock;
   }
 
-  /** Uploads and virus-scans an announcement attachment before publishing. */
-  @Transactional
+  /** Uploads and virus-scans an announcement attachment outside DB transactions. */
   public AnnouncementAttachmentResponse uploadAttachment(UUID companyId, MultipartFile file) {
     if (!targetResolver.companyVisible(companyId)) {
       throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");

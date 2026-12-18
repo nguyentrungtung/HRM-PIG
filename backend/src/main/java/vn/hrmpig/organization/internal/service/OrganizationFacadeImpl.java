@@ -30,11 +30,17 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   private final GroupService groups;
   private final CompanyRepository companies;
   private final UnitRepository units;
+  private final OrganizationCache cache;
 
-  OrganizationFacadeImpl(GroupService groups, CompanyRepository companies, UnitRepository units) {
+  OrganizationFacadeImpl(
+      GroupService groups,
+      CompanyRepository companies,
+      UnitRepository units,
+      OrganizationCache cache) {
     this.groups = groups;
     this.companies = companies;
     this.units = units;
+    this.cache = cache;
   }
 
   @Override
@@ -59,9 +65,11 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Override
   @Transactional(readOnly = true)
   public List<UnitSummary> units(UUID companyId) {
-    return units.findByCompanyIdOrderByNameAsc(companyId).stream()
-        .map(u ->
-            new UnitSummary(u.getId(), u.getCompanyId(), u.getParentId(), u.getCode(), u.getName()))
+    if (!companies.existsById(companyId)) {
+      return List.of();
+    }
+    return cache.loadUnitTree(companyId).items().stream()
+        .map(u -> new UnitSummary(u.id(), u.companyId(), u.parentId(), u.code(), u.name()))
         .toList();
   }
 
@@ -74,10 +82,15 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Override
   @Transactional(readOnly = true)
   public Map<String, UUID> unitIdsByCode(UUID companyId) {
-    return units.findByCompanyIdOrderByNameAsc(companyId).stream()
+    if (!companies.existsById(companyId)) {
+      return Map.of();
+    }
+    return cache.loadUnitTree(companyId).items().stream()
         .collect(
             Collectors.toUnmodifiableMap(
-                u -> u.getCode().toLowerCase(Locale.ROOT), Unit::getId, (a, b) -> a));
+                u -> u.code().toLowerCase(Locale.ROOT),
+                OrganizationCache.CachedUnit::id,
+                (a, b) -> a));
   }
 
   @Override
@@ -124,7 +137,8 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Override
   @Transactional(readOnly = true)
   public Optional<String> employeeCodePrefix(UUID companyId) {
-    return companies.findById(companyId).map(Company::getEmployeeCodePrefix);
+    return visibleSettings(companyId)
+        .map(OrganizationCache.CompanySettingsSnapshot::employeeCodePrefix);
   }
 
   @Override
@@ -162,7 +176,7 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Override
   @Transactional(readOnly = true)
   public Optional<List<Integer>> weeklyDaysOff(UUID companyId) {
-    return companies.findById(companyId).map(c -> toDayList(c.getWeeklyDaysOff()));
+    return visibleSettings(companyId).map(OrganizationCache.CompanySettingsSnapshot::daysOffList);
   }
 
   @Override
@@ -183,6 +197,7 @@ class OrganizationFacadeImpl implements OrganizationFacade {
             normalized,
             company.getApprovalReminderHours()));
     companies.saveAndFlush(company);
+    cache.evictCompanySettings(companyId);
     return toDayList(company.getWeeklyDaysOff());
   }
 
@@ -195,7 +210,8 @@ class OrganizationFacadeImpl implements OrganizationFacade {
   @Override
   @Transactional(readOnly = true)
   public Optional<Integer> approvalReminderHours(UUID companyId) {
-    return companies.findById(companyId).map(Company::getApprovalReminderHours);
+    return visibleSettings(companyId)
+        .map(OrganizationCache.CompanySettingsSnapshot::approvalReminderHours);
   }
 
   @Override
@@ -227,7 +243,15 @@ class OrganizationFacadeImpl implements OrganizationFacade {
             company.getWeeklyDaysOff(),
             hours));
     companies.saveAndFlush(company);
+    cache.evictCompanySettings(companyId);
     return company.getApprovalReminderHours();
+  }
+
+  private Optional<OrganizationCache.CompanySettingsSnapshot> visibleSettings(UUID companyId) {
+    if (!companies.existsById(companyId)) {
+      return Optional.empty();
+    }
+    return Optional.ofNullable(cache.loadCompanySettings(companyId));
   }
 
   private static List<Integer> toDayList(short[] raw) {

@@ -3,7 +3,7 @@ title: Module document
 category: reference
 status: active
 owner: backend
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Module `document` (`vn.hrmpig.document`)
 
@@ -36,8 +36,8 @@ Lưu trữ và quản lý giấy tờ nhân viên trên kho S3 tương thích **
 
 ## 5. Điểm dễ sai
 - Giới hạn 200 MB (ADR-0023) kiểm tra ở client (`MAX_DOCUMENT_BYTES`), `FileValidator` (`app.document.max-file-size`, biến `DOC_MAX_FILE_SIZE`) và `GlobalExceptionHandler` (`MaxUploadSizeExceededException` → `400 DOC_FILE_TOO_LARGE`). Spring multipart (201/202 MB) và nginx `client_max_body_size 202m` phải lớn hơn giới hạn này, nếu không người dùng nhận 413.
-- Upload/tải về xử lý dạng luồng (`UploadSource`, `UploadSteps`, `FileStoragePort.open`): không gọi `getBytes()`/`readAllBytes()` trên file người dùng. Loại file nhận diện bằng nội dung (`FileSignature`, `ZipContentDetector` cho OOXML/ODF, kiểm văn bản cho TXT/CSV); danh sách định dạng ở `MagicBytesDetector.ALLOWED_FORMATS` và `DOCUMENT_ACCEPT` (frontend) phải khớp nhau.
+- Upload/tải về xử lý dạng luồng (`UploadSource`, `UploadSteps`, `FileStoragePort.open`): không gọi `getBytes()`/`readAllBytes()` trên file người dùng. Luồng `validate → ClamAV → S3 put → tx.execute(persist)` được hợp nhất trong `FileUploadPipeline` (TASK-093) cho `EmployeeDocumentService`, `LibraryDocumentService` và `AttachmentService`, đảm bảo toàn bộ I/O mạng chạy ngoài DB TX và tự động gọi `storage.delete` dọn object S3 mồ côi khi bước lưu DB thất bại; `AttachmentService.delete` đăng ký `TransactionSynchronization.afterCommit()` nếu đang ở trong TX ngoài. Loại file nhận diện bằng nội dung (`FileSignature`, `ZipContentDetector` cho OOXML/ODF, kiểm văn bản cho TXT/CSV); danh sách định dạng ở `MagicBytesDetector.ALLOWED_FORMATS` và `DOCUMENT_ACCEPT` (frontend) phải khớp nhau.
 - Chạy trong Docker: backend cần `CLAMAV_HOST=clamav`, `S3_ENDPOINT=http://garage:3900` và khoá S3 (`compose.yaml`); `clamd` cần `StreamMaxLength` ≥ 210M.
 - `ClamAvScanner` chạy **fail-closed**: nếu `clamd` không kết nối được sẽ từ chối tải lên (`503 DOC_VIRUS_SCAN_UNAVAILABLE`) và không lưu file vào Garage.
-- Quét hết hạn bỏ qua bản ghi có `expires_at IS NULL` và ghi `expiry_notified_at` để không gửi lặp trong cửa sổ 30 ngày.
+- Quét hết hạn bỏ qua bản ghi có `expires_at IS NULL` và ghi `expiry_notified_at` để không gửi lặp trong cửa sổ 30 ngày. Cả `DocumentExpiryService.scheduledScan` (`document:expiry-scan`, 08:00 giờ VN) và `DocumentTrashService.scheduledPurge` (`document:trash-purge`, 02:30 giờ VN) đều chạy dưới `@SchedulerLock` và múi giờ `Asia/Ho_Chi_Minh` (TASK-093).
 - **Giới hạn giấy tờ không bắt buộc sau 2 năm nghỉ việc (`BR-43`, `ADR-0015`, TASK-073):** Với tài liệu có `mandatory = false` của nhân viên `TERMINATED` đã qua `leaving_on + 2 năm` (giờ VN, đọc qua `EmployeeScopeLookup`), `DocumentAccessGuard` và `EmployeeDocumentService` chỉ cho phép Quản trị dữ liệu (`PRIVACY:VIEW`, không phải `SYSTEM_ADMIN`) có `DOCUMENTS:VIEW` xem/tải/xoá; các vai trò khác nhận `canAccess = false` trong danh sách và `403 DOC_RETENTION_RESTRICTED` khi gọi `download-url`, `/content` hoặc `DELETE`. Giấy tờ `mandatory = true` (`CONTRACT_SCAN`, `DECISION`) và hồ sơ nghỉ ≤ 2 năm không bị giới hạn thêm.

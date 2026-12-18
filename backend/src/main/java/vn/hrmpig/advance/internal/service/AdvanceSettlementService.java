@@ -11,7 +11,9 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.advance.internal.dto.AdvanceDetailResponse;
 import vn.hrmpig.advance.internal.dto.AdvanceReceiptResponse;
@@ -54,6 +56,8 @@ public class AdvanceSettlementService {
   private final AttachmentFacade attachments;
   private final AssetFacade assets;
   private final ApplicationEventPublisher events;
+  private final TransactionTemplate readOnlyTx;
+  private final TransactionTemplate writeTx;
   private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
@@ -67,6 +71,7 @@ public class AdvanceSettlementService {
       AttachmentFacade attachments,
       AssetFacade assets,
       ApplicationEventPublisher events,
+      PlatformTransactionManager txManager,
       Clock clock) {
     this.advances = advances;
     this.lines = lines;
@@ -77,72 +82,131 @@ public class AdvanceSettlementService {
     this.attachments = attachments;
     this.assets = assets;
     this.events = events;
+    this.readOnlyTx = new TransactionTemplate(txManager);
+    this.readOnlyTx.setReadOnly(true);
+    this.writeTx = new TransactionTemplate(txManager);
     this.clock = clock;
   }
 
-  /** Uploads and virus-scans a receipt file (JPG/PNG/PDF <= 10 MB) for an advance. */
-  @Transactional
+  /**
+   * Uploads and virus-scans a receipt file (JPG/PNG/PDF <= 10 MB) for an advance. Validates file
+   * size before reading bytes and keeps ClamAV/S3 I/O completely outside DB transactions/row locks.
+   */
   public AdvanceReceiptResponse uploadReceipt(UUID advanceId, MultipartFile file) {
     CallerAccess caller = guard.caller();
-    Advance advance = advanceService.lockById(advanceId);
-    guard.checkSubmitter(caller, advance);
-    if (!AdvanceRules.canSubmitSettlement(advance.getStatus())) {
-      throw new BusinessException(
-          AdvanceErrorCode.ADVANCE_INVALID_STATE, "Receipts can only be uploaded while DISBURSED");
-    }
-    byte[] bytes;
-    try {
-      bytes = file.getBytes();
-    } catch (IOException e) {
-      throw new BusinessException(
-          AdvanceErrorCode.ADVANCE_INVALID_RECEIPT, "Cannot read the uploaded receipt");
-    }
+    validateReceiptSize(file);
+    UUID companyId =
+        readOnlyTx.execute(status -> {
+          Advance advance =
+              advances
+                  .findById(advanceId)
+                  .orElseThrow(() ->
+                      new BusinessException(
+                          AdvanceErrorCode.ADVANCE_NOT_FOUND, "Advance not found"));
+          guard.checkSubmitter(caller, advance);
+          if (!AdvanceRules.canSubmitSettlement(advance.getStatus())) {
+            throw new BusinessException(
+                AdvanceErrorCode.ADVANCE_INVALID_STATE,
+                "Receipts can only be uploaded while DISBURSED");
+          }
+          return advance.getCompanyId();
+        });
+    byte[] bytes = readReceiptBytes(file);
     AttachmentFacade.StoredAttachment stored =
         attachments.store(
-            advance.getCompanyId(),
+            companyId,
             "advance",
             file.getOriginalFilename(),
             bytes,
             RECEIPT_TYPES,
             RECEIPT_MAX_BYTES);
-    AdvanceReceipt receipt =
-        receipts.save(
-            new AdvanceReceipt(
-                UUID.randomUUID(),
-                orgs.groupId(),
-                advance.getCompanyId(),
-                advance.getId(),
-                stored.id(),
-                stored.originalName(),
-                stored.contentType(),
-                stored.sizeBytes(),
-                caller.accountId(),
-                Instant.now(clock)));
-    return new AdvanceReceiptResponse(
-        receipt.getAttachmentId(),
-        receipt.getOriginalName(),
-        receipt.getContentType(),
-        receipt.getSizeBytes());
+    return persistReceiptOrCleanup(advanceId, caller, stored);
   }
 
-  /** Reads receipt bytes if caller is allowed to view the advance. */
-  @Transactional(readOnly = true)
+  /** Reads receipt bytes if caller is allowed to view the advance; S3 I/O runs outside DB TX. */
   public AttachmentFacade.AttachmentContent readReceipt(UUID advanceId, UUID attachmentId) {
     CallerAccess caller = guard.caller();
-    Advance advance =
-        advances
-            .findById(advanceId)
-            .orElseThrow(() ->
-                new BusinessException(AdvanceErrorCode.ADVANCE_NOT_FOUND, "Advance not found"));
-    guard.checkView(caller, advance, false);
-    receipts
-        .findByAdvanceIdAndAttachmentId(advanceId, attachmentId)
-        .orElseThrow(() ->
-            new BusinessException(AdvanceErrorCode.ADVANCE_RECEIPT_NOT_FOUND, "Receipt not found"));
+    readOnlyTx.executeWithoutResult(status -> {
+      Advance advance =
+          advances
+              .findById(advanceId)
+              .orElseThrow(() ->
+                  new BusinessException(AdvanceErrorCode.ADVANCE_NOT_FOUND, "Advance not found"));
+      guard.checkView(caller, advance, false);
+      receipts
+          .findByAdvanceIdAndAttachmentId(advanceId, attachmentId)
+          .orElseThrow(() ->
+              new BusinessException(
+                  AdvanceErrorCode.ADVANCE_RECEIPT_NOT_FOUND, "Receipt not found"));
+    });
     return attachments
         .read(attachmentId)
         .orElseThrow(() ->
             new BusinessException(AdvanceErrorCode.ADVANCE_RECEIPT_NOT_FOUND, "Receipt not found"));
+  }
+
+  private static void validateReceiptSize(MultipartFile file) {
+    if (file == null || file.isEmpty()) {
+      throw new BusinessException(
+          AdvanceErrorCode.ADVANCE_INVALID_RECEIPT, "Receipt file is required");
+    }
+    if (file.getSize() > RECEIPT_MAX_BYTES) {
+      throw new BusinessException(
+          AdvanceErrorCode.ADVANCE_RECEIPT_TOO_LARGE, "Receipt exceeds maximum size of 10 MB");
+    }
+  }
+
+  private static byte[] readReceiptBytes(MultipartFile file) {
+    try {
+      return file.getBytes();
+    } catch (IOException e) {
+      throw new BusinessException(
+          AdvanceErrorCode.ADVANCE_INVALID_RECEIPT, "Cannot read the uploaded receipt");
+    }
+  }
+
+  private AdvanceReceiptResponse persistReceiptOrCleanup(
+      UUID advanceId, CallerAccess caller, AttachmentFacade.StoredAttachment stored) {
+    try {
+      return writeTx.execute(status -> {
+        Advance locked = advanceService.lockById(advanceId);
+        guard.checkSubmitter(caller, locked);
+        if (!AdvanceRules.canSubmitSettlement(locked.getStatus())) {
+          throw new BusinessException(
+              AdvanceErrorCode.ADVANCE_INVALID_STATE,
+              "Receipts can only be uploaded while DISBURSED");
+        }
+        AdvanceReceipt receipt =
+            receipts.save(
+                new AdvanceReceipt(
+                    UUID.randomUUID(),
+                    orgs.groupId(),
+                    locked.getCompanyId(),
+                    locked.getId(),
+                    stored.id(),
+                    stored.originalName(),
+                    stored.contentType(),
+                    stored.sizeBytes(),
+                    caller.accountId(),
+                    Instant.now(clock)));
+        return new AdvanceReceiptResponse(
+            receipt.getAttachmentId(),
+            receipt.getOriginalName(),
+            receipt.getContentType(),
+            receipt.getSizeBytes());
+      });
+    } catch (RuntimeException ex) {
+      deleteAttachmentQuietly(stored.id(), ex);
+      throw ex;
+    }
+  }
+
+  private void deleteAttachmentQuietly(UUID attachmentId, RuntimeException primary) {
+    try {
+      attachments.delete(attachmentId);
+    } catch (RuntimeException cleanupEx) {
+      primary.addSuppressed(cleanupEx);
+    }
   }
 
   /** Submits or resubmits settlement lines (submitter only while DISBURSED, AC7, AC10, AC11). */

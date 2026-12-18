@@ -1,6 +1,7 @@
 package vn.hrmpig.shared.internal.config;
 
 import java.time.Duration;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.modulith.events.FailedEventPublications;
@@ -37,7 +38,8 @@ class OutboxRetryConfig {
   @Scheduled(
       initialDelayString = "${app.outbox.retry-interval:PT5M}",
       fixedDelayString = "${app.outbox.retry-interval:PT5M}")
-  void resubmit() {
+  @SchedulerLock(name = "shared:outbox-retry", lockAtMostFor = "PT4M", lockAtLeastFor = "PT10S")
+  public void resubmit() {
     failed.resubmit(
         ResubmissionOptions.defaults()
             .withMinAge(minAge)

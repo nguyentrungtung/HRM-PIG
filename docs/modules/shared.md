@@ -63,15 +63,12 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
 - Mật khẩu: Argon2id sau `DelegatingPasswordEncoder` (tiền tố `{argon2}`), mặc định m = 19 MiB, t = 2, p = 1.
 
 ## Cache, Redis, outbox, thời gian
-- Một `CacheManager` duy nhất (ADR-0011): Redis, giá trị JSON, TTL và công tắc theo từng cache trong `app.cache.*`;
-  `app.cache.enabled=false` biến mọi cache thành no-op. Tên cache chỉ khai ở `CacheNames`: `role-permissions` (đang dùng),
-  `org-unit-tree`, `company-settings`, `leave-types` (đã khai, chưa dùng).
-- Mọi tiền tố khoá Redis ở `RedisKeys`: `hrm:cache:`, `hrm:session`, `jobs:`, `lock:`, `hrm:pubsub:`.
+- Một `CacheManager` duy nhất (ADR-0011): Redis bật `.transactionAware()` (chỉ ghi/evict sau commit), giá trị JSON qua Jackson 3 (`BasicPolymorphicTypeValidator` cho phép `vn.hrmpig.`, `java.util.`, `java.time.`, `java.math.`, `java.lang.`), TTL và công tắc theo từng cache trong `app.cache.*`; `app.cache.enabled=false` biến mọi cache thành no-op. Cả 4 cache trong `CacheNames` đều đã nối (`TASK-093`): `role-permissions` (15m, `AccessService`), `org-unit-tree` (30m, `OrganizationCache`), `company-settings` (30m, `OrganizationCache`), `leave-types` (1h, `LeavePolicyCache`). Redis trên dev/staging/prod dùng `--maxmemory-policy volatile-lru` (prod `384mb` trong limit `512m`) để không thu hồi tập `hrm:session:index:*` không TTL (`ADR-0004`).
+- Hibernate JDBC batching (`application.yml`, `TASK-093`): bật `jdbc.batch_size: 50`, `jdbc.batch_versioned_data: true`, `order_inserts: true`, `order_updates: true` (mọi entity đều dùng UUIDv7, 0 `IDENTITY`).
+- Mọi tiền tố khoá Redis ở `RedisKeys`: `hrm:cache:`, `hrm:session`, `jobs:`, `lock:`, `hrm:pubsub:`. Mọi tác vụ `@Scheduled` dùng chung (13/14, kể cả `OutboxRetryConfig.resubmit`) đều gắn `@SchedulerLock` tên duy nhất (`SchedulerLockConfig`, `SchedulerLockAuditTest`) và cron cố định `zone = "Asia/Ho_Chi_Minh"`; ngoại lệ duy nhất là `NotificationSseRegistry.sendHeartbeats` (socket cục bộ từng JVM, `ADR-0024`).
 - `RedisPubSub` (`shared/redis/`, `TASK-088`, `ADR-0024`): cổng phát/nghe Redis Pub/Sub dùng chung (`StringRedisTemplate` + `RedisMessageListenerContainer`) giúp module nghiệp vụ (như `notification`) quạt tin đa instance mà vẫn giữ quy tắc `ArchitectureTest.redisOnlyInShared`.
 - `RedisStreamQueue` / `SpringRedisStreamQueue` (`shared/redis/`, `TASK-076`, `ADR-0005`): hàng đợi Redis Streams dùng chung (`jobs:<stream>`, consumer group `hrm`, cấu hình `app.redis.streams.*`) hỗ trợ `XGROUP CREATE ... MKSTREAM`, `XREADGROUP`, `XACK`, thử lại giãn cách luỹ thừa tới `max-retries` (mặc định 5) rồi chuyển `jobs:dead` kèm callback `onDeadLetter`, và đóng vòng lặp sạch khi `@PreDestroy` / `DisposableBean`.
-- Outbox (Spring Modulith, ADR-0005): listener `@ApplicationModuleListener` chạy sau commit trên executor riêng, nên SMTP chậm
-  không giữ request; sự kiện có listener lỗi nằm lại `event_publication` và được gửi lại theo `app.outbox.*`
-  (`OutboxRetryConfig`), ngoài lần gửi lại khi khởi động.
+- Outbox (Spring Modulith, ADR-0005): các listener gửi email (`NotificationEmailListener`, `AdvanceMailer`, `InvitationMailer`, `LoginAlertMailer`) dùng `@ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)` (`TASK-093`) để chạy SMTP hoàn toàn ngoài giao dịch DB (tránh giữ HikariPool tới 15 s/email), chỉ mở `TransactionTemplate` ngắn cho đọc/ghi DB; sự kiện lỗi vẫn ở lại `event_publication` (`FAILED`) và được `OutboxRetryConfig.resubmit()` (dưới ShedLock `shared:outbox-retry`) gửi lại theo `app.outbox.*`.
 - Thời gian: tiêm `Clock` (`ClockConfig`), không gọi `now()` trực tiếp.
 - Nhập Excel (`shared/excel/ExcelImports`, `TASK-067`): ô công thức (`CellType.FORMULA`) đọc giá trị đã lưu trong tệp (cached result, không chạy `FormulaEvaluator`); ô công thức lỗi hoặc chưa có giá trị lưu được coi là trống.
 

@@ -17,6 +17,9 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.identity.IdentityFacade;
 import vn.hrmpig.notification.internal.entity.Notification;
 import vn.hrmpig.notification.internal.repository.NotificationRepository;
@@ -43,6 +46,8 @@ class NotificationEmailListener {
   private final CurrentTenant tenant;
   private final ObjectProvider<JavaMailSender> mailSender;
   private final EntityManager entityManager;
+  private final TransactionTemplate readOnlyTx;
+  private final TransactionTemplate writeTx;
   private final Clock clock;
   private final String mailFrom;
   private final String publicUrl;
@@ -56,6 +61,7 @@ class NotificationEmailListener {
       CurrentTenant tenant,
       ObjectProvider<JavaMailSender> mailSender,
       EntityManager entityManager,
+      PlatformTransactionManager txManager,
       Clock clock,
       @Value("${app.identity.mail-from:HRM <no-reply@hrm.local>}") String mailFrom,
       @Value("${app.identity.public-url:http://127.0.0.1:8081}") String publicUrl) {
@@ -66,12 +72,15 @@ class NotificationEmailListener {
     this.tenant = tenant;
     this.mailSender = mailSender;
     this.entityManager = entityManager;
+    this.readOnlyTx = new TransactionTemplate(txManager);
+    this.readOnlyTx.setReadOnly(true);
+    this.writeTx = new TransactionTemplate(txManager);
     this.clock = clock;
     this.mailFrom = mailFrom;
     this.publicUrl = publicUrl;
   }
 
-  @ApplicationModuleListener
+  @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
   void on(NotificationEmailRequested event) {
     if (event.notificationIds().isEmpty()) {
       return;
@@ -81,18 +90,23 @@ class NotificationEmailListener {
       return;
     }
     TenantContext context = TenantContext.companies(orgs.groupId(), Set.of(event.companyId()));
-    tenant.runAs(
-        context,
-        () -> {
-          TenantSessions.apply(entityManager, context);
-          List<PendingMail> pending = loadPending(event.notificationIds());
-          for (PendingMail item : pending) {
-            sendOne(sender, item);
-          }
-        });
+    List<PendingMail> pending =
+        tenant.callAs(
+            context,
+            () ->
+                readOnlyTx.execute(status -> {
+                  TenantSessions.apply(entityManager, context);
+                  return loadPending(event.notificationIds());
+                }));
+    if (pending == null || pending.isEmpty()) {
+      return;
+    }
+    for (PendingMail item : pending) {
+      sendOne(sender, context, item);
+    }
   }
 
-  private void sendOne(JavaMailSender sender, PendingMail item) {
+  private void sendOne(JavaMailSender sender, TenantContext context, PendingMail item) {
     SimpleMailMessage message = new SimpleMailMessage();
     message.setFrom(mailFrom);
     message.setTo(item.to());
@@ -104,7 +118,13 @@ class NotificationEmailListener {
       LOG.warn("Skipping invalid notification e-mail notificationId={}", item.id(), ex);
       return;
     }
-    notificationService.markEmailSent(item.id(), clock.instant());
+    tenant.runAs(
+        context,
+        () ->
+            writeTx.executeWithoutResult(status -> {
+              TenantSessions.apply(entityManager, context);
+              notificationService.markEmailSent(item.id(), clock.instant());
+            }));
   }
 
   private List<PendingMail> loadPending(List<UUID> notificationIds) {

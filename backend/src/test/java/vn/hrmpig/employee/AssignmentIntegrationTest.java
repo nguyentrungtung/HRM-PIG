@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +37,8 @@ import vn.hrmpig.support.IntegrationTestSupport;
     })
 class AssignmentIntegrationTest extends IntegrationTestSupport {
 
-  private static final LocalDate TODAY = LocalDate.now();
+  private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+  private static final LocalDate TODAY = LocalDate.now(VN_ZONE);
 
   @LocalServerPort private int port;
   @Autowired private AccountRepository accounts;

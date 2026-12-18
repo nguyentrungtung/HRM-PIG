@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -62,8 +63,9 @@ public class LeavingScheduler {
     this.clock = clock;
   }
 
-  /** Daily run (default 00:05 Vietnam time). */
+  /** Daily run (default 00:05 Vietnam time) under ShedLock. */
   @Scheduled(cron = "${app.employee.leaving-cron:0 5 0 * * *}", zone = ZONE)
+  @SchedulerLock(name = "employee:leaving-apply", lockAtMostFor = "PT10M", lockAtLeastFor = "PT10S")
   public void scheduledRun() {
     applyDue(LocalDate.now(clock.withZone(ZoneId.of(ZONE))));
   }

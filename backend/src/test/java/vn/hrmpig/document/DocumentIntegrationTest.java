@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -230,7 +231,7 @@ class DocumentIntegrationTest extends IntegrationTestSupport {
     UUID certTypeId = findTypeId(types, "CERTIFICATE");
     UUID degreeTypeId = findTypeId(types, "DEGREE");
 
-    LocalDate today = LocalDate.now();
+    LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
     LocalDate in20Days = today.plusDays(20);
     HttpResponse<String> expiringUpload =
         admin.postMultipart(
@@ -294,7 +295,8 @@ class DocumentIntegrationTest extends IntegrationTestSupport {
                 .statusCode())
         .isEqualTo(201);
 
-    assertThat(expiryService.scanExpiringDocuments(LocalDate.now())).isZero();
+    assertThat(expiryService.scanExpiringDocuments(LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"))))
+        .isZero();
     verifyNoInteractions(mail);
   }
 

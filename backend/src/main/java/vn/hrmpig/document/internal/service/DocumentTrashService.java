@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -167,8 +168,9 @@ public class DocumentTrashService {
     deleteUnreferencedS3Objects(refsToDelete);
   }
 
-  /** Daily scheduled job purging documents deleted more than 30 days ago. */
-  @Scheduled(cron = "${app.document.trash-purge-cron:0 30 2 * * *}")
+  /** Daily scheduled job (02:30 Vietnam time) under ShedLock purging trash older than 30 days. */
+  @Scheduled(cron = "${app.document.trash-purge-cron:0 30 2 * * *}", zone = "Asia/Ho_Chi_Minh")
+  @SchedulerLock(name = "document:trash-purge", lockAtMostFor = "PT10M", lockAtLeastFor = "PT10S")
   public void scheduledPurge() {
     purgeExpiredTrash(Instant.now(clock));
   }

@@ -6,9 +6,12 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import vn.hrmpig.support.IntegrationTestSupport;
@@ -18,6 +21,7 @@ import vn.hrmpig.support.IntegrationTestSupport;
 class ApplicationIntegrationTest extends IntegrationTestSupport {
 
   @LocalServerPort private int port;
+  @Autowired private Environment environment;
 
   @Test
   void startsAndServesHealth() throws Exception {
@@ -42,5 +46,44 @@ class ApplicationIntegrationTest extends IntegrationTestSupport {
     }
     assertThat(response.statusCode()).isEqualTo(200);
     assertThat(response.body()).contains("\"status\":\"ok\"");
+  }
+
+  @Test
+  void enablesHibernateBatchingAndHotQueryIndexes() {
+    assertThat(environment.getProperty("spring.jpa.properties.hibernate.jdbc.batch_size"))
+        .isEqualTo("50");
+    assertThat(environment.getProperty("spring.jpa.properties.hibernate.jdbc.batch_versioned_data"))
+        .isEqualTo("true");
+    assertThat(environment.getProperty("spring.jpa.properties.hibernate.order_inserts"))
+        .isEqualTo("true");
+    assertThat(environment.getProperty("spring.jpa.properties.hibernate.order_updates"))
+        .isEqualTo("true");
+
+    JdbcTemplate owner =
+        new JdbcTemplate(
+            new DriverManagerDataSource(
+                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
+    Integer applied =
+        owner.queryForObject(
+            "select count(*) from flyway_schema_history where script = ? and success",
+            Integer.class,
+            "V202612171200__perf_hot_query_indexes.sql");
+    assertThat(applied).isEqualTo(1);
+
+    List<String> indexes =
+        owner.queryForList(
+            "select indexname from pg_indexes where schemaname = 'public'"
+                + " and indexname in ("
+                + "'ix_att_punch_company_work_date',"
+                + "'ix_wf_request_company_status_from',"
+                + "'ix_wf_request_step_pending_reminder',"
+                + "'ix_ntf_notification_announcement_recipient')",
+            String.class);
+    assertThat(indexes)
+        .containsExactlyInAnyOrder(
+            "ix_att_punch_company_work_date",
+            "ix_wf_request_company_status_from",
+            "ix_wf_request_step_pending_reminder",
+            "ix_ntf_notification_announcement_recipient");
   }
 }

@@ -2,6 +2,7 @@ package vn.hrmpig.identity.internal.service;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.identity.internal.entity.Account;
@@ -33,7 +34,8 @@ class Invitations {
 
   /**
    * Revokes earlier links and stores a new one (hash only); returns the raw token for the e-mail.
-   * Called by the mailer inside its transaction: a failed e-mail rolls the new token back.
+   * Called by the mailer in a short transaction before SMTP; if SMTP fails, the mailer revokes only
+   * this token's hash via {@link #revokeTokenHash(String)}.
    */
   String issue(Account account) {
     revoke(account);
@@ -45,6 +47,15 @@ class Invitations {
             OneTimeTokens.hash(token),
             clock.instant().plus(TTL)));
     return token;
+  }
+
+  /**
+   * Revokes only the specific unused token matching {@code tokenHash}, so an overlapping resend
+   * that already succeeded with a newer token is never invalidated.
+   */
+  void revokeTokenHash(String tokenHash) {
+    Instant now = clock.instant();
+    tokens.findByTokenHash(tokenHash).filter(t -> t.isUsable(now)).ifPresent(t -> t.use(now));
   }
 
   private void revoke(Account account) {

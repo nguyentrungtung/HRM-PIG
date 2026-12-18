@@ -7,6 +7,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -466,7 +467,7 @@ class EmployeeIntegrationTest extends IntegrationTestSupport {
   /** The manager changes through a transfer (TASK-018): same unit and title, effective today. */
   private Map<String, Object> managedBy(String managerId) {
     Map<String, Object> transfer = new LinkedHashMap<>();
-    transfer.put("effectiveDate", LocalDate.now().toString());
+    transfer.put("effectiveDate", LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).toString());
     transfer.put("unitId", sales);
     transfer.put("jobTitle", "Nhân viên");
     transfer.put("managerId", managerId);

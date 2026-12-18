@@ -29,13 +29,18 @@ public class CompanyService {
   private static final UUID NO_ID = new UUID(0L, 0L);
 
   private final CompanyRepository companies;
+  private final OrganizationCache cache;
   private final CurrentTenant currentTenant;
   private final ApplicationEventPublisher events;
 
-  /** Wires the repository, the tenant context and the event publisher. */
+  /** Wires the repository, cache proxy, the tenant context and the event publisher. */
   public CompanyService(
-      CompanyRepository companies, CurrentTenant currentTenant, ApplicationEventPublisher events) {
+      CompanyRepository companies,
+      OrganizationCache cache,
+      CurrentTenant currentTenant,
+      ApplicationEventPublisher events) {
     this.companies = companies;
+    this.cache = cache;
     this.currentTenant = currentTenant;
     this.events = events;
   }
@@ -46,10 +51,24 @@ public class CompanyService {
     return companies.findAllByOrderByNameAsc().stream().map(CompanyService::toResponse).toList();
   }
 
-  /** One visible company; 404 for unknown or invisible ids alike. */
+  /** One visible company; 404 for unknown or invisible ids alike (RLS checked before cache). */
   @Transactional(readOnly = true)
   public CompanyResponse get(UUID id) {
-    return toResponse(load(id));
+    if (!companies.existsById(id)) {
+      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
+    }
+    OrganizationCache.CompanySettingsSnapshot snapshot = cache.loadCompanySettings(id);
+    if (snapshot == null) {
+      throw new BusinessException(CommonErrorCode.NOT_FOUND, "Company not found");
+    }
+    return new CompanyResponse(
+        snapshot.id(),
+        snapshot.code(),
+        snapshot.name(),
+        snapshot.employeeCodePrefix(),
+        snapshot.daysOffList(),
+        snapshot.approvalReminderHours(),
+        snapshot.version());
   }
 
   /** Creates a company of the caller's group with the defaults of Q5; announces it (TASK-015). */
@@ -62,6 +81,7 @@ public class CompanyService {
     CompanySettings settings = settings(request, DEFAULT_DAYS_OFF, DEFAULT_REMINDER_HOURS);
     checkUnique(settings, NO_ID);
     Company company = companies.saveAndFlush(new Company(groupId, settings));
+    cache.evictCompanySettings(company.getId());
     events.publishEvent(new CompanyCreated(company.getId(), groupId));
     return toResponse(company);
   }
@@ -75,7 +95,9 @@ public class CompanyService {
     CompanySettings settings = settings(request, daysOff, company.getApprovalReminderHours());
     checkUnique(settings, id);
     company.apply(settings);
-    return toResponse(companies.saveAndFlush(company));
+    CompanyResponse updated = toResponse(companies.saveAndFlush(company));
+    cache.evictCompanySettings(id);
+    return updated;
   }
 
   /** Locks a visible company before its unit tree changes (SOLUTION §7b); 404 when invisible. */

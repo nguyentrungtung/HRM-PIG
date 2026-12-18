@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.cache.CacheManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -28,7 +29,11 @@ import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.leave.internal.service.LeavePolicyService;
 import vn.hrmpig.organization.OrganizationFacade;
+import vn.hrmpig.shared.cache.CacheNames;
+import vn.hrmpig.shared.tenant.CurrentTenant;
+import vn.hrmpig.shared.tenant.TenantContext;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
 
@@ -51,6 +56,9 @@ class LeaveIntegrationTest extends IntegrationTestSupport {
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private JsonMapper json;
   @Autowired private OrganizationFacade organization;
+  @Autowired private CacheManager cacheManager;
+  @Autowired private LeavePolicyService leavePolicyService;
+  @Autowired private CurrentTenant currentTenant;
   @MockitoBean private JavaMailSender mail;
 
   private final List<ApiClient> clients = new ArrayList<>();
@@ -273,6 +281,46 @@ class LeaveIntegrationTest extends IntegrationTestSupport {
 
     assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
     assertThat(stale.statusCode()).as(stale.body()).isEqualTo(409);
+  }
+
+  @Test
+  void cachesLeavePolicyAndEvictsOnUpdate() {
+    String companyA = createCompany();
+    String companyB = createCompany();
+    ApiClient hrA = userWithRole(companyA, "HR", null);
+    final ApiClient hrB = userWithRole(companyB, "HR", null);
+
+    HttpResponse<String> initial = hrA.get("/api/v1/companies/" + companyA + "/leave-policy");
+    assertThat(initial.statusCode()).isEqualTo(200);
+    assertThat(read(initial).get("baseDays").asString()).isEqualTo("12.0");
+    assertThat(cacheManager.getCache(CacheNames.LEAVE_TYPES).get(UUID.fromString(companyA)))
+        .isNotNull();
+
+    Map<String, Object> updatedBody =
+        Map.of(
+            "baseDays", "15.5",
+            "seniorityBonusDays", "1.0",
+            "seniorityStepYears", 5,
+            "accrueMonthly", true,
+            "carryOverExpiryMonth", 3,
+            "carryOverExpiryDay", 31,
+            "version", 0);
+    HttpResponse<String> updated =
+        hrA.put("/api/v1/companies/" + companyA + "/leave-policy", write(updatedBody));
+    assertThat(updated.statusCode()).as(updated.body()).isEqualTo(200);
+
+    HttpResponse<String> afterUpdate = hrA.get("/api/v1/companies/" + companyA + "/leave-policy");
+    assertThat(afterUpdate.statusCode()).isEqualTo(200);
+    assertThat(read(afterUpdate).get("baseDays").asString()).isEqualTo("15.5");
+    currentTenant.runAs(
+        TenantContext.wholeGroup(organization.groupId()),
+        () ->
+            assertThat(leavePolicyService.specFor(UUID.fromString(companyA)).baseDays())
+                .isEqualByComparingTo("15.5"));
+
+    // Cross-company caller must remain denied even while companyA's policy is warm in Redis cache
+    assertThat(hrB.get("/api/v1/companies/" + companyA + "/leave-policy").statusCode())
+        .isEqualTo(403);
   }
 
   // --------------------------------------------------------------------------- helpers

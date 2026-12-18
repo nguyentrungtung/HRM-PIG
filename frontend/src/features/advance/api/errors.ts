@@ -11,6 +11,7 @@ const ERROR_KEYS: Partial<Record<string, string>> = {
   ADVANCE_RECEIPT_OR_REASON_REQUIRED: 'advance.errors.receiptOrReasonRequired',
   ADVANCE_INVALID_EMPLOYEE: 'advance.errors.notEmployee',
   ADVANCE_INVALID_RECEIPT: 'advance.errors.invalidReceipt',
+  ADVANCE_RECEIPT_TOO_LARGE: 'advance.errors.receiptTooLarge',
   ADVANCE_SETTLEMENT_METHOD_REQUIRED: 'advance.errors.settlementMethodRequired',
   ADVANCE_INVALID_PAGE: 'advance.errors.invalidPage',
   DOC_FILE_TOO_LARGE: 'advance.errors.receiptTooLarge',

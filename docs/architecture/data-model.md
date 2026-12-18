@@ -453,3 +453,9 @@ erDiagram
 - `uq_cor_letter_register_year_number` `(register_id, year, number) where number is not null`; `uq_cor_letter_workflow_request` `(workflow_request_id) where workflow_request_id is not null`; `ck_cor_letter_direction_state` ràng buộc trạng thái–số theo hướng đến/đi.
 - `uq_cor_assignment_letter_pos` `(letter_id, position)`; `ix_cor_assignment_overdue` `(due_date) where status = 'PENDING' and reminded_at is null`. Cả 3 bảng bật RLS `app_company_visible`.
 - Quyền & tích hợp: `V202612162000__iam_add_correspondence_permission.sql` thêm `CORRESPONDENCE`; `V202612162010__workflow_add_outgoing_letter_template.sql` mở `OUTGOING_LETTER` trên `wf_request_type`; `V202612162020__correspondence_module.sql` bổ sung `CORRESPONDENCE_ASSIGNED` và `CORRESPONDENCE_REMINDER` vào `ntf_notification.kind`.
+
+### Chỉ mục tối ưu truy vấn nóng (`TASK-093`, `V202612171200__perf_hot_query_indexes.sql`)
+- `ix_att_punch_company_work_date` trên `att_punch (company_id, work_date)`: tăng tốc tổng hợp lượt chấm công toàn công ty khi lập bảng công tháng (`MonthInputs`).
+- `ix_wf_request_company_status_from` trên `wf_request (company_id, status, from_date, submitted_at)`: phục vụ truy vấn đơn đã duyệt / đang chờ theo công ty (`ApprovedRequestReader`).
+- `ix_wf_request_step_pending_reminder` trên `wf_request_step (opened_at) include (request_id) where state = 'PENDING' and reminded_at is null and opened_at is not null`: partial index cho job nhắc duyệt 15 phút/lần (`ApprovalReminderScheduler`, index-only scan).
+- `ix_ntf_notification_announcement_recipient` trên `ntf_notification (announcement_id, recipient_account_id) where announcement_id is not null`: tối ưu tra cứu trạng thái đọc thông báo nội bộ theo người nhận (`AnnouncementQueryService`).

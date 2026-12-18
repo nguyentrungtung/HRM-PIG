@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -60,9 +61,18 @@ public class ApprovalReminderScheduler {
     this.clock = clock;
   }
 
-  /** Periodic reminder scan (every 15 minutes in Vietnam time). */
+  /** Periodic reminder scan (every 15 minutes in Vietnam time) under ShedLock. */
   @Scheduled(cron = "${app.workflow.reminder-cron:0 */15 * * * *}", zone = "Asia/Ho_Chi_Minh")
+  @SchedulerLock(
+      name = "workflow:approval-reminder",
+      lockAtMostFor = "PT10M",
+      lockAtLeastFor = "PT10S")
   public void scheduledRun() {
+    scanDueReminders();
+  }
+
+  /** Scans pending approval steps past their company's reminder hours (callable without lock). */
+  public void scanDueReminders() {
     TenantContext wholeGroup = TenantContext.wholeGroup(organization.groupId());
     Map<UUID, Integer> hoursByCompany =
         tenant.callAs(
