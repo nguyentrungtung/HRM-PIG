@@ -4551,6 +4551,402 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/companies/{companyId}/payroll-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List company monthly payroll runs
+         * @description Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+         */
+        get: operations["listPayrollRuns"];
+        put?: never;
+        /**
+         * Create a payroll run and enqueue calculation
+         * @description Requires PAYROLL:CREATE + SENSITIVE:VIEW (company scope) and a closed timesheet.
+         */
+        post: operations["createPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get payroll run detail and approval timeline
+         * @description Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+         */
+        get: operations["getPayrollRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List paginated payslips in a payroll run
+         * @description Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+         */
+        get: operations["listRunPayslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one employee payslip breakdown for HR
+         * @description Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+         */
+        get: operations["getRunPayslip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update bonus or other deduction and recalculate payslip
+         * @description Requires PAYROLL:UPDATE + SENSITIVE:VIEW on a DRAFT payroll run.
+         */
+        patch: operations["updatePayslipAdjustment"];
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/payslips/{payslipId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download employee payslip PDF for HR
+         * @description Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+         */
+        get: operations["downloadRunPayslipPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/payroll-adjustment-import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download bonus and deduction Excel import template
+         * @description Authenticated Excel template download for payroll adjustments.
+         */
+        get: operations["downloadPayrollAdjustmentTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/adjustments/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import bonus and other deductions from Excel
+         * @description Requires PAYROLL:UPDATE + SENSITIVE:VIEW on a DRAFT run; all-or-nothing.
+         */
+        post: operations["importPayrollAdjustments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enqueue background recalculation for a DRAFT payroll run
+         * @description Requires PAYROLL:UPDATE + SENSITIVE:VIEW (company scope).
+         */
+        post: operations["recalculatePayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit a ready DRAFT payroll run for approval
+         * @description Requires PAYROLL:UPDATE + SENSITIVE:VIEW and configured PAYROLL_RUN route.
+         */
+        post: operations["submitPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a PENDING_APPROVAL payroll run back to DRAFT
+         * @description Requires PAYROLL:UPDATE + SENSITIVE:VIEW (company scope).
+         */
+        post: operations["withdrawPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close an APPROVED payroll run and publish payslips
+         * @description Requires PAYROLL:APPROVE + SENSITIVE:VIEW (company scope).
+         */
+        post: operations["closePayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen a CLOSED payroll run with mandatory reason
+         * @description Requires PAYROLL:APPROVE + SENSITIVE:VIEW and non-blank reason (BR-29).
+         */
+        post: operations["reopenPayrollRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export detailed payroll summary Excel
+         * @description Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+         */
+        get: operations["exportPayrollSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-runs/{runId}/bank-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export bank transfer payout Excel for a CLOSED payroll run
+         * @description Requires PAYROLL:VIEW + SENSITIVE:VIEW and CLOSED status (AC5, BR-29).
+         */
+        get: operations["exportPayrollBankTransfer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-bank-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List company bank payout Excel templates
+         * @description Requires PAYROLL:VIEW + SENSITIVE:VIEW (company scope).
+         */
+        get: operations["listBankExportTemplates"];
+        put?: never;
+        /**
+         * Create a bank payout Excel template
+         * @description Requires PAYROLL:CREATE + SENSITIVE:VIEW (company scope).
+         */
+        post: operations["createBankExportTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{companyId}/payroll-bank-templates/{templateId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update a bank payout Excel template
+         * @description Requires PAYROLL:UPDATE + SENSITIVE:VIEW (company scope).
+         */
+        put: operations["updateBankExportTemplate"];
+        post?: never;
+        /**
+         * Delete a bank payout Excel template
+         * @description Requires PAYROLL:DELETE + SENSITIVE:VIEW (company scope).
+         */
+        delete: operations["deleteBankExportTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List own published payslips
+         * @description Returns only CLOSED payroll runs of the authenticated employee (AC8, AC9, BR-30).
+         */
+        get: operations["listMyPayslips"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-payslips/{payslipId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get own published payslip detail
+         * @description Strictly own CLOSED payslip (403 on other employee, 404 when unclosed).
+         */
+        get: operations["getMyPayslip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/my-payslips/{payslipId}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download own published payslip PDF
+         * @description Generates Unicode Vietnamese PDF of own CLOSED payslip.
+         */
+        get: operations["downloadMyPayslipPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4876,7 +5272,7 @@ export interface components {
          * @description BR-09 template
          * @enum {string}
          */
-        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE" | "OUTGOING_LETTER" | "MEETING_ROOM_BOOKING";
+        RequestTypeTemplate: "ANNUAL_LEAVE" | "UNPAID_LEAVE" | "STATUTORY_LEAVE" | "LATE_EARLY" | "ATTENDANCE_EXPLANATION" | "OVERTIME" | "BUSINESS_TRIP" | "ADVANCE_PURCHASE" | "OUTGOING_LETTER" | "MEETING_ROOM_BOOKING" | "PAYROLL_RUN";
         /** @enum {string} */
         FieldType: "TEXT" | "NUMBER" | "DATE" | "DATE_RANGE" | "SELECT" | "FILE";
         /**
@@ -6722,7 +7118,7 @@ export interface components {
             approvalReminderHours: number;
         };
         /** @enum {string} */
-        NotificationKind: "REQUEST_ASSIGNED" | "REQUEST_REMINDER" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "ANNOUNCEMENT" | "EVENT_REMINDER" | "CORRESPONDENCE_ASSIGNED" | "CORRESPONDENCE_REMINDER";
+        NotificationKind: "REQUEST_ASSIGNED" | "REQUEST_REMINDER" | "REQUEST_APPROVED" | "REQUEST_REJECTED" | "ANNOUNCEMENT" | "EVENT_REMINDER" | "CORRESPONDENCE_ASSIGNED" | "CORRESPONDENCE_REMINDER" | "PAYSLIP_PUBLISHED";
         NotificationResponse: {
             /** Format: uuid */
             id: string;
@@ -7989,6 +8385,252 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @enum {string} */
+        PayrollRunStatus: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "CLOSED";
+        /** @enum {string} */
+        PayrollCalcStatus: "PENDING" | "CALCULATING" | "READY" | "FAILED";
+        /** @enum {string} */
+        BankExportField: "STT" | "EMPLOYEE_CODE" | "FULL_NAME" | "BANK_ACCOUNT" | "BANK_NAME" | "BANK_BRANCH" | "NET_AMOUNT" | "TRANSFER_NOTE" | "UNIT_NAME" | "MONTH";
+        CreatePayrollRunRequest: {
+            month: string;
+        };
+        RunActionRequest: {
+            /** Format: int64 */
+            version?: number | null;
+        };
+        ReopenRunRequest: {
+            /** Format: int64 */
+            version?: number | null;
+            reason: string;
+        };
+        UpdateAdjustmentRequest: {
+            /** Format: int64 */
+            version?: number | null;
+            /** Format: int64 */
+            bonusAmount: number;
+            /** Format: int64 */
+            otherDeductionAmount: number;
+            adjustmentNote?: string | null;
+        };
+        PayrollApprovalStepDto: {
+            position: number;
+            kind: string;
+            state: string;
+            approverNames: string[];
+            decidedByName?: string | null;
+            /** Format: date-time */
+            decidedAt?: string | null;
+            reason?: string | null;
+        };
+        PayrollRunSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            month: string;
+            status: components["schemas"]["PayrollRunStatus"];
+            calcStatus: components["schemas"]["PayrollCalcStatus"];
+            calcGeneration: number;
+            totalEmployees: number;
+            processedEmployees: number;
+            /** Format: int64 */
+            totalGross: number;
+            /** Format: int64 */
+            totalInsurance: number;
+            /** Format: int64 */
+            totalPit: number;
+            /** Format: int64 */
+            totalNet: number;
+            timesheetVersion: number;
+            formulaVersion: number;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            reopenCount: number;
+            /** Format: int64 */
+            version: number;
+        };
+        PayrollRunDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            month: string;
+            status: components["schemas"]["PayrollRunStatus"];
+            calcStatus: components["schemas"]["PayrollCalcStatus"];
+            calcGeneration: number;
+            totalEmployees: number;
+            processedEmployees: number;
+            calcError?: string | null;
+            /** Format: uuid */
+            timesheetId: string;
+            timesheetVersion: number;
+            /** Format: uuid */
+            formulaSetId: string;
+            formulaVersion: number;
+            /** Format: int64 */
+            totalGross: number;
+            /** Format: int64 */
+            totalInsurance: number;
+            /** Format: int64 */
+            totalPit: number;
+            /** Format: int64 */
+            totalNet: number;
+            /** Format: uuid */
+            workflowRequestId?: string | null;
+            submittedByName?: string | null;
+            /** Format: date-time */
+            submittedAt?: string | null;
+            /** Format: date-time */
+            approvedAt?: string | null;
+            closedByName?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            lastRejectionReason?: string | null;
+            lastReopenReason?: string | null;
+            /** Format: date-time */
+            reopenedAt?: string | null;
+            reopenedByName?: string | null;
+            reopenCount: number;
+            /** Format: int64 */
+            version: number;
+            approvalSteps: components["schemas"]["PayrollApprovalStepDto"][];
+        };
+        PayslipLineDto: {
+            code: string;
+            name: string;
+            /** @enum {string} */
+            kind: "TAXABLE_INCOME" | "NON_TAXABLE_INCOME" | "DEDUCTION";
+            displayOrder: number;
+            /** Format: int64 */
+            amount: number;
+        };
+        PayslipSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            payRunId: string;
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            unitName?: string | null;
+            missingSalaryProfile: boolean;
+            standardUnits: number;
+            workUnits: number;
+            paidUnits: number;
+            /** Format: int64 */
+            bonusAmount: number;
+            /** Format: int64 */
+            otherDeductionAmount: number;
+            /** Format: int64 */
+            grossAmount: number;
+            /** Format: int64 */
+            insuranceAmount: number;
+            /** Format: int64 */
+            taxableIncomeAmount: number;
+            /** Format: int64 */
+            pitAmount: number;
+            /** Format: int64 */
+            netAmount: number;
+            adjustmentNote?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        PayslipSummaryPage: {
+            content: components["schemas"]["PayslipSummaryResponse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            totalPages: number;
+        };
+        PayslipDetailResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            payRunId: string;
+            month: string;
+            runStatus: components["schemas"]["PayrollRunStatus"];
+            /** Format: uuid */
+            employeeId: string;
+            employeeCode: string;
+            employeeName: string;
+            unitName?: string | null;
+            missingSalaryProfile: boolean;
+            standardUnits: number;
+            workUnits: number;
+            paidUnits: number;
+            /** Format: int64 */
+            bonusAmount: number;
+            /** Format: int64 */
+            otherDeductionAmount: number;
+            /** Format: int64 */
+            grossAmount: number;
+            /** Format: int64 */
+            insuranceAmount: number;
+            /** Format: int64 */
+            taxableIncomeAmount: number;
+            /** Format: int64 */
+            pitAmount: number;
+            /** Format: int64 */
+            netAmount: number;
+            bankName?: string | null;
+            bankBranch?: string | null;
+            adjustmentNote?: string | null;
+            inputs: {
+                [key: string]: number;
+            };
+            items: components["schemas"]["PayslipLineDto"][];
+            /** Format: int64 */
+            version: number;
+        };
+        MyPayslipSummaryResponse: {
+            /** Format: uuid */
+            id: string;
+            month: string;
+            /** Format: date-time */
+            closedAt?: string | null;
+            standardUnits: number;
+            paidUnits: number;
+            /** Format: int64 */
+            grossAmount: number;
+            /** Format: int64 */
+            insuranceAmount: number;
+            /** Format: int64 */
+            pitAmount: number;
+            /** Format: int64 */
+            netAmount: number;
+        };
+        BankExportColumnDto: {
+            fieldKey: components["schemas"]["BankExportField"];
+            header: string;
+        };
+        SaveBankTemplateRequest: {
+            name: string;
+            bankCode?: string | null;
+            isDefault: boolean;
+            transferNotePattern?: string | null;
+            columns: components["schemas"]["BankExportColumnDto"][];
+            /** Format: int64 */
+            version?: number | null;
+        };
+        BankExportTemplateResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            name: string;
+            bankCode?: string | null;
+            isDefault: boolean;
+            transferNotePattern: string;
+            columns: components["schemas"]["BankExportColumnDto"][];
+            /** Format: int64 */
+            version: number;
+        };
     };
     responses: {
         /** @description Error (RFC 9457 problem details) */
@@ -8000,8 +8642,52 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Payroll run detail */
+        PayrollRunDetailOk: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PayrollRunDetailResponse"];
+            };
+        };
+        /** @description Payslip breakdown detail */
+        PayslipDetailOk: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["PayslipDetailResponse"];
+            };
+        };
+        /** @description Excel workbook (.xlsx) */
+        XlsxFile: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+            };
+        };
+        /** @description PDF document (.pdf) */
+        PdfFile: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/pdf": string;
+            };
+        };
     };
     parameters: {
+        /** @description Company UUID */
+        PayrollCompanyId: string;
+        /** @description Payroll run UUID */
+        PayrollRunId: string;
+        /** @description Payslip UUID */
+        PayrollPayslipId: string;
+        /** @description Bank template UUID */
+        BankTemplateId: string;
         /** @description Month as YYYY-MM */
         Month: string;
         /** @description Zero-based page number */
@@ -15990,6 +16676,577 @@ export interface operations {
                     "application/octet-stream": string;
                 };
             };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listPayrollRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Monthly payroll runs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunSummaryResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePayrollRunRequest"];
+            };
+        };
+        responses: {
+            202: components["responses"]["PayrollRunDetailOk"];
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    getPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PayrollRunDetailOk"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listRunPayslips: {
+        parameters: {
+            query?: {
+                /** @description Employee code or name filter */
+                q?: string;
+                /** @description Zero-based page number */
+                page?: components["parameters"]["Page"];
+                /** @description Page size (at most 100) */
+                size?: components["parameters"]["Size"];
+            };
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payslips page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipSummaryPage"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    getRunPayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+                /** @description Payslip UUID */
+                payslipId: components["parameters"]["PayrollPayslipId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PayslipDetailOk"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    updatePayslipAdjustment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+                /** @description Payslip UUID */
+                payslipId: components["parameters"]["PayrollPayslipId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdjustmentRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["PayslipDetailOk"];
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    downloadRunPayslipPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+                /** @description Payslip UUID */
+                payslipId: components["parameters"]["PayrollPayslipId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PdfFile"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    downloadPayrollAdjustmentTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["XlsxFile"];
+            401: components["responses"]["Problem"];
+        };
+    };
+    importPayrollAdjustments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Import count */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    recalculatePayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunActionRequest"];
+            };
+        };
+        responses: {
+            202: components["responses"]["PayrollRunDetailOk"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    submitPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunActionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["PayrollRunDetailOk"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    withdrawPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunActionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["PayrollRunDetailOk"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    closePayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RunActionRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["PayrollRunDetailOk"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    reopenPayrollRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenRunRequest"];
+            };
+        };
+        responses: {
+            200: components["responses"]["PayrollRunDetailOk"];
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    exportPayrollSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["XlsxFile"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    exportPayrollBankTransfer: {
+        parameters: {
+            query?: {
+                /** @description Optional bank export template id */
+                templateId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Payroll run UUID */
+                runId: components["parameters"]["PayrollRunId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["XlsxFile"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    listBankExportTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bank export templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankExportTemplateResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+        };
+    };
+    createBankExportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBankTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created bank template */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankExportTemplateResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    updateBankExportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Bank template UUID */
+                templateId: components["parameters"]["BankTemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveBankTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description Updated bank template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankExportTemplateResponse"];
+                };
+            };
+            400: components["responses"]["Problem"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+            409: components["responses"]["Problem"];
+            422: components["responses"]["Problem"];
+        };
+    };
+    deleteBankExportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Company UUID */
+                companyId: components["parameters"]["PayrollCompanyId"];
+                /** @description Bank template UUID */
+                templateId: components["parameters"]["BankTemplateId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    listMyPayslips: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Own published payslips */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPayslipSummaryResponse"][];
+                };
+            };
+            401: components["responses"]["Problem"];
+        };
+    };
+    getMyPayslip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payslip UUID */
+                payslipId: components["parameters"]["PayrollPayslipId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PayslipDetailOk"];
+            401: components["responses"]["Problem"];
+            403: components["responses"]["Problem"];
+            404: components["responses"]["Problem"];
+        };
+    };
+    downloadMyPayslipPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Payslip UUID */
+                payslipId: components["parameters"]["PayrollPayslipId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["PdfFile"];
             401: components["responses"]["Problem"];
             403: components["responses"]["Problem"];
             404: components["responses"]["Problem"];

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
@@ -15,14 +16,20 @@ import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.organization.internal.dto.CompanyRequest;
 import vn.hrmpig.organization.internal.service.CompanyService;
 import vn.hrmpig.payroll.internal.dto.TaxTableType;
+import vn.hrmpig.payroll.internal.entity.BankExportTemplate;
 import vn.hrmpig.payroll.internal.entity.EmployeeSalary;
 import vn.hrmpig.payroll.internal.entity.FormulaSet;
 import vn.hrmpig.payroll.internal.entity.OvertimeRate;
+import vn.hrmpig.payroll.internal.entity.PayrollRun;
+import vn.hrmpig.payroll.internal.entity.Payslip;
 import vn.hrmpig.payroll.internal.entity.SalaryValues;
 import vn.hrmpig.payroll.internal.entity.TaxTable;
+import vn.hrmpig.payroll.internal.repository.BankExportTemplateRepository;
 import vn.hrmpig.payroll.internal.repository.EmployeeSalaryRepository;
 import vn.hrmpig.payroll.internal.repository.FormulaSetRepository;
 import vn.hrmpig.payroll.internal.repository.OvertimeRateRepository;
+import vn.hrmpig.payroll.internal.repository.PayrollRunRepository;
+import vn.hrmpig.payroll.internal.repository.PayslipRepository;
 import vn.hrmpig.payroll.internal.repository.TaxTableRepository;
 import vn.hrmpig.shared.tenant.CurrentTenant;
 import vn.hrmpig.shared.tenant.TenantContext;
@@ -50,6 +57,9 @@ class PayrollRepositoryIntegrationTest extends IntegrationTestSupport {
   @Autowired private TaxTableRepository taxTables;
   @Autowired private OvertimeRateRepository overtimeRates;
   @Autowired private EmployeeSalaryRepository employeeSalaries;
+  @Autowired private PayrollRunRepository payrollRuns;
+  @Autowired private PayslipRepository payslips;
+  @Autowired private BankExportTemplateRepository bankTemplates;
 
   @Test
   void isolatesPayrollDataAcrossCompaniesViaRls() {
@@ -133,6 +143,62 @@ class PayrollRepositoryIntegrationTest extends IntegrationTestSupport {
                                     null)))
                         .getId()));
 
+    UUID runIdA =
+        tenant.callAs(
+            ctxA,
+            () ->
+                tx.execute(s ->
+                    payrollRuns
+                        .saveAndFlush(
+                            new PayrollRun(
+                                groupId,
+                                companyA,
+                                YearMonth.of(2027, 3),
+                                new PayrollRun.RunConfigRef(
+                                    UUID.randomUUID(), 1, formulaIdA, 1, null, null, taxIdA, "{}")))
+                        .getId()));
+    UUID payslipIdA =
+        tenant.callAs(
+            ctxA,
+            () ->
+                tx.execute(s ->
+                    payslips
+                        .saveAndFlush(
+                            new Payslip(
+                                groupId,
+                                companyA,
+                                runIdA,
+                                new Payslip.EmployeeRef(
+                                    empIdA,
+                                    null,
+                                    UUID.randomUUID(),
+                                    "NV001",
+                                    "Nguyen A",
+                                    "Phong A",
+                                    false,
+                                    "0011223344",
+                                    "VCB",
+                                    "HN")))
+                        .getId()));
+    UUID bankTplIdA =
+        tenant.callAs(
+            ctxA,
+            () ->
+                tx.execute(s ->
+                    bankTemplates
+                        .saveAndFlush(
+                            new BankExportTemplate(
+                                groupId,
+                                companyA,
+                                new BankExportTemplate.TemplateSpec(
+                                    "Mau chuan",
+                                    "STANDARD",
+                                    true,
+                                    "Luong {month}",
+                                    "[{\"fieldKey\":\"EMPLOYEE_CODE\",\"headerTitle\":\"Ma"
+                                        + " NV\"}]")))
+                        .getId()));
+
     tenant.runAs(
         ctxB,
         () ->
@@ -147,6 +213,13 @@ class PayrollRepositoryIntegrationTest extends IntegrationTestSupport {
               assertThat(
                       employeeSalaries.findTop200ByCompanyIdAndEmployeeIdOrderByEffectiveFromDesc(
                           companyA, empIdA))
+                  .isEmpty();
+              assertThat(payrollRuns.findById(runIdA)).isEmpty();
+              assertThat(payrollRuns.findByCompanyIdOrderByMonthDesc(companyA)).isEmpty();
+              assertThat(payslips.findById(payslipIdA)).isEmpty();
+              assertThat(payslips.findByPayRunIdOrderByEmployeeCodeAsc(runIdA)).isEmpty();
+              assertThat(bankTemplates.findById(bankTplIdA)).isEmpty();
+              assertThat(bankTemplates.findByCompanyIdOrderByIsDefaultDescNameAsc(companyA))
                   .isEmpty();
               assertThat(BigDecimal.ONE).isNotNull();
             }));
