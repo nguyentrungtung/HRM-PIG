@@ -34,6 +34,12 @@ public interface AttendanceFacade {
       UUID companyId, UUID employeeId, YearMonth month);
 
   /**
+   * Returns lightweight header metadata of a {@code CLOSED} monthly timesheet without parsing its
+   * JSONB snapshot, or empty when the month is missing or still {@code DRAFT} (FR-43, BR-29).
+   */
+  Optional<ClosedMonthHeader> closedMonthHeader(UUID companyId, YearMonth month);
+
+  /**
    * Returns all employee summaries of a {@code CLOSED} monthly timesheet in one snapshot read, or
    * empty when the month has no timesheet or is still {@code DRAFT} (FR-43, BR-29).
    */

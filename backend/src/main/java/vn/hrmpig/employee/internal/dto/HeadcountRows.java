@@ -41,6 +41,17 @@ public final class HeadcountRows {
       LocalDate leavingOn,
       EmployeeStatus status) {}
 
+  /** Minimal non-PII employee slice for employment-span queries (timesheets & payroll runs). */
+  public record EmployeeSpanRow(
+      UUID id,
+      UUID unitId,
+      UUID accountId,
+      String code,
+      String fullName,
+      Gender gender,
+      LocalDate hireDate,
+      LocalDate leavingOn) {}
+
   /** Minimal primary assignment slice for period-end unit lookup. */
   public record AssignmentRow(
       UUID companyId, UUID employeeId, UUID unitId, LocalDate startDate, LocalDate endDate) {

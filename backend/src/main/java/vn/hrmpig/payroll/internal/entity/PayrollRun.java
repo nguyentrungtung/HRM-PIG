@@ -186,6 +186,14 @@ public class PayrollRun extends CompanyScopedEntity {
     this.totalNet = totals.totalNet();
   }
 
+  /** Adjusts cached aggregate totals in O(1) after a single inline payslip recalculation. */
+  public void adjustTotals(long deltaGross, long deltaInsurance, long deltaPit, long deltaNet) {
+    this.totalGross += deltaGross;
+    this.totalInsurance += deltaInsurance;
+    this.totalPit += deltaPit;
+    this.totalNet += deltaNet;
+  }
+
   /** Transitions {@code DRAFT -> PENDING_APPROVAL} linked to a workflow request. */
   public void markSubmitted(UUID requestId, UUID byAccountId, String byName, Instant at) {
     this.status = PayrollRunStatus.PENDING_APPROVAL;

@@ -258,6 +258,25 @@ class TimesheetSummaryReaderTest {
     assertThat(result.byEmployeeId().get(EMP_ID).overtimeWeekdayHours()).isEqualByComparingTo("4");
   }
 
+  @Test
+  void readsClosedMonthHeaderWithoutLoadingSnapshotJson() {
+    Timesheet draft = new Timesheet(GROUP_ID, COMPANY_ID, MONTH);
+    when(timesheets.findByCompanyIdAndMonth(COMPANY_ID, MONTH.atDay(1)))
+        .thenReturn(Optional.of(draft));
+    assertThat(reader.readClosedHeader(COMPANY_ID, MONTH)).isEmpty();
+
+    Timesheet closed = new Timesheet(GROUP_ID, COMPANY_ID, MONTH);
+    closed.close(Instant.now(), "HR");
+    when(timesheets.findByCompanyIdAndMonth(COMPANY_ID, MONTH.atDay(1)))
+        .thenReturn(Optional.of(closed));
+
+    vn.hrmpig.attendance.ClosedMonthHeader header =
+        reader.readClosedHeader(COMPANY_ID, MONTH).orElseThrow();
+    assertThat(header.versionNumber()).isEqualTo(1);
+    assertThat(header.closedAt()).isNotNull();
+    verifyNoInteractions(versions);
+  }
+
   private static TimesheetDayDto day(
       LocalDate date, String symbol, BigDecimal standardUnits, BigDecimal overtimeHours) {
     return new TimesheetDayDto(
