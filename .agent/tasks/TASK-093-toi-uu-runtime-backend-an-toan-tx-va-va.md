@@ -291,6 +291,7 @@ Xem ma trận kiểm thử chi tiết (Core 6 Test Matrix + ánh xạ đầy đ�
 - **Lưu ý vận hành khi bật `hibernate.order_inserts: true`:** Mọi service tương lai trộn cập nhật cha cũ (chèn bản ghi con có FK `UUID` không `@ManyToOne`) và tạo cha mới trong cùng TX cần `flush()` cha mới trước khi lưu con (đã ghi nhận vào `.agent/memory/LESSONS.md`).
 
 ## Progress log
+- 2026-12-18 12:11 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — aligned outbox IT count with TASK-076 100-ID batching, all 4 outbox ITs pass [code 901d0e22efa3]
 - 2026-12-18 11:55 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — develop sync (PR #83+#84+#85) verified: dup, ops, arch, 79/79 cross-ITs pass [code 5a2afa3ce0df]
 - 2026-12-18 09:56 — finished, PR to develop
 - 2026-12-18 09:50 — checkpoint cp-9: record code review stamp
