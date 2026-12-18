@@ -535,5 +535,16 @@ describe('Advance feature UI', () => {
 
     expect(await screen.findByText(/Lý do trả lại: Thiếu hóa đơn VAT/i)).toBeInTheDocument();
     expect(returnCalls).toBe(1);
+    const returnCall = vi.mocked(globalThis.fetch).mock.calls.find(([req]) => {
+      const url = req instanceof Request ? req.url : String(req);
+      return url.includes(`/advances/${ADVANCE_ID}/settlement/return`);
+    });
+    const rawBody =
+      returnCall?.[0] instanceof Request
+        ? await returnCall[0].clone().text()
+        : typeof returnCall?.[1]?.body === 'string'
+          ? returnCall[1].body
+          : '';
+    expect(JSON.parse(rawBody)).toEqual({ version: 3, reason: 'Thiếu hóa đơn VAT' });
   });
 });

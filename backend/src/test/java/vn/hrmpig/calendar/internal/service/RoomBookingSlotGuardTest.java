@@ -50,16 +50,18 @@ class RoomBookingSlotGuardTest {
     // low -> high: locks low first, then high
     MeetingRoom firstTarget = guard.lockTargetRoom(COMPANY, low, high);
     assertThat(firstTarget).isSameAs(roomHigh);
-    InOrder asc = inOrder(rooms);
-    asc.verify(rooms).lockById(low);
-    asc.verify(rooms).lockById(high);
 
     // high -> low: still locks low first, then high (prevents cross-room AB/BA deadlock)
     MeetingRoom secondTarget = guard.lockTargetRoom(COMPANY, high, low);
     assertThat(secondTarget).isSameAs(roomLow);
-    InOrder desc = inOrder(rooms);
-    desc.verify(rooms).lockById(low);
-    desc.verify(rooms).lockById(high);
+
+    // Single InOrder verifies all 4 invocations sequentially (calls #1-#2 and #3-#4)
+    InOrder order = inOrder(rooms);
+    order.verify(rooms).lockById(low);
+    order.verify(rooms).lockById(high);
+    order.verify(rooms).lockById(low);
+    order.verify(rooms).lockById(high);
+    order.verifyNoMoreInteractions();
   }
 
   @Test
@@ -84,8 +86,11 @@ class RoomBookingSlotGuardTest {
 
     assertThatThrownBy(() -> guard.flushGuarded(booking))
         .isInstanceOf(BusinessException.class)
-        .extracting(e -> ((BusinessException) e).getErrorCode())
-        .isEqualTo(CalendarErrorCode.BOOKING_CONFLICT);
+        .satisfies(e -> {
+          BusinessException be = (BusinessException) e;
+          assertThat(be.getErrorCode()).isEqualTo(CalendarErrorCode.BOOKING_CONFLICT);
+          assertThat(be.getProperties().get("suggestions")).isEqualTo(List.of());
+        });
 
     DataIntegrityViolationException other =
         new DataIntegrityViolationException("not null", new SQLException("null value", "23502"));

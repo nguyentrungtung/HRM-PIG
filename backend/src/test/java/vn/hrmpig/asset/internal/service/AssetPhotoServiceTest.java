@@ -15,6 +15,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -53,7 +55,8 @@ class AssetPhotoServiceTest {
   private final EmployeeFacade employees = mock(EmployeeFacade.class);
   private final AttachmentFacade attachments = mock(AttachmentFacade.class);
   private final AtomicInteger activeTx = new AtomicInteger();
-  private final PlatformTransactionManager txManager = trackingTxManager(activeTx);
+  private final List<Boolean> txReadOnlyFlags = new ArrayList<>();
+  private final PlatformTransactionManager txManager = trackingTxManager(activeTx, txReadOnlyFlags);
   private final AssetPhotoService service =
       new AssetPhotoService(assets, guard, queries, employees, attachments, txManager);
 
@@ -87,8 +90,42 @@ class AssetPhotoServiceTest {
           assertThat(be.getErrorCode().code()).isEqualTo("DOC_EMPTY_FILE");
         });
 
+    assertThatThrownBy(() -> service.uploadPhoto(ASSET_ID, null))
+        .isInstanceOf(BusinessException.class)
+        .satisfies(e -> {
+          BusinessException be = (BusinessException) e;
+          assertThat(be.getErrorCode().status()).isEqualTo(HttpStatus.BAD_REQUEST);
+          assertThat(be.getErrorCode().code()).isEqualTo("DOC_EMPTY_FILE");
+        });
+
     verify(attachments, never()).store(any(), any(), any(), any(), anySet(), anyInt());
     assertThat(activeTx.get()).isZero();
+    assertThat(txReadOnlyFlags).containsOnly(true);
+  }
+
+  @Test
+  void acceptsExactFiveMegabyteBoundaryPhoto() throws IOException {
+    Asset asset = new Asset(GROUP, COMPANY, TYPE, "LT-0001", null);
+    when(queries.find(ASSET_ID)).thenReturn(asset);
+    when(assets.saveAndFlush(asset)).thenReturn(asset);
+    AssetResponse mapped = mock(AssetResponse.class);
+    when(queries.toResponse(asset)).thenReturn(mapped);
+
+    byte[] exactLimit = new byte[AssetPhotoService.PHOTO_MAX_BYTES];
+    MultipartFile file = mock(MultipartFile.class);
+    when(file.isEmpty()).thenReturn(false);
+    when(file.getSize()).thenReturn((long) exactLimit.length);
+    when(file.getOriginalFilename()).thenReturn("exact-5mb.png");
+    when(file.getBytes()).thenReturn(exactLimit);
+    UUID storedId = UUID.randomUUID();
+    when(attachments.store(
+            eq(COMPANY), eq("asset"), eq("exact-5mb.png"), eq(exactLimit), anySet(), anyInt()))
+        .thenReturn(
+            new AttachmentFacade.StoredAttachment(
+                storedId, "exact-5mb.png", "image/png", exactLimit.length));
+
+    assertThat(service.uploadPhoto(ASSET_ID, file)).isSameAs(mapped);
+    assertThat(txReadOnlyFlags).containsExactly(true, false);
   }
 
   @Test
@@ -223,11 +260,13 @@ class AssetPhotoServiceTest {
     return file;
   }
 
-  private static PlatformTransactionManager trackingTxManager(AtomicInteger activeTx) {
+  private static PlatformTransactionManager trackingTxManager(
+      AtomicInteger activeTx, List<Boolean> readOnlyFlags) {
     return new PlatformTransactionManager() {
       @Override
       public TransactionStatus getTransaction(TransactionDefinition definition) {
         activeTx.incrementAndGet();
+        readOnlyFlags.add(definition.isReadOnly());
         return new SimpleTransactionStatus();
       }
 

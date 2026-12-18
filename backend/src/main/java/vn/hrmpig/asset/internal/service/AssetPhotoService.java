@@ -1,6 +1,7 @@
 package vn.hrmpig.asset.internal.service;
 
 import java.io.IOException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -72,19 +73,21 @@ public class AssetPhotoService {
     Replacement replacement;
     try {
       replacement =
-          writeTx.execute(status -> {
-            Asset asset = queries.find(id);
-            guard.require(asset.getCompanyId(), Action.UPDATE);
-            UUID previous = asset.getPhotoAttachmentId();
-            asset.setPhotoAttachmentId(stored.id());
-            Asset saved = assets.saveAndFlush(asset);
-            return new Replacement(previous, queries.toResponse(saved));
-          });
+          Objects.requireNonNull(
+              writeTx.execute(status -> {
+                Asset asset = queries.find(id);
+                guard.require(asset.getCompanyId(), Action.UPDATE);
+                UUID previous = asset.getPhotoAttachmentId();
+                asset.setPhotoAttachmentId(stored.id());
+                Asset saved = assets.saveAndFlush(asset);
+                return new Replacement(previous, queries.toResponse(saved));
+              }),
+              "Asset photo transaction returned null");
     } catch (RuntimeException ex) {
       deleteQuietly(stored.id(), "orphan uploaded asset photo");
       throw ex;
     }
-    if (replacement != null && replacement.previousAttachmentId() != null) {
+    if (replacement.previousAttachmentId() != null) {
       deleteQuietly(replacement.previousAttachmentId(), "previous asset photo");
     }
     return replacement.response();
@@ -127,6 +130,10 @@ public class AssetPhotoService {
     }
     requireWithinLimit(file.getSize());
     byte[] bytes = readRawBytes(file);
+    if (bytes.length == 0) {
+      throw new BusinessException(
+          AssetErrorCode.ASSET_PHOTO_EMPTY, "Uploaded photo must not be empty");
+    }
     requireWithinLimit(bytes.length);
     return bytes;
   }
