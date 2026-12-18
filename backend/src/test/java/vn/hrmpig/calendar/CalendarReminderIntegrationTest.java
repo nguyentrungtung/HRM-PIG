@@ -238,8 +238,8 @@ class CalendarReminderIntegrationTest extends IntegrationTestSupport {
                         .get("content"))
                 .hasSize(1));
 
-    // Wait for FAILED publication before recovering SMTP and triggering outbox retry
-    OutboxTestSupport.awaitFailedPublications(owner, companyId, 2);
+    // Wait for FAILED batched publication (chunked 100 IDs/event) before recovering SMTP
+    OutboxTestSupport.awaitFailedPublication(owner, companyId);
     mailSwitch.recover();
     failed.resubmit(ResubmissionOptions.defaults().withMinAge(Duration.ZERO));
     await()

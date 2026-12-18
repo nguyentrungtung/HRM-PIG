@@ -271,7 +271,7 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
                 .get("content"))
         .hasSize(1);
 
-    OutboxTestSupport.awaitFailedPublications(owner, companyId, 4);
+    OutboxTestSupport.awaitFailedPublication(owner, companyId);
     mailSwitch.recover();
     failed.resubmit(ResubmissionOptions.defaults().withMinAge(Duration.ZERO));
 
