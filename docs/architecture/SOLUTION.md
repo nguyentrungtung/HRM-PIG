@@ -267,7 +267,7 @@ on-prem: chi phí máy sẵn có + lưu trữ sao lưu ngoài máy. Không có p
 | ADR-0011 | Cache tập trung `shared/cache`, bật/tắt + TTL bằng cấu hình, key có công ty | proposed |
 | ADR-0012 | Giao diện Ant Design + Tailwind CSS, chung token | proposed |
 | ADR-0013 | Chuẩn mật mã & token: Argon2id, AES-256-GCM + HMAC-SHA256, token một lần băm SHA-256, JWT RS256 cho API client | proposed |
-| ADR-0026 | Gỡ MapStruct, dùng lớp mapper Java thuần trong `internal/service/` (sửa đổi phần MapStruct của ADR-0010) | proposed |
+| ADR-0026 | Gỡ MapStruct, dùng lớp mapper Java thuần trong `internal/service/` (sửa đổi phần MapStruct của ADR-0010) | accepted |
 
 ## 11. Risks & technical debt
 | Risk | Probability | Impact | Mitigation | Owner |

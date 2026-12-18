@@ -1,5 +1,5 @@
 # Architecture
-<!-- Bản đồ ≤ 150 dòng. Chi tiết: docs/architecture/SOLUTION.md (kit-sa, TASK-004). ADR-0001…0025 đã accepted, ADR-0026 proposed (.agent/memory/DECISIONS.md). -->
+<!-- Bản đồ ≤ 150 dòng. Chi tiết: docs/architecture/SOLUTION.md (kit-sa, TASK-004). ADR-0001…0026 đã accepted (.agent/memory/DECISIONS.md). -->
 
 ## Overview
 Monorepo: `backend/` = một ứng dụng Spring Boot 4.2 / Java 21 dạng **modular monolith Spring Modulith** (17 module, ADR-0002, ADR-0022);

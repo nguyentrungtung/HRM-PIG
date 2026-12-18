@@ -230,7 +230,7 @@ Chiến lược TDD Red-to-Green:
 
 ## 7. Result
 **Thay đổi chính (trước → sau):**
-- **Gỡ `MapStruct` & đồng bộ kiến trúc:** Xoá `<mapstruct.version>`, `org.mapstruct:mapstruct`, `mapstruct-processor` và `-Amapstruct.*` khỏi `backend/pom.xml`; đề xuất `ADR-0026` (`status: proposed`, chờ người dùng duyệt qua `kit-adr accept 0026`) sửa đổi điều khoản MapStruct của `ADR-0010` và đồng bộ `.agent/rules/project/backend.md`, `.agent/context/ARCHITECTURE.md`, `docs/architecture/project-structure.md`, `docs/architecture/SOLUTION.md`.
+- **Gỡ `MapStruct` & đồng bộ kiến trúc:** Xoá `<mapstruct.version>`, `org.mapstruct:mapstruct`, `mapstruct-processor` và `-Amapstruct.*` khỏi `backend/pom.xml`; tạo `ADR-0026` (`accepted` bởi Tùng Nguyễn ngày 2026-12-18 qua `kit-adr accept 0026`) sửa đổi điều khoản MapStruct của `ADR-0010` và đồng bộ `.agent/rules/project/backend.md`, `.agent/context/ARCHITECTURE.md`, `docs/architecture/project-structure.md`, `docs/architecture/SOLUTION.md`.
 - **Backend hygiene:** Gỡ 11 `@SuppressWarnings` chết (`PMD.ExcessiveImports` / `PMD.CouplingBetweenObjects`); `CalendarEventService` tái dùng `Texts.trimToNull`; sửa Javadoc `heldByCaller` trong `AssetPhotoService`; hợp nhất 3 vòng `group*ByCompany` thành hàm generic `groupByCompany` trong `EmployeeReportingQueryService`.
 - **Tách 3 hot-service backend (0 thay đổi API / 0 xung đột Wave 2A):**
   - `RoomBookingService`: **563 → 237 dòng** (gỡ hoàn toàn `@SuppressWarnings({"PMD.GodClass", "PMD.CyclomaticComplexity"})`), tách sang `RoomBookingSlotGuard` (136 L, bảo toàn khoá UUID-ordered `PESSIMISTIC_WRITE` + bẫy `23P01` của `TASK-090`), `RoomBookingApprovalFlow` (137 L), `RoomBookingQueryService` (105 L), `RoomBookingViewMapper` (124 L); cập nhật `MeetingRoomController`, `RoomBookingWorkflowListener`.
@@ -246,7 +246,7 @@ Chiến lược TDD Red-to-Green:
 - `.agent/scripts/kit-run testcov`: **PASS** (Backend: **304** unit tests + **398** integration tests Testcontainers = **702** tests xanh 0 lỗi, JaCoCo ≥ 70% đạt chuẩn; Frontend: **74/74** test files, **434/434** Vitest tests xanh, `c8` ≥ 70% đạt chuẩn).
 - `.agent/scripts/kit-task size`: **5.612 / 8.500 LOC** quy đổi (mọi checkpoint đều ≤ 500 LOC).
 - Review độc lập (`code-reviewer`): phát hiện 1 MAJOR (Mockito tạo 2 `InOrder` mới trong `RoomBookingSlotGuardTest`), 1 MINOR (null-check mâu thuẫn `replacement` trong `AssetPhotoService`) và 3 NIT → đã sửa trọn vẹn và ghi bài học vào `.agent/memory/LESSONS.md`.
-- Theo dõi sau merge: người dùng duyệt `ADR-0026` bằng `.agent/scripts/kit-adr accept 0026`.
+- `ADR-0026` đã được chấp thuận (`accepted` bởi Tùng Nguyễn, 2026-12-18).
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |

@@ -1,9 +1,9 @@
 ---
 id: ADR-0026
 title: Gỡ MapStruct, dùng mapper Java thuần trong internal service
-status: proposed            # proposed | accepted | superseded by ADR-XXXX | rejected — only a human decides: kit-adr accept|reject
-decided_by:                 # written by kit-adr accept|reject (the human who decided)
-decided:
+status: accepted
+decided_by: Tùng Nguyễn
+decided: 2026-12-18
 date: 2026-12-18
 task: TASK-094
 ---
