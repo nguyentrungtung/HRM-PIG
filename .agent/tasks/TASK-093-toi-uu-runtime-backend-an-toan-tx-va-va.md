@@ -1,7 +1,7 @@
 ---
 id: TASK-093
 title: Tối ưu runtime backend, an toàn TX và vá test flake
-status: in-progress
+status: review
 type: perf
 priority: P1
 tags: [perf,backend,reliability]
@@ -291,6 +291,7 @@ Xem ma trận kiểm thử chi tiết (Core 6 Test Matrix + ánh xạ đầy đ�
 - **Lưu ý vận hành khi bật `hibernate.order_inserts: true`:** Mọi service tương lai trộn cập nhật cha cũ (chèn bản ghi con có FK `UUID` không `@ManyToOne`) và tạo cha mới trong cùng TX cần `flush()` cha mới trước khi lưu con (đã ghi nhận vào `.agent/memory/LESSONS.md`).
 
 ## Progress log
+- 2026-12-18 09:56 — finished, PR to develop
 - 2026-12-18 09:50 — checkpoint cp-9: record code review stamp
 - 2026-12-18 09:49 — Review: BLOCKER 0 · MAJOR 3 fixed · MINOR 3 fixed · NIT 4 fixed — by code-reviewer [code c0a702ae9f9d]
 - 2026-12-18 09:49 — checkpoint cp-8: review fixes, order_inserts safety, living docs and QA
