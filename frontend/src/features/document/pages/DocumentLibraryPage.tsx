@@ -1,34 +1,10 @@
-import {
-  DeleteOutlined,
-  DownloadOutlined,
-  EditOutlined,
-  EyeOutlined,
-  FolderAddOutlined,
-  HistoryOutlined,
-  LockOutlined,
-  RestOutlined,
-  RollbackOutlined,
-  UploadOutlined,
-} from '@ant-design/icons';
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Input,
-  Skeleton,
-  Space,
-  Table,
-  Tag,
-  Tree,
-  type TreeDataNode,
-} from 'antd';
+import { FolderAddOutlined, LockOutlined, RestOutlined, UploadOutlined } from '@ant-design/icons';
+import { Alert, Button, Empty, Input, Skeleton, Space, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useRef, useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../shared/api/client';
-import { IconButton } from '../../../shared/ui/IconButton';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
@@ -51,6 +27,8 @@ import { FolderModal } from '../components/FolderModal';
 import { FolderPermissionsModal } from '../components/FolderPermissionsModal';
 import { PreviewModal } from '../components/PreviewModal';
 import { VersionHistoryModal } from '../components/VersionHistoryModal';
+import { FolderTreePanel } from '../components/library/FolderTreePanel';
+import { buildLibraryColumns, type ActionCtx } from '../components/library/libraryColumns';
 
 function findFolder(nodes: FolderTree[], id: string | undefined): FolderTree | undefined {
   if (!id) {
@@ -66,161 +44,6 @@ function findFolder(nodes: FolderTree[], id: string | undefined): FolderTree | u
     }
   }
   return undefined;
-}
-
-function toTreeData(
-  nodes: FolderTree[],
-  t: TFunction,
-  onRename: (f: FolderTree) => void,
-  onDelete: (f: FolderTree) => void,
-): TreeDataNode[] {
-  return nodes.map((f) => ({
-    key: f.id,
-    title: (
-      <span className="inline-flex items-center gap-1">
-        <span>{f.name}</span>
-        <Tag className="ml-1">{t(`document.library.permLevels.${f.effectivePermission}`)}</Tag>
-        {f.effectivePermission === 'MANAGE' && (
-          <span
-            onClick={(e) => {
-              e.stopPropagation();
-            }}
-          >
-            <IconButton
-              label={t('document.library.renameFolder')}
-              icon={<EditOutlined />}
-              onClick={() => {
-                onRename(f);
-              }}
-            />
-            <IconButton
-              label={t('document.library.deleteFolder')}
-              icon={<DeleteOutlined />}
-              onClick={() => {
-                onDelete(f);
-              }}
-            />
-          </span>
-        )}
-      </span>
-    ),
-    children: toTreeData(f.children, t, onRename, onDelete),
-  }));
-}
-
-interface ActionCtx {
-  t: TFunction;
-  showTrash: boolean;
-  canManageHere: boolean;
-  onOpen: (row: LibraryDocument, preview: boolean) => void;
-  onVersions: (row: LibraryDocument) => void;
-  onTrash: (row: LibraryDocument) => void;
-  onRestoreTrash: (row: LibraryDocument) => void;
-  onPurge: (row: LibraryDocument) => void;
-}
-
-function renderTrashActions(row: LibraryDocument, ctx: ActionCtx): ReactElement {
-  return (
-    <Space>
-      <Button
-        size="small"
-        icon={<RollbackOutlined />}
-        onClick={() => {
-          ctx.onRestoreTrash(row);
-        }}
-      >
-        {ctx.t('document.library.restoreTrash')}
-      </Button>
-      <Button
-        size="small"
-        danger
-        icon={<DeleteOutlined />}
-        onClick={() => {
-          ctx.onPurge(row);
-        }}
-      >
-        {ctx.t('document.library.purgePermanent')}
-      </Button>
-    </Space>
-  );
-}
-
-function renderDocActions(row: LibraryDocument, ctx: ActionCtx): ReactElement {
-  return (
-    <Space>
-      {row.previewable && (
-        <Button
-          size="small"
-          icon={<EyeOutlined />}
-          onClick={() => {
-            ctx.onOpen(row, true);
-          }}
-        >
-          {ctx.t('document.list.preview')}
-        </Button>
-      )}
-      <Button
-        size="small"
-        icon={<DownloadOutlined />}
-        onClick={() => {
-          ctx.onOpen(row, false);
-        }}
-      >
-        {ctx.t('document.list.download')}
-      </Button>
-      <Button
-        size="small"
-        icon={<HistoryOutlined />}
-        onClick={() => {
-          ctx.onVersions(row);
-        }}
-      >
-        {ctx.t('document.library.versions')}
-      </Button>
-      {ctx.canManageHere && (
-        <Button
-          size="small"
-          danger
-          icon={<DeleteOutlined />}
-          onClick={() => {
-            ctx.onTrash(row);
-          }}
-        >
-          {ctx.t('document.library.moveToTrash')}
-        </Button>
-      )}
-    </Space>
-  );
-}
-
-function buildLibraryColumns(ctx: ActionCtx, hasSearch: boolean): ColumnsType<LibraryDocument> {
-  return [
-    { title: ctx.t('document.columns.file'), dataIndex: 'name', key: 'name' },
-    ...(ctx.showTrash || hasSearch
-      ? [{ title: ctx.t('document.library.folderCol'), dataIndex: 'folderName', key: 'folderName' }]
-      : []),
-    {
-      title: ctx.t('document.library.versionCol'),
-      dataIndex: 'currentVersion',
-      key: 'currentVersion',
-      render: (v: number) => <Tag color="blue">v{v}</Tag>,
-    },
-    ...(ctx.showTrash
-      ? [
-          {
-            title: ctx.t('document.library.deletedAt'),
-            dataIndex: 'deletedAt',
-            key: 'deletedAt',
-            render: (v: string | null | undefined) => (v ? v.slice(0, 16).replace('T', ' ') : '—'),
-          },
-        ]
-      : []),
-    {
-      key: 'actions',
-      render: (_, row) =>
-        ctx.showTrash ? renderTrashActions(row, ctx) : renderDocActions(row, ctx),
-    },
-  ];
 }
 
 function UploadButton(props: {
@@ -301,38 +124,6 @@ function LibraryToolbar(props: {
         </Button>
       </Space>
     </div>
-  );
-}
-
-function FolderTreePanel(props: {
-  loading: boolean;
-  folders: FolderTree[];
-  activeFolderId: string | undefined;
-  onSelect: (id: string) => void;
-  onRename: (f: FolderTree) => void;
-  onDelete: (f: FolderTree) => void;
-}): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <Card size="small" title={t('document.library.foldersTitle')} className="lg:col-span-4">
-      {props.loading ? (
-        <Skeleton active />
-      ) : props.folders.length === 0 ? (
-        <Empty description={t('document.library.emptyFolders')} />
-      ) : (
-        <Tree
-          defaultExpandAll
-          selectedKeys={props.activeFolderId ? [props.activeFolderId] : []}
-          treeData={toTreeData(props.folders, t, props.onRename, props.onDelete)}
-          onSelect={(keys) => {
-            const first = keys[0];
-            if (typeof first === 'string') {
-              props.onSelect(first);
-            }
-          }}
-        />
-      )}
-    </Card>
   );
 }
 
