@@ -3,7 +3,7 @@ title: Module workflow — loại đơn và luồng phê duyệt
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Module workflow — loại đơn và luồng phê duyệt
 
@@ -87,7 +87,7 @@ Vai trò mẫu: Quản trị có đủ `REQUEST_TYPES:*`; HR có VIEW/CREATE/UPD
 - Khi gửi đơn (`RequestService`), hệ thống chụp tên loại đơn, nhãn/kiểu giá trị trường và toàn bộ luồng từ `ApproverResolver` (ADR-0021); đổi cấu hình loại đơn sau đó không làm đổi đơn đang chạy.
 - Hai cổng tích hợp: `LeaveBalancePort` (mặc định `DefaultLeaveBalance`: 12 ngày/năm, trừ khi duyệt bước cuối `ANNUAL_LEAVE`) và `PeriodLockPort` (mặc định `OpenPeriodLock`: luôn mở tới TASK-036).
 - Hai sự kiện outbox: `RequestSubmitted` và `RequestDecided` (`APPROVED`, `REJECTED`, `CANCELLED` — chỉ mang id, ADR-0005) cho module `notification` ([notification](notification.md), TASK-030) và module `advance` ([advance](advance.md), TASK-061).
-- `RequestTypeTemplate.ADVANCE_PURCHASE` (`systemOnly = true`): bị chặn gửi trực tiếp qua `POST /requests` (`422 SYSTEM_MANAGED_TYPE`); module `advance` gửi và huỷ qua `WorkflowFacade.submitSystemRequest` / `cancelSystemRequest` / `requestInfo`.
+- `RequestTypeTemplate.ADVANCE_PURCHASE`, `OUTGOING_LETTER`, `MEETING_ROOM_BOOKING`, và `PAYROLL_RUN` (`TASK-076`, 4 trường `month` `TEXT`, `employee_count`/`total_gross`/`total_net` `NUMBER`, không dùng trường `DATE` để tránh `PeriodLockPort` chặn kỳ công đã chốt) đều có `systemOnly = true`, bị chặn gửi trực tiếp qua `POST /requests` (`422 SYSTEM_MANAGED_TYPE`); các module gọi qua `WorkflowFacade.submitSystemRequest` / `cancelSystemRequest` / `requestInfo`. Migration `V202612171100__payroll_runs_and_payslips.sql` mở rộng `ck_wf_request_type_template_code` thêm `PAYROLL_RUN`.
 - Duyệt / từ chối / huỷ khoá bản ghi đơn (`PESSIMISTIC_WRITE`) + `version` nên hai người duyệt đồng thời không trừ phép hai lần.
 
 ## Uỷ quyền duyệt & nhắc duyệt quá hạn (TASK-030)

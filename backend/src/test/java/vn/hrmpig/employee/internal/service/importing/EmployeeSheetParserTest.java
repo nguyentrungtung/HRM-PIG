@@ -8,21 +8,23 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import vn.hrmpig.employee.Gender;
 import vn.hrmpig.employee.internal.dto.EmployeeRequest;
 import vn.hrmpig.shared.BusinessException;
+import vn.hrmpig.support.ExcelSecurityFixtures;
 
 /** US-06 (TASK-021 TC-07, TC-08): reading the template and turning cells into requests. */
 class EmployeeSheetParserTest {
@@ -100,17 +102,9 @@ class EmployeeSheetParserTest {
 
   @Test
   void rejectsZipBombBeforeReadingIt() throws IOException {
-    ByteArrayOutputStream out = new ByteArrayOutputStream();
-    try (ZipOutputStream zip = new ZipOutputStream(out)) {
-      zip.putNextEntry(new ZipEntry("xl/worksheets/sheet1.xml"));
-      byte[] zeros = new byte[1024 * 1024];
-      for (int i = 0; i < 70; i++) {
-        zip.write(zeros);
-      }
-      zip.closeEntry();
-    }
+    byte[] bomb = ExcelSecurityFixtures.zipBomb(70);
 
-    assertThatThrownBy(() -> EmployeeSheetParser.parse(new ByteArrayInputStream(out.toByteArray())))
+    assertThatThrownBy(() -> EmployeeSheetParser.parse(new ByteArrayInputStream(bomb)))
         .isInstanceOfSatisfying(
             BusinessException.class,
             e -> {
@@ -212,6 +206,49 @@ class EmployeeSheetParserTest {
     assertThat(request.dateOfBirth()).isEqualTo(LocalDate.of(1990, 5, 1));
     assertThat(request.hireDate()).isEqualTo(LocalDate.of(2024, 1, 2));
     assertThat(request.emergencyContact()).isNull();
+  }
+
+  @Test
+  void rejectsXxeWorkbookSafely(@TempDir Path tempDir) throws IOException {
+    String sentinel = "XXE_SENTINEL_EMPLOYEE_045";
+    Path externalFile = tempDir.resolve("external.txt");
+    Files.writeString(externalFile, sentinel, StandardCharsets.UTF_8);
+    byte[] base =
+        workbook(
+            ImportColumn.titles(),
+            row("Nguyễn Văn An", "01/05/1990", "Nam", "001090000001", "0912345678"));
+    byte[] xxe = ExcelSecurityFixtures.injectXxe(base, externalFile.toUri().toString());
+
+    assertThatThrownBy(() -> EmployeeSheetParser.parse(new ByteArrayInputStream(xxe)))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            ex -> {
+              assertThat(ex.getErrorCode().code()).isEqualTo("EMPLOYEE_IMPORT_FILE");
+              assertThat(ex.getMessage()).doesNotContain(sentinel);
+            });
+  }
+
+  @Test
+  void errorReportEscapesFormulaInjection() throws IOException {
+    byte[] report =
+        ImportWorkbooks.errorReport(
+            List.of(
+                new ImportCellError(2, "=Họ tên", "+cmd|' /C calc'!A0"),
+                new ImportCellError(3, "-CCCD", "@invalid"),
+                new ImportCellError(4, "\t=1", "\r+2"),
+                new ImportCellError(5, "Email", "Sai định dạng email")));
+
+    try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(report))) {
+      Sheet sheet = wb.getSheetAt(0);
+      assertThat(sheet.getRow(1).getCell(1).getStringCellValue()).isEqualTo("'=Họ tên");
+      assertThat(sheet.getRow(1).getCell(2).getStringCellValue()).isEqualTo("'+cmd|' /C calc'!A0");
+      assertThat(sheet.getRow(2).getCell(1).getStringCellValue()).isEqualTo("'-CCCD");
+      assertThat(sheet.getRow(2).getCell(2).getStringCellValue()).isEqualTo("'@invalid");
+      assertThat(sheet.getRow(3).getCell(1).getStringCellValue()).isEqualTo("'\t=1");
+      assertThat(sheet.getRow(3).getCell(2).getStringCellValue()).isEqualTo("'\r+2");
+      assertThat(sheet.getRow(4).getCell(1).getStringCellValue()).isEqualTo("Email");
+      assertThat(sheet.getRow(4).getCell(2).getStringCellValue()).isEqualTo("Sai định dạng email");
+    }
   }
 
   // ---------------------------------------------------------------- helpers

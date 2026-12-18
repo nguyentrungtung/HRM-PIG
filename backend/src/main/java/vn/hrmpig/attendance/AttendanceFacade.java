@@ -33,6 +33,12 @@ public interface AttendanceFacade {
   Optional<EmployeeTimesheetSummary> employeeMonthSummary(
       UUID companyId, UUID employeeId, YearMonth month);
 
+  /**
+   * Returns all employee summaries of a {@code CLOSED} monthly timesheet in one snapshot read, or
+   * empty when the month has no timesheet or is still {@code DRAFT} (FR-43, BR-29).
+   */
+  Optional<ClosedMonthTimesheet> closedMonthSummaries(UUID companyId, YearMonth month);
+
   /** Lists company holidays falling inside {@code [from, to]} chronologically (BR-36). */
   List<HolidayItem> holidays(UUID companyId, LocalDate from, LocalDate to);
 }

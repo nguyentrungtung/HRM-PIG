@@ -3,6 +3,7 @@ package vn.hrmpig.attendance.internal.repository;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -16,6 +17,10 @@ public interface AttendancePunchRepository extends JpaRepository<AttendancePunch
   /** Lists punches of an employee within a work-date range ordered chronologically. */
   List<AttendancePunch> findByCompanyIdAndEmployeeIdAndWorkDateBetweenOrderByPunchedAtAsc(
       UUID companyId, UUID employeeId, LocalDate from, LocalDate to);
+
+  /** Finds the unique punch of an employee at an exact second (idempotent web punch, AC5). */
+  Optional<AttendancePunch> findByCompanyIdAndEmployeeIdAndPunchedAt(
+      UUID companyId, UUID employeeId, Instant punchedAt);
 
   /** Punches of every employee of a company within a work-date range (TASK-036). */
   List<AttendancePunch> findByCompanyIdAndWorkDateBetween(

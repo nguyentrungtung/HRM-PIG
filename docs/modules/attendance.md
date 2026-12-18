@@ -3,7 +3,7 @@ title: Module attendance
 category: reference         # tutorial | how-to | reference | explanation (Diataxis)
 status: approved
 owner: TASK-034
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Module attendance
 
@@ -42,7 +42,7 @@ Quản lý cấu hình ca làm, ngày nghỉ hằng tuần, ngày lễ, gán ca 
 - Phân quyền (`AttendanceGuard`): xem `ATTENDANCE:VIEW`, tạo/sửa `ATTENDANCE:UPDATE`, xoá `ATTENDANCE:DELETE` trên công ty đang làm việc (`CallerAccess.can`). Chấm công web (`POST /attendance/punches`) và xem lịch "Công của tôi" (`GET /attendance/my-calendar`) dành cho mọi nhân viên đã liên kết hồ sơ (`EmployeeFacade.profileByAccount`).
 
 ## Events and integrations
-- `AttendanceFacade` cung cấp `resolveShift`, `resolvePunchWorkDate`, `standardWorkdays`, `holidays` (TASK-069 cho module `calendar`) và `employeeMonthSummary` (`EmployeeTimesheetSummary` — số công chuẩn, công thực tế, công phép, công lễ, giờ làm thêm ngày thường/nghỉ tuần/lễ kèm `timesheetStatus`, TASK-074 cho `payroll`) cho các module sau (`TASK-034`, `TASK-036`, `TASK-069`, `TASK-074`).
+- `AttendanceFacade` cung cấp `resolveShift`, `resolvePunchWorkDate`, `standardWorkdays`, `holidays` (TASK-069 cho module `calendar`), `employeeMonthSummary` (`EmployeeTimesheetSummary` — TASK-074 cho `payroll`), và `closedMonthSummaries(companyId, month)` (`ClosedMonthTimesheet` đọc 1 lần toàn bộ ảnh chụp nhân viên từ `TimesheetVersionStore` khi bảng công tháng ở `CLOSED` và có phiên bản chốt — TASK-076 cho `payroll`).
 - Đọc/cập nhật `weeklyDaysOff`, khoá dòng công ty (`lockCompany`) và truy vấn chuỗi đơn vị cha (`unitAncestry`) qua `OrganizationFacade`; đọc thông tin nhân viên qua `EmployeeFacade`.
 - `AttendanceDevSeed` (`@DevSeedOnly`, `order = 45`) seed 2 ca mẫu ("Hành chính" `08:00–17:00`, "Đêm" `22:00–06:00`), 2 ngày lễ, gán ca Hành chính cho đơn vị mẫu với `fromDate = LocalDate.of(today.minusMonths(2).getYear(), 1, 1)` (bao phủ cửa sổ chấm công 2 tháng cả khi chạy vào tháng 1–2), 1 `AttendanceLocation` mặc định (mạng nội bộ + GPS mẫu), 1 mẫu cột `Máy chấm công chuẩn (ZKTeco)`, 2 tháng lượt chấm công (`att_punch`, flush trước khi tính công) và 1 bảng công tháng nháp (`DRAFT`) của tháng liền trước (`YearMonth.from(today).minusMonths(1)`) qua `TimesheetService.recompute` (`TASK-082`).
 

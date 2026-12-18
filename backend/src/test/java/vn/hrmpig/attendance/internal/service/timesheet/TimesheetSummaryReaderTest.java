@@ -191,6 +191,73 @@ class TimesheetSummaryReaderTest {
     assertThat(summary.overtimeHolidayHours()).isEqualByComparingTo("3");
   }
 
+  @Test
+  void readsClosedMonthSummariesInOneSnapshotAndReturnsEmptyForDraft() {
+    Timesheet draft = new Timesheet(GROUP_ID, COMPANY_ID, MONTH);
+    when(timesheets.findByCompanyIdAndMonth(COMPANY_ID, MONTH.atDay(1)))
+        .thenReturn(Optional.of(draft));
+    assertThat(reader.readClosedMonth(COMPANY_ID, MONTH, 22)).isEmpty();
+
+    Timesheet closed = new Timesheet(GROUP_ID, COMPANY_ID, MONTH);
+    closed.close(Instant.now(), "HR");
+    when(timesheets.findByCompanyIdAndMonth(COMPANY_ID, MONTH.atDay(1)))
+        .thenReturn(Optional.of(closed));
+    TimesheetTotalsDto totals =
+        new TimesheetTotalsDto(
+            new BigDecimal("22"),
+            new BigDecimal("21"),
+            new BigDecimal("22"),
+            BigDecimal.ZERO,
+            Map.of(AbsenceKind.ANNUAL.name(), BigDecimal.ONE),
+            0,
+            List.of(0, 0),
+            0,
+            0,
+            0,
+            0,
+            new BigDecimal("4"),
+            BigDecimal.ZERO,
+            BigDecimal.ZERO,
+            BigDecimal.ZERO,
+            BigDecimal.ZERO,
+            false);
+    TimesheetResponse snapshot =
+        new TimesheetResponse(
+            COMPANY_ID,
+            "2026-06",
+            "CLOSED",
+            Instant.now(),
+            "HR",
+            Instant.now(),
+            "HR",
+            1,
+            List.of(5),
+            List.of(),
+            List.of(
+                new TimesheetRowResponse(
+                    EMP_ID,
+                    "NV001",
+                    "Nguyễn A",
+                    UUID.randomUUID(),
+                    "IT",
+                    List.of(
+                        day(LocalDate.of(2026, 6, 1), "X", BigDecimal.ONE, new BigDecimal("4"))),
+                    totals)));
+    when(versions.get(closed.getId(), 1))
+        .thenReturn(
+            Optional.of(
+                new vn.hrmpig.attendance.internal.dto.TimesheetVersionResponse(
+                    1, Instant.now(), "HR", null, null, null, null, snapshot)));
+
+    vn.hrmpig.attendance.ClosedMonthTimesheet result =
+        reader.readClosedMonth(COMPANY_ID, MONTH, 22).orElseThrow();
+
+    assertThat(result.versionNumber()).isEqualTo(1);
+    assertThat(result.standardWorkdays()).isEqualTo(22);
+    assertThat(result.byEmployeeId()).containsKey(EMP_ID);
+    assertThat(result.byEmployeeId().get(EMP_ID).overtimeWeekdayHours()).isEqualByComparingTo("4");
+  }
+
   private static TimesheetDayDto day(
       LocalDate date, String symbol, BigDecimal standardUnits, BigDecimal overtimeHours) {
     return new TimesheetDayDto(

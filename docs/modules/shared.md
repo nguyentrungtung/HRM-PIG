@@ -3,7 +3,7 @@ title: Module shared — nền dùng chung (tenant, lỗi, mã hoá, cache, dữ
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 # Module shared — nền dùng chung
 
@@ -68,6 +68,7 @@ hệ thống) và `version`. `CurrentUser` là giao diện của người đăng
   `org-unit-tree`, `company-settings`, `leave-types` (đã khai, chưa dùng).
 - Mọi tiền tố khoá Redis ở `RedisKeys`: `hrm:cache:`, `hrm:session`, `jobs:`, `lock:`, `hrm:pubsub:`.
 - `RedisPubSub` (`shared/redis/`, `TASK-088`, `ADR-0024`): cổng phát/nghe Redis Pub/Sub dùng chung (`StringRedisTemplate` + `RedisMessageListenerContainer`) giúp module nghiệp vụ (như `notification`) quạt tin đa instance mà vẫn giữ quy tắc `ArchitectureTest.redisOnlyInShared`.
+- `RedisStreamQueue` / `SpringRedisStreamQueue` (`shared/redis/`, `TASK-076`, `ADR-0005`): hàng đợi Redis Streams dùng chung (`jobs:<stream>`, consumer group `hrm`, cấu hình `app.redis.streams.*`) hỗ trợ `XGROUP CREATE ... MKSTREAM`, `XREADGROUP`, `XACK`, thử lại giãn cách luỹ thừa tới `max-retries` (mặc định 5) rồi chuyển `jobs:dead` kèm callback `onDeadLetter`, và đóng vòng lặp sạch khi `@PreDestroy` / `DisposableBean`.
 - Outbox (Spring Modulith, ADR-0005): listener `@ApplicationModuleListener` chạy sau commit trên executor riêng, nên SMTP chậm
   không giữ request; sự kiện có listener lỗi nằm lại `event_publication` và được gửi lại theo `app.outbox.*`
   (`OutboxRetryConfig`), ngoài lần gửi lại khi khởi động.
