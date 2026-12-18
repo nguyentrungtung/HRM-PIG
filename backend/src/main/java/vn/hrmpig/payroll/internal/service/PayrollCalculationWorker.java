@@ -171,16 +171,24 @@ class PayrollCalculationWorker {
     if (claim == null) {
       return;
     }
+    long totalGross = 0L;
+    long totalInsurance = 0L;
+    long totalPit = 0L;
+    long totalNet = 0L;
     for (int i = 0; i < claim.spans().size(); i += BATCH_SIZE) {
       int end = Math.min(i + BATCH_SIZE, claim.spans().size());
       List<EmploymentSpan> batch = claim.spans().subList(i, end);
-      boolean continued =
-          Boolean.TRUE.equals(tx.execute(s -> processBatch(target, claim, batch, end)));
-      if (!continued) {
+      BatchOutcome outcome = tx.execute(s -> processBatch(target, claim, batch, end));
+      if (outcome == null || !outcome.continued()) {
         return;
       }
+      totalGross += outcome.gross();
+      totalInsurance += outcome.insurance();
+      totalPit += outcome.pit();
+      totalNet += outcome.net();
     }
-    tx.executeWithoutResult(s -> finalizeRun(target, claim));
+    RunTotals totals = new RunTotals(totalGross, totalInsurance, totalPit, totalNet);
+    tx.executeWithoutResult(s -> finalizeRun(target, claim, totals));
   }
 
   private RunClaim claimRun(JobTarget target) {
@@ -208,13 +216,13 @@ class PayrollCalculationWorker {
     return new RunClaim(month, timesheet, prepared, spans, unitNames);
   }
 
-  private boolean processBatch(
+  private BatchOutcome processBatch(
       JobTarget target, RunClaim claim, List<EmploymentSpan> batch, int processedSoFar) {
     PayrollRun run = runs.lockByIdAndCompanyId(target.runId(), target.companyId()).orElse(null);
     if (run == null
         || run.getStatus() != PayrollRunStatus.DRAFT
         || run.getCalcGeneration() != target.generation()) {
-      return false;
+      return BatchOutcome.ABORTED;
     }
     List<UUID> empIds = batch.stream().map(EmploymentSpan::id).toList();
     LocalDate asOf = claim.month().atEndOfMonth();
@@ -224,13 +232,22 @@ class PayrollCalculationWorker {
             .collect(Collectors.toMap(Payslip::getEmployeeId, p -> p));
 
     List<Payslip> toSave = new ArrayList<>(batch.size());
+    long batchGross = 0L;
+    long batchInsurance = 0L;
+    long batchPit = 0L;
+    long batchNet = 0L;
     for (EmploymentSpan span : batch) {
-      toSave.add(computeRow(target, claim, span, salaryByEmp.get(span.id()), existingByEmp));
+      Payslip slip = computeRow(target, claim, span, salaryByEmp.get(span.id()), existingByEmp);
+      toSave.add(slip);
+      batchGross += slip.getGrossAmount();
+      batchInsurance += slip.getInsuranceAmount();
+      batchPit += slip.getPitAmount();
+      batchNet += slip.getNetAmount();
     }
     payslips.saveAllAndFlush(toSave);
     run.recordProgress(processedSoFar);
     runs.saveAndFlush(run);
-    return true;
+    return new BatchOutcome(true, batchGross, batchInsurance, batchPit, batchNet);
   }
 
   private Payslip computeRow(
@@ -271,7 +288,7 @@ class PayrollCalculationWorker {
     return slip;
   }
 
-  private void finalizeRun(JobTarget target, RunClaim claim) {
+  private void finalizeRun(JobTarget target, RunClaim claim, RunTotals totals) {
     PayrollRun run = runs.lockByIdAndCompanyId(target.runId(), target.companyId()).orElse(null);
     if (run == null
         || run.getStatus() != PayrollRunStatus.DRAFT
@@ -280,13 +297,11 @@ class PayrollCalculationWorker {
     }
     List<UUID> currentIds = claim.spans().stream().map(EmploymentSpan::id).toList();
     if (currentIds.isEmpty()) {
-      payslips.deleteByPayRunId(target.runId());
-    } else {
-      payslips.deleteByPayRunIdAndEmployeeIdNotIn(target.runId(), currentIds);
+      payslips.deleteAllByPayRunId(target.runId());
+    } else if (payslips.countByPayRunId(target.runId()) > currentIds.size()) {
+      payslips.deleteStaleByPayRunId(target.runId(), currentIds);
     }
-    List<Payslip> all = payslips.findByPayRunIdOrderByEmployeeCodeAsc(target.runId());
-    RunTotals totals = PayrollConfigBuilder.sumTotals(all);
-    run.finishCalculation(all.size(), totals);
+    run.finishCalculation(currentIds.size(), totals);
     runs.saveAndFlush(run);
   }
 
@@ -326,6 +341,10 @@ class PayrollCalculationWorker {
           UUID.fromString(fields.get("runId")),
           Integer.parseInt(fields.get("generation")));
     }
+  }
+
+  private record BatchOutcome(boolean continued, long gross, long insurance, long pit, long net) {
+    static final BatchOutcome ABORTED = new BatchOutcome(false, 0L, 0L, 0L, 0L);
   }
 
   private record RunClaim(

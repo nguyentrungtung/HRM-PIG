@@ -1,7 +1,7 @@
 ---
 id: TASK-094
 title: Gỡ MapStruct, backend hygiene và tách service trang lớn
-status: review
+status: done
 type: refactor
 priority: P1
 tags: [refactor,backend,frontend]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-18
 plan_approved: Tùng Nguyễn 2026-12-18 08:45
 started: 2026-12-18
-done:
+done: 2026-12-18
 ---
 # TASK-094 — Gỡ MapStruct, backend hygiene và tách service trang lớn
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

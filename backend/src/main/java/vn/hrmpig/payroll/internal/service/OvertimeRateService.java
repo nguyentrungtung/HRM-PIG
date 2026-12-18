@@ -1,10 +1,15 @@
 package vn.hrmpig.payroll.internal.service;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.audit.AuditEntry;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.payroll.OvertimeRatesDto;
 import vn.hrmpig.payroll.internal.dto.OvertimeRatesRequest;
@@ -17,15 +22,24 @@ import vn.hrmpig.shared.StaleEdits;
 @Service
 public class OvertimeRateService {
 
+  private static final String ENTITY_TYPE = "PAYROLL_OVERTIME_RATE";
+  private static final List<String> AUDIT_FIELDS =
+      List.of("weekdayRate", "weeklyOffRate", "holidayRate");
+
   private final OvertimeRateRepository repository;
   private final OrganizationFacade organization;
   private final PayrollGuard guard;
+  private final AuditFacade audit;
 
   OvertimeRateService(
-      OvertimeRateRepository repository, OrganizationFacade organization, PayrollGuard guard) {
+      OvertimeRateRepository repository,
+      OrganizationFacade organization,
+      PayrollGuard guard,
+      AuditFacade audit) {
     this.repository = repository;
     this.organization = organization;
     this.guard = guard;
+    this.audit = audit;
   }
 
   /** Reads the company overtime multipliers, returning Labour Code defaults when unset. */
@@ -53,7 +67,7 @@ public class OvertimeRateService {
   /** Saves company overtime multipliers with optimistic locking. */
   @Transactional
   public OvertimeRatesResponse update(UUID companyId, OvertimeRatesRequest request) {
-    guard.require(companyId, Action.UPDATE);
+    final CallerAccess caller = guard.require(companyId, Action.UPDATE);
     organization.lockCompany(companyId);
     Optional<OvertimeRate> existing = repository.findByCompanyId(companyId);
     existing.ifPresent(rate -> StaleEdits.check(request.version(), rate.getVersion()));
@@ -61,6 +75,14 @@ public class OvertimeRateService {
         existing.orElseGet(() -> new OvertimeRate(organization.groupId(), companyId));
     entity.update(request.weekdayRate(), request.weeklyOffRate(), request.holidayRate());
     OvertimeRate saved = repository.saveAndFlush(entity);
+    audit.record(
+        new AuditEntry(
+            companyId,
+            new AuditEntry.Actor(caller.accountId(), caller.email()),
+            AuditAction.UPDATE,
+            ENTITY_TYPE,
+            saved.getId(),
+            AUDIT_FIELDS));
     return new OvertimeRatesResponse(
         companyId,
         saved.getWeekdayRate(),

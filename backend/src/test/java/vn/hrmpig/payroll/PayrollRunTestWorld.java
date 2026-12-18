@@ -27,13 +27,18 @@ final class PayrollRunTestWorld {
   final ApiClient hr;
 
   PayrollRunTestWorld(HrFixture fx, JdbcTemplate owner, JsonMapper json, String prefix) {
+    this(fx, owner, json, prefix, false);
+  }
+
+  PayrollRunTestWorld(
+      HrFixture fx, JdbcTemplate owner, JsonMapper json, String prefix, boolean fullVietnamPit) {
     this.fx = fx;
     this.owner = owner;
     this.json = json;
     this.companyId = fx.newCompany(prefix + HrFixture.suffix().substring(0, 4));
     this.unitId = fx.newUnit(companyId, "U" + HrFixture.suffix().substring(0, 5), "Phòng KT");
     this.hr = createPerson("Nguyễn HR", "HR", false).client();
-    seedScheduleAndFormula();
+    seedScheduleAndFormula(fullVietnamPit);
   }
 
   String runsUrl() {
@@ -164,7 +169,7 @@ final class PayrollRunTestWorld {
     throw new AssertionError("No payslip for " + employeeId);
   }
 
-  private void seedScheduleAndFormula() {
+  private void seedScheduleAndFormula(boolean fullVietnamPit) {
     hr.put("/api/v1/companies/" + companyId + "/work-schedule", "{\"weeklyDaysOff\":[6,7]}");
     String shiftBody =
         "{\"name\":\"HC\",\"startTime\":\"08:30\",\"endTime\":\"17:30\","
@@ -184,24 +189,27 @@ final class PayrollRunTestWorld {
           {"code":"luong_theo_cong","name":"Lương theo công","kind":"TAXABLE_INCOME",
            "displayOrder":1,
            "expression":"if(cong_chuan > 0, luong_co_ban / cong_chuan * cong_huong_luong, 0)"},
-          {"code":"tong_thu_nhap","name":"Tổng thu nhập","kind":"TAXABLE_INCOME",
+          {"code":"luong_lam_them","name":"Lương làm thêm giờ","kind":"TAXABLE_INCOME",
            "displayOrder":2,
-           "expression":"luong_theo_cong + phu_cap + phu_cap_khong_chiu_thue + thuong"},
-          {"code":"bhxh_nld","name":"BHXH","kind":"DEDUCTION","displayOrder":3,
+           "expression":"if(cong_chuan > 0, luong_co_ban / cong_chuan / 8 * (gio_lam_them_ngay_thuong * he_so_ot_ngay_thuong + gio_lam_them_ngay_nghi * he_so_ot_ngay_nghi + gio_lam_them_ngay_le * he_so_ot_ngay_le), 0)"},
+          {"code":"tong_thu_nhap","name":"Tổng thu nhập","kind":"TAXABLE_INCOME",
+           "displayOrder":3,
+           "expression":"luong_theo_cong + luong_lam_them + phu_cap + phu_cap_khong_chiu_thue + thuong"},
+          {"code":"bhxh_nld","name":"BHXH","kind":"DEDUCTION","displayOrder":4,
            "expression":"min(luong_dong_bh, tran_bhxh_bhyt) * ty_le_bhxh_nld"},
-          {"code":"bhyt_nld","name":"BHYT","kind":"DEDUCTION","displayOrder":4,
+          {"code":"bhyt_nld","name":"BHYT","kind":"DEDUCTION","displayOrder":5,
            "expression":"min(luong_dong_bh, tran_bhyt) * ty_le_bhyt_nld"},
-          {"code":"bhtn_nld","name":"BHTN","kind":"DEDUCTION","displayOrder":5,
+          {"code":"bhtn_nld","name":"BHTN","kind":"DEDUCTION","displayOrder":6,
            "expression":"min(luong_dong_bh, tran_bhtn) * ty_le_bhtn_nld"},
           {"code":"giam_tru_gia_canh","name":"Giảm trừ","kind":"NON_TAXABLE_INCOME",
-           "displayOrder":6,
+           "displayOrder":7,
            "expression":"giam_tru_ban_than + so_nguoi_phu_thuoc * giam_tru_phu_thuoc"},
           {"code":"thu_nhap_tinh_thue","name":"Thu nhập tính thuế","kind":"TAXABLE_INCOME",
-           "displayOrder":7,
+           "displayOrder":8,
            "expression":"max(0, tong_thu_nhap - phu_cap_khong_chiu_thue - bhxh_nld - bhyt_nld - bhtn_nld - giam_tru_gia_canh)"},
-          {"code":"thue_tncn","name":"Thuế TNCN","kind":"DEDUCTION","displayOrder":8,
+          {"code":"thue_tncn","name":"Thuế TNCN","kind":"DEDUCTION","displayOrder":9,
            "expression":"pit(thu_nhap_tinh_thue)"},
-          {"code":"thuc_linh","name":"Thực lĩnh","kind":"TAXABLE_INCOME","displayOrder":9,
+          {"code":"thuc_linh","name":"Thực lĩnh","kind":"TAXABLE_INCOME","displayOrder":10,
            "expression":"tong_thu_nhap - bhxh_nld - bhyt_nld - bhtn_nld - thue_tncn - khau_tru_khac"}]}\
         """;
     assertThat(
@@ -223,14 +231,32 @@ final class PayrollRunTestWorld {
         {"tableType":"FAMILY_DEDUCTION","effectiveFrom":"2026-01-01",
          "familyDeduction":{"selfDeduction":11000000,"dependentDeduction":4400000}}\
         """);
-    hr.post(
-        taxUrl,
+    hr.post(taxUrl, pitBracketsJson(fullVietnamPit));
+  }
+
+  private static String pitBracketsJson(boolean fullVietnamPit) {
+    if (fullVietnamPit) {
+      String sevenBrackets =
+          """
+          {"tableType":"PIT_BRACKET","effectiveFrom":"2026-01-01","pit":{"brackets":[
+            {"level":1,"fromAmount":0,"toAmount":5000000,"ratePct":5},
+            {"level":2,"fromAmount":5000000,"toAmount":10000000,"ratePct":10},
+            {"level":3,"fromAmount":10000000,"toAmount":18000000,"ratePct":15},
+            {"level":4,"fromAmount":18000000,"toAmount":32000000,"ratePct":20},
+            {"level":5,"fromAmount":32000000,"toAmount":52000000,"ratePct":25},
+            {"level":6,"fromAmount":52000000,"toAmount":80000000,"ratePct":30},
+            {"level":7,"fromAmount":80000000,"ratePct":35}]}}\
+          """;
+      return sevenBrackets;
+    }
+    String threeBrackets =
         """
         {"tableType":"PIT_BRACKET","effectiveFrom":"2026-01-01","pit":{"brackets":[
           {"level":1,"fromAmount":0,"toAmount":5000000,"ratePct":5},
           {"level":2,"fromAmount":5000000,"toAmount":10000000,"ratePct":10},
           {"level":3,"fromAmount":10000000,"ratePct":15}]}}\
-        """);
+        """;
+    return threeBrackets;
   }
 
   record Person(String empId, String email, ApiClient client) {}

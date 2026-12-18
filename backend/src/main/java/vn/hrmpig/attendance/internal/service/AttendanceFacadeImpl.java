@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import vn.hrmpig.attendance.AttendanceFacade;
+import vn.hrmpig.attendance.ClosedMonthHeader;
 import vn.hrmpig.attendance.ClosedMonthTimesheet;
 import vn.hrmpig.attendance.EmployeeTimesheetSummary;
 import vn.hrmpig.attendance.HolidayItem;
@@ -51,6 +52,11 @@ class AttendanceFacadeImpl implements AttendanceFacade {
   public Optional<EmployeeTimesheetSummary> employeeMonthSummary(
       UUID companyId, UUID employeeId, YearMonth month) {
     return timesheetSummaries.read(companyId, employeeId, month);
+  }
+
+  @Override
+  public Optional<ClosedMonthHeader> closedMonthHeader(UUID companyId, YearMonth month) {
+    return timesheetSummaries.readClosedHeader(companyId, month);
   }
 
   @Override

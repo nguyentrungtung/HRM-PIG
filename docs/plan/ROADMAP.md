@@ -38,7 +38,7 @@ Ngày bắt đầu tính: 09/12/2026 (người dùng không đặt ngày khác).
 | TASK-040 | M1 | US-26, US-27 | TASK-038 | M | khi phụ thuộc xong | done | Thư mục và phân quyền kho tài liệu công ty + Phiên bản và thùng rác tài liệu |
 | TASK-042 | M1 | US-28, US-29 | TASK-013, TASK-017 | M | khi phụ thuộc xong | done | Danh bạ nội bộ và sơ đồ tổ chức trực quan |
 | TASK-044 | M1 | — | TASK-011 | M | khi phụ thuộc xong | done | Hạ tầng prod: compose overlay, Traefik HTTPS, deploy GitHub Actions, runbook |
-| TASK-045 | M1 | — | TASK-025, TASK-030, TASK-036, TASK-040, TASK-044 | M | khi phụ thuộc xong | in-progress | Kiểm tra bảo mật và hiệu năng trước go-live M1 (worktree `../HRM-TASK-045`, `cp-1`, chờ duyệt `plan-ok` + 4 assumption) |
+| TASK-045 | M1 | — | TASK-025, TASK-030, TASK-036, TASK-040, TASK-044 | M | khi phụ thuộc xong | done | Kiểm tra bảo mật và hiệu năng trước go-live M1 (PR #83, ZAP 0 High, k6 5.001 lượt chấm công p95 120,68 ms) |
 
 ## Task breakdown (M2 — tài sản & tạm ứng mua sắm)
 > kit-plan TASK-059 (2026-12-13): người dùng chốt tài sản theo luồng đơn giản (danh mục + tem QR + người giữ/vị trí + lịch sử;
@@ -60,10 +60,10 @@ Ngày bắt đầu tính: 09/12/2026 (người dùng không đặt ngày khác).
 | TASK-073 | M2 | US-52 | TASK-067 | M | Wave 1 (sau TASK-067 merge) | done | Bút danh hoá hồ sơ nghỉ việc ≥ 10 năm (`emp_reidentification`, `APP_REID_KEY`, màn hình tra danh tính `privacy.reidentify`) & job xoá IP/toạ độ chấm công > 12 tháng |
 | TASK-074 | M2 | US-30, US-31, US-32 | - | M | Wave 1 (song song ngay) | done | Module `payroll` phần 1: bộ máy công thức AST JSON (`ADR-0007`), phát hiện vòng & Kahn, chạy thử, hệ số làm thêm & bảng BH/thuế TNCN theo ngày hiệu lực |
 | TASK-075 | M2 | US-33, US-53 | TASK-074 | M | Wave 2 (sau TASK-074) | done | Module `payroll` phần 2: hồ sơ lương nhân viên nhạy cảm (`pay_employee_salary`, `audit_log`) & nhập Excel đầu kỳ thông tin lương + tài sản đang cấp phát |
-| TASK-076 | M2 | US-34, US-35, US-36 | TASK-074, TASK-075, TASK-067 | M | Wave 3 (chờ đầu vào NFR-08 & file NH) | todo | Module `payroll` phần 3: lập kỳ lương (`jobs:payroll`), thưởng/khấu trừ, duyệt/chốt (`WorkflowFacade`), xuất file chi lương ngân hàng & phiếu lương PDF |
+| TASK-076 | M2 | US-34, US-35, US-36 | TASK-074, TASK-075, TASK-067 | M | Wave 3 (PR #84) | done | Module `payroll` phần 3: lập kỳ lương (`jobs:payroll`), thưởng/khấu trừ, duyệt/chốt (`WorkflowFacade`), xuất file chi lương ngân hàng & phiếu lương PDF |
 | TASK-077 | M2 | US-48 | TASK-025 | M | Wave 2 (sau TASK-025) | done | Mở rộng `reporting`: Bảng tổng quan HR theo phạm vi quyền (`BR-38`) và điều hướng chi tiết |
 | TASK-078 | M1/M2 | US-49, US-50 | - | S | Wave 1 (song song ngay) | done | Follow-up `TASK-023`: email báo khi đổi mật khẩu (`SEC-20`) & đồng bộ hạn khoá khi gán tài khoản cho hồ sơ đã ghi nhận nghỉ việc |
-| TASK-079 | M2 | — | TASK-070, TASK-071, TASK-072, TASK-073, TASK-076, TASK-077, TASK-078, TASK-045 | M | Wave 4 (chốt release M2) | todo | Kiểm tra bảo mật, hiệu năng (kỳ lương 5.000 NV < 5 phút), đối chiếu 100% `NFR-08`, rà soát `SEC-18`/`R-01` & RTM trước release M2 |
+| TASK-079 | M2 | — | TASK-070, TASK-071, TASK-072, TASK-073, TASK-076, TASK-077, TASK-078, TASK-045 | M | Wave 4 (chốt release M2) | done | Kiểm tra bảo mật, hiệu năng (kỳ lương 5.000 NV `2,97 s` < 5 phút), đối chiếu 100% `NFR-08` (18 ca + E2E), rà soát `SEC-18`/`R-01` & hoàn tất RTM trước release M2 |
 
 ## Task breakdown (Wave 1 — UX, SSE, Hiệu năng & Ổn định CI · 2026-12-17)
 > Đợt nâng cấp trải nghiệm, hiệu năng, dữ liệu mẫu dev và ổn định CI chạy song song sau khi khép Wave 2 M2; toàn bộ đã merge vào `develop` (`cbc2a14`) ngày 2026-12-17.
@@ -80,13 +80,13 @@ Ngày bắt đầu tính: 09/12/2026 (người dùng không đặt ngày khác).
 | TASK-090 | bugfix | #80 | S | done | Sửa 2 lỗi flake CI phòng họp: khoá `cal_room` (`FOR UPDATE`) chống deadlock GiST `40P01` và bỏ `reset(mail)` trong `@BeforeEach` ở 11 test tích hợp |
 | TASK-091 | chore | #81 | S | done | Nâng `parallel_test_jobs` từ `1` lên `2` trong `.agent/project.yaml` cho phép chạy song song 2 worktree local |
 
-## Kế hoạch Wave 2 (Refactor hiệu năng & kiến trúc — chờ nghiệm thu Wave 1)
-> Thực thi ngay sau khi người dùng nghiệm thu local Wave 1 (`./deploy/dev-rebuild.sh --reset-data`); gom thành 2 luồng chạy song song tận dụng `parallel_test_jobs: 2` (`TASK-091`), sẽ cấp mã task khi khởi tạo nhánh.
+## Task breakdown (Wave 2 — Refactor hiệu năng & kiến trúc · 2026-12-18)
+> Đợt tối ưu runtime backend, gỡ `MapStruct` (`ADR-0026`) và tách service/trang cỡ lớn; hoàn tất và merge vào `develop` (`8a22eab`) ngày 2026-12-18.
 
-| Luồng | Trọng tâm | Hạng mục chính |
-|---|---|---|
-| Wave 2A | Backend Runtime Perf, TX Safety & vá 4 test flake nhẹ | Tối ưu `FileUploadPipeline`, tách gọi SMTP ra khỏi giao dịch DB, bật Hibernate batching, nối Redis cache cho các danh mục đã khai (`org-unit-tree`, `company-settings`, `leave-types`), bổ sung 3 index Flyway (`>= V202612171100`), rà `@SchedulerLock`, vá 4 test flake nhẹ (`failed.resubmit`, `LoginPage.test.tsx:118`, …) |
-| Wave 2B | Backend Hygiene, gỡ `MapStruct` & tách Hot-Service / Large Page | Gỡ phụ thuộc `MapStruct` chưa dùng thực tế (cập nhật `ADR-0010`), tách các service nóng (`RoomBookingService`, `AssetService`, `EmployeeFacadeImpl`) và tách trang/thành phần frontend cỡ lớn (`DocumentLibraryPage`, `OutgoingLetterDetailPage`, `SettlementSection`) |
+| Task | Loại | PR | Size | Status | Nội dung |
+|---|---|---|---|---|---|
+| TASK-093 | perf | #86 | M | done | Tối ưu `FileUploadPipeline`, tách SMTP khỏi TX DB, bật Hibernate batching, nối Redis cache (`org-unit-tree`, `company-settings`, `leave-types`), 3 index Flyway (`V202612171200`), `@SchedulerLock`, vá 4 test flake |
+| TASK-094 | refactor | #85 | M | done | Gỡ phụ thuộc `MapStruct` (`ADR-0026`), tách các service nóng (`RoomBookingService`, `AssetService`, `EmployeeFacadeImpl`) và tách trang/thành phần frontend cỡ lớn (`DocumentLibraryPage`, `OutgoingLetterDetailPage`, `SettlementSection`) |
 
 ## Dependency graph (M2)
 ```mermaid

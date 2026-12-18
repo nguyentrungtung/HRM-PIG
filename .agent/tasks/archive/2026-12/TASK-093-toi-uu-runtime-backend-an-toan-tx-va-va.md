@@ -1,7 +1,7 @@
 ---
 id: TASK-093
 title: Tối ưu runtime backend, an toàn TX và vá test flake
-status: review
+status: done
 type: perf
 priority: P1
 tags: [perf,backend,reliability]
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-18
 plan_approved: Tùng Nguyễn 2026-12-18 08:45
 started: 2026-12-18
-done:
+done: 2026-12-18
 ---
 # TASK-093 — Tối ưu runtime backend, an toàn TX và vá test flake
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement

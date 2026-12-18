@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.attendance.AttendanceFacade;
-import vn.hrmpig.attendance.ClosedMonthTimesheet;
+import vn.hrmpig.attendance.ClosedMonthHeader;
 import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.audit.AuditEntry;
 import vn.hrmpig.audit.AuditFacade;
@@ -171,7 +171,7 @@ public class PayrollRunService {
       throw new BusinessException(
           PayrollErrorCode.RUN_ALREADY_EXISTS, "Payroll run already exists for " + month);
     }
-    ClosedMonthTimesheet closed = requireClosedTimesheet(companyId, month);
+    ClosedMonthHeader closed = requireClosedTimesheet(companyId, month);
     RunConfigRef config =
         configBuilder.buildAndValidate(
             companyId, month, closed.timesheetId(), closed.versionNumber());
@@ -200,7 +200,7 @@ public class PayrollRunService {
       throw new BusinessException(
           PayrollErrorCode.RUN_CALCULATING, "Payroll run calculation is already in progress");
     }
-    ClosedMonthTimesheet closed = requireClosedTimesheet(companyId, run.getMonth());
+    ClosedMonthHeader closed = requireClosedTimesheet(companyId, run.getMonth());
     RunConfigRef config =
         configBuilder.buildAndValidate(
             companyId, run.getMonth(), closed.timesheetId(), closed.versionNumber());
@@ -371,9 +371,9 @@ public class PayrollRunService {
     }
   }
 
-  private ClosedMonthTimesheet requireClosedTimesheet(UUID companyId, YearMonth month) {
+  private ClosedMonthHeader requireClosedTimesheet(UUID companyId, YearMonth month) {
     return attendance
-        .closedMonthSummaries(companyId, month)
+        .closedMonthHeader(companyId, month)
         .orElseThrow(() ->
             new BusinessException(
                 PayrollErrorCode.TIMESHEET_NOT_CLOSED,

@@ -140,15 +140,15 @@ class EmployeeLookupService {
     return employees.findEmployedBetween(companyId, from, to).stream()
         .map(e ->
             new EmploymentSpan(
-                e.getId(),
-                e.getUnitId(),
-                e.getAccountId(),
-                e.getCode(),
-                e.getFullName(),
-                e.getGender(),
-                e.getHireDate(),
-                e.getLeavingOn(),
-                history.getOrDefault(e.getId(), List.of())))
+                e.id(),
+                e.unitId(),
+                e.accountId(),
+                e.code(),
+                e.fullName(),
+                e.gender(),
+                e.hireDate(),
+                e.leavingOn(),
+                history.getOrDefault(e.id(), List.of())))
         .toList();
   }
 

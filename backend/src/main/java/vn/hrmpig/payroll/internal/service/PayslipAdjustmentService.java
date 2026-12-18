@@ -119,6 +119,10 @@ public class PayslipAdjustmentService {
     if (request.version() != null) {
       StaleEdits.check(request.version(), slip.getVersion());
     }
+    final long prevGross = slip.getGrossAmount();
+    final long prevInsurance = slip.getInsuranceAmount();
+    final long prevPit = slip.getPitAmount();
+    final long prevNet = slip.getNetAmount();
     slip.applyAdjustments(
         request.bonusAmount(),
         request.otherDeductionAmount(),
@@ -143,8 +147,11 @@ public class PayslipAdjustmentService {
     slip.applyCalculation(computed.attendanceUnits(), computed.money());
     Payslip savedSlip = payslips.saveAndFlush(slip);
 
-    run.updateTotals(
-        PayrollConfigBuilder.sumTotals(payslips.findByPayRunIdOrderByEmployeeCodeAsc(runId)));
+    run.adjustTotals(
+        savedSlip.getGrossAmount() - prevGross,
+        savedSlip.getInsuranceAmount() - prevInsurance,
+        savedSlip.getPitAmount() - prevPit,
+        savedSlip.getNetAmount() - prevNet);
     runs.saveAndFlush(run);
     audit.record(
         new AuditEntry(

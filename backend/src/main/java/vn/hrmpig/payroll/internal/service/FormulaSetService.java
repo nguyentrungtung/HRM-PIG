@@ -8,6 +8,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.audit.AuditEntry;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.identity.Action;
@@ -34,6 +37,7 @@ import vn.hrmpig.shared.PageResponse;
 @Service
 public class FormulaSetService {
 
+  private static final String ENTITY_TYPE = "PAYROLL_FORMULA_SET";
   private static final TypeReference<List<FormulaItemResponse>> ITEMS_TYPE =
       new TypeReference<>() {};
 
@@ -42,20 +46,24 @@ public class FormulaSetService {
   private final EmployeeFacade employees;
   private final PayrollGuard guard;
   private final FormulaSetValidator validator;
+  private final AuditFacade audit;
   private final JsonMapper json;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   FormulaSetService(
       FormulaSetRepository repository,
       OrganizationFacade organization,
       EmployeeFacade employees,
       PayrollGuard guard,
       FormulaSetValidator validator,
+      AuditFacade audit,
       JsonMapper json) {
     this.repository = repository;
     this.organization = organization;
     this.employees = employees;
     this.guard = guard;
     this.validator = validator;
+    this.audit = audit;
     this.json = json;
   }
 
@@ -122,7 +130,12 @@ public class FormulaSetService {
     List<FormulaItemSpec> specs = toSpecs(request.items());
     ValidatedFormulaSet validated = validator.validate(specs);
     return persistVersion(
-        companyId, caller, request.expectedVersionNumber(), request.note(), validated.items());
+        companyId,
+        caller,
+        request.expectedVersionNumber(),
+        request.note(),
+        validated.items(),
+        List.of("versionNumber", "itemCount"));
   }
 
   /** Restores an older version by creating a new active version with its items. */
@@ -144,7 +157,12 @@ public class FormulaSetService {
     int currentMax = repository.maxVersionNumber(companyId);
     String note = "Khôi phục từ phiên bản " + source.getVersionNumber();
     return persistVersion(
-        companyId, caller, currentMax == 0 ? null : currentMax, note, validated.items());
+        companyId,
+        caller,
+        currentMax == 0 ? null : currentMax,
+        note,
+        validated.items(),
+        List.of("versionNumber", "restoredFromVersion", "itemCount"));
   }
 
   /** Internal helper used by dev seeding without caller checks. */
@@ -162,7 +180,8 @@ public class FormulaSetService {
       CallerAccess caller,
       Integer expectedVersionNumber,
       String note,
-      List<ValidatedItem> items) {
+      List<ValidatedItem> items,
+      List<String> auditFields) {
     organization.lockCompany(companyId);
     FormulaSet current = repository.findByCompanyIdAndActiveTrue(companyId).orElse(null);
     Integer currentVersion = current == null ? null : current.getVersionNumber();
@@ -186,7 +205,16 @@ public class FormulaSetService {
             note == null || note.isBlank() ? null : note.strip(),
             actorName,
             json.writeValueAsString(payload));
-    return toResponse(repository.saveAndFlush(created));
+    FormulaSet saved = repository.saveAndFlush(created);
+    audit.record(
+        new AuditEntry(
+            companyId,
+            new AuditEntry.Actor(caller.accountId(), caller.email()),
+            AuditAction.CREATE,
+            ENTITY_TYPE,
+            saved.getId(),
+            auditFields));
+    return toResponse(saved);
   }
 
   private String actorName(CallerAccess caller) {

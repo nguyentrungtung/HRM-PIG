@@ -96,7 +96,7 @@ class OnboardingGuard {
     return employees
         .profile(checklist.getEmployeeId())
         .map(p -> caller.reaches(checklist.getCompanyId(), p.unitId(), p.accountId()))
-        .orElse(true);
+        .orElseGet(() -> caller.reaches(checklist.getCompanyId(), null, null));
   }
 
   CallerAssignee callerAssignee(CallerAccess caller, UUID companyId) {

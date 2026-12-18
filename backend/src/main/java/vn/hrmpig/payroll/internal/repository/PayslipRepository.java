@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import vn.hrmpig.payroll.internal.entity.PayrollRunStatus;
 import vn.hrmpig.payroll.internal.entity.Payslip;
@@ -36,11 +37,18 @@ public interface PayslipRepository extends JpaRepository<Payslip, UUID> {
   /** Loads payslips for a batch of employees in {@code payRunId}. */
   List<Payslip> findByPayRunIdAndEmployeeIdIn(UUID payRunId, Collection<UUID> employeeIds);
 
-  /** Deletes stale payslips for employees no longer present on recalculation. */
-  void deleteByPayRunIdAndEmployeeIdNotIn(UUID payRunId, Collection<UUID> employeeIds);
+  /** Counts payslips currently stored for {@code payRunId}. */
+  long countByPayRunId(UUID payRunId);
 
-  /** Deletes all payslips of {@code payRunId} when employee list becomes empty. */
-  void deleteByPayRunId(UUID payRunId);
+  /** Bulk-deletes stale payslips for employees no longer present on recalculation (TASK-079). */
+  @Modifying
+  @Query("delete from Payslip p where p.payRunId = :payRunId and p.employeeId not in :employeeIds")
+  void deleteStaleByPayRunId(UUID payRunId, Collection<UUID> employeeIds);
+
+  /** Bulk-deletes all payslips of {@code payRunId} when employee list becomes empty. */
+  @Modifying
+  @Query("delete from Payslip p where p.payRunId = :payRunId")
+  void deleteAllByPayRunId(UUID payRunId);
 
   /** Lists an employee's payslips from runs with {@code status} (CLOSED only for self-service). */
   @Query(

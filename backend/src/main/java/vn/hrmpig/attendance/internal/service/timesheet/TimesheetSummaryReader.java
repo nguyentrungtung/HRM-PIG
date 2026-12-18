@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.attendance.ClosedMonthHeader;
 import vn.hrmpig.attendance.ClosedMonthTimesheet;
 import vn.hrmpig.attendance.EmployeeTimesheetSummary;
 import vn.hrmpig.attendance.internal.dto.AttendanceSymbolDto;
@@ -76,6 +77,19 @@ public class TimesheetSummaryReader {
             ot[0],
             ot[1],
             ot[2]));
+  }
+
+  /**
+   * Reads lightweight header metadata of a {@code CLOSED} timesheet without touching the snapshot
+   * JSONB (FR-43, BR-29, TASK-079).
+   */
+  @Transactional(readOnly = true)
+  public Optional<ClosedMonthHeader> readClosedHeader(UUID companyId, YearMonth month) {
+    return timesheets
+        .findByCompanyIdAndMonth(companyId, month.atDay(1))
+        .filter(sheet -> sheet.getStatus() == Timesheet.Status.CLOSED && sheet.getVersions() > 0)
+        .map(sheet ->
+            new ClosedMonthHeader(sheet.getId(), sheet.getVersions(), sheet.getClosedAt()));
   }
 
   /** Reads all employee summaries from a {@code CLOSED} timesheet snapshot in one query (BR-29). */
