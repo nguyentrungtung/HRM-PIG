@@ -15,7 +15,7 @@ branch: perf/TASK-093-toi-uu-runtime-backend-an-toan-tx-va-va
 worktree: ../HRM-TASK-093
 issue:
 created: 2026-12-18
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-18 08:45
 started: 2026-12-18
 done:
 ---
@@ -82,10 +82,10 @@ Trong giai đoạn hoàn thiện M1/M2 trước go-live, kiểm toán trực ti�
 - [x] Scope — Chặn ranh giới cứng: **KHÔNG sửa `AssetService.java`** (thuộc `TASK-094` / Wave 2B), không xoá `MapStruct`, không tách `RoomBookingService`/`EmployeeFacadeImpl`/large FE pages, không sửa `.github/workflows/ci.yml` hay guardrail hooks, không thêm ShedLock cho `NotificationSseRegistry.sendHeartbeats` (local JVM sockets theo `ADR-0024`).
 
 **Các giả định cần người dùng xác nhận trước khi chốt (`ASSUMPTION:`):**
-- ASSUMPTION: Vì module `leave` chỉ có bảng `lv_policy` (`LeavePolicy`, `LeavePolicySettings`, `LeaveBalanceRecord`, `LeaveAdjustment` — không có entity `LeaveType` riêng), nối cache `CacheNames.LEAVE_TYPES` (TTL 1h, `ADR-0011`) vào `LeavePolicyService` (`get` và `specFor`, evict tại `update` và `ensureDefault`) thay vì đổi tên hằng số trong `CacheNames` / `application.yml`.
-- ASSUMPTION: Ngoài việc đổi `--maxmemory-policy allkeys-lru` sang `volatile-lru` ở `compose.yaml`, `compose/compose.staging.yaml` và `compose/compose.prod.yaml` (bảo vệ tập `hrm:session:index:*` không có TTL), nâng `--maxmemory` trong `compose/compose.prod.yaml` từ `256mb` lên `384mb` (nằm gọn trong giới hạn container `memory: "512m"` hiện có, chừa 128 MB cho overhead/AOF rewrite).
-- ASSUMPTION: Trong `V202612171200__perf_hot_query_indexes.sql`, bổ sung thêm index thứ 4 dạng partial `ix_ntf_notification_announcement_recipient ON ntf_notification (announcement_id, recipient_account_id) WHERE announcement_id IS NOT NULL` bên cạnh 3 index bắt buộc (`ix_att_punch_company_work_date`, `ix_wf_request_company_status_from`, `ix_wf_request_step_pending_reminder`) để tăng tốc `NotificationRepository.findByAnnouncementIdAndRecipientAccountId` / `findByAnnouncementIdInAndRecipientAccountId` (hoặc giữ đúng 3 index nếu người dùng ưu tiên tối giản).
-- ASSUMPTION: Bổ sung vá 3 bài test backend dùng `LocalDate.now()` theo múi giờ JVM/UTC (`AssignmentIntegrationTest.java:39`, `EmployeeIntegrationTest.java:469`, `DocumentIntegrationTest.java:233,297`) sang `ZoneId.of("Asia/Ho_Chi_Minh")` đồng bộ với việc sửa `DocumentExpiryService.scheduledScan:126` và `ContractExpiryService.scheduledScan:129` dùng `LocalDate.now(clock.withZone(ZONE))` (loại bỏ flake CI khi chạy trong khung 17:00–23:59 UTC / 00:00–07:00 giờ VN).
+- CONFIRMED: Vì module `leave` chỉ có bảng `lv_policy` (`LeavePolicy`, `LeavePolicySettings`, `LeaveBalanceRecord`, `LeaveAdjustment` — không có entity `LeaveType` riêng), nối cache `CacheNames.LEAVE_TYPES` (TTL 1h, `ADR-0011`) vào `LeavePolicyService` (`get` và `specFor`, evict tại `update` và `ensureDefault`) thay vì đổi tên hằng số trong `CacheNames` / `application.yml`. (Tùng Nguyễn, 2026-12-18)
+- CONFIRMED: Ngoài việc đổi `--maxmemory-policy allkeys-lru` sang `volatile-lru` ở `compose.yaml`, `compose/compose.staging.yaml` và `compose/compose.prod.yaml` (bảo vệ tập `hrm:session:index:*` không có TTL), nâng `--maxmemory` trong `compose/compose.prod.yaml` từ `256mb` lên `384mb` (nằm gọn trong giới hạn container `memory: "512m"` hiện có, chừa 128 MB cho overhead/AOF rewrite). (Tùng Nguyễn, 2026-12-18)
+- CONFIRMED: Trong `V202612171200__perf_hot_query_indexes.sql`, bổ sung thêm index thứ 4 dạng partial `ix_ntf_notification_announcement_recipient ON ntf_notification (announcement_id, recipient_account_id) WHERE announcement_id IS NOT NULL` bên cạnh 3 index bắt buộc (`ix_att_punch_company_work_date`, `ix_wf_request_company_status_from`, `ix_wf_request_step_pending_reminder`) để tăng tốc `NotificationRepository.findByAnnouncementIdAndRecipientAccountId` / `findByAnnouncementIdInAndRecipientAccountId`. (Tùng Nguyễn, 2026-12-18)
+- CONFIRMED: Bổ sung vá 3 bài test backend dùng `LocalDate.now()` theo múi giờ JVM/UTC (`AssignmentIntegrationTest.java:39`, `EmployeeIntegrationTest.java:469`, `DocumentIntegrationTest.java:233,297`) sang `ZoneId.of("Asia/Ho_Chi_Minh")` đồng bộ với việc sửa `DocumentExpiryService.scheduledScan:126` và `ContractExpiryService.scheduledScan:129` dùng `LocalDate.now(clock.withZone(ZONE))` (loại bỏ flake CI khi chạy trong khung 17:00–23:59 UTC / 00:00–07:00 giờ VN). (Tùng Nguyễn, 2026-12-18)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -276,6 +276,8 @@ Xem ma trận kiểm thử chi tiết (Core 6 Test Matrix + ánh xạ đầy đ�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-18 08:45 — checkpoint cp-2: confirm 4 assumptions and plan-ok
+- 2026-12-18 08:45 — Plan approved by Tùng Nguyễn
 - 2026-12-18 01:35 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-093.md
 - 2026-12-18 01:26 — started in worktree ../HRM-TASK-093 on perf/TASK-093-toi-uu-runtime-backend-an-toan-tx-va-va (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
