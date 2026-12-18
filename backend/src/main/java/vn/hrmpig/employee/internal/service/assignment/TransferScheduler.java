@@ -3,6 +3,7 @@ package vn.hrmpig.employee.internal.service.assignment;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -53,8 +54,12 @@ public class TransferScheduler {
     this.clock = clock;
   }
 
-  /** Daily run (default 00:05). */
+  /** Daily run (default 00:05 Vietnam time) under ShedLock. */
   @Scheduled(cron = "${app.employee.transfer-cron:0 5 0 * * *}", zone = WorkDay.ZONE)
+  @SchedulerLock(
+      name = "employee:transfer-apply",
+      lockAtMostFor = "PT10M",
+      lockAtLeastFor = "PT10S")
   public void scheduledRun() {
     applyDueTransfers(WorkDay.today(clock));
   }

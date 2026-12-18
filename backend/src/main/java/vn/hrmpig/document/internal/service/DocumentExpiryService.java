@@ -3,6 +3,7 @@ package vn.hrmpig.document.internal.service;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -43,6 +45,7 @@ import vn.hrmpig.shared.tenant.TenantContext;
 public class DocumentExpiryService {
 
   private static final Logger LOG = LoggerFactory.getLogger(DocumentExpiryService.class);
+  private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
   private final DocumentFileRepository files;
   private final DocumentTypeRepository types;
@@ -96,7 +99,7 @@ public class DocumentExpiryService {
       throw new AccessDeniedException("Missing DOCUMENTS:VIEW");
     }
     int days = withinDays <= 0 ? properties.expiryNoticeDays() : Math.min(withinDays, 365);
-    LocalDate today = LocalDate.now(clock);
+    LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
     LocalDate until = today.plusDays(days);
     boolean canSensitive = caller.canViewSensitive(companyId);
     Map<UUID, DocumentType> typeMap =
@@ -120,10 +123,11 @@ public class DocumentExpiryService {
         .toList();
   }
 
-  /** Scheduled daily scan for documents entering the 30-day expiry notice window. */
-  @Scheduled(cron = "${app.document.expiry-scan-cron:0 0 8 * * *}")
+  /** Scheduled daily scan (08:00 Vietnam time) under ShedLock for expiring documents. */
+  @Scheduled(cron = "${app.document.expiry-scan-cron:0 0 8 * * *}", zone = "Asia/Ho_Chi_Minh")
+  @SchedulerLock(name = "document:expiry-scan", lockAtMostFor = "PT10M", lockAtLeastFor = "PT10S")
   public void scheduledScan() {
-    scanExpiringDocuments(LocalDate.now(clock));
+    scanExpiringDocuments(LocalDate.now(clock.withZone(VN_ZONE)));
   }
 
   /**

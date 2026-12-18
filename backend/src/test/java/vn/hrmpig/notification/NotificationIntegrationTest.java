@@ -146,7 +146,7 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
         "update wf_request_step set opened_at = now() - interval '25 hours'"
             + " where request_id = ?::uuid and position = 0",
         req2);
-    reminderScheduler.scheduledRun();
+    reminderScheduler.scanDueReminders();
 
     await()
         .atMost(Duration.ofSeconds(10))

@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -149,8 +150,11 @@ public class EmployeeImportService {
                     .forEach(job -> job.fail(body, clock.instant()))));
   }
 
-  /** Drops imports finished more than {@link #KEEP} ago, error reports included. */
-  @Scheduled(cron = "${app.employee.import-purge-cron:0 30 3 * * *}")
+  /**
+   * Drops imports finished more than {@link #KEEP} ago, error reports included (under ShedLock).
+   */
+  @Scheduled(cron = "${app.employee.import-purge-cron:0 30 3 * * *}", zone = "Asia/Ho_Chi_Minh")
+  @SchedulerLock(name = "employee:import-purge", lockAtMostFor = "PT10M", lockAtLeastFor = "PT10S")
   public void purgeOld() {
     tenant.runAs(
         TenantContext.wholeGroup(organization.groupId()),

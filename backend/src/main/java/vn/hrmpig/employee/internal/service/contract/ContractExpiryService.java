@@ -2,6 +2,7 @@ package vn.hrmpig.employee.internal.service.contract;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -47,6 +49,7 @@ import vn.hrmpig.shared.tenant.TenantContext;
 public class ContractExpiryService {
 
   private static final Logger LOG = LoggerFactory.getLogger(ContractExpiryService.class);
+  private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
   private static final int MAX_DAYS = 365;
 
   private final ContractRepository contracts;
@@ -99,7 +102,7 @@ public class ContractExpiryService {
       throw new BusinessException(CommonErrorCode.FORBIDDEN, "Missing EMPLOYEES:VIEW");
     }
     int window = Math.clamp(days, 1, MAX_DAYS);
-    LocalDate today = LocalDate.now(clock);
+    LocalDate today = LocalDate.now(clock.withZone(VN_ZONE));
     Map<UUID, Optional<Employee>> people = new HashMap<>();
     List<ExpiringContractResponse> result = new ArrayList<>();
     for (EmploymentContract c :
@@ -123,10 +126,14 @@ public class ContractExpiryService {
     return result;
   }
 
-  /** Daily scan (default 08:00). */
-  @Scheduled(cron = "${app.employee.contract-expiry-cron:0 0 8 * * *}")
+  /** Daily scan (default 08:00 Vietnam time) under ShedLock. */
+  @Scheduled(cron = "${app.employee.contract-expiry-cron:0 0 8 * * *}", zone = "Asia/Ho_Chi_Minh")
+  @SchedulerLock(
+      name = "employee:contract-expiry-scan",
+      lockAtMostFor = "PT10M",
+      lockAtLeastFor = "PT10S")
   public void scheduledScan() {
-    scanExpiringContracts(LocalDate.now(clock));
+    scanExpiringContracts(LocalDate.now(clock.withZone(VN_ZONE)));
   }
 
   /**

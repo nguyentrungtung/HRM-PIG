@@ -119,12 +119,12 @@ class ApprovalReminderIntegrationTest extends IntegrationTestSupport {
 
     // 7 hours old -> below 8h threshold -> no reminder
     backdateStepOpenedAt(requestId, 1, 7);
-    scheduler.scheduledRun();
+    scheduler.scanDueReminders();
     assertThat(events.of(RequestStepOverdue.class)).hasSize(before);
 
     // 9 hours old -> past 8h threshold -> reminds delegated approver once
     backdateStepOpenedAt(requestId, 1, 9);
-    scheduler.scheduledRun();
+    scheduler.scanDueReminders();
 
     List<RequestStepOverdue> emitted = events.of(RequestStepOverdue.class);
     assertThat(emitted).hasSize(before + 1);
@@ -135,7 +135,7 @@ class ApprovalReminderIntegrationTest extends IntegrationTestSupport {
     assertThat(overdue.hoursWaiting()).isGreaterThanOrEqualTo(9);
 
     // Second run must be idempotent (reminded_at already set)
-    scheduler.scheduledRun();
+    scheduler.scanDueReminders();
     assertThat(events.of(RequestStepOverdue.class)).hasSize(before + 1);
   }
 
@@ -174,7 +174,7 @@ class ApprovalReminderIntegrationTest extends IntegrationTestSupport {
     backdateStepOpenedAt(reqOverdueStep2, 2, 9);
 
     int before = events.of(RequestStepOverdue.class).size();
-    scheduler.scheduledRun();
+    scheduler.scanDueReminders();
 
     List<RequestStepOverdue> emitted = events.of(RequestStepOverdue.class);
     assertThat(emitted).hasSize(before + 1);

@@ -3,6 +3,7 @@ package vn.hrmpig.identity.internal.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -43,8 +44,12 @@ public class AccountDeactivationScheduler {
     this.clock = clock;
   }
 
-  /** Daily run (default 00:05 Vietnam time). */
+  /** Daily run (default 00:05 Vietnam time) under ShedLock. */
   @Scheduled(cron = "${app.identity.deactivation-cron:0 5 0 * * *}", zone = Dates.ZONE)
+  @SchedulerLock(
+      name = "identity:account-deactivation",
+      lockAtMostFor = "PT10M",
+      lockAtLeastFor = "PT10S")
   public void scheduledRun() {
     applyDue(Dates.today(clock));
   }
