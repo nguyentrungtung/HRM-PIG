@@ -32,21 +32,27 @@ public class LeavePolicyService implements ApplicationRunner {
   private static final Logger LOG = LoggerFactory.getLogger(LeavePolicyService.class);
 
   private final LeavePolicyRepository policies;
+  private final LeavePolicyCache cache;
   private final OrganizationFacade organization;
   private final CurrentTenant currentTenant;
   private final TransactionTemplate transaction;
   private final LeaveGuard guard;
   private final EntityManager entityManager;
 
-  /** Wires repositories, tenant context, authorization guard and JPA entity manager. */
+  /**
+   * Wires repositories, cache proxy, tenant context, authorization guard and JPA entity manager.
+   */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   public LeavePolicyService(
       LeavePolicyRepository policies,
+      LeavePolicyCache cache,
       OrganizationFacade organization,
       CurrentTenant currentTenant,
       TransactionTemplate transaction,
       LeaveGuard guard,
       EntityManager entityManager) {
     this.policies = policies;
+    this.cache = cache;
     this.organization = organization;
     this.currentTenant = currentTenant;
     this.transaction = transaction;
@@ -70,15 +76,12 @@ public class LeavePolicyService implements ApplicationRunner {
                 status -> organization.companyIds().forEach(id -> ensureDefault(groupId, id))));
   }
 
-  /** Reads the company's leave policy (requires {@code ATTENDANCE:VIEW}). */
+  /** Reads the company's leave policy (requires {@code ATTENDANCE:VIEW}; RLS checked first). */
   @Transactional(readOnly = true)
   public LeavePolicyResponse get(UUID companyId) {
     guard.checkView(companyId);
     checkCompanyVisible(companyId);
-    return policies
-        .findByCompanyId(companyId)
-        .map(LeavePolicyService::toResponse)
-        .orElseGet(() -> defaultResponse(companyId));
+    return cache.loadPolicy(companyId);
   }
 
   /** Updates the company's leave policy (requires {@code ATTENDANCE:UPDATE}). */
@@ -92,23 +95,25 @@ public class LeavePolicyService implements ApplicationRunner {
             .findByCompanyId(companyId)
             .map(existing -> applyExisting(existing, request))
             .orElseGet(() -> createCustom(companyId, request));
-    return toResponse(policies.saveAndFlush(policy));
+    LeavePolicyResponse updated = toResponse(policies.saveAndFlush(policy));
+    cache.evict(companyId);
+    return updated;
   }
 
   /** Internal helper returning the active {@link PolicySpec} of a company. */
   @Transactional(readOnly = true)
   public PolicySpec specFor(UUID companyId) {
-    return policies
-        .findByCompanyId(companyId)
-        .map(p ->
-            new PolicySpec(
-                p.getBaseDays(),
-                p.getSeniorityBonusDays(),
-                p.getSeniorityStepYears(),
-                p.isAccrueMonthly(),
-                p.getCarryOverExpiryMonth(),
-                p.getCarryOverExpiryDay()))
-        .orElse(PolicySpec.DEFAULT);
+    if (!organization.companyVisible(companyId)) {
+      return PolicySpec.DEFAULT;
+    }
+    LeavePolicyResponse policy = cache.loadPolicy(companyId);
+    return new PolicySpec(
+        policy.baseDays(),
+        policy.seniorityBonusDays(),
+        policy.seniorityStepYears(),
+        policy.accrueMonthly(),
+        policy.carryOverExpiryMonth(),
+        policy.carryOverExpiryDay());
   }
 
   private LeavePolicy applyExisting(LeavePolicy existing, LeavePolicyRequest request) {
@@ -139,6 +144,7 @@ public class LeavePolicyService implements ApplicationRunner {
                 def.accrueMonthly(),
                 def.carryOverExpiryMonth(),
                 def.carryOverExpiryDay())));
+    cache.evict(companyId);
     LOG.info("Default leave policy created for company {}", companyId);
   }
 
@@ -173,7 +179,7 @@ public class LeavePolicyService implements ApplicationRunner {
     }
   }
 
-  private static LeavePolicyResponse toResponse(LeavePolicy policy) {
+  static LeavePolicyResponse toResponse(LeavePolicy policy) {
     return new LeavePolicyResponse(
         policy.getCompanyId(),
         policy.getBaseDays(),
@@ -185,7 +191,7 @@ public class LeavePolicyService implements ApplicationRunner {
         policy.getVersion());
   }
 
-  private static LeavePolicyResponse defaultResponse(UUID companyId) {
+  static LeavePolicyResponse defaultResponse(UUID companyId) {
     PolicySpec def = PolicySpec.DEFAULT;
     return new LeavePolicyResponse(
         companyId,

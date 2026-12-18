@@ -29,36 +29,40 @@ public class UnitService {
 
   private final UnitRepository units;
   private final CompanyService companies;
+  private final OrganizationCache cache;
   private final List<UnitMembershipCounter> membershipCounters;
   private final List<UnitHeadDirectory> heads;
   private final ApplicationEventPublisher events;
 
   /**
-   * Wires the repository, the company lookup, every employee counter (none before TASK-017), the
-   * head validators (employee module, TASK-026) and the event publisher.
+   * Wires the repository, the company lookup, cache proxy, every employee counter, the head
+   * validators and the event publisher.
    */
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   public UnitService(
       UnitRepository units,
       CompanyService companies,
+      OrganizationCache cache,
       List<UnitMembershipCounter> membershipCounters,
       List<UnitHeadDirectory> heads,
       ApplicationEventPublisher events) {
     this.units = units;
     this.companies = companies;
+    this.cache = cache;
     this.membershipCounters = List.copyOf(membershipCounters);
     this.heads = List.copyOf(heads);
     this.events = events;
   }
 
-  /** Every unit of a visible company. */
+  /** Every unit of a visible company (org_unit fields cached; head names resolved outside). */
   @Transactional(readOnly = true)
   public List<UnitResponse> list(UUID companyId) {
     companies.load(companyId);
-    List<Unit> found = units.findByCompanyIdOrderByNameAsc(companyId);
+    List<OrganizationCache.CachedUnit> found = cache.loadUnitTree(companyId).items();
     Map<UUID, String> names =
         headNames(
             found.stream()
-                .map(Unit::getHeadEmployeeId)
+                .map(OrganizationCache.CachedUnit::headEmployeeId)
                 .filter(Objects::nonNull)
                 .distinct()
                 .toList());
@@ -84,6 +88,7 @@ public class UnitService {
             request.type());
     unit.appointHead(checkedHead(companyId, request.headEmployeeId()));
     UnitResponse created = toResponse(units.saveAndFlush(unit));
+    cache.evictUnitTree(companyId);
     events.publishEvent(new UnitTreeChanged(companyId));
     return created;
   }
@@ -97,7 +102,9 @@ public class UnitService {
     checkCode(unit.getCompanyId(), code, id);
     unit.rename(code, request.name().strip(), request.type());
     unit.appointHead(checkedHead(unit.getCompanyId(), request.headEmployeeId()));
-    return toResponse(units.saveAndFlush(unit));
+    UnitResponse updated = toResponse(units.saveAndFlush(unit));
+    cache.evictUnitTree(unit.getCompanyId());
+    return updated;
   }
 
   /**
@@ -125,6 +132,7 @@ public class UnitService {
     }
     unit.moveTo(newParentId);
     units.rebaseSubtree(unit.getCompanyId(), oldPath, UnitPaths.child(newParentPath, id));
+    cache.evictUnitTree(companyId);
     events.publishEvent(new UnitTreeChanged(companyId));
     return toResponse(load(id));
   }
@@ -145,6 +153,7 @@ public class UnitService {
           Map.of("employeeCount", employees));
     }
     units.delete(unit);
+    cache.evictUnitTree(unit.getCompanyId());
     events.publishEvent(new UnitTreeChanged(unit.getCompanyId()));
   }
 
@@ -196,6 +205,20 @@ public class UnitService {
   private UnitResponse toResponse(Unit unit) {
     UUID head = unit.getHeadEmployeeId();
     return toResponse(unit, head == null ? Map.of() : headNames(List.of(head)));
+  }
+
+  private static UnitResponse toResponse(
+      OrganizationCache.CachedUnit unit, Map<UUID, String> headNames) {
+    return new UnitResponse(
+        unit.id(),
+        unit.companyId(),
+        unit.parentId(),
+        unit.code(),
+        unit.name(),
+        unit.type(),
+        unit.headEmployeeId(),
+        unit.headEmployeeId() == null ? null : headNames.get(unit.headEmployeeId()),
+        unit.version());
   }
 
   private static UnitResponse toResponse(Unit unit, Map<UUID, String> headNames) {

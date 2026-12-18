@@ -45,6 +45,7 @@ class CacheConfig {
         RedisCacheManager.builder(connectionFactory)
             .cacheDefaults(defaults)
             .withInitialCacheConfigurations(perCache)
+            .transactionAware()
             .build();
     redis.afterPropertiesSet();
     Set<String> disabled =
@@ -56,20 +57,23 @@ class CacheConfig {
   }
 
   private static RedisCacheConfiguration baseConfiguration() {
+    return RedisCacheConfiguration.defaultCacheConfig()
+        .prefixCacheNameWith(RedisKeys.CACHE_PREFIX)
+        .serializeValuesWith(SerializationPair.fromSerializer(valueSerializer()));
+  }
+
+  static GenericJacksonJsonRedisSerializer valueSerializer() {
     BasicPolymorphicTypeValidator types =
         BasicPolymorphicTypeValidator.builder()
             .allowIfSubType("vn.hrmpig.")
             .allowIfSubType("java.util.")
             .allowIfSubType("java.time.")
+            .allowIfSubType("java.math.")
             .allowIfSubType("java.lang.")
             .build();
-    GenericJacksonJsonRedisSerializer json =
-        GenericJacksonJsonRedisSerializer.builder()
-            .enableDefaultTyping(types)
-            .enableSpringCacheNullValueSupport()
-            .build();
-    return RedisCacheConfiguration.defaultCacheConfig()
-        .prefixCacheNameWith(RedisKeys.CACHE_PREFIX)
-        .serializeValuesWith(SerializationPair.fromSerializer(json));
+    return GenericJacksonJsonRedisSerializer.builder()
+        .enableDefaultTyping(types)
+        .enableSpringCacheNullValueSupport()
+        .build();
   }
 }

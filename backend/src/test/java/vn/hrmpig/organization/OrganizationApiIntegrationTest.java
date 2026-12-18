@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -24,6 +25,9 @@ import tools.jackson.databind.json.JsonMapper;
 import vn.hrmpig.identity.internal.entity.Account;
 import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
+import vn.hrmpig.shared.cache.CacheNames;
+import vn.hrmpig.shared.tenant.CurrentTenant;
+import vn.hrmpig.shared.tenant.TenantContext;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
 
@@ -44,6 +48,9 @@ class OrganizationApiIntegrationTest extends IntegrationTestSupport {
   @Autowired private AccountRepository accounts;
   @Autowired private PasswordEncoder passwordEncoder;
   @Autowired private JsonMapper json;
+  @Autowired private CacheManager cacheManager;
+  @Autowired private OrganizationFacade organization;
+  @Autowired private CurrentTenant currentTenant;
 
   private ApiClient admin;
 
@@ -280,6 +287,69 @@ class OrganizationApiIntegrationTest extends IntegrationTestSupport {
       assertThat(create.statusCode()).isEqualTo(403);
       assertThat(create.body()).contains("\"code\":\"COMMON_FORBIDDEN\"");
     }
+  }
+
+  @Test
+  void cachesOrgTreeAndCompanySettingsWithEvictionAndTenantIsolation() {
+    String code = code();
+    String companyId = newCompany(code);
+    UUID companyUuid = UUID.fromString(companyId);
+    String unitId = newUnit(companyId, "KT", "Kế toán", "DEPARTMENT", null);
+
+    // Warm org-unit-tree and company-settings caches via real HTTP & facade
+    HttpResponse<String> unitsBefore = admin.get("/api/v1/companies/" + companyId + "/units");
+    HttpResponse<String> companyBefore = admin.get("/api/v1/companies/" + companyId);
+    assertThat(unitsBefore.statusCode()).isEqualTo(200);
+    assertThat(companyBefore.statusCode()).isEqualTo(200);
+    assertThat(cacheManager.getCache(CacheNames.ORG_UNIT_TREE).get(companyUuid)).isNotNull();
+    assertThat(cacheManager.getCache(CacheNames.COMPANY_SETTINGS).get(companyUuid)).isNotNull();
+
+    // Update unit and company -> caches evicted after commit, fresh data returned immediately
+    assertThat(
+            admin
+                .put(
+                    "/api/v1/units/" + unitId,
+                    unitUpdate("KT", "Kế toán tổng hợp", "DEPARTMENT", 0))
+                .statusCode())
+        .isEqualTo(200);
+    JsonNode unitsAfter =
+        json.readTree(admin.get("/api/v1/companies/" + companyId + "/units").body());
+    assertThat(unitsAfter)
+        .singleElement()
+        .satisfies(u -> assertThat(u.get("name").asString()).isEqualTo("Kế toán tổng hợp"));
+
+    assertThat(
+            admin
+                .put(
+                    "/api/v1/companies/" + companyId,
+                    companyUpdate(code, "Công ty Đã Cập Nhật", code, 0))
+                .statusCode())
+        .isEqualTo(200);
+    JsonNode companyAfter = json.readTree(admin.get("/api/v1/companies/" + companyId).body());
+    assertThat(companyAfter.get("name").asString()).isEqualTo("Công ty Đã Cập Nhật");
+
+    // Cross-company / unauthorized user must NEVER bypass RLS even when both caches are warm
+    String outsiderEmail = "cache-outsider-" + UUID.randomUUID() + "@example.com";
+    accounts.save(
+        new Account(outsiderEmail, passwordEncoder.encode(PASSWORD), AccountStatus.ACTIVE));
+    try (ApiClient outsider = new ApiClient(port).login(outsiderEmail, PASSWORD)) {
+      assertThat(outsider.get("/api/v1/companies/" + companyId + "/units").statusCode())
+          .isEqualTo(404);
+      assertThat(outsider.get("/api/v1/companies/" + companyId).statusCode()).isEqualTo(404);
+    }
+
+    // Facade reads & updates evict company-settings cleanly under tenant context
+    TenantContext wholeGroup = TenantContext.wholeGroup(organization.groupId());
+    currentTenant.runAs(
+        wholeGroup,
+        () -> {
+          assertThat(organization.units(companyUuid)).hasSize(1);
+          assertThat(organization.unitIdsByCode(companyUuid)).containsKey("kt");
+          organization.updateWeeklyDaysOff(companyUuid, List.of(7));
+          assertThat(organization.weeklyDaysOff(companyUuid)).contains(List.of(7));
+          organization.updateApprovalReminderHours(companyUuid, 12);
+          assertThat(organization.approvalReminderHours(companyUuid)).contains(12);
+        });
   }
 
   private String newCompany() {
