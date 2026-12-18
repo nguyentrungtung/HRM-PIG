@@ -27,6 +27,7 @@ import vn.hrmpig.payroll.internal.dto.InsurancePayload;
 import vn.hrmpig.payroll.internal.dto.PitPayload;
 import vn.hrmpig.payroll.internal.entity.FormulaSet;
 import vn.hrmpig.payroll.internal.repository.FormulaSetRepository;
+import vn.hrmpig.payroll.internal.repository.PayslipRepository;
 import vn.hrmpig.payroll.internal.service.TaxTableService.EffectiveTables;
 import vn.hrmpig.payroll.internal.service.formula.FormulaEvaluator;
 import vn.hrmpig.payroll.internal.service.formula.FormulaEvaluator.EvaluationResult;
@@ -46,6 +47,7 @@ class PayrollFacadeImpl implements PayrollFacade {
       new TypeReference<>() {};
 
   private final FormulaSetRepository formulaSets;
+  private final PayslipRepository payslips;
   private final TaxTableService taxTables;
   private final OvertimeRateService overtimeRates;
   private final EmployeeSalaryService employeeSalaries;
@@ -57,6 +59,7 @@ class PayrollFacadeImpl implements PayrollFacade {
   @SuppressWarnings("PMD.ExcessiveParameterList")
   PayrollFacadeImpl(
       FormulaSetRepository formulaSets,
+      PayslipRepository payslips,
       TaxTableService taxTables,
       OvertimeRateService overtimeRates,
       EmployeeSalaryService employeeSalaries,
@@ -65,6 +68,7 @@ class PayrollFacadeImpl implements PayrollFacade {
       TaxCalculator taxCalculator,
       JsonMapper json) {
     this.formulaSets = formulaSets;
+    this.payslips = payslips;
     this.taxTables = taxTables;
     this.overtimeRates = overtimeRates;
     this.employeeSalaries = employeeSalaries;
@@ -156,6 +160,12 @@ class PayrollFacadeImpl implements PayrollFacade {
                 s.getTaxableAllowance(),
                 s.getNonTaxableAllowance(),
                 s.getDependentsCount()));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<UUID> payslipRecipientAccountIds(UUID companyId, UUID runId) {
+    return payslips.findRecipientAccountIds(companyId, runId);
   }
 
   private static EvaluatedLine toEvaluatedLine(ValidatedItem item, ItemResult res) {

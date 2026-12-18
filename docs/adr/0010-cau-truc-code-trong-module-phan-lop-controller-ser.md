@@ -55,6 +55,8 @@ Luật:
 
 Thư viện thêm: **MapStruct** (sinh code mapping lúc biên dịch, không reflection, thay cho mapping tay lặp lại).
 
+> **Sửa đổi (2026-12-18, `TASK-094`):** Điều khoản sử dụng MapStruct và thư mục `internal/mapper/` ở trên đã được gỡ bỏ tại `ADR-0026` (`accepted`, Tùng Nguyễn, 2026-12-18 — chuyển sang lớp mapper Java thuần trong `internal/service/`). Toàn bộ phần còn lại của `ADR-0010` (phân lớp `controller → service → repository`, gọi chéo qua `XxxFacade`, `XxxFacadeImpl` chỉ uỷ quyền) giữ nguyên hiệu lực.
+
 ## Consequences
 - Tích cực: cấu trúc giống nhau ở 16 module → agent và người đều biết đặt file ở đâu; Facade là điểm nối duy nhất nên tách module
   thành service riêng sau này chỉ cần đổi cài đặt Facade (gọi HTTP).

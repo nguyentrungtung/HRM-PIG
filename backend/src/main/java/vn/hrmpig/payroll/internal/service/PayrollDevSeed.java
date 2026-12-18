@@ -37,20 +37,24 @@ class PayrollDevSeed implements DevSeedStep {
   private final TaxTableService taxTables;
   private final OvertimeRateRepository overtimeRates;
   private final EmployeeSalaryService employeeSalaries;
+  private final BankExportTemplateService bankTemplates;
   private final OrganizationFacade organization;
   private final Clock clock;
 
+  @SuppressWarnings("PMD.ExcessiveParameterList")
   PayrollDevSeed(
       FormulaSetService formulaSets,
       TaxTableService taxTables,
       OvertimeRateRepository overtimeRates,
       EmployeeSalaryService employeeSalaries,
+      BankExportTemplateService bankTemplates,
       OrganizationFacade organization,
       Clock clock) {
     this.formulaSets = formulaSets;
     this.taxTables = taxTables;
     this.overtimeRates = overtimeRates;
     this.employeeSalaries = employeeSalaries;
+    this.bankTemplates = bankTemplates;
     this.organization = organization;
     this.clock = clock;
   }
@@ -137,6 +141,7 @@ class PayrollDevSeed implements DevSeedStep {
         "Mức giảm trừ gia cảnh",
         new FamilyDeductionPayload(new BigDecimal("11000000"), new BigDecimal("4400000")));
     overtimeRates.saveAndFlush(new OvertimeRate(groupId, companyId));
+    bankTemplates.seedDefaults(groupId, companyId);
   }
 
   private static List<FormulaItemSpec> defaultItems() {

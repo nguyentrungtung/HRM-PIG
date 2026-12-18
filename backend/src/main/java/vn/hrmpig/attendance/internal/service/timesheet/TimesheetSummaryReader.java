@@ -2,11 +2,14 @@ package vn.hrmpig.attendance.internal.service.timesheet;
 
 import java.math.BigDecimal;
 import java.time.YearMonth;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vn.hrmpig.attendance.ClosedMonthTimesheet;
 import vn.hrmpig.attendance.EmployeeTimesheetSummary;
 import vn.hrmpig.attendance.internal.dto.AttendanceSymbolDto;
 import vn.hrmpig.attendance.internal.dto.TimesheetDayDto;
@@ -75,6 +78,33 @@ public class TimesheetSummaryReader {
             ot[2]));
   }
 
+  /** Reads all employee summaries from a {@code CLOSED} timesheet snapshot in one query (BR-29). */
+  @Transactional(readOnly = true)
+  public Optional<ClosedMonthTimesheet> readClosedMonth(
+      UUID companyId, YearMonth month, int standardWorkdays) {
+    Optional<Timesheet> found = timesheets.findByCompanyIdAndMonth(companyId, month.atDay(1));
+    if (found.isEmpty()) {
+      return Optional.empty();
+    }
+    Timesheet sheet = found.get();
+    if (sheet.getStatus() != Timesheet.Status.CLOSED || sheet.getVersions() <= 0) {
+      return Optional.empty();
+    }
+    Optional<TimesheetVersionResponse> latest = versions.get(sheet.getId(), sheet.getVersions());
+    if (latest.isEmpty() || latest.get().sheet() == null) {
+      return Optional.empty();
+    }
+    TimesheetResponse snapshot = latest.get().sheet();
+    String holidaySymbol = resolveHolidaySymbol(snapshot);
+    Map<UUID, EmployeeTimesheetSummary> byEmployee = new LinkedHashMap<>();
+    for (TimesheetRowResponse row : snapshot.rows()) {
+      byEmployee.put(row.employeeId(), toClosedSummary(sheet, row, holidaySymbol));
+    }
+    return Optional.of(
+        new ClosedMonthTimesheet(
+            sheet.getId(), sheet.getVersions(), sheet.getClosedAt(), standardWorkdays, byEmployee));
+  }
+
   private Optional<EmployeeTimesheetSummary> fromClosedSnapshot(Timesheet sheet, UUID employeeId) {
     Optional<TimesheetVersionResponse> latest = versions.get(sheet.getId(), sheet.getVersions());
     if (latest.isEmpty() || latest.get().sheet() == null) {
@@ -86,29 +116,34 @@ public class TimesheetSummaryReader {
     if (rowOpt.isEmpty()) {
       return Optional.empty();
     }
-    TimesheetRowResponse row = rowOpt.get();
+    return Optional.of(toClosedSummary(sheet, rowOpt.get(), resolveHolidaySymbol(snapshot)));
+  }
+
+  private static String resolveHolidaySymbol(TimesheetResponse snapshot) {
+    return snapshot.legend().stream()
+        .filter(s -> TimesheetRule.HOLIDAY.equals(s.code()))
+        .map(AttendanceSymbolDto::symbol)
+        .findFirst()
+        .orElse(TimesheetRule.DEFAULT_SYMBOLS.get(TimesheetRule.HOLIDAY));
+  }
+
+  private static EmployeeTimesheetSummary toClosedSummary(
+      Timesheet sheet, TimesheetRowResponse row, String holidaySymbol) {
     TimesheetTotalsDto totals = row.totals();
-    String holidaySymbol =
-        snapshot.legend().stream()
-            .filter(s -> TimesheetRule.HOLIDAY.equals(s.code()))
-            .map(AttendanceSymbolDto::symbol)
-            .findFirst()
-            .orElse(TimesheetRule.DEFAULT_SYMBOLS.get(TimesheetRule.HOLIDAY));
     BigDecimal[] ot = splitSnapshotOvertime(row.days(), holidaySymbol);
-    return Optional.of(
-        new EmployeeTimesheetSummary(
-            sheet.getStatus().name(),
-            totals.standardUnits(),
-            totals.workUnits(),
-            totals.paidUnits(),
-            totals.absenceUnits().getOrDefault(AbsenceKind.ANNUAL.name(), BigDecimal.ZERO),
-            totals.holidayUnits(),
-            totals.unpaidUnits(),
-            totals.lateMinutes(),
-            totals.earlyMinutes(),
-            ot[0],
-            ot[1],
-            ot[2]));
+    return new EmployeeTimesheetSummary(
+        sheet.getStatus().name(),
+        totals.standardUnits(),
+        totals.workUnits(),
+        totals.paidUnits(),
+        totals.absenceUnits().getOrDefault(AbsenceKind.ANNUAL.name(), BigDecimal.ZERO),
+        totals.holidayUnits(),
+        totals.unpaidUnits(),
+        totals.lateMinutes(),
+        totals.earlyMinutes(),
+        ot[0],
+        ot[1],
+        ot[2]);
   }
 
   private static BigDecimal[] splitSnapshotOvertime(

@@ -28,6 +28,9 @@ public interface PayrollFacade {
   Optional<EffectiveEmployeeSalary> effectiveSalary(
       UUID companyId, UUID employeeId, LocalDate asOf);
 
+  /** Linked login account ids of employees with a payslip in {@code runId} (AC10, BR-30). */
+  List<UUID> payslipRecipientAccountIds(UUID companyId, UUID runId);
+
   /** Active formula set identity and version number. */
   record ActiveFormulaVersion(UUID formulaSetId, int versionNumber) {}
 

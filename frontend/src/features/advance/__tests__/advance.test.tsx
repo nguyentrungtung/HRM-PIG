@@ -479,4 +479,72 @@ describe('Advance feature UI', () => {
       `/assets/${CREATED_ASSET_ID}`,
     );
   });
+
+  it('requires a reason before returning settlement and submits reason via shared modal', async () => {
+    const user = userEvent.setup();
+    let returnCalls = 0;
+    let current = advanceDetail({
+      status: 'PENDING_CONFIRMATION',
+      disbursedAmount: 5000000,
+      disbursedDate: '2026-12-14',
+      totalSpent: 4500000,
+      differenceAmount: -500000,
+      version: 3,
+      lines: [
+        {
+          id: LINE_ID,
+          position: 1,
+          description: 'Bàn phím Keychron',
+          purchaseDate: '2026-12-14',
+          amount: 4500000,
+          receiptAttachmentId: RECEIPT_ID,
+          receiptName: 'hoa-don.pdf',
+          noReceiptReason: null,
+          assetId: null,
+          assetCode: null,
+        },
+      ],
+    });
+
+    stubFetch(['ADVANCES:VIEW', 'ADVANCES:UPDATE'], (path, _url, method) => {
+      if (path === `/advances/${ADVANCE_ID}` && method === 'GET') {
+        return jsonResponse(current);
+      }
+      if (path === `/advances/${ADVANCE_ID}/settlement/return` && method === 'POST') {
+        returnCalls += 1;
+        current = {
+          ...current,
+          status: 'DISBURSED',
+          returnReason: 'Thiếu hóa đơn VAT',
+          version: 4,
+        };
+        return jsonResponse(current);
+      }
+      return undefined;
+    });
+
+    renderAdvanceRoutes(paths.advance(ADVANCE_ID));
+
+    await user.click(await screen.findByRole('button', { name: 'Trả lại để bổ sung' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Trả lại' }));
+    expect(returnCalls).toBe(0);
+
+    await user.type(within(dialog).getByPlaceholderText('Lý do trả lại'), 'Thiếu hóa đơn VAT');
+    await user.click(within(dialog).getByRole('button', { name: 'Trả lại' }));
+
+    expect(await screen.findByText(/Lý do trả lại: Thiếu hóa đơn VAT/i)).toBeInTheDocument();
+    expect(returnCalls).toBe(1);
+    const returnCall = vi.mocked(globalThis.fetch).mock.calls.find(([req]) => {
+      const url = req instanceof Request ? req.url : String(req);
+      return url.includes(`/advances/${ADVANCE_ID}/settlement/return`);
+    });
+    const rawBody =
+      returnCall?.[0] instanceof Request
+        ? await returnCall[0].clone().text()
+        : typeof returnCall?.[1]?.body === 'string'
+          ? returnCall[1].body
+          : '';
+    expect(JSON.parse(rawBody)).toEqual({ version: 3, reason: 'Thiếu hóa đơn VAT' });
+  });
 });

@@ -120,6 +120,11 @@ public final class ApiClient implements AutoCloseable {
     return send("PUT", path, json);
   }
 
+  /** PATCH a JSON body. */
+  public HttpResponse<String> patch(String path, String json) {
+    return send("PATCH", path, json);
+  }
+
   /** DELETE. */
   public HttpResponse<String> delete(String path) {
     return send("DELETE", path, null);

@@ -29,7 +29,7 @@ Bảng `ntf_announcement` (thông báo nội bộ), `ntf_announcement_attachment
 | Phạm vi `COMPANY` không truyền `targetUnitId`; `UNIT` lấy đơn vị thuộc cùng công ty và cây con (`unitSubtree`) | `AnnouncementTargetResolver` | 422 `NTF_INVALID_TARGET_UNIT` |
 | Chỉ gửi thông báo cho nhân viên đang làm có tài khoản (bỏ qua nhân viên đã nghỉ hoặc `leavingOn < today`) | `AnnouncementTargetResolver` | — |
 | Tối đa 5 tệp đính kèm / thông báo, mỗi tệp ≤ 20 MB (PDF, ảnh, Office DOC/XLS/PPT, TXT/CSV), quét ClamAV qua `AttachmentFacade` (I/O ClamAV/S3 chạy ngoài DB TX; `AnnouncementQueryService.downloadAttachment` kiểm quyền + lazy `attachments` trong read-only TX ngắn trước khi đọc S3, `TASK-093`) | `AnnouncementAttachments`, `AnnouncementService`, `AnnouncementQueryService` | 422 `NTF_TOO_MANY_ATTACHMENTS`, 422 `NTF_ATTACHMENT_NOT_FOUND`, 400 `DOC_UNSUPPORTED_TYPE` |
-| Khi SMTP lỗi, thông báo trong ứng dụng vẫn lưu & hiển thị ngay; `NotificationEmailListener` chạy `@ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)` (SMTP ngoài DB TX, `TASK-093`), tải lô và đánh dấu `email_sent_at` từng email bằng `TransactionTemplate` ngắn kèm `TenantSessions.apply` để outbox Spring Modulith chỉ thử lại người chưa gửi | `NotificationService` + `NotificationEmailListener` | — |
+| Khi SMTP lỗi, thông báo trong ứng dụng vẫn lưu & hiển thị ngay; `NotificationService.createAndQueueEmails` gom lô `NotificationEmailRequested` theo chunk 100 ID (`TASK-076`, tránh ngập outbox/cạn `HikariPool(5)` khi chốt 5.000 phiếu lương); `NotificationEmailListener` chạy `@ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)` (SMTP ngoài DB TX, `TASK-093`), tải lô và đánh dấu `email_sent_at` từng email bằng `TransactionTemplate` ngắn kèm `TenantSessions.apply` để outbox Spring Modulith chỉ thử lại người chưa gửi | `NotificationService` + `NotificationEmailListener` | — |
 | Ai không phải người nhận và không có `ANNOUNCEMENTS:CREATE` bị chặn xem chi tiết & tải tệp | `AnnouncementQueryService.loadAuthorized` | 403 `COMMON_FORBIDDEN` |
 
 ## API
@@ -45,6 +45,7 @@ Hợp đồng: tag `notification` trong [openapi.yaml](../api/openapi.yaml).
 ## Liên quan module khác
 - workflow: nghe `RequestSubmitted`, `RequestDecided`, `RequestStepOverdue` qua `WorkflowNotificationListener`; đọc thông tin đơn bằng `WorkflowFacade.notificationRequestInfo`.
 - calendar: nghe `EventReminderDue` qua `CalendarNotificationListener`, tạo thông báo `NotificationKind.EVENT_REMINDER` và gửi email qua outbox (`TASK-069`, [calendar](calendar.md)).
+- payroll: nghe `PayrollRunClosed` qua `PayrollNotificationListener` (`TASK-076`), đọc danh sách tài khoản nhận qua `PayrollFacade.payslipRecipientAccountIds`, tạo thông báo `NotificationKind.PAYSLIP_PUBLISHED` trỏ `/my-payslips?month=YYYY-MM` và xếp hàng email chỉ báo có phiếu lương, tuyệt đối không chứa số tiền (`BR-30`, `AC10`).
 - organization: `companyVisible`, `unitCompanyId`, `unitNames`, `unitSubtree`.
 - employee: `activeEmployees`, `profileByAccount`.
 - identity: `emailsByAccountIds`.

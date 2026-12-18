@@ -31,6 +31,7 @@ import vn.hrmpig.audit.AuditAction;
 import vn.hrmpig.audit.AuditEntry;
 import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.CallerAccess;
+import vn.hrmpig.shared.excel.ExcelExports;
 
 /**
  * The timesheet as an .xlsx file (AC22): one symbol cell per day, the month totals, and the symbol
@@ -276,7 +277,7 @@ public class TimesheetExporter {
   }
 
   private static void cell(Row row, int column, String value, CellStyle style) {
-    row.createCell(column).setCellValue(value);
+    row.createCell(column).setCellValue(ExcelExports.safeCellValue(value));
     if (style != null) {
       row.getCell(column).setCellStyle(style);
     }

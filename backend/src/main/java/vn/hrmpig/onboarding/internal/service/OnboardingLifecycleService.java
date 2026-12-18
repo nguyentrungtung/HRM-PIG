@@ -36,7 +36,6 @@ import vn.hrmpig.shared.BusinessException;
  * US-47, FR-56).
  */
 @Service
-@SuppressWarnings("PMD.ExcessiveImports")
 public class OnboardingLifecycleService {
 
   private final ChecklistTemplateRepository templates;

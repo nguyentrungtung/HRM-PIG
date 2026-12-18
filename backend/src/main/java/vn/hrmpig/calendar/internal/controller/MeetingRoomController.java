@@ -22,6 +22,7 @@ import vn.hrmpig.calendar.internal.dto.RoomBookingRequest;
 import vn.hrmpig.calendar.internal.dto.RoomBookingResponse;
 import vn.hrmpig.calendar.internal.dto.RoomScheduleResponse;
 import vn.hrmpig.calendar.internal.service.MeetingRoomService;
+import vn.hrmpig.calendar.internal.service.RoomBookingQueryService;
 import vn.hrmpig.calendar.internal.service.RoomBookingService;
 
 /** Meeting rooms and room bookings (US-40, US-41, UC-24). */
@@ -31,10 +32,13 @@ class MeetingRoomController {
 
   private final MeetingRoomService rooms;
   private final RoomBookingService bookings;
+  private final RoomBookingQueryService queries;
 
-  MeetingRoomController(MeetingRoomService rooms, RoomBookingService bookings) {
+  MeetingRoomController(
+      MeetingRoomService rooms, RoomBookingService bookings, RoomBookingQueryService queries) {
     this.rooms = rooms;
     this.bookings = bookings;
+    this.queries = queries;
   }
 
   @GetMapping("/companies/{companyId}/meeting-rooms")
@@ -66,7 +70,7 @@ class MeetingRoomController {
   RoomScheduleResponse schedule(
       @PathVariable UUID companyId,
       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-    return bookings.schedule(companyId, date);
+    return queries.schedule(companyId, date);
   }
 
   @GetMapping("/companies/{companyId}/room-bookings/mine")
@@ -74,7 +78,7 @@ class MeetingRoomController {
       @PathVariable UUID companyId,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate from) {
-    return bookings.mine(companyId, from);
+    return queries.mine(companyId, from);
   }
 
   @PostMapping("/companies/{companyId}/room-bookings")
@@ -86,7 +90,7 @@ class MeetingRoomController {
 
   @GetMapping("/room-bookings/{id}")
   RoomBookingResponse getBooking(@PathVariable UUID id) {
-    return bookings.get(id);
+    return queries.get(id);
   }
 
   @PutMapping("/room-bookings/{id}")

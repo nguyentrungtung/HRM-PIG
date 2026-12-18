@@ -25,7 +25,7 @@ case "${1:-}" in
     case "$url" in *localhost*|*127.0.0.1*|*host.docker.internal*|*staging*|*.local*) ;; *) die "refusing DAST against '$url' — only local or staging targets (ask a human for anything else)";; esac
     target="$(printf '%s' "$url" | sed 's#//localhost#//host.docker.internal#; s#//127.0.0.1#//host.docker.internal#')"
     have_docker || die "DAST needs Docker"
-    docker run --rm -v "$out:/zap/wrk:rw" -t "$ZAP_IMG" zap-baseline.py -t "$target" -r zap-baseline.html -I \
+    docker run --rm --add-host=host.docker.internal:host-gateway -v "$out:/zap/wrk:rw" -t "$ZAP_IMG" zap-baseline.py -t "$target" -r zap-baseline.html -I \
       && info "ZAP baseline report: .agent/local/zap-baseline.html" ;;
   *) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

@@ -12,7 +12,8 @@
       "workflow",
       "document",
       "calendar",
-      "correspondence"
+      "correspondence",
+      "payroll"
     })
 package vn.hrmpig.notification;
 

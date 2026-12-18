@@ -45,7 +45,6 @@ import vn.hrmpig.shared.tenant.TenantContext;
  * RLS.
  */
 @Service
-@SuppressWarnings("PMD.ExcessiveImports")
 public class DirectoryService {
 
   private static final int MAX_QUERY_LENGTH = 100;

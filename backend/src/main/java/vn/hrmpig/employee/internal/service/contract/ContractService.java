@@ -41,7 +41,6 @@ import vn.hrmpig.shared.text.HtmlSanitizer;
  * overlapping contracts are never both accepted.
  */
 @Service
-@SuppressWarnings("PMD.ExcessiveImports")
 public class ContractService {
 
   static final String ENTITY_TYPE = "CONTRACT";

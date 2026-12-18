@@ -28,7 +28,7 @@ updated: 2026-12-14
 | wf_request_type, wf_request_field, wf_route_step, wf_request, wf_request_step, wf_request_approver, wf_delegation | workflow | RequestType, Request, Delegation | leave, attendance, notification |
 | lv_policy, lv_balance, lv_adjustment | leave | LeaveBalance | attendance, reporting |
 | att_shift, att_shift_assignment, att_holiday, att_punch, att_timesheet, att_timesheet_day | attendance | Timesheet | payroll |
-| pay_formula_set, pay_tax_table, pay_employee_salary, pay_run, pay_payslip | payroll | PayrollRun | notification (sự kiện) |
+| pay_formula_set, pay_tax_table, pay_overtime_rate, pay_employee_salary, pay_run, pay_payslip, pay_bank_export_template | payroll | PayrollRun | notification (sự kiện) |
 | ast_asset_type, ast_asset, ast_asset_event (TASK-060); ast_stocktake, ast_stocktake_line (giai đoạn 2) | asset | Asset, Stocktake | onboarding, advance qua `AssetFacade` |
 | onb_template, onb_checklist, onb_item | onboarding | Checklist | — |
 | cal_event, cal_attendee, cal_room, cal_booking | calendar | Event, Booking | notification |
@@ -379,11 +379,14 @@ erDiagram
 - Ràng buộc kiểm tra trên `onb_item`: `ck_onb_item_assignee`, `ck_onb_item_skip_reason` (bắt buộc có `skip_reason` khi `SKIPPED`), `ck_onb_item_asset`. Cả 3 bảng bật RLS `app_company_visible`.
 - Quyền: `V202612161500__iam_add_onboarding_permission.sql` thêm `ONBOARDING` cho các vai trò mẫu hiện có.
 
-### payroll — công thức AST, bảng BH/thuế, hệ số OT & hồ sơ lương (`TASK-074`, `TASK-075`)
+### payroll — công thức AST, bảng BH/thuế, hệ số OT, hồ sơ lương, kỳ lương & phiếu lương (`TASK-074`, `TASK-075`, `TASK-076`)
 - `pay_formula_set` (`V202612161700__payroll_formula_and_tax.sql`): `(company_id, version_number)` unique; partial unique index một phiên bản `active = true` mỗi công ty; `items jsonb` chứa từng khoản lương và cây AST JSON. RLS `app_company_visible`.
 - `pay_tax_table` (`V202612161700__payroll_formula_and_tax.sql`): `(company_id, table_type, effective_from)` unique với `table_type` ∈ {`INSURANCE`, `PIT_BRACKET`, `FAMILY_DEDUCTION`}, `payload jsonb`, `@Version`. RLS `app_company_visible`.
 - `pay_overtime_rate` (`V202612161700__payroll_formula_and_tax.sql`): `(company_id)` unique lưu `weekday_rate`, `weekly_off_rate`, `holiday_rate` (`100..1000`%), `@Version`. RLS `app_company_visible`.
 - `pay_employee_salary` (`V202612171000__payroll_employee_salary.sql`): `UNIQUE (company_id, employee_id, effective_from)`, index `(company_id, employee_id, effective_from desc)`, `@Version`. Các cột nhạy cảm (`base_salary`, `insurance_salary`, `taxable_allowance`, `non_taxable_allowance`, `allowance_detail`, `bank_account`) lưu dạng `bytea` mã hoá AES-256-GCM (`ADR-0013`); `dependents_count` (`0..50`), `bank_name`, `bank_branch`, `note`. RLS `app_company_visible`.
+- `pay_run` (`V202612171100__payroll_runs_and_payslips.sql`): `UNIQUE (company_id, month)`, index `(company_id, month desc)` và partial index `(workflow_request_id) where workflow_request_id is not null`. Lưu `status` (`DRAFT`/`PENDING_APPROVAL`/`APPROVED`/`CLOSED`), `calc_status` (`PENDING`/`CALCULATING`/`READY`/`FAILED`), `calc_generation`, `total_employees`/`processed_employees`, `timesheet_id`/`timesheet_version`, `formula_set_id`/`formula_version`, `config_snapshot jsonb`, tổng hợp công ty (`total_gross`, `total_insurance`, `total_pit`, `total_net` kiểu `bigint`), `last_rejection_reason`, `last_reopen_reason`, `reopen_count`, `@Version`. RLS `app_company_visible`.
+- `pay_payslip` (`V202612171100__payroll_runs_and_payslips.sql`): `UNIQUE (pay_run_id, employee_id)`, index `(pay_run_id, employee_code)` và `(company_id, employee_id)`. Toàn bộ cột tiền lương, số tài khoản và payload chi tiết (`bonus_amount`, `other_deduction_amount`, `gross_amount`, `insurance_amount`, `taxable_income_amount`, `pit_amount`, `net_amount`, `bank_account`, `detail_payload`) lưu dạng `bytea` mã hoá AES-256-GCM (`ADR-0013`); `work_units`, `paid_units`, `standard_units` (`numeric(6,2)`), `missing_salary_profile`, `adjustment_note`, `@Version`. RLS `app_company_visible`.
+- `pay_bank_export_template` (`V202612171100__payroll_runs_and_payslips.sql`): unique index `(company_id, lower(name))`, partial unique index `(company_id) where is_default = true`, `columns jsonb`, `transfer_note_pattern`, `@Version`. RLS `app_company_visible`. Migration cùng mở rộng CHECK `ck_wf_request_type_template_code` (+ `PAYROLL_RUN`) và `ntf_notification_kind_check` (+ `PAYSLIP_PUBLISHED`).
 
 ### employee, document & attendance — bút danh hoá, thời hạn giấy tờ & xoá vị trí chấm công (`TASK-073`)
 - `V202612162100__employee_pseudonymization.sql`:

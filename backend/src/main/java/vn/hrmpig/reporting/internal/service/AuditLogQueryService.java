@@ -37,7 +37,6 @@ import vn.hrmpig.shared.tenant.CurrentTenant;
  * post-query self-auditing (US-51, UC-31).
  */
 @Service
-@SuppressWarnings("PMD.ExcessiveImports")
 public class AuditLogQueryService {
 
   static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");

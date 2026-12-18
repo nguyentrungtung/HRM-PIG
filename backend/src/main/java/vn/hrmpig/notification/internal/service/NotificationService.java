@@ -32,6 +32,7 @@ import vn.hrmpig.shared.PageResponse;
 public class NotificationService {
 
   private static final int DEFAULT_PAGE_SIZE = 20;
+  private static final int EMAIL_OUTBOX_BATCH_SIZE = 100;
 
   private final NotificationRepository notifications;
   private final OrganizationFacade organization;
@@ -179,8 +180,10 @@ public class NotificationService {
       createdIds.add(saved.getId());
     }
     notifications.flush();
-    for (UUID id : createdIds) {
-      events.publishEvent(new NotificationEmailRequested(companyId, List.of(id)));
+    for (int i = 0; i < createdIds.size(); i += EMAIL_OUTBOX_BATCH_SIZE) {
+      int end = Math.min(i + EMAIL_OUTBOX_BATCH_SIZE, createdIds.size());
+      events.publishEvent(
+          new NotificationEmailRequested(companyId, List.copyOf(createdIds.subList(i, end))));
     }
     UUID singleId = createdIds.size() == 1 ? createdIds.getFirst() : null;
     publishSignal(

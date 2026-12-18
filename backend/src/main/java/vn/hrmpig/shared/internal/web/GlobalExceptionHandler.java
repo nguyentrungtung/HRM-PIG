@@ -153,7 +153,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       HttpStatusCode status,
       WebRequest request) {
     ProblemDetail problem =
-        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "File exceeds 20 MB limit");
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "File exceeds 200 MB limit");
     problem.setProperty("code", "DOC_FILE_TOO_LARGE");
     return handleExceptionInternal(ex, problem, headers, HttpStatus.BAD_REQUEST, request);
   }

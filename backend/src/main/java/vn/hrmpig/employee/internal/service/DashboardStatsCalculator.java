@@ -26,7 +26,6 @@ import vn.hrmpig.employee.internal.entity.EmploymentContract;
 import vn.hrmpig.identity.CallerAccess;
 
 /** Pure aggregation of monthly KPIs, breakdowns, birthdays and expiring contracts for US-48. */
-@SuppressWarnings("PMD.ExcessiveImports")
 final class DashboardStatsCalculator {
 
   static final int TREND_MONTHS = 6;

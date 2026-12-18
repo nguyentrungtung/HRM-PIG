@@ -53,6 +53,8 @@ public abstract class IntegrationTestSupport {
     registry.add(
         "spring.data.redis.url",
         () -> "redis://" + REDIS.getHost() + ":" + REDIS.getMappedPort(6379) + "/0");
+    registry.add("app.redis.streams.poll-timeout-ms", () -> "100");
+    registry.add("app.redis.streams.retry-backoff-ms", () -> "25");
   }
 
   private static String randomKey() {

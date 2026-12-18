@@ -34,6 +34,7 @@ import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.support.ApiClient;
+import vn.hrmpig.support.ExcelSecurityFixtures;
 import vn.hrmpig.support.IntegrationTestSupport;
 
 /** US-21 (TASK-034): timekeeper column mappings, 3000-row XLSX/CSV import, errors, and dedupe. */
@@ -295,6 +296,32 @@ class AttendanceImportIntegrationTest extends IntegrationTestSupport {
             "/api/v1/companies/" + companyId + "/attendance-imports?format=WISE_EYE_ON39",
             buildXlsx3000(List.of("A")));
     assertThat(res.statusCode()).isEqualTo(400);
+    assertThat(json.readTree(res.body()).get("code").asString())
+        .isEqualTo("ATT_INVALID_IMPORT_FILE");
+  }
+
+  @Test
+  void refusesHostileTimekeeperWorkbookWith422() throws Exception {
+    UUID companyId = createCompany("ATH");
+    HttpResponse<String> mapRes =
+        admin.post(
+            "/api/v1/companies/" + companyId + "/attendance-import-mappings",
+            json.writeValueAsString(
+                Map.of(
+                    "name", "Hostile Check",
+                    "attendanceCodeColumn", "Mã CC",
+                    "timeMode", "SINGLE",
+                    "datetimeColumn", "Thời gian",
+                    "datetimeFormat", "yyyy-MM-dd HH:mm:ss",
+                    "headerRow", 1)));
+    assertThat(mapRes.statusCode()).isEqualTo(201);
+    UUID mappingId = UUID.fromString(json.readTree(mapRes.body()).get("id").asString());
+
+    HttpResponse<String> res =
+        upload(
+            "/api/v1/companies/" + companyId + "/attendance-imports?mappingId=" + mappingId,
+            ExcelSecurityFixtures.corruptedEarlyCrcZip(42));
+    assertThat(res.statusCode()).isEqualTo(422);
     assertThat(json.readTree(res.body()).get("code").asString())
         .isEqualTo("ATT_INVALID_IMPORT_FILE");
   }

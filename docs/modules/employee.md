@@ -187,7 +187,7 @@ Ghi qua `AuditFacade` (module [audit](audit.md)), cùng transaction với thao t
 - organization: tiền tố mã (`employeeCodePrefix`), kiểm đơn vị; module này cài `UnitMembershipCounter`
   (`EmployeeMembershipCounter`) để chặn xoá đơn vị còn nhân viên đang làm (US-01 AC6).
 - identity: `CallerAccess`, `IdentityFacade` (kể cả `scheduleDeactivation` khi nghỉ việc), sự kiện `AccountCreated`.
-- organization: module này cài SPI `UnitHeadDirectory` (`EmployeeFacadeImpl`) — kiểm người được chọn làm trưởng đơn vị
+- organization: module này cài SPI `UnitHeadDirectory` (`EmployeeUnitHeadDirectoryImpl`, tách riêng khỏi delegator mỏng `EmployeeFacadeImpl` cùng `EmployeeLookupService` và `EmployeeReportingQueryService` theo `ADR-0010` Luật 3, `TASK-094`) — kiểm người được chọn làm trưởng đơn vị
   (đang làm, cùng công ty) và trả tên trưởng đơn vị cho danh sách đơn vị (TASK-026).
 - workflow: `EmployeeFacade.profile(id)` / `profileByAccount(accountId)` → `EmployeeProfile` (công ty, đơn vị, tên,
   tài khoản, quản lý trực tiếp, đang làm) để xác định người duyệt ([workflow](workflow.md)).
