@@ -251,6 +251,7 @@ Chiến lược TDD Red-to-Green:
 - Mỗi slice đều có restore point (`kit-task checkpoint`) và không đụng schema DB hay hợp đồng API nên có thể quay lui an toàn bằng `.agent/scripts/kit-task rollback` về bất kỳ checkpoint xanh nào hoặc về `kit/TASK-094/base`.
 
 ## Progress log
+- 2026-12-18 09:04 — checkpoint cp-10: Slice 4b: extract EmployeeUnitHeadDirectoryImpl and delegate reporting
 - 2026-12-18 09:03 — checkpoint cp-9: Slice 4a: add EmployeeReportingQueryService with unit tests
 - 2026-12-18 09:00 — checkpoint cp-8: Slice 3b: extract AssetPhotoService with TX-safe I/O and size guard
 - 2026-12-18 08:56 — checkpoint cp-7: Slice 3a: extract AssetQueryService from AssetService
