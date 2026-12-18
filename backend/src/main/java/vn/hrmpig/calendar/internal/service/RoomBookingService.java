@@ -6,22 +6,17 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.hrmpig.calendar.internal.dto.AttendeeLabel;
 import vn.hrmpig.calendar.internal.dto.BookingSlotSuggestion;
 import vn.hrmpig.calendar.internal.dto.RoomBookingRequest;
 import vn.hrmpig.calendar.internal.dto.RoomBookingResponse;
-import vn.hrmpig.calendar.internal.dto.RoomScheduleResponse;
 import vn.hrmpig.calendar.internal.entity.MeetingRoom;
 import vn.hrmpig.calendar.internal.entity.RoomBooking;
 import vn.hrmpig.calendar.internal.entity.RoomBookingAttendee;
@@ -31,7 +26,6 @@ import vn.hrmpig.calendar.internal.repository.RoomBookingAttendeeRepository;
 import vn.hrmpig.calendar.internal.repository.RoomBookingRepository;
 import vn.hrmpig.calendar.internal.service.FreeSlotFinder.Slot;
 import vn.hrmpig.employee.EmployeeFacade;
-import vn.hrmpig.employee.EmployeeLabel;
 import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
@@ -67,6 +61,7 @@ public class RoomBookingService {
   private final RoomBookingAttendeeRepository attendees;
   private final MeetingRoomRepository rooms;
   private final RoomBookingEventSync calendar;
+  private final RoomBookingViewMapper views;
   private final CalendarGuard guard;
   private final OrganizationFacade organization;
   private final EmployeeFacade employees;
@@ -79,6 +74,7 @@ public class RoomBookingService {
       RoomBookingAttendeeRepository attendees,
       MeetingRoomRepository rooms,
       RoomBookingEventSync calendar,
+      RoomBookingViewMapper views,
       CalendarGuard guard,
       OrganizationFacade organization,
       EmployeeFacade employees,
@@ -88,6 +84,7 @@ public class RoomBookingService {
     this.attendees = attendees;
     this.rooms = rooms;
     this.calendar = calendar;
+    this.views = views;
     this.guard = guard;
     this.organization = organization;
     this.employees = employees;
@@ -118,9 +115,9 @@ public class RoomBookingService {
     if (room.isRequiresApproval()) {
       route(saved, room, invitees);
     } else {
-      calendar.sync(saved, room, eventEmployees(saved, invitees));
+      calendar.sync(saved, room, RoomBookingViewMapper.eventEmployees(saved, invitees));
     }
-    return toResponse(bookings.saveAndFlush(saved), room, invitees, caller);
+    return views.toResponse(bookings.saveAndFlush(saved), room, invitees, caller);
   }
 
   /** Changes a live booking (booker only); a moved approval-room booking is routed again. */
@@ -150,7 +147,7 @@ public class RoomBookingService {
     attendees.flush();
     saveInvitees(booking, invitees);
     applyRouting(booking, room, invitees, roomChanged || timeChanged);
-    return toResponse(bookings.saveAndFlush(booking), room, invitees, caller);
+    return views.toResponse(bookings.saveAndFlush(booking), room, invitees, caller);
   }
 
   /** Re-routes, confirms or re-syncs a changed booking depending on its room and move. */
@@ -163,9 +160,9 @@ public class RoomBookingService {
     } else if (!room.isRequiresApproval() && booking.getStatus() == RoomBookingStatus.PENDING) {
       cancelOpenRequest(booking);
       booking.confirmWithoutApproval();
-      calendar.sync(booking, room, eventEmployees(booking, invitees));
+      calendar.sync(booking, room, RoomBookingViewMapper.eventEmployees(booking, invitees));
     } else if (booking.getStatus() == RoomBookingStatus.CONFIRMED) {
-      calendar.sync(booking, room, eventEmployees(booking, invitees));
+      calendar.sync(booking, room, RoomBookingViewMapper.eventEmployees(booking, invitees));
     }
   }
 
@@ -186,7 +183,8 @@ public class RoomBookingService {
     booking.cancel();
     calendar.remove(booking);
     RoomBooking saved = bookings.saveAndFlush(booking);
-    return toResponse(saved, loadRoom(saved.getRoomId()), inviteeIds(saved), caller);
+    return views.toResponse(
+        saved, views.loadRoom(saved.getRoomId()), views.inviteeIds(saved), caller);
   }
 
   /**
@@ -208,80 +206,6 @@ public class RoomBookingService {
     }
   }
 
-  /** One booking, for its booker, its attendees or CALENDAR:DELETE holders. */
-  @Transactional(readOnly = true)
-  public RoomBookingResponse get(UUID bookingId) {
-    RoomBooking booking = load(bookingId);
-    guard.checkCompanyView(booking.getCompanyId());
-    CallerAccess caller = guard.caller();
-    List<UUID> invitees = inviteeIds(booking);
-    boolean visible =
-        booking.getBookerAccountId().equals(caller.accountId())
-            || caller.can(booking.getCompanyId(), Feature.CALENDAR, Action.DELETE)
-            || employees
-                .profileByAccount(caller.accountId())
-                .map(p -> invitees.contains(p.id()))
-                .orElse(false);
-    if (!visible) {
-      throw notFound();
-    }
-    return toResponse(booking, loadRoom(booking.getRoomId()), invitees, caller);
-  }
-
-  /** Bookings of the caller ending after the start of {@code from} (default today). */
-  @Transactional(readOnly = true)
-  public List<RoomBookingResponse> mine(UUID companyId, LocalDate from) {
-    guard.checkCompanyView(companyId);
-    CallerAccess caller = guard.caller();
-    LocalDate day = from == null ? LocalDate.now(clock.withZone(RecurrenceExpander.VN_ZONE)) : from;
-    Instant start = day.atStartOfDay(RecurrenceExpander.VN_ZONE).toInstant();
-    List<RoomBooking> found =
-        bookings.findByCompanyIdAndBookerAccountIdAndEndAtAfterOrderByStartAtAsc(
-            companyId, caller.accountId(), start);
-    List<RoomBookingResponse> out = new ArrayList<>(found.size());
-    for (RoomBooking b : found) {
-      out.add(toResponse(b, loadRoom(b.getRoomId()), inviteeIds(b), caller));
-    }
-    return out;
-  }
-
-  /** Active rooms and live bookings on {@code date} for the grid. */
-  @Transactional(readOnly = true)
-  public RoomScheduleResponse schedule(UUID companyId, LocalDate date) {
-    guard.checkCompanyView(companyId);
-    if (date == null) {
-      throw new BusinessException(CalendarErrorCode.INVALID_TIME_RANGE, "date is required");
-    }
-    CallerAccess caller = guard.caller();
-    Instant from = date.atStartOfDay(RecurrenceExpander.VN_ZONE).toInstant();
-    Instant to = date.plusDays(1).atStartOfDay(RecurrenceExpander.VN_ZONE).toInstant();
-    List<RoomBooking> live = bookings.findLiveInCompany(companyId, from, to);
-    Map<UUID, EmployeeLabel> names =
-        live.isEmpty()
-            ? Map.of()
-            : employees.employeeLabels(
-                live.stream().map(RoomBooking::getBookerEmployeeId).distinct().toList());
-    List<RoomScheduleResponse.Booking> items =
-        live.stream()
-            .map(b ->
-                new RoomScheduleResponse.Booking(
-                    b.getId(),
-                    b.getRoomId(),
-                    b.getTitle(),
-                    nameOf(names, b.getBookerEmployeeId()),
-                    b.getStartAt(),
-                    b.getEndAt(),
-                    b.getStatus(),
-                    b.getBookerAccountId().equals(caller.accountId())))
-            .toList();
-    return new RoomScheduleResponse(
-        date,
-        rooms.findByCompanyIdAndActiveTrueOrderByNameAsc(companyId).stream()
-            .map(MeetingRoomService::toResponse)
-            .toList(),
-        items);
-  }
-
   /**
    * Applies a final workflow decision to the booking routed through it (US-41 AC1, AC3). Runs in
    * the listener transaction; ignores other request types and decisions already applied.
@@ -299,7 +223,9 @@ public class RoomBookingService {
         if (booking.getStatus() == RoomBookingStatus.PENDING) {
           booking.confirm();
           calendar.sync(
-              booking, loadRoom(booking.getRoomId()), eventEmployees(booking, inviteeIds(booking)));
+              booking,
+              views.loadRoom(booking.getRoomId()),
+              RoomBookingViewMapper.eventEmployees(booking, views.inviteeIds(booking)));
           bookings.saveAndFlush(booking);
         }
       }
@@ -343,7 +269,7 @@ public class RoomBookingService {
     booking.awaitApproval(submitted.requestId());
     if (submitted.approvedImmediately()) {
       booking.confirm();
-      calendar.sync(booking, room, eventEmployees(booking, invitees));
+      calendar.sync(booking, room, RoomBookingViewMapper.eventEmployees(booking, invitees));
     }
   }
 
@@ -394,15 +320,8 @@ public class RoomBookingService {
             () -> new BusinessException(CalendarErrorCode.ROOM_NOT_FOUND, "Room not found"));
   }
 
-  private MeetingRoom loadRoom(UUID roomId) {
-    return rooms
-        .findById(roomId)
-        .orElseThrow(
-            () -> new BusinessException(CalendarErrorCode.ROOM_NOT_FOUND, "Room not found"));
-  }
-
   private RoomBooking load(UUID bookingId) {
-    return bookings.findById(bookingId).orElseThrow(RoomBookingService::notFound);
+    return bookings.findById(bookingId).orElseThrow(RoomBookingViewMapper::notFound);
   }
 
   private void ensureEditable(RoomBooking booking) {
@@ -489,53 +408,6 @@ public class RoomBookingService {
             .toList());
   }
 
-  private List<UUID> inviteeIds(RoomBooking booking) {
-    return attendees.findByBookingId(booking.getId()).stream()
-        .map(RoomBookingAttendee::getEmployeeId)
-        .toList();
-  }
-
-  private static Set<UUID> eventEmployees(RoomBooking booking, List<UUID> invitees) {
-    Set<UUID> all = new LinkedHashSet<>(invitees);
-    all.add(booking.getBookerEmployeeId());
-    return all;
-  }
-
-  private RoomBookingResponse toResponse(
-      RoomBooking booking, MeetingRoom room, List<UUID> invitees, CallerAccess caller) {
-    List<UUID> ids = new ArrayList<>(invitees);
-    ids.add(booking.getBookerEmployeeId());
-    Map<UUID, EmployeeLabel> names = employees.employeeLabels(ids);
-    List<AttendeeLabel> attendeeLabels =
-        invitees.stream().map(id -> new AttendeeLabel(id, nameOf(names, id))).toList();
-    boolean editable =
-        booking.getBookerAccountId().equals(caller.accountId())
-            && booking.getStatus().holdsSlot()
-            && booking.getStartAt().isAfter(clock.instant());
-    return new RoomBookingResponse(
-        booking.getId(),
-        booking.getCompanyId(),
-        room.getId(),
-        room.getName(),
-        booking.getTitle(),
-        booking.getDescription(),
-        booking.getStartAt(),
-        booking.getEndAt(),
-        booking.getStatus(),
-        booking.getBookerAccountId(),
-        nameOf(names, booking.getBookerEmployeeId()),
-        attendeeLabels,
-        booking.getRequestId(),
-        booking.getRejectionReason(),
-        editable,
-        booking.getVersion());
-  }
-
-  private static String nameOf(Map<UUID, EmployeeLabel> names, UUID id) {
-    EmployeeLabel label = names.get(id);
-    return label == null ? "" : label.fullName();
-  }
-
   private static RoomBooking.Details details(RoomBookingRequest request) {
     return new RoomBooking.Details(
         request.roomId(),
@@ -555,9 +427,5 @@ public class RoomBookingService {
   private static BusinessException notEditable() {
     return new BusinessException(
         CalendarErrorCode.BOOKING_NOT_EDITABLE, "The booking is closed or has already started");
-  }
-
-  private static BusinessException notFound() {
-    return new BusinessException(CalendarErrorCode.BOOKING_NOT_FOUND, "Booking not found");
   }
 }
