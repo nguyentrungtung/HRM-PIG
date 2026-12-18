@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -34,8 +33,6 @@ import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 import vn.hrmpig.shared.StaleEdits;
-import vn.hrmpig.workflow.RequestDecided;
-import vn.hrmpig.workflow.WorkflowFacade;
 
 /**
  * Books meeting rooms (US-40, US-41, UC-24, BR-33). Writes lock the room row ({@code FOR UPDATE})
@@ -47,25 +44,20 @@ import vn.hrmpig.workflow.WorkflowFacade;
 @SuppressWarnings({"PMD.GodClass", "PMD.CyclomaticComplexity"})
 public class RoomBookingService {
 
-  static final String TEMPLATE = "MEETING_ROOM_BOOKING";
   private static final String OVERLAP_CONSTRAINT = "ex_cal_booking_room_overlap";
   private static final String EXCLUSION_VIOLATION = "23P01";
   private static final int SUGGESTIONS = 3;
   private static final Duration UPCOMING_HORIZON = Duration.ofDays(400);
-  private static final DateTimeFormatter SLOT_FORMAT =
-      DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(RecurrenceExpander.VN_ZONE);
-  private static final DateTimeFormatter TIME_FORMAT =
-      DateTimeFormatter.ofPattern("HH:mm").withZone(RecurrenceExpander.VN_ZONE);
 
   private final RoomBookingRepository bookings;
   private final RoomBookingAttendeeRepository attendees;
   private final MeetingRoomRepository rooms;
   private final RoomBookingEventSync calendar;
   private final RoomBookingViewMapper views;
+  private final RoomBookingApprovalFlow approvals;
   private final CalendarGuard guard;
   private final OrganizationFacade organization;
   private final EmployeeFacade employees;
-  private final WorkflowFacade workflow;
   private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
@@ -75,20 +67,20 @@ public class RoomBookingService {
       MeetingRoomRepository rooms,
       RoomBookingEventSync calendar,
       RoomBookingViewMapper views,
+      RoomBookingApprovalFlow approvals,
       CalendarGuard guard,
       OrganizationFacade organization,
       EmployeeFacade employees,
-      WorkflowFacade workflow,
       Clock clock) {
     this.bookings = bookings;
     this.attendees = attendees;
     this.rooms = rooms;
     this.calendar = calendar;
     this.views = views;
+    this.approvals = approvals;
     this.guard = guard;
     this.organization = organization;
     this.employees = employees;
-    this.workflow = workflow;
     this.clock = clock;
   }
 
@@ -113,7 +105,7 @@ public class RoomBookingService {
     RoomBooking saved = flushGuarded(booking);
     saveInvitees(saved, invitees);
     if (room.isRequiresApproval()) {
-      route(saved, room, invitees);
+      approvals.route(saved, room, invitees);
     } else {
       calendar.sync(saved, room, RoomBookingViewMapper.eventEmployees(saved, invitees));
     }
@@ -146,24 +138,8 @@ public class RoomBookingService {
     attendees.deleteByBookingId(booking.getId());
     attendees.flush();
     saveInvitees(booking, invitees);
-    applyRouting(booking, room, invitees, roomChanged || timeChanged);
+    approvals.applyRouting(booking, room, invitees, roomChanged || timeChanged);
     return views.toResponse(bookings.saveAndFlush(booking), room, invitees, caller);
-  }
-
-  /** Re-routes, confirms or re-syncs a changed booking depending on its room and move. */
-  private void applyRouting(
-      RoomBooking booking, MeetingRoom room, List<UUID> invitees, boolean moved) {
-    if (room.isRequiresApproval() && moved) {
-      cancelOpenRequest(booking);
-      calendar.remove(booking);
-      route(booking, room, invitees);
-    } else if (!room.isRequiresApproval() && booking.getStatus() == RoomBookingStatus.PENDING) {
-      cancelOpenRequest(booking);
-      booking.confirmWithoutApproval();
-      calendar.sync(booking, room, RoomBookingViewMapper.eventEmployees(booking, invitees));
-    } else if (booking.getStatus() == RoomBookingStatus.CONFIRMED) {
-      calendar.sync(booking, room, RoomBookingViewMapper.eventEmployees(booking, invitees));
-    }
   }
 
   /** Cancels a live booking (booker, or CALENDAR:DELETE) and frees its slot. */
@@ -179,7 +155,7 @@ public class RoomBookingService {
     if (!booking.getStatus().holdsSlot()) {
       throw notEditable();
     }
-    cancelOpenRequest(booking);
+    approvals.cancelOpenRequest(booking);
     booking.cancel();
     calendar.remove(booking);
     RoomBooking saved = bookings.saveAndFlush(booking);
@@ -198,84 +174,11 @@ public class RoomBookingService {
     Instant horizon = now.plus(UPCOMING_HORIZON);
     for (RoomBooking booking : bookings.findLiveInRoom(roomId, now, horizon)) {
       if (booking.getStartAt().isAfter(now)) {
-        cancelOpenRequest(booking);
+        approvals.cancelOpenRequest(booking);
         booking.cancel();
         calendar.remove(booking);
         bookings.saveAndFlush(booking);
       }
-    }
-  }
-
-  /**
-   * Applies a final workflow decision to the booking routed through it (US-41 AC1, AC3). Runs in
-   * the listener transaction; ignores other request types and decisions already applied.
-   */
-  @Transactional
-  public void handleWorkflowDecision(RequestDecided event) {
-    bookings
-        .findByRequestId(event.requestId())
-        .ifPresent(booking -> applyDecision(booking, event.outcome()));
-  }
-
-  private void applyDecision(RoomBooking booking, RequestDecided.Outcome outcome) {
-    switch (outcome) {
-      case APPROVED -> {
-        if (booking.getStatus() == RoomBookingStatus.PENDING) {
-          booking.confirm();
-          calendar.sync(
-              booking,
-              views.loadRoom(booking.getRoomId()),
-              RoomBookingViewMapper.eventEmployees(booking, views.inviteeIds(booking)));
-          bookings.saveAndFlush(booking);
-        }
-      }
-      case REJECTED -> {
-        if (booking.getStatus() == RoomBookingStatus.PENDING) {
-          String reason =
-              workflow
-                  .requestInfo(booking.getRequestId())
-                  .map(WorkflowFacade.SystemRequestInfo::rejectionReason)
-                  .orElse(null);
-          booking.reject(reason);
-          bookings.saveAndFlush(booking);
-        }
-      }
-      case CANCELLED, REVOKED -> {
-        if (booking.getStatus().holdsSlot()) {
-          booking.cancel();
-          calendar.remove(booking);
-          bookings.saveAndFlush(booking);
-        }
-      }
-      default -> {
-        // STEP_APPROVED: the request goes on; the slot stays held.
-      }
-    }
-  }
-
-  private void route(RoomBooking booking, MeetingRoom room, List<UUID> invitees) {
-    WorkflowFacade.SubmittedRequest submitted =
-        workflow.submitSystemRequest(
-            booking.getCompanyId(),
-            booking.getBookerAccountId(),
-            TEMPLATE,
-            Map.of(
-                "room", room.getName(),
-                "title", booking.getTitle(),
-                "slot",
-                    SLOT_FORMAT.format(booking.getStartAt())
-                        + " – "
-                        + TIME_FORMAT.format(booking.getEndAt())));
-    booking.awaitApproval(submitted.requestId());
-    if (submitted.approvedImmediately()) {
-      booking.confirm();
-      calendar.sync(booking, room, RoomBookingViewMapper.eventEmployees(booking, invitees));
-    }
-  }
-
-  private void cancelOpenRequest(RoomBooking booking) {
-    if (booking.getStatus() == RoomBookingStatus.PENDING && booking.getRequestId() != null) {
-      workflow.cancelSystemRequest(booking.getRequestId(), booking.getBookerAccountId());
     }
   }
 

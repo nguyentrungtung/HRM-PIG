@@ -251,6 +251,7 @@ Chiến lược TDD Red-to-Green:
 - Mỗi slice đều có restore point (`kit-task checkpoint`) và không đụng schema DB hay hợp đồng API nên có thể quay lui an toàn bằng `.agent/scripts/kit-task rollback` về bất kỳ checkpoint xanh nào hoặc về `kit/TASK-094/base`.
 
 ## Progress log
+- 2026-12-18 08:52 — checkpoint cp-5: Slice 2b: extract RoomBookingApprovalFlow with unit tests
 - 2026-12-18 08:50 — checkpoint cp-4: Slice 2a: extract RoomBookingViewMapper and RoomBookingQueryService
 - 2026-12-18 08:48 — checkpoint cp-3: Slice 1: remove MapStruct, backend hygiene, ADR-0026 proposed
 - 2026-12-18 08:45 — checkpoint cp-2: confirm 3 assumptions and plan-ok

@@ -17,17 +17,17 @@ import vn.hrmpig.workflow.RequestDecided;
 @Component
 class RoomBookingWorkflowListener {
 
-  private final RoomBookingService bookings;
+  private final RoomBookingApprovalFlow approvals;
   private final OrganizationFacade orgs;
   private final CurrentTenant tenant;
   private final EntityManager entityManager;
 
   RoomBookingWorkflowListener(
-      RoomBookingService bookings,
+      RoomBookingApprovalFlow approvals,
       OrganizationFacade orgs,
       CurrentTenant tenant,
       EntityManager entityManager) {
-    this.bookings = bookings;
+    this.approvals = approvals;
     this.orgs = orgs;
     this.tenant = tenant;
     this.entityManager = entityManager;
@@ -43,7 +43,7 @@ class RoomBookingWorkflowListener {
         context,
         () -> {
           TenantSessions.apply(entityManager, context);
-          bookings.handleWorkflowDecision(event);
+          approvals.handleWorkflowDecision(event);
         });
   }
 }
