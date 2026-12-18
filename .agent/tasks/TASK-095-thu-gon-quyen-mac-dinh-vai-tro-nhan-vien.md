@@ -1,7 +1,7 @@
 ---
 id: TASK-095
 title: Thu gọn quyền mặc định vai trò Nhân viên và đảm bảo cấp/gỡ quyền động
-status: in-progress
+status: review
 type: bugfix
 priority: P1
 tags: [identity, rbac, navigation, frontend, backend]
@@ -133,6 +133,7 @@ Xem [docs/qa/TASK-095.md](../../docs/qa/TASK-095.md).
 - Rollback an toàn qua `kit-task revert TASK-095`; quản trị viên cũng luôn có thể bật/tắt lại bất kỳ quyền nào trên vai trò `Nhân viên` qua giao diện `Phân quyền → Vai trò`.
 
 ## Progress log
+- 2026-12-18 22:00 — finished, PR to develop
 - 2026-12-18 21:47 — checkpoint cp-2: hoàn thiện ca kiểm thử QA cho TASK-095
 - 2026-12-18 21:44 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 fixed · NIT 3 fixed — by code-reviewer [code 591d36f46c18]
 - 2026-12-18 21:44 — checkpoint cp-1: thu gọn quyền mặc định vai trò Nhân viên và đảm bảo cấp/gỡ quyền động
