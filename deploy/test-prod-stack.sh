@@ -171,6 +171,20 @@ check_rate_limit_and_actuator_blocked() {
   pass "TC-05: /actuator/** blocked (404) and /login rate limit returns 429"
 }
 
+check_documents_rate_limit() {
+  local code got_429=0
+  for _ in $(seq 1 40); do
+    code="$(curl -ksS --resolve "localhost:${HTTPS_PORT}:127.0.0.1" -o /dev/null -w "%{http_code}" \
+      "https://localhost:${HTTPS_PORT}/api/v1/documents/00000000-0000-0000-0000-000000000000/content")"
+    if [ "$code" = "429" ]; then
+      got_429=1
+      break
+    fi
+  done
+  [ "$got_429" -eq 1 ] || fail "/api/v1/documents/** did not trigger 429 after 40 rapid requests"
+  pass "TC-09: /api/v1/documents/** rate limit (30 req/min/IP) returns 429"
+}
+
 check_rolling_deploy_preserves_old_on_failure() {
   local old_cid poll_log poller_pid rc=0 after_cid count bad_polls
   old_cid="$(dc ps -q backend | head -n1)"
@@ -317,6 +331,7 @@ check_http_redirect_and_security_headers
 check_content_preview_csp_and_cors
 check_forwarded_ip_and_activate_rate_limit
 check_rate_limit_and_actuator_blocked
+check_documents_rate_limit
 check_rolling_deploy_preserves_old_on_failure
 
 echo "ALL TASK-044 PROD STACK CHECKS PASSED!"

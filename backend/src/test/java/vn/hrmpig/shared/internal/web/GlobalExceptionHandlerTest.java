@@ -39,6 +39,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.CommonErrorCode;
 
@@ -167,6 +168,17 @@ class GlobalExceptionHandlerTest {
         .containsEntry("code", "COMMON_INTERNAL_ERROR");
   }
 
+  @Test
+  void maxUploadSizeUses200MbLimit() throws Exception {
+    mvc.perform(get("/probe/too-large"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(jsonPath("$.code").value("DOC_FILE_TOO_LARGE"))
+        .andExpect(jsonPath("$.detail", containsString("200 MB")))
+        .andExpect(jsonPath("$.detail", not(containsString("20 MB"))))
+        .andExpect(jsonPath("$.correlationId").isNotEmpty());
+  }
+
   @RestController
   static class ProbeController {
 
@@ -205,6 +217,11 @@ class GlobalExceptionHandlerTest {
     @GetMapping("/probe/boom")
     void boom() {
       throw new IllegalStateException("secret");
+    }
+
+    @GetMapping("/probe/too-large")
+    void tooLarge() {
+      throw new MaxUploadSizeExceededException(200L * 1024 * 1024);
     }
 
     record NameBody(@NotBlank String name) {}
