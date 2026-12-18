@@ -3,7 +3,7 @@ title: Project structure — backend + frontend + contracts
 category: reference
 status: draft
 owner: kit-sa (TASK-004)
-updated: 2026-12-08
+updated: 2026-12-18
 ---
 # Project structure — backend + frontend + contracts
 <!-- Owned by kit-sa (§5). The Full-stack Developer places every file by THIS document; a new top-level folder needs an update here.
@@ -43,12 +43,11 @@ backend/
       event/                     # sự kiện công bố
       internal/
         controller/              # @RestController; XxxRequest (@Valid) → XxxResponse; khớp docs/api/openapi.yaml
-        service/                 # @Service, @Transactional; XxxFacadeImpl chỉ uỷ quyền sang service
+        service/                 # @Service, @Transactional; XxxFacadeImpl chỉ uỷ quyền; XxxMapper Java thuần (ADR-0026)
         service/<chủ đề>/        # class tính toán thuần cho luật khó (công thức lương, tính công, định tuyến duyệt)
         repository/              # Spring Data JPA
         entity/                  # @Entity kế thừa BaseEntity
         dto/                     # XxxRequest / XxxResponse
-        mapper/                  # MapStruct entity ↔ dto
   src/main/resources/
     application.yml
     db/migration/                # Flyway: V<yyyyMMddHHmm>__<module>_<verb>_<detail>.sql; tables prefixed by module (emp_, wf_, …)

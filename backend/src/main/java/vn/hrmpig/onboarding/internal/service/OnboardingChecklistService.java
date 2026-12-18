@@ -43,7 +43,6 @@ import vn.hrmpig.shared.PageResponse;
 
 /** Querying, executing, skipping and closing employee onboarding/offboarding checklists. */
 @Service
-@SuppressWarnings("PMD.ExcessiveImports")
 public class OnboardingChecklistService {
 
   static final int MAX_PAGE_SIZE = 100;

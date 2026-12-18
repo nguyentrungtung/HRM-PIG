@@ -41,7 +41,6 @@ import vn.hrmpig.shared.tenant.TenantContext;
  * target unit; changes of one employee run under a lock on the record.
  */
 @Service
-@SuppressWarnings({"PMD.ExcessiveImports", "PMD.CouplingBetweenObjects"})
 public class AssignmentService {
 
   static final String ENTITY_TYPE = "ASSIGNMENT";

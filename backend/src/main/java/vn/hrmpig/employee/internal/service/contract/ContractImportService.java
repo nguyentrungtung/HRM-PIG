@@ -42,7 +42,6 @@ import vn.hrmpig.shared.text.HtmlSanitizer;
  * (BR-06), against the database and the other rows; one bad row and nothing is written.
  */
 @Service
-@SuppressWarnings("PMD.ExcessiveImports")
 public class ContractImportService {
 
   static final String CODE = "Mã nhân viên";
