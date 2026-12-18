@@ -21,8 +21,9 @@ import vn.hrmpig.support.AbstractApiIntegrationTest;
 
 /**
  * M2 security verification (TASK-079, AC3, TC-05, TC-08): T-11 audit logs for payroll rule
- * mutations, 100% RLS + FORCE RLS across all company-scoped tables, no-store headers on M2
- * sensitive endpoints, and SEC-14 Excel formula neutralization on payroll exports.
+ * mutations, 100% ENABLE RLS + policy across all company-scoped tables and FORCE RLS on {@code
+ * pay_*} tables, no-store headers on M2 sensitive endpoints, and SEC-14 Excel formula
+ * neutralization on payroll exports.
  */
 class M2SecurityAuditIntegrationTest extends AbstractApiIntegrationTest {
 

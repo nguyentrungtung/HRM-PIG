@@ -60,12 +60,25 @@ public class CryptoKeySeparationValidator {
       if (colon <= 0 || colon == entry.length() - 1) {
         throw new IllegalStateException("APP_REID_PREVIOUS_KEYS entry must be version:base64");
       }
-      String version = entry.substring(0, colon).trim();
+      int version = parseVersion(entry.substring(0, colon).trim());
       String label = "APP_REID_PREVIOUS_KEYS(v" + version + ")";
       byte[] bytes = FieldCryptoProperties.decode(entry.substring(colon + 1).trim(), label);
       out.add(new NamedKey(label, bytes));
     }
     return out;
+  }
+
+  private static int parseVersion(String rawVersion) {
+    final int version;
+    try {
+      version = Integer.parseInt(rawVersion);
+    } catch (NumberFormatException ex) {
+      throw new IllegalStateException("APP_REID_PREVIOUS_KEYS version must be an integer 1..127");
+    }
+    if (version < 1 || version > 127) {
+      throw new IllegalStateException("APP_REID_PREVIOUS_KEYS version must be between 1 and 127");
+    }
+    return version;
   }
 
   private record NamedKey(String label, byte[] bytes) {}

@@ -60,6 +60,19 @@ class OnboardingGuardTest {
     assertThatThrownBy(() -> guard.requireManageChecklist(checklist))
         .isInstanceOf(AccessDeniedException.class);
 
+    CallerAccess selfScoped =
+        new CallerAccess(
+            UUID.randomUUID(),
+            "self@example.com",
+            false,
+            Map.of(companyId, Set.of("ONBOARDING:VIEW", "ONBOARDING:UPDATE")),
+            new DataScope(false, Map.of(companyId, new CompanyReach(false, Set.of(), true))));
+    when(access.get()).thenReturn(Optional.of(selfScoped));
+
+    assertThat(guard.canManageChecklist(selfScoped, checklist)).isFalse();
+    assertThatThrownBy(() -> guard.requireManageChecklist(checklist))
+        .isInstanceOf(AccessDeniedException.class);
+
     CallerAccess companyHr =
         new CallerAccess(
             UUID.randomUUID(),
@@ -71,5 +84,17 @@ class OnboardingGuardTest {
 
     assertThat(guard.canManageChecklist(companyHr, checklist)).isTrue();
     assertThat(guard.requireManageChecklist(checklist)).isEqualTo(companyHr);
+
+    CallerAccess groupHr =
+        new CallerAccess(
+            UUID.randomUUID(),
+            "group-hr@example.com",
+            false,
+            Map.of(companyId, Set.of("ONBOARDING:VIEW", "ONBOARDING:UPDATE")),
+            new DataScope(true, Map.of()));
+    when(access.get()).thenReturn(Optional.of(groupHr));
+
+    assertThat(guard.canManageChecklist(groupHr, checklist)).isTrue();
+    assertThat(guard.requireManageChecklist(checklist)).isEqualTo(groupHr);
   }
 }

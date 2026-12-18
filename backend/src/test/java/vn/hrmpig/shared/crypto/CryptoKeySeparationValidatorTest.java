@@ -33,6 +33,17 @@ class CryptoKeySeparationValidatorTest {
                 new ReidCryptoProperties(reid, 2, "1:" + prev)))
         .doesNotThrowAnyException();
 
+    assertThatCode(() ->
+            new CryptoKeySeparationValidator(
+                new FieldCryptoProperties(enc, hmac, 1), new ReidCryptoProperties(reid, 1, null)))
+        .doesNotThrowAnyException();
+
+    assertThatCode(() ->
+            new CryptoKeySeparationValidator(
+                new FieldCryptoProperties(enc, hmac, 1),
+                new ReidCryptoProperties(reid, 1, "  ,  ")))
+        .doesNotThrowAnyException();
+
     assertThatThrownBy(() ->
             new CryptoKeySeparationValidator(
                 new FieldCryptoProperties(enc, enc, 1), new ReidCryptoProperties(reid, 1, "")))
@@ -69,10 +80,36 @@ class CryptoKeySeparationValidatorTest {
     assertThatThrownBy(() ->
             new CryptoKeySeparationValidator(
                 new FieldCryptoProperties(enc, hmac, 1),
+                new ReidCryptoProperties(reid, 2, "1:" + hmac)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("APP_REID_PREVIOUS_KEYS(v1)")
+        .hasMessageContaining("APP_FIELD_HMAC_KEY")
+        .hasMessageNotContaining(hmac);
+
+    assertThatThrownBy(() ->
+            new CryptoKeySeparationValidator(
+                new FieldCryptoProperties(enc, hmac, 1),
                 new ReidCryptoProperties(reid, 2, "1:" + reid)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("APP_REID_PREVIOUS_KEYS(v1)")
         .hasMessageContaining("APP_REID_KEY")
         .hasMessageNotContaining(reid);
+
+    assertThatThrownBy(() ->
+            new CryptoKeySeparationValidator(
+                new FieldCryptoProperties(enc, hmac, 1),
+                new ReidCryptoProperties(reid, 3, "1:" + prev + ",2:" + prev)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("APP_REID_PREVIOUS_KEYS(v2)")
+        .hasMessageContaining("APP_REID_PREVIOUS_KEYS(v1)")
+        .hasMessageNotContaining(prev);
+
+    assertThatThrownBy(() ->
+            new CryptoKeySeparationValidator(
+                new FieldCryptoProperties(enc, hmac, 1),
+                new ReidCryptoProperties(reid, 2, prev + ":1")))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("APP_REID_PREVIOUS_KEYS")
+        .hasMessageNotContaining(prev);
   }
 }

@@ -32,7 +32,7 @@ import vn.hrmpig.shared.StaleEdits;
 public class TaxTableService {
 
   private static final String ENTITY_TYPE = "PAYROLL_TAX_TABLE";
-  private static final List<String> AUDIT_FIELDS = List.of("tableType", "effectiveFrom");
+  private static final List<String> AUDIT_FIELDS = List.of("tableType", "effectiveFrom", "payload");
 
   /** Typed effective tables resolved for a payroll month. */
   public record EffectiveTables(TaxTable insuranceRow, TaxTable pitRow, TaxTable deductionRow) {}
