@@ -1,60 +1,13 @@
 import { Alert, Button, Card, Input, Modal, Space, Typography } from 'antd';
-import dayjs from 'dayjs';
 import { useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNotify } from '../../../shared/ui/useNotify';
-import { advanceErrorKey } from '../api/errors';
-import {
-  useConfirmSettlement,
-  useReturnSettlement,
-  useSubmitSettlement,
-  type AdvanceDetail,
-  type AdvanceReceipt,
-  type SettlementLine,
-} from '../api/useAdvances';
+import type { AdvanceDetail } from '../api/useAdvances';
 import { CreateAssetFromLineModal } from './CreateAssetFromLineModal';
 import { ErrorAlert } from './ErrorAlert';
-import { SettlementLinesTable, type EditableSettlementLine } from './SettlementLinesTable';
+import { SettlementLinesTable } from './SettlementLinesTable';
 import { SettlementReceiptsPanel } from './SettlementReceiptsPanel';
 import { formatVnd } from './format';
-
-function toEditableLines(lines: readonly SettlementLine[]): EditableSettlementLine[] {
-  if (lines.length === 0) {
-    return [
-      {
-        key: 'line-0',
-        description: '',
-        purchaseDate: dayjs().format('YYYY-MM-DD'),
-        amount: 0,
-        receiptAttachmentId: '',
-        noReceiptReason: '',
-      },
-    ];
-  }
-  return lines.map((line, idx) => ({
-    key: line.id || `line-${String(idx)}`,
-    description: line.description,
-    purchaseDate: line.purchaseDate,
-    amount: line.amount,
-    receiptAttachmentId: line.receiptAttachmentId ?? '',
-    noReceiptReason: line.noReceiptReason ?? '',
-  }));
-}
-
-function initialReceipts(lines: readonly SettlementLine[]): AdvanceReceipt[] {
-  const seen = new Map<string, AdvanceReceipt>();
-  for (const line of lines) {
-    if (line.receiptAttachmentId && !seen.has(line.receiptAttachmentId)) {
-      seen.set(line.receiptAttachmentId, {
-        attachmentId: line.receiptAttachmentId,
-        originalName: line.receiptName ?? line.receiptAttachmentId,
-        contentType: 'application/pdf',
-        sizeBytes: 0,
-      });
-    }
-  }
-  return [...seen.values()];
-}
+import { useSettlementSectionState, type SettlementSectionState } from './useSettlementSection';
 
 function BalanceSummary({
   totalActual,
@@ -209,66 +162,6 @@ function SettlementFooterBar({
   );
 }
 
-function useSettlementActions(
-  advance: AdvanceDetail,
-  onCloseReturn: () => void,
-  onCloseConfirm: () => void,
-) {
-  const { t } = useTranslation();
-  const notify = useNotify();
-  const submitSettlement = useSubmitSettlement(advance.id);
-  const returnSettlement = useReturnSettlement(advance.id);
-  const confirmSettlement = useConfirmSettlement(advance.id);
-
-  const submitLines = async (lines: readonly EditableSettlementLine[]): Promise<void> => {
-    const trimmed = lines.map((line) => ({
-      description: line.description.trim(),
-      purchaseDate: line.purchaseDate || dayjs().format('YYYY-MM-DD'),
-      amount: Math.max(1, Math.round(line.amount || 0)),
-      receiptAttachmentId: line.receiptAttachmentId || undefined,
-      noReceiptReason: line.noReceiptReason.trim() || undefined,
-    }));
-    if (trimmed.some((line) => !line.description || !line.receiptAttachmentId)) {
-      notify.error(t('advance.errors.receiptRequired'));
-      return;
-    }
-    try {
-      await submitSettlement.mutateAsync({ version: advance.version, lines: trimmed });
-      notify.success(t('advance.settlement.submitted'));
-    } catch (err) {
-      notify.error(t(advanceErrorKey(err as Error)));
-    }
-  };
-
-  const returnAdvance = async (reason: string): Promise<void> => {
-    if (!reason.trim()) {
-      notify.error(t('access.required'));
-      return;
-    }
-    await returnSettlement.mutateAsync({ version: advance.version, reason: reason.trim() });
-    notify.success(t('advance.settlement.returned'));
-    onCloseReturn();
-  };
-
-  const confirmAdvance = async (note: string): Promise<void> => {
-    await confirmSettlement.mutateAsync({
-      version: advance.version,
-      note: note.trim() || undefined,
-    });
-    notify.success(t('advance.settlement.confirmed'));
-    onCloseConfirm();
-  };
-
-  return {
-    submitSettlement,
-    returnSettlement,
-    confirmSettlement,
-    submitLines,
-    returnAdvance,
-    confirmAdvance,
-  };
-}
-
 function SettlementReturnBanner({ advance }: { advance: AdvanceDetail }): ReactElement | null {
   const { t } = useTranslation();
   if (advance.status !== 'DISBURSED' || !advance.returnReason) return null;
@@ -282,55 +175,12 @@ function SettlementReturnBanner({ advance }: { advance: AdvanceDetail }): ReactE
   );
 }
 
-function useSettlementSectionState(advance: AdvanceDetail, isRequester: boolean) {
-  const canEdit = isRequester && advance.status === 'DISBURSED';
-  const [lines, setLines] = useState<EditableSettlementLine[]>(() =>
-    toEditableLines(advance.lines),
-  );
-  const [receipts, setReceipts] = useState<AdvanceReceipt[]>(() => initialReceipts(advance.lines));
-  const [returnOpen, setReturnOpen] = useState(false);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [assetTargetLine, setAssetTargetLine] = useState<SettlementLine | null>(null);
-  const actions = useSettlementActions(
-    advance,
-    () => {
-      setReturnOpen(false);
-    },
-    () => {
-      setConfirmOpen(false);
-    },
-  );
-  const totalActual = canEdit
-    ? lines.reduce((sum, l) => sum + (l.amount || 0), 0)
-    : (advance.totalSpent ?? 0);
-  const addReceipt = (saved: AdvanceReceipt): void => {
-    setReceipts((prev) =>
-      prev.some((r) => r.attachmentId === saved.attachmentId) ? prev : [...prev, saved],
-    );
-  };
-  return {
-    canEdit,
-    lines,
-    setLines,
-    receipts,
-    addReceipt,
-    returnOpen,
-    setReturnOpen,
-    confirmOpen,
-    setConfirmOpen,
-    assetTargetLine,
-    setAssetTargetLine,
-    actions,
-    totalActual,
-  };
-}
-
 function SettlementDialogs({
   advance,
   s,
 }: {
   advance: AdvanceDetail;
-  s: ReturnType<typeof useSettlementSectionState>;
+  s: SettlementSectionState;
 }): ReactElement {
   return (
     <>
