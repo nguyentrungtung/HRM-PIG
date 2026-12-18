@@ -12,6 +12,9 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.hrmpig.advance.internal.entity.Advance;
 import vn.hrmpig.advance.internal.repository.AdvanceRepository;
 import vn.hrmpig.identity.IdentityFacade;
@@ -35,6 +38,7 @@ class AdvanceMailer {
   private final CurrentTenant tenant;
   private final ObjectProvider<JavaMailSender> mailSender;
   private final EntityManager entityManager;
+  private final TransactionTemplate readOnlyTx;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
   AdvanceMailer(
@@ -43,25 +47,29 @@ class AdvanceMailer {
       OrganizationFacade orgs,
       CurrentTenant tenant,
       ObjectProvider<JavaMailSender> mailSender,
-      EntityManager entityManager) {
+      EntityManager entityManager,
+      PlatformTransactionManager txManager) {
     this.advances = advances;
     this.identity = identity;
     this.orgs = orgs;
     this.tenant = tenant;
     this.mailSender = mailSender;
     this.entityManager = entityManager;
+    this.readOnlyTx = new TransactionTemplate(txManager);
+    this.readOnlyTx.setReadOnly(true);
   }
 
-  @ApplicationModuleListener
+  @ApplicationModuleListener(propagation = Propagation.NOT_SUPPORTED)
   void on(AdvanceNotificationEvent event) {
     TenantContext context = TenantContext.companies(orgs.groupId(), Set.of(event.companyId()));
     EmailPayload payload =
         tenant.callAs(
             context,
-            () -> {
-              TenantSessions.apply(entityManager, context);
-              return buildPayload(event);
-            });
+            () ->
+                readOnlyTx.execute(status -> {
+                  TenantSessions.apply(entityManager, context);
+                  return buildPayload(event);
+                }));
     if (payload == null || payload.to().isEmpty()) {
       return;
     }

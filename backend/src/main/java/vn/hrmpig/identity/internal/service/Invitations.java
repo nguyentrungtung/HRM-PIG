@@ -2,6 +2,7 @@ package vn.hrmpig.identity.internal.service;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import vn.hrmpig.identity.internal.entity.Account;
@@ -47,9 +48,14 @@ class Invitations {
     return token;
   }
 
-  private void revoke(Account account) {
+  /** Revokes all unused invitation tokens of {@code accountId} (used on SMTP failure cleanup). */
+  void revokeByAccountId(UUID accountId) {
     tokens
-        .findByAccountIdAndPurposeAndUsedAtIsNull(account.getId(), OneTimeToken.INVITE)
+        .findByAccountIdAndPurposeAndUsedAtIsNull(accountId, OneTimeToken.INVITE)
         .forEach(t -> t.use(clock.instant()));
+  }
+
+  private void revoke(Account account) {
+    revokeByAccountId(account.getId());
   }
 }
