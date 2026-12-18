@@ -1,7 +1,7 @@
 ---
 id: TASK-079
 title: Kiểm tra bảo mật, hiệu năng, lương M2
-status: in-progress
+status: review
 type: feature
 priority: P1
 tags: []
@@ -227,6 +227,7 @@ Chi tiết toàn bộ 12 ca kiểm thử (phủ đầy đủ `AC1`–`AC4` và B
 - **Đầu việc thủ công con người trước go-live VPS:** Pháp chế/DPO xác nhận `R-02`, `R-03` và bản chụp lịch sử `pay_payslip` sau 10 năm; bật snapshot VPS + sao lưu offline 3 khoá + diễn tập khôi phục (`R-06`); chạy lại `kit-sec-scan dast` trên VPS thật và theo dõi `TASK-063` TC-10 (`199 MB`); rà soát lại `R-01` (MFA) trước `30/06/2027`.
 
 ## Progress log
+- 2026-12-18 20:23 — finished, PR to develop
 - 2026-12-18 20:12 — checkpoint cp-9: docs(TASK-079): format manual test statuses in docs/qa/TASK-079.md
 - 2026-12-18 20:11 — checkpoint cp-8: docs(TASK-079): record code and security review stamp
 - 2026-12-18 20:11 — Review: BLOCKER 0 · MAJOR 2 fixed (CryptoKeySeparationValidator version check no-leak; verified THREAT-MODEL & PII-REGISTER refs) · MINOR 3 fixed · NIT 3 fixed [code af2cbf557c9e]
