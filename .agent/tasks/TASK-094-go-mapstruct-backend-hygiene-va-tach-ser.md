@@ -251,6 +251,7 @@ Chiến lược TDD Red-to-Green:
 - Mỗi slice đều có restore point (`kit-task checkpoint`) và không đụng schema DB hay hợp đồng API nên có thể quay lui an toàn bằng `.agent/scripts/kit-task rollback` về bất kỳ checkpoint xanh nào hoặc về `kit/TASK-094/base`.
 
 ## Progress log
+- 2026-12-18 09:11 — checkpoint cp-17: Slice 6b: extract OutgoingLetterReadViews, slim OutgoingLetterDetailPage
 - 2026-12-18 09:10 — checkpoint cp-16: Slice 6a: extract OutgoingDraftEditorCard
 - 2026-12-18 09:09 — checkpoint cp-15: Slice 5d: wire DocumentLibraryPage to useLibraryPageState
 - 2026-12-18 09:09 — checkpoint cp-14: Slice 5c: add useLibraryPageState hook
