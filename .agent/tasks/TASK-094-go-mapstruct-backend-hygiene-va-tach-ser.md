@@ -265,6 +265,8 @@ Chiến lược TDD Red-to-Green:
 - Mỗi slice đều có restore point (`kit-task checkpoint`) và không đụng schema DB hay hợp đồng API nên có thể quay lui an toàn bằng `.agent/scripts/kit-task rollback` về bất kỳ checkpoint xanh nào hoặc về `kit/TASK-094/base`.
 
 ## Progress log
+- 2026-12-18 09:43 — checkpoint cp-21: record code review and normalize QA test refs
+- 2026-12-18 09:42 — Review: BLOCKER 0 · MAJOR 1 fixed · MINOR 1 fixed · NIT 3 fixed — by code-reviewer [code f07400211ffe]
 - 2026-12-18 09:42 — checkpoint cp-20: review fixes, module docs, QA pass, §7 Result
 - 2026-12-18 09:13 — checkpoint cp-19: Slice 7b: extract SettlementReviewControls with unified SettlementNoteModal
 - 2026-12-18 09:12 — checkpoint cp-18: Slice 7a: extract useSettlementSection hook
