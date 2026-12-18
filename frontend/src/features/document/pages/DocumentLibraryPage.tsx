@@ -1,15 +1,14 @@
-import { FolderAddOutlined, LockOutlined, RestOutlined, UploadOutlined } from '@ant-design/icons';
-import { Alert, Button, Empty, Input, Skeleton, Space, Table } from 'antd';
+import { Alert, Empty, Skeleton, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
-import { useRef, useState, type ChangeEvent, type ReactElement } from 'react';
+import { useState, type ChangeEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError } from '../../../shared/api/client';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
 import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
-import { DOCUMENT_ACCEPT, MAX_DOCUMENT_BYTES, type DownloadUrl } from '../api/useDocuments';
+import { MAX_DOCUMENT_BYTES, type DownloadUrl } from '../api/useDocuments';
 import {
   fetchLibraryDownloadUrl,
   type FolderTree,
@@ -23,11 +22,9 @@ import {
   useUploadLibraryDocument,
 } from '../api/useLibrary';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { FolderModal } from '../components/FolderModal';
-import { FolderPermissionsModal } from '../components/FolderPermissionsModal';
-import { PreviewModal } from '../components/PreviewModal';
-import { VersionHistoryModal } from '../components/VersionHistoryModal';
 import { FolderTreePanel } from '../components/library/FolderTreePanel';
+import { LibraryModals } from '../components/library/LibraryModals';
+import { LibraryToolbar } from '../components/library/LibraryToolbar';
 import { buildLibraryColumns, type ActionCtx } from '../components/library/libraryColumns';
 
 function findFolder(nodes: FolderTree[], id: string | undefined): FolderTree | undefined {
@@ -44,87 +41,6 @@ function findFolder(nodes: FolderTree[], id: string | undefined): FolderTree | u
     }
   }
   return undefined;
-}
-
-function UploadButton(props: {
-  loading: boolean;
-  onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
-}): ReactElement {
-  const { t } = useTranslation();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  return (
-    <>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept={DOCUMENT_ACCEPT}
-        className="hidden"
-        data-testid="library-file-input"
-        onChange={props.onFileChange}
-      />
-      <Button
-        type="primary"
-        icon={<UploadOutlined />}
-        loading={props.loading}
-        onClick={() => {
-          fileInputRef.current?.click();
-        }}
-      >
-        {t('document.list.upload')}
-      </Button>
-    </>
-  );
-}
-
-function LibraryToolbar(props: {
-  search: string;
-  showTrash: boolean;
-  canCreateFolder: boolean;
-  canManageFolder: boolean;
-  canUploadHere: boolean;
-  uploading: boolean;
-  onSearch: (val: string) => void;
-  onNewFolder: () => void;
-  onPermissions: () => void;
-  onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
-  onToggleTrash: () => void;
-}): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <Input.Search
-        allowClear
-        className="max-w-xs"
-        placeholder={t('document.library.searchPlaceholder')}
-        value={props.search}
-        onChange={(e) => {
-          props.onSearch(e.target.value);
-        }}
-      />
-      <Space wrap>
-        {!props.showTrash && props.canCreateFolder && (
-          <Button icon={<FolderAddOutlined />} onClick={props.onNewFolder}>
-            {t('document.library.newFolder')}
-          </Button>
-        )}
-        {!props.showTrash && props.canManageFolder && (
-          <Button icon={<LockOutlined />} onClick={props.onPermissions}>
-            {t('document.library.permissions')}
-          </Button>
-        )}
-        {!props.showTrash && props.canUploadHere && (
-          <UploadButton loading={props.uploading} onFileChange={props.onFileChange} />
-        )}
-        <Button
-          icon={<RestOutlined />}
-          type={props.showTrash ? 'primary' : 'default'}
-          onClick={props.onToggleTrash}
-        >
-          {props.showTrash ? t('document.library.backToLibrary') : t('document.library.trash')}
-        </Button>
-      </Space>
-    </div>
-  );
 }
 
 function emptyTableText(
@@ -269,61 +185,6 @@ function useLibraryActions(
     },
     trashAction,
   };
-}
-
-function LibraryModals(props: {
-  companyId: string | undefined;
-  folders: FolderTree[];
-  defaultParentId: string | undefined;
-  folderModalOpen: boolean;
-  editingFolder: FolderTree | null;
-  permFolder: FolderTree | null;
-  versionDoc: LibraryDocument | null;
-  canUploadHere: boolean;
-  previewTarget: DownloadUrl | null;
-  onCloseFolder: () => void;
-  onClosePerm: () => void;
-  onCloseVersion: () => void;
-  onPreview: (target: DownloadUrl | null) => void;
-  onNotify: (key: string) => void;
-}): ReactElement {
-  return (
-    <>
-      <FolderModal
-        open={props.folderModalOpen}
-        companyId={props.companyId}
-        editing={props.editingFolder}
-        defaultParentId={props.defaultParentId}
-        folders={props.folders}
-        onClose={props.onCloseFolder}
-        onSaved={() => {
-          props.onNotify('document.library.done.folderSaved');
-        }}
-      />
-      <FolderPermissionsModal
-        folderId={props.permFolder?.id}
-        folderName={props.permFolder?.name ?? ''}
-        companyId={props.companyId}
-        onClose={props.onClosePerm}
-        onSaved={() => {
-          props.onNotify('document.library.done.permissionsSaved');
-        }}
-      />
-      <VersionHistoryModal
-        documentId={props.versionDoc?.id}
-        documentName={props.versionDoc?.name ?? ''}
-        canUpload={props.canUploadHere}
-        onPreview={props.onPreview}
-        onClose={props.onCloseVersion}
-      />
-      <PreviewModal
-        target={props.previewTarget}
-        onClose={() => {
-          props.onPreview(null);
-        }}
-      />
-    </>
-  );
 }
 
 function LibraryContent(props: {
