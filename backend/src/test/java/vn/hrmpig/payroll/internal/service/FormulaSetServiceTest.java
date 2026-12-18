@@ -17,7 +17,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.test.util.ReflectionTestUtils;
 import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.audit.AuditEntry;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.employee.EmployeeProfile;
 import vn.hrmpig.identity.CallerAccess;
@@ -46,6 +49,7 @@ class FormulaSetServiceTest {
   private OrganizationFacade organization;
   private EmployeeFacade employees;
   private CurrentAccess currentAccess;
+  private AuditFacade audit;
   private FormulaSetService service;
 
   @BeforeEach
@@ -54,6 +58,7 @@ class FormulaSetServiceTest {
     organization = mock(OrganizationFacade.class);
     employees = mock(EmployeeFacade.class);
     currentAccess = mock(CurrentAccess.class);
+    audit = mock(AuditFacade.class);
     PayrollGuard guard = new PayrollGuard(currentAccess);
     service =
         new FormulaSetService(
@@ -62,6 +67,7 @@ class FormulaSetServiceTest {
             employees,
             guard,
             new FormulaSetValidator(new FormulaParser()),
+            audit,
             JsonMapper.builder().build());
 
     CallerAccess hr =
@@ -93,7 +99,8 @@ class FormulaSetServiceTest {
     FormulaSet existing = new FormulaSet(GROUP_ID, COMPANY_ID, 1, "v1", "Nguyễn HR", "[]");
     when(repository.findByCompanyIdAndActiveTrue(COMPANY_ID)).thenReturn(Optional.of(existing));
     when(repository.maxVersionNumber(COMPANY_ID)).thenReturn(1);
-    when(repository.saveAndFlush(any(FormulaSet.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(repository.saveAndFlush(any(FormulaSet.class)))
+        .thenAnswer(inv -> assignIdIfMissing(inv.getArgument(0)));
 
     SaveFormulaSetRequest request =
         new SaveFormulaSetRequest(
@@ -115,6 +122,7 @@ class FormulaSetServiceTest {
     assertThat(saved.items()).hasSize(1);
     assertThat(saved.items().getFirst().code()).isEqualTo("luong_theo_cong");
     verify(repository, times(2)).saveAndFlush(any(FormulaSet.class));
+    verify(audit).record(any(AuditEntry.class));
   }
 
   @Test
@@ -151,11 +159,20 @@ class FormulaSetServiceTest {
     when(repository.findByIdAndCompanyId(v1Id, COMPANY_ID)).thenReturn(Optional.of(v1));
     when(repository.findByCompanyIdAndActiveTrue(COMPANY_ID)).thenReturn(Optional.of(v2));
     when(repository.maxVersionNumber(COMPANY_ID)).thenReturn(2);
-    when(repository.saveAndFlush(any(FormulaSet.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(repository.saveAndFlush(any(FormulaSet.class)))
+        .thenAnswer(inv -> assignIdIfMissing(inv.getArgument(0)));
 
     assertThat(service.listVersions(COMPANY_ID, PageRequest.of(0, 20)).content()).hasSize(2);
     FormulaSetResponse restored = service.restoreVersion(COMPANY_ID, v1Id);
     assertThat(restored.versionNumber()).isEqualTo(3);
     assertThat(v2.isActive()).isFalse();
+    verify(audit).record(any(AuditEntry.class));
+  }
+
+  private static FormulaSet assignIdIfMissing(FormulaSet entity) {
+    if (entity.getId() == null) {
+      ReflectionTestUtils.setField(entity, "id", UUID.randomUUID());
+    }
+    return entity;
   }
 }

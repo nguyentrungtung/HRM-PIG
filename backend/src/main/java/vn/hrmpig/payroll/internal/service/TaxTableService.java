@@ -7,7 +7,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
+import vn.hrmpig.audit.AuditAction;
+import vn.hrmpig.audit.AuditEntry;
+import vn.hrmpig.audit.AuditFacade;
 import vn.hrmpig.identity.Action;
+import vn.hrmpig.identity.CallerAccess;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.payroll.internal.dto.EffectiveTaxTablesResponse;
 import vn.hrmpig.payroll.internal.dto.FamilyDeductionPayload;
@@ -27,6 +31,9 @@ import vn.hrmpig.shared.StaleEdits;
 @Service
 public class TaxTableService {
 
+  private static final String ENTITY_TYPE = "PAYROLL_TAX_TABLE";
+  private static final List<String> AUDIT_FIELDS = List.of("tableType", "effectiveFrom");
+
   /** Typed effective tables resolved for a payroll month. */
   public record EffectiveTables(TaxTable insuranceRow, TaxTable pitRow, TaxTable deductionRow) {}
 
@@ -34,6 +41,7 @@ public class TaxTableService {
   private final OrganizationFacade organization;
   private final PayrollGuard guard;
   private final TaxCalculator calculator;
+  private final AuditFacade audit;
   private final JsonMapper json;
 
   TaxTableService(
@@ -41,11 +49,13 @@ public class TaxTableService {
       OrganizationFacade organization,
       PayrollGuard guard,
       TaxCalculator calculator,
+      AuditFacade audit,
       JsonMapper json) {
     this.repository = repository;
     this.organization = organization;
     this.guard = guard;
     this.calculator = calculator;
+    this.audit = audit;
     this.json = json;
   }
 
@@ -75,7 +85,7 @@ public class TaxTableService {
   /** Creates a new effective-dated table after validating its payload (AC7). */
   @Transactional
   public TaxTableResponse create(UUID companyId, TaxTableRequest request) {
-    guard.require(companyId, Action.CREATE);
+    CallerAccess caller = guard.require(companyId, Action.CREATE);
     organization.lockCompany(companyId);
     if (repository.existsByCompanyIdAndTableTypeAndEffectiveFrom(
         companyId, request.tableType(), request.effectiveFrom())) {
@@ -93,13 +103,14 @@ public class TaxTableService {
                 request.effectiveFrom(),
                 normalizeNote(request.note()),
                 payloadJson));
+    recordAudit(companyId, caller, AuditAction.CREATE, saved.getId());
     return toResponse(saved);
   }
 
   /** Updates an existing table with optimistic locking. */
   @Transactional
   public TaxTableResponse update(UUID companyId, UUID tableId, TaxTableRequest request) {
-    guard.require(companyId, Action.UPDATE);
+    final CallerAccess caller = guard.require(companyId, Action.UPDATE);
     organization.lockCompany(companyId);
     TaxTable table =
         repository
@@ -119,19 +130,22 @@ public class TaxTableService {
     }
     String payloadJson = validateAndSerialize(request);
     table.update(request.effectiveFrom(), normalizeNote(request.note()), payloadJson);
-    return toResponse(repository.saveAndFlush(table));
+    TaxTable saved = repository.saveAndFlush(table);
+    recordAudit(companyId, caller, AuditAction.UPDATE, saved.getId());
+    return toResponse(saved);
   }
 
   /** Deletes an effective-dated table. */
   @Transactional
   public void delete(UUID companyId, UUID tableId) {
-    guard.require(companyId, Action.DELETE);
+    CallerAccess caller = guard.require(companyId, Action.DELETE);
     TaxTable table =
         repository
             .findByIdAndCompanyId(tableId, companyId)
             .orElseThrow(() ->
                 new BusinessException(PayrollErrorCode.TAX_TABLE_NOT_FOUND, "Tax table not found"));
     repository.delete(table);
+    recordAudit(companyId, caller, AuditAction.DELETE, tableId);
   }
 
   /** Internal lookup of effective rows as of {@code month.atEndOfMonth()}. */
@@ -207,6 +221,17 @@ public class TaxTableService {
         ded,
         row.getVersion(),
         row.getUpdatedAt());
+  }
+
+  private void recordAudit(UUID companyId, CallerAccess caller, AuditAction action, UUID entityId) {
+    audit.record(
+        new AuditEntry(
+            companyId,
+            new AuditEntry.Actor(caller.accountId(), caller.email()),
+            action,
+            ENTITY_TYPE,
+            entityId,
+            AUDIT_FIELDS));
   }
 
   private static String normalizeNote(String note) {
