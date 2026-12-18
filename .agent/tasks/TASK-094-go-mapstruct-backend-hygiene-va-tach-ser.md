@@ -15,7 +15,7 @@ branch: refactor/TASK-094-go-mapstruct-backend-hygiene-va-tach-ser
 worktree: ../HRM-TASK-094
 issue:
 created: 2026-12-18
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-18 08:45
 started: 2026-12-18
 done:
 ---
@@ -84,9 +84,9 @@ Source: `docs/plan/ROADMAP.md` (mục *Kế hoạch Wave 2 — Luồng Wave 2B*,
 - [x] Integrations — `AssetPhotoService` gọi `AttachmentFacade` (`store`, `read`, `delete`) ngoài giao dịch DB bằng `TransactionTemplate` (mô hình đã dùng tại `LibraryDocumentService` và `OrgChartService`; RLS vẫn tự động áp dụng vì `TenantAwareDataSource` đọc `CurrentTenant` mỗi lần mượn kết nối và Hibernate `TenantFilters` bật `autoEnabled`). `RoomBookingWorkflowListener` (`@ApplicationModuleListener` cho `RequestDecided`) chuyển sang gọi `RoomBookingApprovalFlow.handleWorkflowDecision` trong cùng transaction listener đã gán `TenantSessions.apply`. `EmployeeFacade` và `UnitHeadDirectory` giữ nguyên 100% chữ ký public API nên không module ngoài nào bị ảnh hưởng.
 - [x] Scope — Chỉ thực hiện các hạng mục Wave 2B nêu trong §1 và tách TX/size-guard trên `AssetPhotoService`. Toàn bộ hạng mục Wave 2A (`FileUploadPipeline`, `AttachmentService`, SMTP/mailer, `application.yml`, Redis cache wiring, `compose*.yaml`, Flyway migrations, `@Scheduled`/`@SchedulerLock`, vá 4 test flake nhẹ), thay đổi OpenAPI, và `ExcelImports.java` nằm rõ ngoài phạm vi (chi tiết ở mục *Out of scope*).
 
-- ASSUMPTION: Tạo một ADR mới ở trạng thái `proposed` (số kế tiếp sau `ADR-0025`, khởi tạo bằng `.agent/scripts/kit-new adr` sau khi kế hoạch được duyệt) để sửa đổi riêng điều khoản `MapStruct` của `ADR-0010` (chuẩn hoá mapper Java thuần trong `internal/service/`), kèm ghi chú tham chiếu ngược trên `ADR-0010` và đồng bộ `.agent/rules/project/backend.md`, `.agent/context/ARCHITECTURE.md`, `docs/architecture/project-structure.md`, `docs/architecture/SOLUTION.md` — thay vì sửa đè trực tiếp nội dung lịch sử của `ADR-0010` đã `accepted`. (Khuyến nghị: đồng ý tạo ADR mới kế tiếp sau `ADR-0025`).
-- ASSUMPTION: Thực hiện luôn việc tách `AttachmentFacade.store/read/delete` ra khỏi DB TX (bằng `TransactionTemplate`) và chặn `file.getSize() > 5 MB` trước `file.getBytes()` (trả HTTP `400` với mã `DOC_FILE_TOO_LARGE`) trong `AssetPhotoService` thuộc `TASK-094` để sở hữu trọn vẹn `AssetService.java` và đảm bảo 0 xung đột file với nhánh Wave 2A chạy song song. (Khuyến nghị: đồng ý).
-- ASSUMPTION: Gỡ bỏ toàn bộ 11 annotation `@SuppressWarnings("PMD.ExcessiveImports")` / `"PMD.CouplingBetweenObjects"` chết (vì 2 luật này chưa bật trong `backend/config/pmd-ruleset.xml`) mà không bật thêm luật PMD mới trong task này; giữ nguyên `@SuppressWarnings("PMD.GodClass")` trên `shared/excel/ExcelImports.java` ngoài phạm vi task. (Khuyến nghị: đồng ý).
+- CONFIRMED: Tạo một ADR mới ở trạng thái `proposed` (số kế tiếp sau `ADR-0025`, khởi tạo bằng `.agent/scripts/kit-new adr` sau khi kế hoạch được duyệt) để sửa đổi riêng điều khoản `MapStruct` của `ADR-0010` (chuẩn hoá mapper Java thuần trong `internal/service/`), kèm ghi chú tham chiếu ngược trên `ADR-0010` và đồng bộ `.agent/rules/project/backend.md`, `.agent/context/ARCHITECTURE.md`, `docs/architecture/project-structure.md`, `docs/architecture/SOLUTION.md` — thay vì sửa đè trực tiếp nội dung lịch sử của `ADR-0010` đã `accepted`. (Tùng Nguyễn, 2026-12-18)
+- CONFIRMED: Thực hiện luôn việc tách `AttachmentFacade.store/read/delete` ra khỏi DB TX (bằng `TransactionTemplate`) và chặn `file.getSize() > 5 MB` trước `file.getBytes()` (trả HTTP `400` với mã `DOC_FILE_TOO_LARGE`) trong `AssetPhotoService` thuộc `TASK-094` để sở hữu trọn vẹn `AssetService.java` và đảm bảo 0 xung đột file với nhánh Wave 2A chạy song song. (Tùng Nguyễn, 2026-12-18)
+- CONFIRMED: Gỡ bỏ toàn bộ 11 annotation `@SuppressWarnings("PMD.ExcessiveImports")` / `"PMD.CouplingBetweenObjects"` chết (vì 2 luật này chưa bật trong `backend/config/pmd-ruleset.xml`) mà không bật thêm luật PMD mới trong task này; giữ nguyên `@SuppressWarnings("PMD.GodClass")` trên `shared/excel/ExcelImports.java` ngoài phạm vi task. (Tùng Nguyễn, 2026-12-18)
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
@@ -251,6 +251,8 @@ Chiến lược TDD Red-to-Green:
 - Mỗi slice đều có restore point (`kit-task checkpoint`) và không đụng schema DB hay hợp đồng API nên có thể quay lui an toàn bằng `.agent/scripts/kit-task rollback` về bất kỳ checkpoint xanh nào hoặc về `kit/TASK-094/base`.
 
 ## Progress log
+- 2026-12-18 08:45 — checkpoint cp-2: confirm 3 assumptions and plan-ok
+- 2026-12-18 08:45 — Plan approved by Tùng Nguyễn
 - 2026-12-18 01:34 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-094.md
 - 2026-12-18 01:26 — started in worktree ../HRM-TASK-094 on refactor/TASK-094-go-mapstruct-backend-hygiene-va-tach-ser (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
