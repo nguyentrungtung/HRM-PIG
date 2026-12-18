@@ -213,6 +213,7 @@ Chi tiết toàn bộ 12 ca kiểm thử (phủ đầy đủ `AC1`–`AC4` và B
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-18 19:58 — checkpoint cp-6: docs(TASK-079): update THREAT-MODEL, PII-REGISTER, RTM, modules, ROADMAP, STATE, QA
 - 2026-12-18 19:42 — checkpoint cp-5: perf(TASK-079): optimize 5000-employee payroll hot path and add scale benchmark
 - 2026-12-18 19:34 — checkpoint cp-4: sec(TASK-079): fix T-11 payroll audit, SEC-18 key separation, SEC-07 onboarding guard
 - 2026-12-18 19:28 — checkpoint cp-3: test(TASK-079): expand NFR-08 to 18 cases and E2E pipeline check
