@@ -1,7 +1,7 @@
 ---
 id: TASK-079
 title: Kiểm tra bảo mật, hiệu năng, lương M2
-status: review
+status: done
 type: feature
 priority: P1
 tags: []
@@ -17,7 +17,7 @@ issue:
 created: 2026-12-16
 plan_approved: Tùng Nguyễn 2026-12-18 19:22
 started: 2026-12-18
-done:
+done: 2026-12-18
 ---
 # TASK-079 — Kiểm tra bảo mật, hiệu năng, lương M2
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
