@@ -29,6 +29,8 @@ import vn.hrmpig.asset.internal.dto.AssetReturnRequest;
 import vn.hrmpig.asset.internal.dto.AssetStatusRequest;
 import vn.hrmpig.asset.internal.dto.AssetTypeRequest;
 import vn.hrmpig.asset.internal.dto.AssetTypeResponse;
+import vn.hrmpig.asset.internal.service.AssetPhotoService;
+import vn.hrmpig.asset.internal.service.AssetQueryService;
 import vn.hrmpig.asset.internal.service.AssetService;
 import vn.hrmpig.asset.internal.service.AssetTypeService;
 import vn.hrmpig.document.AttachmentFacade;
@@ -41,10 +43,18 @@ class AssetController {
 
   private final AssetTypeService typeService;
   private final AssetService assetService;
+  private final AssetQueryService queryService;
+  private final AssetPhotoService photoService;
 
-  AssetController(AssetTypeService typeService, AssetService assetService) {
+  AssetController(
+      AssetTypeService typeService,
+      AssetService assetService,
+      AssetQueryService queryService,
+      AssetPhotoService photoService) {
     this.typeService = typeService;
     this.assetService = assetService;
+    this.queryService = queryService;
+    this.photoService = photoService;
   }
 
   @GetMapping("/asset-types")
@@ -68,7 +78,7 @@ class AssetController {
 
   @GetMapping("/assets")
   PageResponse<AssetResponse> list(@RequestParam UUID companyId, AssetQuery query) {
-    return assetService.list(
+    return queryService.list(
         companyId, query.filter(), query.pageOrDefault(), query.sizeOrDefault());
   }
 
@@ -80,12 +90,12 @@ class AssetController {
 
   @GetMapping("/assets/mine")
   List<AssetResponse> mine() {
-    return assetService.mine();
+    return queryService.mine();
   }
 
   @GetMapping("/assets/{id}")
   AssetResponse get(@PathVariable UUID id) {
-    return assetService.get(id);
+    return queryService.get(id);
   }
 
   @PutMapping("/assets/{id}")
@@ -111,17 +121,17 @@ class AssetController {
 
   @GetMapping("/assets/{id}/events")
   List<AssetEventResponse> history(@PathVariable UUID id) {
-    return assetService.history(id);
+    return queryService.history(id);
   }
 
   @PostMapping(value = "/assets/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   AssetResponse uploadPhoto(@PathVariable UUID id, @RequestPart("file") MultipartFile file) {
-    return assetService.uploadPhoto(id, file);
+    return photoService.uploadPhoto(id, file);
   }
 
   @GetMapping("/assets/{id}/photo")
   ResponseEntity<byte[]> photo(@PathVariable UUID id) {
-    AttachmentFacade.AttachmentContent content = assetService.photo(id);
+    AttachmentFacade.AttachmentContent content = photoService.photo(id);
     return ResponseEntity.ok()
         .contentType(MediaType.parseMediaType(content.contentType()))
         .header(

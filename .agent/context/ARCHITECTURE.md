@@ -1,5 +1,5 @@
 # Architecture
-<!-- Bản đồ ≤ 150 dòng. Chi tiết: docs/architecture/SOLUTION.md (kit-sa, TASK-004). ADR-0001…0025 đã accepted (.agent/memory/DECISIONS.md). -->
+<!-- Bản đồ ≤ 150 dòng. Chi tiết: docs/architecture/SOLUTION.md (kit-sa, TASK-004). ADR-0001…0026 đã accepted (.agent/memory/DECISIONS.md). -->
 
 ## Overview
 Monorepo: `backend/` = một ứng dụng Spring Boot 4.2 / Java 21 dạng **modular monolith Spring Modulith** (17 module, ADR-0002, ADR-0022);
@@ -19,7 +19,7 @@ flowchart LR
 
 ## Modules / components
 Danh sách module, bảng sở hữu, phụ thuộc cho phép: `.agent/rules/project/modules.md` (luật). Trong mỗi module: phân lớp
-controller → service → repository (entity, dto, mapper MapStruct) dưới `internal/`; module khác chỉ gọi `XxxFacade` + `dto/` + `event/` (ADR-0010). Bố cục thư mục: `docs/architecture/project-structure.md`.
+controller → service → repository (entity, dto, mapper Java thuần trong `service/`) dưới `internal/`; module khác chỉ gọi `XxxFacade` + `dto/` + `event/` (`ADR-0010`, `ADR-0026`). Bố cục thư mục: `docs/architecture/project-structure.md`.
 
 ## Data
 - Stores: PostgreSQL 16 (Flyway, `backend/src/main/resources/db/migration/`, `V<yyyyMMddHHmm>__<module>_<verb>_<detail>.sql`), Redis 7, Garage.

@@ -234,8 +234,8 @@ public class CalendarEventService {
         request.recurrenceRule() == null ? RecurrenceRule.NONE : request.recurrenceRule();
     return new CalendarEvent.Details(
         request.title().strip(),
-        trimToNull(request.description()),
-        trimToNull(request.location()),
+        Texts.trimToNull(request.description()),
+        Texts.trimToNull(request.location()),
         request.startAt(),
         request.endAt(),
         Boolean.TRUE.equals(request.allDay()),
@@ -243,13 +243,5 @@ public class CalendarEventService {
         request.recurrenceUntil(),
         request.remindMinutesBefore(),
         resolved.audienceType());
-  }
-
-  private static String trimToNull(String value) {
-    if (value == null) {
-      return null;
-    }
-    String stripped = value.strip();
-    return stripped.isEmpty() ? null : stripped;
   }
 }

@@ -51,7 +51,6 @@ import vn.hrmpig.workflow.WorkflowFacade.PendingRequestsSummary;
 
 /** Aggregates scoped HR dashboard metrics and operational widgets in a read-only transaction. */
 @Service
-@SuppressWarnings("PMD.ExcessiveImports")
 public class HrDashboardService {
 
   static final int EXPIRY_NOTICE_DAYS = 30;

@@ -26,3 +26,4 @@
 | ADR-0023 | 2026-12-14 | Tài liệu tới 200 MB, nhiều định dạng, xử lý dạng luồng | accepted | docs/adr/0023-tai-lieu-200-mb-nhieu-dinh-dang-xu-ly-dang-luong.md |
 | ADR-0024 | 2026-12-17 | Thong bao realtime SSE va Redis PubSub | accepted | docs/adr/0024-thong-bao-realtime-sse-va-redis-pubsub.md |
 | ADR-0025 | 2026-12-17 | Thư viện biểu đồ frontend: Apache ECharts 6 qua wrapper shared/ui/charts | accepted | docs/adr/0025-thu-vien-bieu-do-frontend-echarts.md |
+| ADR-0026 | 2026-12-18 | Gỡ MapStruct, dùng mapper Java thuần trong internal service | accepted | docs/adr/0026-go-mapstruct-dung-mapper-java-thuan-trong-internal.md |

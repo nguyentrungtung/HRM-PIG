@@ -2,7 +2,7 @@
 <!-- Project rules override .agent/rules/stack/spring.md where they differ (project > stack > core). Source: ADR-0002…0011, SOLUTION.md. -->
 
 ## 1. Layers & modules (ADR-0010) — overrides the `api/application/domain/infrastructure` line in spring.md
-- Per module: `XxxFacade` + `dto/` + `event/` (public) · `internal/{controller,service,repository,entity,dto,mapper}`.
+- Per module: `XxxFacade` + `dto/` + `event/` (public) · `internal/{controller,service,repository,entity,dto}` (plain Java `*Mapper` helpers live in `internal/service/`, `ADR-0026`).
 - One direction: controller → service → repository. Controller: no repository, no entity, no business logic.
 - Other modules call only `XxxFacade` (constructor injection) and use its `dto/`/`event/`. Facade returns DTOs; `XxxFacadeImpl` only delegates.
 - Cross-module writes go through events (`@ApplicationModuleListener`, ADR-0005), not chained facade calls inside one transaction.
@@ -34,7 +34,7 @@
 - Business rule violations throw `BusinessException(ErrorCode)` → `422`; `ErrorCode` enum per module (`EMP_CONTRACT_OVERLAP`, …) carries
   HTTP status + i18n key; `GlobalExceptionHandler` maps to `ProblemDetail` with `code` and `correlationId`. No stack traces to clients.
 - Lists: `Pageable`, `size` ≤ 100, stable sort, response `PageResponse<T>`; filters are explicit query params.
-- MapStruct with `unmappedTargetPolicy = ERROR`; entities never serialised.
+- Plain Java `*Mapper` helpers in `internal/service/` (`ADR-0026`, no MapStruct); entities never serialised.
 
 ## 5. Data & types (docs/architecture/data-model.md)
 - Money `BigDecimal` (scale 0 for VND, explicit `RoundingMode`); time `Instant` stored UTC, `LocalDate` for business dates;

@@ -32,7 +32,6 @@ import vn.hrmpig.shared.tenant.CurrentTenant;
 
 /** Computes consolidated monthly headcount reports and exports (US-23, UC-15). */
 @Service
-@SuppressWarnings("PMD.ExcessiveImports")
 public class HeadcountReportService {
 
   private final OrganizationFacade organization;

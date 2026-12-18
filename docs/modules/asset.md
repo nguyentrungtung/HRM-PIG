@@ -42,7 +42,7 @@ Quản lý tài sản, máy móc của công ty theo luồng đơn giản (`US-3
 ## 6. Điểm dễ sai
 - Trang in tem gọi `GET /assets?ids=` theo lô 50 id: 240 UUID trong một query string vượt giới hạn header 8 KB của Tomcat.
 - Chuyển trạng thái nằm trong `AssetRules` (thuần, có unit test); đổi luật thì sửa ở đó và `allowedChanges` phía frontend.
-- Ảnh chỉ JPEG/PNG vì `MagicBytesDetector` chỉ nhận diện hai định dạng ảnh này.
+- Ảnh chỉ JPEG/PNG vì `MagicBytesDetector` chỉ nhận diện hai định dạng ảnh này. Tách lớp dịch vụ (`TASK-094`): `AssetService` phụ trách ghi/luân chuyển, `AssetQueryService` phụ trách truy vấn/lọc/lịch sử, `AssetPhotoService` chạy `AttachmentFacade.store/read/delete` ngoài giao dịch DB bằng `TransactionTemplate`, kiểm `file.getSize() > 5 MB` trước `file.getBytes()` (`400 DOC_FILE_TOO_LARGE`), dọn file mới nếu `writeTx` thất bại và xoá ảnh cũ best-effort sau commit.
 - Dữ liệu mẫu: `AssetDevSeed` (thứ tự 55) tạo 3 loại LT/MH/MC và 4 tài sản mỗi công ty, sự kiện ghi dưới tài khoản HR demo.
 - Tích hợp từ module `advance` (TASK-061): `AssetFacade.createFromSource(companyId, NewAsset)` tạo tài sản từ dòng quyết toán với `sourceRef = "advance-line:" + lineId` và trả về `CreatedAsset(id, code)`.
 - Tích hợp từ module `onboarding` (`TASK-072`): `AssetFacade.returnFromChecklist(ChecklistReturn)` kiểm tra tài sản còn `IN_USE` bởi đúng `employeeId` trước khi chuyển trạng thái và ghi `ast_asset_event` `RETURNED`.

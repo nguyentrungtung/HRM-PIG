@@ -226,8 +226,8 @@ describe('meeting rooms (TASK-070)', () => {
       await openTomorrow(user);
 
       await user.click(await screen.findByRole('button', { name: 'Huỷ lượt đặt: Giao ban' }));
-      const confirm = await screen.findByRole('tooltip');
-      await user.click(within(confirm).getByRole('button', { name: 'Huỷ lượt đặt' }));
+      expect(await screen.findByText('Huỷ lượt đặt "Giao ban"?')).toBeInTheDocument();
+      await user.click(await screen.findByRole('button', { name: 'Huỷ lượt đặt' }));
 
       await waitFor(() => {
         expect(cancelled).toEqual(['b-1']);
