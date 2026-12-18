@@ -277,6 +277,7 @@ Hoàn thành trọn vẹn toàn bộ 12 slice (backend + Redis Streams + DB RLS/
 - Nếu phát hiện sai lệch tính toán hoặc lỗi worker giữa chừng, dùng `kit-task rollback` về checkpoint xanh gần nhất; migration `V202612171100` chỉ tạo bảng mới và mở rộng CHECK constraint tương thích ngược.
 
 ## Progress log
+- 2026-12-18 10:26 — Review: BLOCKER 0 · MAJOR 0 · MINOR 0 — develop sync (PR #83) verified: dup, check, 46/46 Excel+Payroll+Attendance ITs pass [code 34c4bbce63f2]
 - 2026-12-18 01:16 — finished, PR to develop
 - 2026-12-18 01:11 — checkpoint cp-29: split TC-11/TC-12 automated test refs one per row in QA matrix
 - 2026-12-18 01:10 — checkpoint cp-28: record code and security review for TASK-076
