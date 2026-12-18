@@ -9,6 +9,7 @@ import {
 import { api, ApiError, ensureCsrf } from '../../../shared/api/client';
 import { REFERENCE_STALE_TIME } from '../../../shared/api/queryDefaults';
 import type { components } from '../../../shared/api/schema';
+import { identityKeys } from '../../identity';
 
 export type Role = components['schemas']['Role'];
 export type RoleRequest = components['schemas']['RoleRequest'];
@@ -96,7 +97,12 @@ export type RoleChange =
 /** Create, update or delete a role of one company; the list reloads afterwards, also after errors. */
 export function useChangeRole(companyId: string): UseMutationResult<void, Error, RoleChange> {
   const queryClient = useQueryClient();
-  const refresh = (): Promise<void> => queryClient.invalidateQueries({ queryKey: accessKeys.all });
+  const refresh = async (): Promise<void> => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: accessKeys.all }),
+      queryClient.invalidateQueries({ queryKey: identityKeys.me() }),
+    ]);
+  };
   return useMutation({
     mutationFn: async (change) => {
       await ensureCsrf();
@@ -146,8 +152,12 @@ export type AccountChange =
 /** Every change of an account (US-09); the list reloads afterwards, also after errors. */
 export function useChangeAccount(): UseMutationResult<void, Error, AccountChange> {
   const queryClient = useQueryClient();
-  const refresh = (): Promise<void> =>
-    queryClient.invalidateQueries({ queryKey: accessKeys.accounts() });
+  const refresh = async (): Promise<void> => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: accessKeys.accounts() }),
+      queryClient.invalidateQueries({ queryKey: identityKeys.me() }),
+    ]);
+  };
   return useMutation({
     mutationFn: async (change) => {
       await ensureCsrf();

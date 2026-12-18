@@ -118,9 +118,18 @@ class CorrespondenceOutgoingIntegrationTest extends IntegrationTestSupport {
         fx.newUnitScopedPerson(
             companyId, unitId, "Nguyễn Trưởng Phòng", fx.roleId(companyId, "Quản lý"));
     managerClient = fx.login(manager.email());
-    staff = fx.newPerson(companyId, unitId, "Trần Soạn Thảo", "Nhân viên", manager.id());
+    String clerkRole = "Nhân viên văn thư";
+    fx.createSelfRole(
+        companyId,
+        clerkRole,
+        List.of(
+            Map.of("feature", "CORRESPONDENCE", "action", "VIEW"),
+            Map.of("feature", "CORRESPONDENCE", "action", "CREATE"),
+            Map.of("feature", "REQUESTS", "action", "VIEW"),
+            Map.of("feature", "REQUESTS", "action", "CREATE")));
+    staff = fx.newPerson(companyId, unitId, "Trần Soạn Thảo", clerkRole, manager.id());
     staffClient = fx.login(staff.email());
-    otherStaff = fx.newPerson(companyId, unitId, "Lê Đồng Nghiệp", "Nhân viên", manager.id());
+    otherStaff = fx.newPerson(companyId, unitId, "Lê Đồng Nghiệp", clerkRole, manager.id());
     otherStaffClient = fx.login(otherStaff.email());
   }
 

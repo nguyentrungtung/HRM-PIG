@@ -355,12 +355,14 @@ describe('visibleMenu', () => {
       '/my-payslips',
       '/my-assets',
       '/announcements',
+      '/library-documents',
       '/directory',
       '/org-chart',
     ]);
     expect(visibleMenu(none, COMPANY_ID).map((entry) => entry.key)).toEqual([
       'home',
       'personal',
+      'office',
       'organization',
     ]);
 
@@ -372,6 +374,7 @@ describe('visibleMenu', () => {
       '/my-payslips',
       '/my-assets',
       '/announcements',
+      '/library-documents',
       '/directory',
       '/org-chart',
       '/roles',
@@ -400,7 +403,6 @@ describe('visibleMenu', () => {
       '/employees/imports',
       '/employees/custom-fields',
       '/contracts/expiring',
-      '/library-documents',
       '/documents/expiring',
       '/checklists',
       '/onboarding-templates',
@@ -419,6 +421,7 @@ describe('visibleMenu', () => {
       '/assets',
       '/advances',
       '/calendar',
+      '/library-documents',
       '/correspondence/incoming',
       '/correspondence/outgoing',
       '/correspondence/registers',
@@ -435,6 +438,80 @@ describe('visibleMenu', () => {
     ]);
   });
 
+  it('shows only self-service links for default employee and unlocks menus dynamically when permissions are granted', () => {
+    const defaultEmployeePerms = [
+      'REQUESTS:VIEW',
+      'REQUESTS:CREATE',
+      'ANNOUNCEMENTS:VIEW',
+      'ORGANIZATION:VIEW',
+      'ADVANCES:VIEW',
+      'ADVANCES:CREATE',
+      'CALENDAR:VIEW',
+    ];
+    const selfScope = {
+      wholeGroup: false,
+      companies: { [COMPANY_ID]: { wholeCompany: false, unitIds: [], self: true } },
+    };
+    const staff = account({ companies: rights(defaultEmployeePerms), scope: selfScope });
+
+    expect(visibleMenu(staff, COMPANY_ID).map((entry) => entry.key)).toEqual([
+      'home',
+      'personal',
+      'requests',
+      'office',
+      'organization',
+    ]);
+    expect(labels(staff)).toEqual([
+      '/',
+      '/me',
+      '/my-attendance',
+      '/my-timesheets',
+      '/my-payslips',
+      '/my-assets',
+      '/announcements',
+      '/requests',
+      '/advances',
+      '/calendar',
+      '/library-documents',
+      '/meeting-rooms',
+      '/directory',
+      '/org-chart',
+    ]);
+
+    // Read-only REQUESTS:VIEW also keeps /requests visible; removing both hides it
+    expect(labels(account({ companies: rights(['REQUESTS:VIEW']), scope: selfScope }))).toContain(
+      '/requests',
+    );
+    expect(labels(account({ companies: rights([]), scope: selfScope }))).not.toContain('/requests');
+
+    // Granting additional rights onto the same SELF-scoped employee unlocks matching menus dynamically
+    const granted = account({
+      companies: rights([
+        ...defaultEmployeePerms,
+        'EMPLOYEES:VIEW',
+        'ATTENDANCE:VIEW',
+        'DOCUMENTS:VIEW',
+        'ONBOARDING:VIEW',
+        'CORRESPONDENCE:VIEW',
+      ]),
+      scope: selfScope,
+    });
+    expect(labels(granted)).toEqual(
+      expect.arrayContaining([
+        '/employees',
+        '/contracts/expiring',
+        '/documents/expiring',
+        '/checklists',
+        '/shifts',
+        '/attendance-imports',
+        '/leave-balances',
+        '/correspondence/incoming',
+        '/correspondence/outgoing',
+        '/correspondence/registers',
+      ]),
+    );
+  });
+
   it('ignores rights held in another company', () => {
     const elsewhere = account({ companies: [{ companyId: 'other', permissions: ['USERS:VIEW'] }] });
     expect(labels(elsewhere)).toEqual([
@@ -445,6 +522,7 @@ describe('visibleMenu', () => {
       '/my-payslips',
       '/my-assets',
       '/announcements',
+      '/library-documents',
       '/directory',
       '/org-chart',
     ]);
@@ -459,6 +537,7 @@ describe('visibleMenu', () => {
       '/my-payslips',
       '/my-assets',
       '/announcements',
+      '/library-documents',
       '/directory',
       '/org-chart',
     ]);

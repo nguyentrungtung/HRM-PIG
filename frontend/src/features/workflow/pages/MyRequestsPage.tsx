@@ -8,6 +8,7 @@ import { Link, useNavigate } from 'react-router';
 import { paths } from '../../../shared/paths';
 import { useConfirm } from '../../../shared/ui/useConfirm';
 import { useNotify } from '../../../shared/ui/useNotify';
+import { can, useMe } from '../../identity';
 import { useWorkingCompany } from '../../workspace';
 import { errorMessage } from '../api/errors';
 import {
@@ -114,11 +115,13 @@ function buildColumns(
 
 function PageHeader({
   status,
+  canCreate,
   t,
   onStatusChange,
   onCreate,
 }: {
   status: RequestStatus | undefined;
+  canCreate: boolean;
   t: TFunction;
   onStatusChange: (next: RequestStatus | undefined) => void;
   onCreate: () => void;
@@ -144,9 +147,11 @@ function PageHeader({
             })),
           ]}
         />
-        <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
-          {t('workflow.requests.create')}
-        </Button>
+        {canCreate && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={onCreate}>
+            {t('workflow.requests.create')}
+          </Button>
+        )}
       </Space>
     </div>
   );
@@ -183,7 +188,9 @@ export function MyRequestsPage(): ReactElement {
   const navigate = useNavigate();
   const notify = useNotify();
   const confirm = useConfirm();
+  const me = useMe();
   const { companyId } = useWorkingCompany();
+  const canCreate = can(me.data, companyId, 'REQUESTS:CREATE');
   const [status, setStatus] = useState<RequestStatus | undefined>(undefined);
   const [page, setPage] = useState(0);
   const list = useMyRequests(companyId, status, page, PAGE_SIZE);
@@ -200,6 +207,7 @@ export function MyRequestsPage(): ReactElement {
     <div>
       <PageHeader
         status={status}
+        canCreate={canCreate}
         t={t}
         onStatusChange={(next) => {
           setStatus(next);

@@ -3,7 +3,7 @@ title: Module onboarding
 category: reference
 status: active
 owner: backend
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Module `onboarding` (`vn.hrmpig.onboarding`)
 
@@ -14,7 +14,7 @@ Quản lý mẫu checklist tiếp nhận/nghỉ việc theo công ty và theo d�
 - `onb_template`: mẫu checklist theo `(company_id, kind)` (`ONBOARDING` | `OFFBOARDING`), tên duy nhất không phân biệt hoa thường (`uq_onb_template_name`), tối đa 1 mẫu `active` mặc định mỗi loại (`uq_onb_template_default`), tuỳ chọn `asset_return_role_id` cho mẫu nghỉ việc, danh sách việc lưu trong `items` (`jsonb`), `@Version`, RLS `app_company_visible`.
 - `onb_checklist`: checklist gắn với nhân viên (`employee_id`, `template_id` nullable khi nghỉ việc chỉ thu hồi tài sản, `kind`, `reference_date`, `status` `OPEN` | `CLOSED` | `CANCELLED`, `closed_at`, `closed_by_account_id`, `closed_by_email`). Chỉ mục `uq_onb_checklist_active` bảo đảm mỗi nhân viên có tối đa 1 checklist chưa huỷ cho mỗi loại. RLS `app_company_visible`.
 - `onb_item`: từng đầu việc (`checklist_id` FK `on delete cascade`, `source_kind` `TEMPLATE` | `ASSET_RETURN` | `MANUAL`, `assignee_kind` `ROLE` | `EMPLOYEE`, `asset_id`/`asset_code` khi thu hồi tài sản, `due_date`, `status` `PENDING` | `DONE` | `SKIPPED`, `note`, `skip_reason`). Ràng buộc DB kiểm đủ người phụ trách (`ck_onb_item_assignee`), lý do bắt buộc khi `SKIPPED` (`ck_onb_item_skip_reason`), liên kết `asset_id` khi `ASSET_RETURN` (`ck_onb_item_asset`), và `uq_onb_item_checklist_asset` chống nhân đôi tài sản. RLS `app_company_visible`.
-- Quyền `Feature.ONBOARDING`: `ADMIN` đủ quyền; `HR` có `VIEW/CREATE/UPDATE/DELETE`; `MANAGER` và `EMPLOYEE` có `VIEW`.
+- Quyền `Feature.ONBOARDING`: `ADMIN` đủ quyền; `HR` có `VIEW/CREATE/UPDATE/DELETE`; `MANAGER` có `VIEW`; `EMPLOYEE` mặc định không có (`TASK-095`, quản trị cấp động khi cần cho người phụ trách checklist).
 
 ## 3. Public API & Phụ thuộc
 - **Public API**: `OnboardingFacade` (`listForEmployee`, `offboardingForEmployee` trả về `ChecklistSummary`).
