@@ -78,6 +78,7 @@ Sự thật đã đo/đọc trực tiếp từ mã nguồn:
 
 ### Touches
 - `backend/src/main/java/vn/hrmpig/identity/internal/entity/RoleTemplate.java`
+- `backend/src/main/java/vn/hrmpig/identity/internal/service/AccessService.java`
 - `backend/src/main/resources/db/migration/V202612181000__trim_employee_template_default_permissions.sql`
 - `frontend/src/app/navigation.ts`
 - `frontend/src/features/identity/index.ts`
@@ -126,13 +127,14 @@ Xem [docs/qa/TASK-095.md](../../docs/qa/TASK-095.md).
 | Glossary (`docs/GLOSSARY.md`) | n/a — không thêm thuật ngữ miền mới |
 | Architecture / module boundaries | n/a — không thay đổi ranh giới module (chỉ re-export `identityKeys` qua public API `features/identity/index.ts`) |
 | BA (`docs/ba/RTM.md` — FR / US / BR delivered or changed) | n/a — không thay đổi FR/US/BR |
-| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | n/a — cập nhật nếu phát sinh bài học khi review |
+| Lessons (`.agent/memory/LESSONS.md` — one line per review BLOCKER/MAJOR, rework, surprise) | `.agent/memory/LESSONS.md` (CodeRabbit MAJOR: evict `ROLE_PERMISSIONS` on startup & bump `iam_role.version` on permission migration) |
 | ADR | n/a — không có quyết định kiến trúc mới |
 
 ## Risks / rollback notes
 - Rollback an toàn qua `kit-task revert TASK-095`; quản trị viên cũng luôn có thể bật/tắt lại bất kỳ quyền nào trên vai trò `Nhân viên` qua giao diện `Phân quyền → Vai trò`.
 
 ## Progress log
+- 2026-12-18 22:16 — checkpoint cp-3: vá 2 góp ý CodeRabbit: xoá cache quyền khi khởi động và tăng version migration
 - 2026-12-18 22:00 — finished, PR to develop
 - 2026-12-18 21:47 — checkpoint cp-2: hoàn thiện ca kiểm thử QA cho TASK-095
 - 2026-12-18 21:44 — Review: BLOCKER 0 · MAJOR 0 · MINOR 5 fixed · NIT 3 fixed — by code-reviewer [code 591d36f46c18]

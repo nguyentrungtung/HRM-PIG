@@ -10,8 +10,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionPhase;
@@ -91,6 +93,13 @@ public class AccessService {
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
   @CacheEvict(cacheNames = CacheNames.ROLE_PERMISSIONS, allEntries = true)
   public void onUnitTreeChanged(UnitTreeChanged event) {
+    // the annotation does the work
+  }
+
+  /** Clears stale Redis role-permission entries on startup (e.g., after SQL migrations). */
+  @EventListener(ApplicationReadyEvent.class)
+  @CacheEvict(cacheNames = CacheNames.ROLE_PERMISSIONS, allEntries = true)
+  public void onApplicationReady() {
     // the annotation does the work
   }
 

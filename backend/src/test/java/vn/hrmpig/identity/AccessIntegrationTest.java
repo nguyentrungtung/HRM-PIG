@@ -659,11 +659,13 @@ class AccessIntegrationTest extends IntegrationTestSupport {
         new ClassPathResource(
                 "db/migration/V202612181000__trim_employee_template_default_permissions.sql")
             .getContentAsString(StandardCharsets.UTF_8);
-    // Execute twice to verify idempotency
+    // Execute twice to verify idempotency and optimistic-lock version bump on trimmed rows
     jdbc.execute(migrationSql);
     jdbc.execute(migrationSql);
 
-    assertThat(permissionsOf(role(roles(companyUnedited), "Nhân viên")))
+    JsonNode trimmed = role(roles(companyUnedited), "Nhân viên");
+    assertThat(trimmed.get("version").asLong()).isEqualTo(1L);
+    assertThat(permissionsOf(trimmed))
         .containsExactlyInAnyOrder(
             "REQUESTS:VIEW",
             "REQUESTS:CREATE",
