@@ -15,7 +15,7 @@ branch: feature/TASK-079-kiem-tra-bao-mat-hieu-nang-luong-m2
 worktree: ../HRM-TASK-079
 issue:
 created: 2026-12-16
-plan_approved:
+plan_approved: Tùng Nguyễn 2026-12-18 19:22
 started: 2026-12-18
 done:
 ---
@@ -75,15 +75,11 @@ Source: `NFR-08` (`docs/ba/REQUIREMENTS.md`), `docs/ba/RTM.md`, `docs/architectu
 |---|---|---|---|
 | 1 | Bộ số liệu đối chiếu lương (`NFR-08`) dùng file thật từ HR hay bộ số liệu tổng hợp chuẩn luật Việt Nam? | Dùng bộ số liệu đối chiếu tổng hợp chuẩn luật Việt Nam hiện hành (BHXH 8% / BHYT 1,5% / BHTN 1%, giảm trừ gia cảnh, thuế TNCN luỹ tiến 7 bậc theo bảng hiệu lực — đã dựng ở `backend/src/test/resources/payroll/nfr08-reference-cases.json` của `TASK-076`, mở rộng thêm các ca biên: nhiều mức phụ cấp/thưởng/khấu trừ, làm thêm giờ ngày thường/nghỉ tuần/ngày lễ, nghỉ không lương/vào làm giữa tháng, vượt trần BHXH/BHYT/BHTN, 0..N người phụ thuộc, chốt/mở lại kỳ lương) để kiểm chứng khớp 100% tới 1 VND; giữ cấu trúc fixture để HR có thể cắm thêm file thật đối chiếu bổ sung. | Tùng Nguyễn, 2026-12-17 |
 
-- ASSUMPTION: R-01 (MFA trước go-live M2) & R-05: gia hạn R-01 sang giai đoạn sau (mốc rà soát 30/06/2027) và ký đóng R-05.
-  - *Chi tiết Phương án A (khuyến nghị):* Gia hạn chấp nhận rủi ro `R-01` (hoãn TOTP MFA cho Quản trị/HR/Lương sang giai đoạn sau / trước mở rộng SaaS) dựa trên các lớp bù đã kiểm chứng đầy đủ (`SEC-01` khoá 15' sau 5 lần sai, `SEC-02` rate limit Traefik, `SEC-03` Argon2id + NIST + chặn ~10.000 MK lộ, `SEC-18` tách `SYSTEM_ADMIN` khỏi `PRIVACY:VIEW`, `SEC-20` email cảnh báo thiết bị lạ & đổi MK + quản lý/thu hồi phiên) và phạm vi sử dụng nội bộ tập đoàn; đồng thời ghi nhận Tùng Nguyễn ký đóng `R-05` (Stored XSS đã khoá bằng `HtmlSanitizer` + TipTap không dùng `dangerouslySetInnerHTML`).
-  - *Phương án B:* Yêu cầu triển khai TOTP MFA trước go-live M2 → mở task mới ngoài phạm vi `TASK-079` và giữ cổng go-live M2 mở tới khi xong.
-- ASSUMPTION: AC2 (5.000 NV trong `mvn verify`): chạy trực tiếp `PayrollScaleBenchmarkIntegrationTest` đủ 5.000 NV trong `mvn verify` nếu ≤ 45 giây.
-  - *Chi tiết:* Chạy kiểm thử tích hợp thực tế đủ 5.000 nhân viên trên Testcontainers PostgreSQL 16 + Redis 7 qua `jobs:payroll` ngay trong `mvn verify` để CI kiểm liên tục ngưỡng `< 5 phút`; nếu chạy thực tế vượt 45 giây mới cân nhắc tham số hoá `-Dpayroll.scale.employees` (vẫn đo và ghi kết quả thực tế đủ 5.000 NV làm bằng chứng nghiệm thu).
-- ASSUMPTION: AC3 (DAST cục bộ & `openpdf:3.0.5` MPL-2.0): chạy ZAP DAST trên stack staging Docker cục bộ M2 và ghi nhận `openpdf` dùng nhánh MPL-2.0.
-  - *Chi tiết:* Do chưa có VPS staging có DNS công cộng (`docs/platform/PLATFORM.md` Q11, tương tự `TASK-045`), chạy `kit-sec-scan dast` trên stack Docker staging Traefik HTTPS cục bộ có đủ module M2 (`APP_DOMAIN=host.docker.internal`, `APP_COOKIE_SECURE=true`), cùng `kit-sec-scan sbom`, `npm audit --audit-level=high --omit=dev`, `kit-secrets-scan --all` và `deploy/check-ports.sh`; ghi nhận `openpdf:3.0.5` & `openpdf-fonts-extra:3.0.5` chọn nhánh giấy phép kép **MPL-2.0** (copyleft yếu cấp file, dùng nguyên bản JAR, 0 copyleft mạnh GPL/AGPL; phông Liberation `SIL OFL-1.1`) trong `THREAT-MODEL.md` (`SEC-19`).
-- ASSUMPTION: Phạm vi chỉnh sửa đi kèm `TASK-079`: gộp 4 tối ưu 5.000 NV + 3 bản vá bảo mật M2 (`T-11`, `SEC-18`, `SEC-07`); không đổi schema/OpenAPI.
-  - *Chi tiết:* (a) 4 tối ưu `AC2`: tích luỹ `RunTotals` + bulk delete ở `PayrollCalculationWorker`, projection nhẹ `EmployeeSpanRow` ở `EmployeeRepository.findEmployedBetween`, `AttendanceFacade.closedMonthHeader` cho `PayrollRunService`, delta O(1) ở `PayslipAdjustmentService.updateInline`; (b) 3 bản vá `AC3`: `audit_log` cho `FormulaSetService`/`TaxTableService`/`OvertimeRateService` (`T-11`), `CryptoKeySeparationValidator` (`SEC-18`), fail-closed `OnboardingGuard.reachesSubject` (`SEC-07`); (c) phần bản chụp tên/STK lịch sử trên `pay_payslip` sau 10 năm bút danh hoá (do DAG cấm `employee → payroll`) chỉ ghi minh bạch trong `PII-REGISTER.md` / `THREAT-MODEL.md` để DPO xem xét ở giai đoạn sau.
+- CONFIRMED: R-01 (MFA trước go-live M2) & R-05: gia hạn chấp nhận rủi ro R-01 sang giai đoạn sau (mốc rà soát 30/06/2027) và ký đóng R-05 (Phương án A). (Tùng Nguyễn, 2026-12-18)
+  - *Chi tiết Phương án A (đã chọn):* Gia hạn chấp nhận rủi ro `R-01` (hoãn TOTP MFA cho Quản trị/HR/Lương sang giai đoạn sau / trước mở rộng SaaS) dựa trên các lớp bù đã kiểm chứng đầy đủ (`SEC-01` khoá 15' sau 5 lần sai, `SEC-02` rate limit Traefik, `SEC-03` Argon2id + NIST + chặn ~10.000 MK lộ, `SEC-18` tách `SYSTEM_ADMIN` khỏi `PRIVACY:VIEW`, `SEC-20` email cảnh báo thiết bị lạ & đổi MK + quản lý/thu hồi phiên) và phạm vi sử dụng nội bộ tập đoàn; đồng thời ghi nhận Tùng Nguyễn ký đóng `R-05` (Stored XSS đã khoá bằng `HtmlSanitizer` + TipTap không dùng `dangerouslySetInnerHTML`).
+- CONFIRMED: AC2 (5.000 NV trong `mvn verify`): chạy trực tiếp `PayrollScaleBenchmarkIntegrationTest` đủ 5.000 NV trong `mvn verify` nếu ≤ 45 giây; chỉ tham số hoá `-Dpayroll.scale.employees` nếu vượt 45 giây (vẫn đo và ghi kết quả đủ 5.000 NV làm bằng chứng). (Tùng Nguyễn, 2026-12-18)
+- CONFIRMED: AC3 (DAST cục bộ & `openpdf:3.0.5` MPL-2.0): chạy ZAP DAST trên stack staging Docker cục bộ M2 và ghi nhận `openpdf` dùng nhánh MPL-2.0 (0 copyleft mạnh) trong `THREAT-MODEL.md` (`SEC-19`). (Tùng Nguyễn, 2026-12-18)
+- CONFIRMED: Phạm vi chỉnh sửa đi kèm `TASK-079`: gộp 4 tối ưu 5.000 NV + 3 bản vá bảo mật M2 (`T-11`, `SEC-18`, `SEC-07`); không đổi schema/OpenAPI; phần bản chụp tên/STK lịch sử trên `pay_payslip` sau 10 năm bút danh hoá chỉ ghi minh bạch trong `PII-REGISTER.md` / `THREAT-MODEL.md`. (Tùng Nguyễn, 2026-12-18)
 
 ## Acceptance criteria
 - [ ] AC1 — Given bộ số liệu lương đối chiếu chuẩn luật Việt Nam mở rộng (18 ca gồm đủ 7 bậc thuế, 6 biên bậc, phụ cấp/thưởng/khấu trừ, OT 150%/200%/300%, nghỉ không lương/vào giữa tháng, vượt trần BHXH/BHYT/BHTN, 0..5 NPT, đổi bảng hiệu lực) When chạy bộ test đối chiếu mức unit (`PayrollCalculationEngine`) và mức tích hợp xuyên suốt (`jobs:payroll` → DB mã hoá → xuất Excel chi lương/tổng hợp → phiếu lương nhân viên & đóng/mở lại kỳ) Then 100% khoản của mọi nhân viên mẫu khớp chính xác tới đơn vị đồng (`NFR-08`)
@@ -217,6 +213,8 @@ Chi tiết toàn bộ 12 ca kiểm thử (phủ đầy đủ `AC1`–`AC4` và B
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-18 19:22 — checkpoint cp-2: confirm 4 assumptions (incl. R-01/R-05) and plan-ok
+- 2026-12-18 19:22 — Plan approved by Tùng Nguyễn
 - 2026-12-18 19:19 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-079.md
 - 2026-12-18 14:18 — started in worktree ../HRM-TASK-079 on feature/TASK-079-kiem-tra-bao-mat-hieu-nang-luong-m2 (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
