@@ -72,7 +72,7 @@ async function submit(email: string, password: string) {
   const user = userEvent.setup();
   if (email) await user.type(await screen.findByLabelText('Email'), email);
   if (password) await user.type(screen.getByLabelText('Mật khẩu'), password);
-  await user.click(screen.getByRole('button', { name: 'Đăng nhập' }));
+  await user.click(await screen.findByRole('button', { name: 'Đăng nhập' }));
 }
 
 describe('LoginPage', () => {
@@ -115,7 +115,7 @@ describe('LoginPage', () => {
     await submit('', '');
 
     expect(await screen.findByText('Vui lòng nhập email')).toBeInTheDocument();
-    expect(screen.getByText('Vui lòng nhập mật khẩu')).toBeInTheDocument();
+    expect(await screen.findByText('Vui lòng nhập mật khẩu')).toBeInTheDocument();
     expect(loginCalls).toBe(0);
   });
 

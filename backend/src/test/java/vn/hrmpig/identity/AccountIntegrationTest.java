@@ -3,10 +3,7 @@ package vn.hrmpig.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 import java.net.http.HttpResponse;
@@ -28,7 +25,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.FailedEventPublications;
@@ -43,6 +39,7 @@ import vn.hrmpig.identity.internal.entity.AccountStatus;
 import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
+import vn.hrmpig.support.OutboxTestSupport;
 
 /** US-09 (TASK-015): accounts, activation e-mail through the outbox, locking. */
 @SpringBootTest(
@@ -140,26 +137,29 @@ class AccountIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void failedEmailStaysInTheOutboxAndIsSentAgain() {
-    doThrow(new MailSendException("SMTP down"))
-        .doNothing()
-        .when(mail)
-        .send(any(SimpleMailMessage.class));
+    final OutboxTestSupport.MailSwitch mailSwitch =
+        OutboxTestSupport.stubFailUntilRecovered(mail, "SMTP down");
     String email = "retry-" + UUID.randomUUID() + "@congty.vn";
 
     HttpResponse<String> created = invite(email);
     assertThat(created.statusCode()).isEqualTo(201);
     String id = json.readTree(created.body()).get("id").asString();
-    await()
-        .atMost(Duration.ofSeconds(10))
-        .untilAsserted(() -> assertThat(openInvitations(id)).isEqualTo(1));
+    OutboxTestSupport.awaitFailedPublication(owner(), id);
 
+    mailSwitch.recover();
     failed.resubmit(ResubmissionOptions.defaults().withMinAge(Duration.ZERO));
 
-    assertThat(tokenSentTo(email)).isNotBlank();
+    await()
+        .atMost(Duration.ofSeconds(10))
+        .untilAsserted(() ->
+            assertThat(mailSwitch.delivered())
+                .anySatisfy(m -> {
+                  assertThat(m.getTo()).contains(email);
+                  assertThat(m.getText()).contains("/activate?token=");
+                }));
     await()
         .atMost(Duration.ofSeconds(10))
         .untilAsserted(() -> assertThat(openInvitations(id)).isZero());
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
   }
 
   @Test

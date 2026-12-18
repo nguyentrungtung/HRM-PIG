@@ -9,7 +9,6 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,7 +32,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.FailedEventPublications;
@@ -48,6 +46,7 @@ import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
+import vn.hrmpig.support.OutboxTestSupport;
 import vn.hrmpig.support.WorkflowNotificationFixture;
 import vn.hrmpig.support.WorkflowNotificationFixture.Person;
 
@@ -243,8 +242,8 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void companyWideAnnouncementSurvivesSmtpFailureAndRetriesOutbox() {
-    clearInvocations(mail);
-    doThrow(new MailSendException("SMTP down")).when(mail).send(any(SimpleMailMessage.class));
+    final OutboxTestSupport.MailSwitch mailSwitch =
+        OutboxTestSupport.stubFailUntilRecovered(mail, "SMTP down");
 
     HttpResponse<String> published =
         hrClient.post(
@@ -272,17 +271,15 @@ class AnnouncementIntegrationTest extends IntegrationTestSupport {
                 .get("content"))
         .hasSize(1);
 
-    clearInvocations(mail);
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
+    OutboxTestSupport.awaitFailedPublication(owner, companyId);
+    mailSwitch.recover();
     failed.resubmit(ResubmissionOptions.defaults().withMinAge(Duration.ZERO));
 
     await()
-        .atMost(Duration.ofSeconds(5))
+        .atMost(Duration.ofSeconds(10))
         .untilAsserted(() -> {
-          ArgumentCaptor<SimpleMailMessage> cap = ArgumentCaptor.forClass(SimpleMailMessage.class);
-          verify(mail, atLeastOnce()).send(cap.capture());
           List<String> recipients =
-              cap.getAllValues().stream()
+              mailSwitch.delivered().stream()
                   .flatMap(m ->
                       m.getTo() == null
                           ? java.util.stream.Stream.empty()

@@ -276,6 +276,7 @@ Xem ma trận kiểm thử chi tiết (Core 6 Test Matrix + ánh xạ đầy đ�
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-18 09:05 — checkpoint cp-7: slice 5: fix outbox retry, LoginPage, and UTC/VN test flakes
 - 2026-12-18 09:01 — checkpoint cp-6: slice 4: Flyway hot-query indexes and ShedLock on 9 schedulers
 - 2026-12-18 08:58 — checkpoint cp-5: slice 3: Hibernate batching, 3 Redis caches, volatile-lru
 - 2026-12-18 08:54 — checkpoint cp-4: slice 2: move SMTP outside DB transactions on 4 mailers

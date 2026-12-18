@@ -2,11 +2,6 @@ package vn.hrmpig.notification;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
 
 import java.net.http.HttpResponse;
 import java.time.Duration;
@@ -14,14 +9,11 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.mail.MailSendException;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
@@ -33,6 +25,7 @@ import vn.hrmpig.identity.internal.repository.AccountRepository;
 import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.support.ApiClient;
 import vn.hrmpig.support.IntegrationTestSupport;
+import vn.hrmpig.support.OutboxTestSupport;
 import vn.hrmpig.support.WorkflowNotificationFixture;
 import vn.hrmpig.support.WorkflowNotificationFixture.Person;
 import vn.hrmpig.workflow.internal.service.ApprovalReminderScheduler;
@@ -200,9 +193,8 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
 
   @Test
   void smtpFailureStillShowsInAppNotificationAndRetriesEmailViaOutbox() {
-    doThrow(new MailSendException("SMTP unavailable"))
-        .when(mail)
-        .send(any(SimpleMailMessage.class));
+    final OutboxTestSupport.MailSwitch mailSwitch =
+        OutboxTestSupport.stubFailUntilRecovered(mail, "SMTP unavailable");
 
     String twoStepType = fx.createTwoStepType(companyId, manager.id(), director.id());
     String reqId = fx.submitTextRequest(staffClient, companyId, twoStepType).get("id").asString();
@@ -227,17 +219,16 @@ class NotificationIntegrationTest extends IntegrationTestSupport {
             .asString();
     assertThat(emailSentAt(notifId)).isNull();
 
-    // Recover SMTP and trigger outbox retry
-    doNothing().when(mail).send(any(SimpleMailMessage.class));
+    // Wait for async listener failure to be recorded before recovering SMTP and resubmitting
+    OutboxTestSupport.awaitFailedPublication(owner, notifId);
+    mailSwitch.recover();
     failed.resubmit(ResubmissionOptions.defaults().withMinAge(Duration.ZERO));
 
     await()
         .atMost(Duration.ofSeconds(10))
         .untilAsserted(() -> assertThat(emailSentAt(notifId)).isNotNull());
 
-    ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
-    verify(mail, atLeastOnce()).send(sent.capture());
-    assertThat(sent.getAllValues())
+    assertThat(mailSwitch.delivered())
         .anySatisfy(m -> assertThat(m.getTo()).contains(manager.email()));
   }
 
