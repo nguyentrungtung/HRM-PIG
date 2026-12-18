@@ -1,19 +1,15 @@
 package vn.hrmpig.asset.internal.service;
 
-import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 import vn.hrmpig.asset.internal.dto.AssetAssignRequest;
 import vn.hrmpig.asset.internal.dto.AssetRequest;
 import vn.hrmpig.asset.internal.dto.AssetResponse;
@@ -30,7 +26,6 @@ import vn.hrmpig.asset.internal.entity.AssetType;
 import vn.hrmpig.asset.internal.repository.AssetEventRepository;
 import vn.hrmpig.asset.internal.repository.AssetRepository;
 import vn.hrmpig.asset.internal.repository.AssetTypeRepository;
-import vn.hrmpig.document.AttachmentFacade;
 import vn.hrmpig.employee.EmployeeFacade;
 import vn.hrmpig.identity.Action;
 import vn.hrmpig.identity.CallerAccess;
@@ -38,12 +33,13 @@ import vn.hrmpig.organization.OrganizationFacade;
 import vn.hrmpig.shared.BusinessException;
 import vn.hrmpig.shared.text.HtmlSanitizer;
 
-/** Assets: catalogue, generated codes, holder or location, history and photo (BR-31). */
+/**
+ * Asset writes: catalogue creation/editing, generated codes, assignment, return and status changes
+ * (BR-31). Read queries live in {@link AssetQueryService}; photo I/O lives in {@link
+ * AssetPhotoService}.
+ */
 @Service
 public class AssetService {
-
-  private static final Set<String> PHOTO_TYPES = Set.of("image/jpeg", "image/png");
-  private static final int PHOTO_MAX_BYTES = 5 * 1024 * 1024;
 
   private final AssetRepository assets;
   private final AssetTypeRepository types;
@@ -52,7 +48,6 @@ public class AssetService {
   private final AssetQueryService queries;
   private final EmployeeFacade employees;
   private final OrganizationFacade orgs;
-  private final AttachmentFacade attachments;
   private final Clock clock;
 
   @SuppressWarnings("PMD.ExcessiveParameterList")
@@ -64,7 +59,6 @@ public class AssetService {
       AssetQueryService queries,
       EmployeeFacade employees,
       OrganizationFacade orgs,
-      AttachmentFacade attachments,
       Clock clock) {
     this.assets = assets;
     this.types = types;
@@ -73,7 +67,6 @@ public class AssetService {
     this.queries = queries;
     this.employees = employees;
     this.orgs = orgs;
-    this.attachments = attachments;
     this.clock = clock;
   }
 
@@ -168,62 +161,6 @@ public class AssetService {
     Asset saved = assets.save(asset);
     record(saved, AssetEventAction.STATUS_CHANGED, null, request.date(), caller, request.note());
     return queries.toResponse(saved);
-  }
-
-  /** Stores or replaces the photo (JPEG/PNG, at most 5 MB, virus-scanned). */
-  @Transactional
-  public AssetResponse uploadPhoto(UUID id, MultipartFile file) {
-    Asset asset = queries.find(id);
-    guard.require(asset.getCompanyId(), Action.UPDATE);
-    byte[] bytes;
-    try {
-      bytes = file.getBytes();
-    } catch (IOException e) {
-      throw new BusinessException(AssetErrorCode.ASSET_NO_PHOTO, "Cannot read the upload");
-    }
-    AttachmentFacade.StoredAttachment stored =
-        attachments.store(
-            asset.getCompanyId(),
-            "asset",
-            file.getOriginalFilename(),
-            bytes,
-            PHOTO_TYPES,
-            PHOTO_MAX_BYTES);
-    UUID previous = asset.getPhotoAttachmentId();
-    asset.setPhotoAttachmentId(stored.id());
-    Asset saved = assets.save(asset);
-    if (previous != null) {
-      assets.flush();
-      attachments.delete(previous);
-    }
-    return queries.toResponse(saved);
-  }
-
-  /** The photo, for HR with ASSETS:VIEW or the employee who holds the asset. */
-  @Transactional(readOnly = true)
-  public AttachmentFacade.AttachmentContent photo(UUID id) {
-    Asset asset = queries.find(id);
-    if (!guard.can(asset.getCompanyId(), Action.VIEW) && !heldByCaller(asset)) {
-      throw new AccessDeniedException("Missing ASSETS:VIEW");
-    }
-    if (asset.getPhotoAttachmentId() == null) {
-      throw new BusinessException(AssetErrorCode.ASSET_NO_PHOTO, "Asset has no photo");
-    }
-    return attachments
-        .read(asset.getPhotoAttachmentId())
-        .orElseThrow(
-            () -> new BusinessException(AssetErrorCode.ASSET_NO_PHOTO, "Asset has no photo"));
-  }
-
-  /** Creates an asset In stock; generates the code when none is given. */
-  private boolean heldByCaller(Asset asset) {
-    if (asset.getHolderEmployeeId() == null) {
-      return false;
-    }
-    return employees
-        .profileByAccount(guard.caller().accountId())
-        .map(p -> p.id().equals(asset.getHolderEmployeeId()))
-        .orElse(false);
   }
 
   private static AssetType typeOf(Optional<AssetType> found, UUID companyId) {

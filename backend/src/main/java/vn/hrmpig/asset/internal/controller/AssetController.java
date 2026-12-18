@@ -29,6 +29,7 @@ import vn.hrmpig.asset.internal.dto.AssetReturnRequest;
 import vn.hrmpig.asset.internal.dto.AssetStatusRequest;
 import vn.hrmpig.asset.internal.dto.AssetTypeRequest;
 import vn.hrmpig.asset.internal.dto.AssetTypeResponse;
+import vn.hrmpig.asset.internal.service.AssetPhotoService;
 import vn.hrmpig.asset.internal.service.AssetQueryService;
 import vn.hrmpig.asset.internal.service.AssetService;
 import vn.hrmpig.asset.internal.service.AssetTypeService;
@@ -43,12 +44,17 @@ class AssetController {
   private final AssetTypeService typeService;
   private final AssetService assetService;
   private final AssetQueryService queryService;
+  private final AssetPhotoService photoService;
 
   AssetController(
-      AssetTypeService typeService, AssetService assetService, AssetQueryService queryService) {
+      AssetTypeService typeService,
+      AssetService assetService,
+      AssetQueryService queryService,
+      AssetPhotoService photoService) {
     this.typeService = typeService;
     this.assetService = assetService;
     this.queryService = queryService;
+    this.photoService = photoService;
   }
 
   @GetMapping("/asset-types")
@@ -120,12 +126,12 @@ class AssetController {
 
   @PostMapping(value = "/assets/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   AssetResponse uploadPhoto(@PathVariable UUID id, @RequestPart("file") MultipartFile file) {
-    return assetService.uploadPhoto(id, file);
+    return photoService.uploadPhoto(id, file);
   }
 
   @GetMapping("/assets/{id}/photo")
   ResponseEntity<byte[]> photo(@PathVariable UUID id) {
-    AttachmentFacade.AttachmentContent content = assetService.photo(id);
+    AttachmentFacade.AttachmentContent content = photoService.photo(id);
     return ResponseEntity.ok()
         .contentType(MediaType.parseMediaType(content.contentType()))
         .header(
