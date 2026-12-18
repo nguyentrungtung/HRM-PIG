@@ -213,6 +213,7 @@ Chi tiết toàn bộ 12 ca kiểm thử (phủ đầy đủ `AC1`–`AC4` và B
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-18 19:28 — checkpoint cp-3: test(TASK-079): expand NFR-08 to 18 cases and E2E pipeline check
 - 2026-12-18 19:22 — checkpoint cp-2: confirm 4 assumptions (incl. R-01/R-05) and plan-ok
 - 2026-12-18 19:22 — Plan approved by Tùng Nguyễn
 - 2026-12-18 19:19 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-079.md

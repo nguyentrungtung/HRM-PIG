@@ -55,11 +55,72 @@ class PayrollNfr08VerificationTest {
       assertThat(in).isNotNull();
       JsonNode root = json.readTree(in);
       JsonNode cases = root.get("cases");
-      assertThat(cases.size()).isGreaterThanOrEqualTo(8);
+      assertThat(cases.size()).isGreaterThanOrEqualTo(18);
       for (JsonNode c : cases) {
         verifyOneCase(prepared, c);
       }
     }
+  }
+
+  @Test
+  void switchesStatutoryDeductionAndInsuranceCapsWithoutCodeChanges() {
+    PayrollConfigSnapshot base = vietnamStandardSnapshot();
+    PayrollConfigSnapshot updated =
+        new PayrollConfigSnapshot(
+            base.formulaVersion(),
+            base.items(),
+            new InsurancePayload(
+                List.of(
+                    new InsuranceItemPayload(
+                        "BHXH", new BigDecimal("8"), new BigDecimal("50000000")),
+                    new InsuranceItemPayload(
+                        "BHYT", new BigDecimal("1.5"), new BigDecimal("50000000")),
+                    new InsuranceItemPayload(
+                        "BHTN", new BigDecimal("1"), new BigDecimal("100000000")))),
+            base.pit(),
+            new FamilyDeductionPayload(new BigDecimal("15500000"), new BigDecimal("6200000")),
+            base.overtimeRates());
+    EmployeeSalary salary =
+        new EmployeeSalary(
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            new SalaryValues(
+                LocalDate.of(2027, 7, 1),
+                60_000_000L,
+                60_000_000L,
+                0L,
+                0L,
+                null,
+                1,
+                null,
+                null,
+                null,
+                null));
+    EmployeeTimesheetSummary att =
+        new EmployeeTimesheetSummary(
+            "CLOSED",
+            new BigDecimal("22"),
+            new BigDecimal("22"),
+            new BigDecimal("22"),
+            BigDecimal.ZERO,
+            BigDecimal.ZERO,
+            BigDecimal.ZERO,
+            0,
+            0,
+            BigDecimal.ZERO,
+            BigDecimal.ZERO,
+            BigDecimal.ZERO);
+    ComputedPayslip res =
+        engine.compute(engine.prepare(updated), new EmployeeCalcInput(att, 22, salary, 0L, 0L));
+    // BHXH=4_000_000, BHYT=750_000, BHTN=600_000 -> total ins = 5_350_000
+    // GTGC = 15_500_000 + 6_200_000 = 21_700_000
+    // TNTT = 60_000_000 - 5_350_000 - 21_700_000 = 32_950_000 (bracket 5)
+    // PIT = 4_750_000 + (950_000 * 25%) = 4_987_500 -> Net = 60_000_000 - 5_350_000 - 4_987_500
+    assertThat(res.money().insuranceAmount()).isEqualTo(5_350_000L);
+    assertThat(res.money().taxableIncomeAmount()).isEqualTo(32_950_000L);
+    assertThat(res.money().pitAmount()).isEqualTo(4_987_500L);
+    assertThat(res.money().netAmount()).isEqualTo(49_662_500L);
   }
 
   private void verifyOneCase(PreparedRun prepared, JsonNode c) {
