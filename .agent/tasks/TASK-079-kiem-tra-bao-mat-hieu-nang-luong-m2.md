@@ -21,88 +21,185 @@ done:
 ---
 # TASK-079 — Kiểm tra bảo mật, hiệu năng, lương M2
 <!-- Workflow (kit-task playbook): 1 Understand → 2 Clarify → 3 Solution → [human approves the plan] → 4 Tests first → 5 Implement
-     → 6 Verify → 7 Document → 8 Finish.
-     size: S (≤ size_loc_s changed lines, one obvious approach) · M (one vertical slice, ≤ size_loc_m) · L (too big: kit-plan splits it
-     into M tasks — kit-task start refuses L). The Stop hook counts changed lines and stops a task that outgrows its size.
-     Plan gate (M): §1–§3, the ACs and docs/qa/<id>.md are written, then the agent STOPS, shows the plan and asks
-     "Approve this plan?"; on the human's yes it runs `kit-task plan-ok --by <name>` and the human Allows it (writes plan_approved). Editing code before that asks the human (Claude Code hook); verify fails without it.
-     `kit-task verify` / `finish` refuse until: §1 links a source, the §2 checklist is fully ticked and every question answered,
-     every §3 sub-section is filled (S: Approach only), every AC says When … Then …, is ticked and tested, no `ASSUMPTION:` is left
-     unconfirmed, ids resolve (kit-trace), (feature) a spec / living doc changed with the code, and a code review is recorded. -->
+     → 6 Verify → 7 Document → 8 Finish. -->
 
 ## 1. Understand
-<!-- In your own words: the problem, who is affected, expected outcome. Link the source: issue / request / doc / plugin spec
-     (set `change:` when using a spec plugin). Write a line "Source: <issue / request, who, date>" if no doc id applies.
-     Facts beat guesses: what you READ or MEASURED (code paths, API responses, row counts, current behaviour) with where it came
-     from — a data source: profile it first (kit-da / kit-analysis). Never invent ids — kit-trace checks them. -->
-Kiểm tra bảo mật, hiệu năng và độ chính xác nghiệp vụ trước release mốc M2:
-1. Đối chiếu 100% số liệu tính lương (BHXH, BHYT, BHTN, thuế TNCN, thực lĩnh) khớp tới đơn vị đồng với bộ số liệu đối chiếu từ HR (`NFR-08`).
-2. Đo hiệu năng lập/tính kỳ lương 5.000 nhân viên đạt mục tiêu < 5 phút (`SOLUTION.md` Q4).
-3. Rà soát bảo mật cho các module M2 (`payroll`, `calendar`, `correspondence`, `onboarding`, bút danh hoá `SEC-18`, khoá `APP_REID_KEY`, xem xét lại rủi ro `R-01` MFA trước go-live M2), chạy `kit-sec-scan` và xác nhận `docs/ba/RTM.md` cho toàn bộ M1+M2 không còn ô trống ở các phần trong phạm vi.
+### Vấn đề, đối tượng chịu ảnh hưởng và mục tiêu
+`TASK-079` là tác vụ chốt nghiệm thu cuối cùng trước khi phát hành mốc M2 (và hoàn tất toàn bộ phạm vi M1 + M2 của dự án HRM-PIG). Toàn bộ các tính năng nghiệp vụ M1, M2 (`asset`, `advance`, `calendar`, `correspondence`, `onboarding`, `payroll`, `reporting`, `privacy/SEC-18`, `TASK-078`), `TASK-045` (bảo mật/hiệu năng M1) và Wave 2 refactor (`TASK-093`, `TASK-094`) đã merge vào `develop` (`8a22eab`). Trước khi phát hành M2 cho HR, kế toán lương, quản lý và nhân viên toàn tập đoàn, cần kiểm chứng có bằng chứng đo đạc thực tế trên 4 trụ cột:
+1. **Độ chính xác tính lương 100% tới 1 VND (`NFR-08`, `AC1`):** Mở rộng bộ đối chiếu chuẩn luật Việt Nam và kiểm chứng xuyên suốt từ engine đến pipeline DB/worker/export/phiếu lương nhân viên.
+2. **Hiệu năng lập/tính kỳ lương quy mô 5.000 nhân viên < 5 phút, 0 lỗi (`SOLUTION.md §2 Q4`, `AC2`):** Loại bỏ các điểm nghẽn đọc/giải mã thừa phát hiện trên đường nóng 5.000 NV và chứng minh bằng kiểm thử tích hợp quy mô thực tế 5.000 NV qua Redis Streams `jobs:payroll` + PostgreSQL 16 + RLS + AES-256-GCM.
+3. **Rà soát bảo mật toàn diện các module M2 (`AC3`):** Kiểm tra `payroll`, `calendar`, `correspondence`, `onboarding`, `asset`, `advance`, `reporting`, `SEC-18` (`APP_REID_KEY`), vá các khe bảo mật phát hiện được, chạy `kit-sec-scan` (DAST + SBOM), `npm audit`, `kit-secrets-scan --all`, `deploy/check-ports.sh`, cập nhật quyết định rủi ro `R-01` (MFA) và đồng bộ `docs/security/THREAT-MODEL.md`, `docs/security/PII-REGISTER.md`.
+4. **Hoàn thiện ma trận truy vết `docs/ba/RTM.md` (`AC4`):** Xoá toàn bộ ô trống / trạng thái cũ cho mọi yêu cầu M1 + M2 (73 FR, 55 US — trừ `FR-49`/`US-38` hoãn sang giai đoạn 2) và bổ sung bảng truy vết `NFR-01`…`NFR-08`, đồng thời đồng bộ `docs/plan/ROADMAP.md` và `.agent/memory/STATE.md`.
 
-Source: NFR-08 (`docs/ba/REQUIREMENTS.md`), `docs/ba/RTM.md`, `docs/architecture/SOLUTION.md` (§2 Q4, §9), `docs/security/THREAT-MODEL.md` (`SEC-18`, `R-01`), `docs/plan/ROADMAP.md` (TASK-068, 2026-12-16).
+Source: `NFR-08` (`docs/ba/REQUIREMENTS.md`), `docs/ba/RTM.md`, `docs/architecture/SOLUTION.md` (§2 Q4, §7, §9), `docs/security/THREAT-MODEL.md` (`T-04`, `T-06`, `T-11`, `T-15`, `SEC-06`–`SEC-19`, `R-01`, `R-05`), `docs/security/PII-REGISTER.md`, `docs/plan/ROADMAP.md` (`TASK-068`, `TASK-079`, 2026-12-16).
+
+### Hiện trạng đo đạc trực tiếp trong `/Users/tungnt/Desktop/Project/HRM-TASK-079`
+- **AC1 (`NFR-08` — độ chính xác tính lương):**
+  - `backend/src/test/resources/payroll/nfr08-reference-cases.json` hiện có **8 ca** chuẩn luật VN (BHXH 8% trần 46,8tr, BHYT 1,5% trần 46,8tr, BHTN 1% trần 99,2tr, giảm trừ 11tr/4,4tr, thuế TNCN 7 bậc, OT 150/200/300%), mới kiểm ở mức unit test `PayrollNfr08VerificationTest` gọi trực tiếp `PayrollCalculationEngine`.
+  - Thiếu các ca biên quan trọng: biên chính xác bậc 1→2 (`5.000.000`), bậc 2→3 (`10.000.000`), bậc 4→5 (`32.000.000`), bậc 5→6 (`52.000.000`), bậc 6→7 (`80.000.000`); nhân viên vào làm giữa tháng / nửa ngày công (`10,5/22` gây làm tròn `HALF_UP` tới 1 VND); nghỉ không lương ≥ 14 ngày không đóng BH (`luong_dong_bh = 0`); nhiều người phụ thuộc (`3..5` NPT kéo thuế về `0`); kết hợp đầy đủ phụ cấp chịu thuế + không chịu thuế + thưởng + khấu trừ khác + OT cả 3 loại ngày; công hưởng lương `0` vẫn có thưởng; đổi bảng BH/thuế theo `effectiveFrom` (`BR-28`); và chưa có kiểm thử đối chiếu xuyên suốt full pipeline (`PayrollCalculationWorker` → `pay_payslip` AES-256-GCM → `PayrollExportService` Excel chi lương/tổng hợp → `MyPayslipService` chi tiết & PDF → đóng/mở lại/tính lại).
+- **AC2 (Hiệu năng kỳ lương 5.000 NV < 5 phút trên `jobs:payroll`):**
+  - Phần đã thiết kế tốt: `PayrollCalculationWorker` (`BATCH_SIZE = 500`) chạy từng lô 500 NV trong transaction riêng (giới hạn Hibernate 1st-level cache); `EmployeeSalaryRepository.findByCompanyIdAndEmployeeIdIn` truy vấn 1 lần/lô (10 truy vấn cho 5.000 NV, có index `ix_pay_employee_salary_lookup`); `BaseEntity` sinh UUIDv7 phía Java kết hợp `hibernate.jdbc.batch_size: 50`, `order_inserts: true`, `order_updates: true` (`application.yml:20-25`); `SpringRedisStreamQueue` không thu hồi sớm message đang chạy.
+  - **4 điểm nghẽn thực tế phát hiện trong mã nguồn khi chạy 5.000 NV:**
+    1. `PayrollCalculationWorker.finalizeRun` (`PayrollCalculationWorker.java:281-290`): gọi `payslips.findByPayRunIdOrderByEmployeeCodeAsc(target.runId())` để cộng 4 số tổng (`gross`, `insurance`, `pit`, `net`), làm tải lại toàn bộ **5.000 `Payslip`** và giải mã **5.000 × 9 cột = 45.000 trường AES-256-GCM** (kèm ~5.000 chuỗi `detail_payload` JSON) dù worker vừa tính xong từng lô; đồng thời gọi derived delete `payslips.deleteByPayRunIdAndEmployeeIdNotIn(runId, currentIds)` (Spring Data JPA `SELECT` rồi xoá từng entity với mệnh đề `NOT IN` 5.000 UUID) ngay cả khi không có phiếu thừa.
+    2. `EmployeeRepository.findEmployedBetween` (`EmployeeRepository.java:120-125`, gọi từ `EmployeeLookupService.java:140`): `select e from Employee e` tải 5.000 entity `Employee` đầy đủ và giải mã **4 cột AES-256-GCM/NV = 20.000 lần giải mã** (`nationalId`, `taxCode`, `socialInsuranceNo`, `bankAccount`) dù `EmploymentSpan` không dùng bất kỳ cột mã hoá nào (trong khi `findHeadcountRows` và `findDashboardRows` ngay bên dưới ở dòng `139-154` đã dùng JPQL constructor projection không giải mã PII).
+    3. `PayrollRunService.create` & `recalculate` (`PayrollRunService.java:174,203`): gọi `attendance.closedMonthSummaries(companyId, month)` giải tuần tự toàn bộ snapshot JSONB `att_timesheet_version` (5.000 NV × 31 ngày = ~155.000 ô ngày) ngay trên HTTP thread chỉ để đọc `timesheetId` và `versionNumber` rồi vứt bỏ toàn bộ 5.000 dòng, sau đó `PayrollCalculationWorker.claimRun` lại giải tuần tự lần hai.
+    4. `PayslipAdjustmentService.updateInline` (`PayslipAdjustmentService.java:146-147`): mỗi lần HR sửa thưởng/khấu trừ cho 1 nhân viên lại gọi `payslips.findByPayRunIdOrderByEmployeeCodeAsc(runId)` tải & giải mã toàn bộ 5.000 `Payslip` (45.000 lần AES-GCM) chỉ để cộng lại 4 số tổng của `PayrollRun`.
+- **AC3 (Rà soát bảo mật M2, `SEC-18`, `kit-sec-scan`, `R-01`):**
+  - **RLS (`SEC-08`):** Đã kiểm toàn bộ **83 bảng** trong Flyway migration: **78/83** bảng bật `ENABLE + FORCE ROW LEVEL SECURITY`; 5 bảng không bật đều là bảng không gắn công ty hợp lệ (`org_group`, `iam_account`, `iam_known_device`, `iam_one_time_token`, `event_publication`). Chưa có test tự động kiểm tra 100% bảng gắn công ty trên `pg_class` để chống hồi quy.
+  - **Mã hoá & Header & Chống rò rỉ (`SEC-06`, `SEC-10`, `SEC-11`, `SEC-14`, `BR-03`, `BR-30`):** `pay_employee_salary` (6 cột `bytea`) và `pay_payslip` (9 cột `bytea`) dùng `EncryptedStringConverter` AES-256-GCM; mọi xuất Excel M2 (`PayrollExportService`, `HeadcountExcelWriter`, `AuditLogExcelWriter`) đều đi qua `ExcelExports.safeCellValue`; `PayrollNotificationListener` gửi `PAYSLIP_PUBLISHED` không chứa số tiền; `HtmlSanitizer` dùng trên `asset`/`notification`/`workflow`/`employee` và frontend không dùng `dangerouslySetInnerHTML`; `ReidentificationController` đặt `CacheControl.noStore()` và Spring Security mặc định gửi `Cache-Control: no-cache, no-store, max-age=0, must-revalidate` + `nosniff` + `X-Frame-Options: DENY` (sẽ xác minh bằng test tự động trên các endpoint lương JSON/PDF/XLSX và `/privacy/reidentify`).
+  - **3 khe bảo mật M2 phát hiện khi rà soát mã nguồn:**
+    1. **`T-11` thiếu `audit_log` cho cấu hình lương:** `FormulaSetService.java` (`saveNewVersion`, `restoreVersion`), `TaxTableService.java` (`create`, `update`, `delete`) và `OvertimeRateService.java` (`update`) không gọi `AuditFacade.record(...)` khi thay đổi công thức/bảng BH-thuế/hệ số OT dù `THREAT-MODEL.md` (`T-11`) yêu cầu có phiên bản + phê duyệt + nhật ký.
+    2. **`SEC-18` thiếu kiểm tra tách biệt khoá khi khởi động:** `ReidCipher.java:40-51` kiểm tra định dạng 32 byte base64 cho `APP_REID_KEY` và `APP_REID_PREVIOUS_KEYS`, nhưng chưa chặn lúc khởi động nếu người vận hành cấu hình trùng `APP_REID_KEY == APP_FIELD_ENC_KEY` hoặc trùng `APP_FIELD_HMAC_KEY` (hoặc `APP_FIELD_ENC_KEY == APP_FIELD_HMAC_KEY`).
+    3. **`SEC-07` fail-open trong `OnboardingGuard.reachesSubject` (`OnboardingGuard.java:95-100`):** trả `.orElse(true)` nếu `employees.profile(checklist.getEmployeeId())` rỗng (ví dụ nhân viên đã chuyển công ty), cho phép người quản lý phạm vi `UNIT` vượt phạm vi thay vì fail-closed chỉ cho HR toàn công ty.
+  - **Đồng bộ tài liệu & chuỗi cung ứng (`SEC-19`, `ADR-0015`, `R-01`, `R-05`):**
+    - `compose/compose.prod.yaml:176` đang chạy Redis `--maxmemory 384mb --maxmemory-policy volatile-lru` (`compose.staging.yaml:170` chạy `256mb volatile-lru`), trong khi `THREAT-MODEL.md:93,120` vẫn ghi `256mb allkeys-lru`.
+    - `backend/pom.xml:150-160` đã thêm `com.github.librepdf:openpdf:3.0.5` và `openpdf-fonts-extra:3.0.5` (giấy phép kép `MPL-2.0 OR LGPL-3.0-or-later`; chọn `MPL-2.0` + phông Liberation `SIL OFL-1.1` → cần quét lại `kit-sec-scan sbom` và ghi rõ trong `THREAT-MODEL.md` `SEC-19`).
+    - `PseudonymizationScheduler.java` bút danh hoá `emp_employee` + `emp_dependent`; `pay_payslip` lưu bản chụp `employee_name` và `bank_account` (mã hoá AES-256-GCM) vì `employee` không phụ thuộc `payroll` theo DAG (`.agent/rules/project/modules.md`) → ghi chú minh bạch trong `PII-REGISTER.md` / `THREAT-MODEL.md`.
+    - `THREAT-MODEL.md` cần cập nhật trạng thái `T-04`, `T-06`, `T-11`, `SEC-07`, `SEC-08`, `SEC-10`, `SEC-11`, `SEC-12`, `SEC-14`, `SEC-18`, `SEC-19` cho M2, ghi kết quả quét M2 (`kit-sec-scan dast`, `sbom`, `npm audit`, `kit-secrets-scan --all`, `deploy/check-ports.sh`), chốt quyết định `R-01` (MFA — mốc rà soát *"Trước go-live M2"*) và đóng `R-05`.
+- **AC4 (`docs/ba/RTM.md` M1 + M2):**
+  - Đối chiếu bằng script giữa `docs/ba/REQUIREMENTS.md` và `docs/ba/RTM.md`: đủ **73/73 FR** (`FR-01`…`FR-73`) và **55/55 US** (`US-01`…`US-55`), trong đó `FR-49`/`US-38` đúng trạng thái `deferred (giai đoạn 2)`.
+  - Phát hiện **7 dòng cũ/trống** trong `docs/ba/RTM.md`: `FR-13` (`US-02`/`TASK-017` và `US-08`/`TASK-015`), `FR-14` (`US-02`/`TASK-017`), `FR-15` (`US-09`/`TASK-015`), `FR-29` (`US-22`/`TASK-036`), `FR-30` (`US-22`/`TASK-036`) còn ghi `—` / `planned`; và `FR-34` (`US-24, US-27`/`TASK-063`) còn ghi `review`. Ngoài ra `FR-26`/`27`/`28` (`TASK-034`) chưa gắn link `[docs/qa/TASK-034.md](../qa/TASK-034.md) TC-01…TC-09`, `FR-16` còn ghi chú cũ `quên mật khẩu → TASK-023` (thực tế quên MK hoãn ngoài M1/M2 theo `docs/modules/identity.md`), và **chưa có bảng truy vết `NFR-01`…`NFR-08` (0/8 NFR)**.
+  - `docs/plan/ROADMAP.md` và `.agent/memory/STATE.md` vẫn còn trạng thái cũ cho `TASK-045`, `TASK-076`, Wave 2 (`TASK-093`, `TASK-094`) và `TASK-079` → cần đồng bộ khi hoàn tất.
 
 ## 2. Clarifications
-<!-- Walk EVERY item BEFORE designing and tick it: when the answer is known (from docs or the human), or when it does not apply —
-     then tick it too and add "n/a: <why>" after it (e.g. "- [x] Integrations — n/a: no external calls"). An unticked box blocks verify. Add task-specific items as needed;
-     removing a standard one only warns.
-     Unknown + blocking → ask the human one round and stop until answered; open another round when they say "add more" or an answer
-     raises a new unknown (.agent/rules/core/questions.md), continuing the numbering and never re-asking an answered row. Unknown + low-risk → "ASSUMPTION: …" line;
-     only a human turns it into "CONFIRMED: <answer> (who, date)" — finish is blocked while any ASSUMPTION is open here or in checked plugin docs. -->
-- [ ] Actor & permission — who, which role, what if unauthorized
-- [ ] Data & validation — fields, types, required, limits, uniqueness, defaults
-- [ ] Edge cases — empty, max size, duplicates, concurrency, partial failure, retries/idempotency
-- [ ] Errors — what the user/caller sees for each failure (status, message)
-- [ ] Numbers — volumes, latency, timeouts, page sizes, retention
-- [ ] State — allowed states and transitions
-- [ ] Integrations — who calls whom, contract owner, other side down
-- [ ] Scope — what is explicitly NOT part of this task
+- [x] Actor & permission — Không mở endpoint hay vai trò mới; kiểm chứng lại phân quyền các module M2 (`PAYROLL:*` + `SENSITIVE:VIEW` toàn công ty, `/my-payslips` chỉ chủ sở hữu khi `CLOSED`, `PRIVACY:VIEW` cấm `SYSTEM_ADMIN`, `ONBOARDING:UPDATE` siết fail-closed cho phạm vi `UNIT`) theo `docs/modules/payroll.md`, `docs/modules/identity.md`, `docs/security/THREAT-MODEL.md`.
+- [x] Data & validation — Giữ nguyên schema DB và OpenAPI (không thêm migration Flyway mới, không đổi hợp đồng REST); mở rộng dữ liệu fixture đối chiếu `nfr08-reference-cases.json` (8 → 18 ca) theo chuẩn luật VN đã xác nhận (Q1); kiểm tra tách biệt 3 khoá 32-byte `APP_FIELD_ENC_KEY`, `APP_FIELD_HMAC_KEY`, `APP_REID_KEY` (cùng `APP_REID_PREVIOUS_KEYS`) lúc khởi động ứng dụng.
+- [x] Edge cases — Biên tính lương: 6 ranh giới bậc thuế (`5/10/18/32/52/80tr`), làm tròn 0,5 đồng (`HALF_UP`), vào làm giữa tháng / nửa ngày công, nghỉ không lương ≥ 14 ngày không đóng BH, vượt trần BHXH/BHYT (`46,8tr`) và BHTN (`99,2tr`), `0..5` người phụ thuộc, công `0` có thưởng, chuyển bảng thuế theo ngày hiệu lực, mở lại & tính lại; biên hiệu năng: 5.000 nhân viên + tính lại khi có nhân viên rời kỳ (xoá phiếu thừa bằng bulk JPQL); biên bảo mật: checklist có `employeeId` không thấy trong phạm vi `employees.profile()`, khoá mã hoá bị đặt trùng nhau, sửa thưởng inline giữ tổng `PayrollRun` khớp chính xác.
+- [x] Errors — Không đổi mã lỗi API hiện hành; bổ sung lỗi fail-fast `IllegalStateException` lúc khởi động Spring khi phát hiện 2 trong 3 khoá (`APP_REID_KEY`, `APP_FIELD_ENC_KEY`, `APP_FIELD_HMAC_KEY`) trùng byte gốc (không bao giờ in giá trị khoá ra log/thông báo lỗi); `OnboardingGuard` tiếp tục trả `403` (`AccessDeniedException`) khi người dùng phạm vi `UNIT` đụng checklist ngoài phạm vi.
+- [x] Numbers — `NFR-08`: sai số `0 VND` (100% khớp từng khoản và thực lĩnh tới 1 VND); `Q4`: 5.000 nhân viên hoàn tất `< 5 phút` (`300.000 ms`) với `0` lỗi trên `jobs:payroll` theo lô `500` NV/transaction và `hibernate.jdbc.batch_size = 50`; `SEC-18`: 3 khoá 32 byte độc lập; `RTM`: 73/73 FR, 55/55 US (54 triển khai + `US-38` deferred), 8/8 NFR; `DAST`: 0 cảnh báo `High`.
+- [x] State — Kiểm chứng lại chuyển trạng thái `PayrollRun` (`DRAFT → PENDING_APPROVAL → APPROVED → CLOSED → DRAFT` reopen kèm lý do → `CLOSED`) trong bài kiểm thử đối chiếu xuyên suốt `NFR-08`, đảm bảo số liệu phiếu lương và tổng kỳ khớp trước/sau đóng-mở-tính lại; mọi dòng `RTM.md` trong phạm vi ở trạng thái `done` (`FR-49`/`US-38` giữ `deferred`).
+- [x] Integrations — Nội bộ giữa các module theo đúng DAG `.agent/rules/project/modules.md`: `payroll` gọi `AttendanceFacade.closedMonthHeader` (mới, công khai trên `attendance`) + `AttendanceFacade.closedMonthSummaries`, `EmployeeFacade.employedBetween`, `AuditFacade.record`; kiểm thử DAST/SBOM chạy trên Docker cục bộ (`ghcr.io/zaproxy/zaproxy:stable`, `anchore/syft:v1.18.1`, stack `compose.yaml` + `compose/compose.staging.yaml`) và không gọi dịch vụ ngoài hay production.
+- [x] Scope — Không xây tính năng mới ngoài M2, không làm `US-38` (kiểm kê tài sản), không triển khai TOTP MFA trong `TASK-079`, không sửa `.github/workflows/ci.yml` (`AGENTS.md §3`), không deploy VPS production thật.
 
 | # | Question | Answer | Who / date |
 |---|---|---|---|
+| 1 | Bộ số liệu đối chiếu lương (`NFR-08`) dùng file thật từ HR hay bộ số liệu tổng hợp chuẩn luật Việt Nam? | Dùng bộ số liệu đối chiếu tổng hợp chuẩn luật Việt Nam hiện hành (BHXH 8% / BHYT 1,5% / BHTN 1%, giảm trừ gia cảnh, thuế TNCN luỹ tiến 7 bậc theo bảng hiệu lực — đã dựng ở `backend/src/test/resources/payroll/nfr08-reference-cases.json` của `TASK-076`, mở rộng thêm các ca biên: nhiều mức phụ cấp/thưởng/khấu trừ, làm thêm giờ ngày thường/nghỉ tuần/ngày lễ, nghỉ không lương/vào làm giữa tháng, vượt trần BHXH/BHYT/BHTN, 0..N người phụ thuộc, chốt/mở lại kỳ lương) để kiểm chứng khớp 100% tới 1 VND; giữ cấu trúc fixture để HR có thể cắm thêm file thật đối chiếu bổ sung. | Tùng Nguyễn, 2026-12-17 |
+
+- ASSUMPTION: R-01 (MFA trước go-live M2) & R-05: gia hạn R-01 sang giai đoạn sau (mốc rà soát 30/06/2027) và ký đóng R-05.
+  - *Chi tiết Phương án A (khuyến nghị):* Gia hạn chấp nhận rủi ro `R-01` (hoãn TOTP MFA cho Quản trị/HR/Lương sang giai đoạn sau / trước mở rộng SaaS) dựa trên các lớp bù đã kiểm chứng đầy đủ (`SEC-01` khoá 15' sau 5 lần sai, `SEC-02` rate limit Traefik, `SEC-03` Argon2id + NIST + chặn ~10.000 MK lộ, `SEC-18` tách `SYSTEM_ADMIN` khỏi `PRIVACY:VIEW`, `SEC-20` email cảnh báo thiết bị lạ & đổi MK + quản lý/thu hồi phiên) và phạm vi sử dụng nội bộ tập đoàn; đồng thời ghi nhận Tùng Nguyễn ký đóng `R-05` (Stored XSS đã khoá bằng `HtmlSanitizer` + TipTap không dùng `dangerouslySetInnerHTML`).
+  - *Phương án B:* Yêu cầu triển khai TOTP MFA trước go-live M2 → mở task mới ngoài phạm vi `TASK-079` và giữ cổng go-live M2 mở tới khi xong.
+- ASSUMPTION: AC2 (5.000 NV trong `mvn verify`): chạy trực tiếp `PayrollScaleBenchmarkIntegrationTest` đủ 5.000 NV trong `mvn verify` nếu ≤ 45 giây.
+  - *Chi tiết:* Chạy kiểm thử tích hợp thực tế đủ 5.000 nhân viên trên Testcontainers PostgreSQL 16 + Redis 7 qua `jobs:payroll` ngay trong `mvn verify` để CI kiểm liên tục ngưỡng `< 5 phút`; nếu chạy thực tế vượt 45 giây mới cân nhắc tham số hoá `-Dpayroll.scale.employees` (vẫn đo và ghi kết quả thực tế đủ 5.000 NV làm bằng chứng nghiệm thu).
+- ASSUMPTION: AC3 (DAST cục bộ & `openpdf:3.0.5` MPL-2.0): chạy ZAP DAST trên stack staging Docker cục bộ M2 và ghi nhận `openpdf` dùng nhánh MPL-2.0.
+  - *Chi tiết:* Do chưa có VPS staging có DNS công cộng (`docs/platform/PLATFORM.md` Q11, tương tự `TASK-045`), chạy `kit-sec-scan dast` trên stack Docker staging Traefik HTTPS cục bộ có đủ module M2 (`APP_DOMAIN=host.docker.internal`, `APP_COOKIE_SECURE=true`), cùng `kit-sec-scan sbom`, `npm audit --audit-level=high --omit=dev`, `kit-secrets-scan --all` và `deploy/check-ports.sh`; ghi nhận `openpdf:3.0.5` & `openpdf-fonts-extra:3.0.5` chọn nhánh giấy phép kép **MPL-2.0** (copyleft yếu cấp file, dùng nguyên bản JAR, 0 copyleft mạnh GPL/AGPL; phông Liberation `SIL OFL-1.1`) trong `THREAT-MODEL.md` (`SEC-19`).
+- ASSUMPTION: Phạm vi chỉnh sửa đi kèm `TASK-079`: gộp 4 tối ưu 5.000 NV + 3 bản vá bảo mật M2 (`T-11`, `SEC-18`, `SEC-07`); không đổi schema/OpenAPI.
+  - *Chi tiết:* (a) 4 tối ưu `AC2`: tích luỹ `RunTotals` + bulk delete ở `PayrollCalculationWorker`, projection nhẹ `EmployeeSpanRow` ở `EmployeeRepository.findEmployedBetween`, `AttendanceFacade.closedMonthHeader` cho `PayrollRunService`, delta O(1) ở `PayslipAdjustmentService.updateInline`; (b) 3 bản vá `AC3`: `audit_log` cho `FormulaSetService`/`TaxTableService`/`OvertimeRateService` (`T-11`), `CryptoKeySeparationValidator` (`SEC-18`), fail-closed `OnboardingGuard.reachesSubject` (`SEC-07`); (c) phần bản chụp tên/STK lịch sử trên `pay_payslip` sau 10 năm bút danh hoá (do DAG cấm `employee → payroll`) chỉ ghi minh bạch trong `PII-REGISTER.md` / `THREAT-MODEL.md` để DPO xem xét ở giai đoạn sau.
 
 ## Acceptance criteria
-<!-- Behaviour, written BEFORE the code: Given … When … Then … (Vietnamese: Cho … Khi … Thì …) — verify checks When + Then.
-     Not evidence ("ran OK locally") — that goes in §7. Copied from the story / spec scenarios. Ticked only when a test proves it. -->
-- [ ] AC1 — Given bộ số liệu lương đối chiếu do HR cung cấp When chạy bộ test đối chiếu trên công thức và bảng BH/thuế tương ứng Then 100% khoản của mọi nhân viên mẫu khớp tới đơn vị đồng (`NFR-08`)
-- [ ] AC2 — Given tập dữ liệu 5.000 nhân viên và bảng công đã chốt When chạy job lập kỳ lương `jobs:payroll` Then thời gian xử lý hoàn tất dưới 5 phút và không lỗi
-- [ ] AC3 — Given bản dựng đủ các module M2 When chạy `kit-sec-scan` và rà soát bảo mật trường nhạy cảm lương, `APP_REID_KEY` (`SEC-18`) Then không còn cảnh báo High chưa xử lý và quyết định `R-01` được cập nhật
-- [ ] AC4 — Given phạm vi M1+M2 (trừ `US-38` deferred) When rà soát `docs/ba/RTM.md` Then mọi dòng trong phạm vi đều có Task và Test case pass
+- [ ] AC1 — Given bộ số liệu lương đối chiếu chuẩn luật Việt Nam mở rộng (18 ca gồm đủ 7 bậc thuế, 6 biên bậc, phụ cấp/thưởng/khấu trừ, OT 150%/200%/300%, nghỉ không lương/vào giữa tháng, vượt trần BHXH/BHYT/BHTN, 0..5 NPT, đổi bảng hiệu lực) When chạy bộ test đối chiếu mức unit (`PayrollCalculationEngine`) và mức tích hợp xuyên suốt (`jobs:payroll` → DB mã hoá → xuất Excel chi lương/tổng hợp → phiếu lương nhân viên & đóng/mở lại kỳ) Then 100% khoản của mọi nhân viên mẫu khớp chính xác tới đơn vị đồng (`NFR-08`)
+- [ ] AC2 — Given tập dữ liệu 5.000 nhân viên có hồ sơ lương và bảng công tháng đã chốt When lập kỳ lương và chạy job nền `jobs:payroll` trên PostgreSQL 16 + RLS + AES-256-GCM + Redis 7 Then 5.000 phiếu lương hoàn tất với `calcStatus = READY`, `0` lỗi, tổng tiền khớp chính xác 100% và thời gian xử lý đo được dưới 5 phút (`SOLUTION.md §2 Q4`)
+- [ ] AC3 — Given bản dựng đầy đủ các module M2 (`payroll`, `calendar`, `correspondence`, `onboarding`, `asset`, `advance`, `reporting`, `SEC-18`) When vá 3 điểm bảo mật phát hiện (`T-11` audit cấu hình lương, `SEC-18` chặn trùng `APP_REID_KEY`, `SEC-07` `OnboardingGuard` fail-closed), chạy kiểm thử bảo mật M2 (`M2SecurityAuditIntegrationTest`) và bộ quét `kit-sec-scan dast`, `kit-sec-scan sbom`, `npm audit`, `kit-secrets-scan --all`, `deploy/check-ports.sh` Then không còn cảnh báo High chưa xử lý, 100% bảng gắn công ty bật `RLS + FORCE RLS`, và `THREAT-MODEL.md` cập nhật đầy đủ `T-04`..`T-19`, `SEC-01`..`SEC-20`, `R-01`, `R-05`
+- [ ] AC4 — Given phạm vi M1 + M2 trong `docs/ba/REQUIREMENTS.md` (73 FR, 55 US trừ `US-38` deferred, 8 NFR) When rà soát và cập nhật `docs/ba/RTM.md` Then mọi dòng trong phạm vi đều có Task, liên kết Test case `pass` đã kiểm chứng trực tiếp và không còn dòng `planned`/`review`/ô trống (kèm bảng truy vết `NFR-01`…`NFR-08`)
 
 ## Out of scope
-- Xây dựng tính năng mới ngoài phạm vi M2 hoặc `US-38` kiểm kê tài sản (đã hoãn sang giai đoạn sau).
+- Xây dựng tính năng nghiệp vụ mới ngoài phạm vi M2 hoặc `US-38` kiểm kê tài sản (đã hoãn sang giai đoạn 2).
+- Triển khai TOTP MFA trong `TASK-079` (nếu người dùng chọn Phương án B cho `R-01`, sẽ lập task riêng).
+- Sửa `.github/workflows/ci.yml` hoặc các tệp guardrail (`.agent/hooks/`, `.agent/githooks/`, `.claude/settings.json` — `AGENTS.md §3`).
+- Thao tác triển khai thực tế lên VPS production hoặc cấu hình DNS/TLS ngoài máy cục bộ.
 
 ## 3. Solution
-<!-- The plan the human approves (kit-task plan-ok). Every sub-section is filled for a feature/fix/refactor of size M — verify checks each
-     one; size S and docs/chore/… tasks need Approach only. Write it here, not as a pointer: a line "see docs/x" is a reading list, not a plan. Project-wide decision → kit-adr. -->
 ### Approach
-<!-- how, step by step; reuse found (code intelligence / grep); data / API / schema changes -->
+Thực thi theo 4 mũi công việc tương ứng `AC1`–`AC4`, tuân thủ TDD (viết test đỏ trước cho từng bản vá/tối ưu rồi mới chỉnh code, không đổi DB schema hay OpenAPI):
+
+1. **AC1 — Đối chiếu 100% `NFR-08` (unit + full pipeline integration):**
+   - Mở rộng `backend/src/test/resources/payroll/nfr08-reference-cases.json` từ 8 lên **18 ca** chuẩn luật Việt Nam (giữ nguyên cấu trúc JSON để HR có thể nối thêm dòng thực tế không cần sửa code): bổ sung 6 biên chính xác bậc thuế (`5tr`, `10tr`, `18tr`, `32tr`, `52tr`, `80tr`), nhân viên vào giữa tháng `10,5/22` kiểm làm tròn `HALF_UP` tới 1 VND, nghỉ không lương ≥ 14 ngày không đóng BH (`insuranceSalary = 0`), `3` và `5` người phụ thuộc, nhân viên tổng hợp (phụ cấp chịu thuế + không chịu thuế + thưởng + khấu trừ khác + OT 150%/200%/300%), nhân viên `paidUnits = 0` nhưng có thưởng, và kiểm thử chuyển đổi bảng BH/thuế/giảm trừ theo `effectiveFrom` (`BR-28`).
+   - Mở rộng `PayrollNfr08VerificationTest` để xác minh đầy đủ 18 ca (assert `>= 18` ca) + 1 test chuyển bảng hiệu lực `effectiveFrom` theo `BR-28`.
+   - Thêm kiểm thử tích hợp cuối-đến-cuối trong `PayrollNfr08EndToEndIntegrationTest` (kế thừa `AbstractApiIntegrationTest`, dùng chung `PayrollRunTestWorld`): nạp một tập mẫu đại diện từ `nfr08-reference-cases.json` vào công ty thật, chốt bảng công, lập kỳ lương qua `POST /payroll-runs` (`jobs:payroll`), kiểm từng khoản giải mã từ `pay_payslip` trong DB, kiểm khớp tổng trong `PayrollExportService` (file Excel chi lương ngân hàng & bảng lương tổng hợp), kiểm `MyPayslipService` (chi tiết & PDF) và kiểm tính bất biến sau chuỗi `close → reopen → recalculate → submit → approve → close`.
+
+2. **AC2 — Tối ưu đường nóng 5.000 NV & bài đo quy mô thực tế `< 5 phút`:**
+   - **Tối ưu 1 (`AttendanceFacade` + `PayrollRunService`):** Thêm record công khai `ClosedMonthHeader(UUID timesheetId, int versionNumber, Instant closedAt)` và phương thức `Optional<ClosedMonthHeader> closedMonthHeader(UUID companyId, YearMonth month)` vào `AttendanceFacade` / `AttendanceFacadeImpl` / `TimesheetSummaryReader` (chỉ đọc 1 dòng `att_timesheet`, không giải tuần tự JSONB `att_timesheet_version.snapshot`). Đổi `PayrollRunService.requireClosedTimesheet` dùng `closedMonthHeader` để `POST /payroll-runs` và `POST /recalculate` trả `202 Accepted` tức thì.
+   - **Tối ưu 2 (`EmployeeRepository` + `EmployeeLookupService`):** Thêm JPQL constructor projection `EmployeeSpanRow` trong `EmployeeRepository.findEmployedBetween` (tương tự `findHeadcountRows` / `findDashboardRows` ở dòng `139-154`) để bỏ tải & giải mã 4 cột AES-256-GCM × 5.000 NV = 20.000 phép giải mã thừa khi tạo `EmploymentSpan`.
+   - **Tối ưu 3 (`PayrollCalculationWorker` + `PayslipRepository`):** Trong `PayrollCalculationWorker.runForTarget`, tích luỹ trực tiếp `RunTotals` (`gross`, `insurance`, `pit`, `net`) qua từng lô `processBatch` (500 NV/lô). Thay derived delete `deleteByPayRunIdAndEmployeeIdNotIn` / `deleteByPayRunId` bằng bulk JPQL `@Modifying` (`deleteAllByPayRunId`, `deleteStaleByPayRunId`), thêm `countByPayRunId` để bỏ qua bước xoá khi không có phiếu thừa, và ở `finalizeRun` ghi thẳng tổng tích luỹ thay vì gọi `findByPayRunIdOrderByEmployeeCodeAsc` (loại bỏ tải 5.000 entity + 45.000 phép giải mã AES-GCM thừa).
+   - **Tối ưu 4 (`PayslipAdjustmentService` + `PayrollRun`):** Trong `updateInline`, lưu 4 giá trị cũ của `slip` trước khi gọi `slip.applyCalculation(...)`, sau đó cập nhật `PayrollRun` theo chênh lệch O(1) (`run.adjustTotals(dGross, dInsurance, dPit, dNet)`) thay vì tải lại toàn bộ 5.000 `Payslip`.
+   - **Bài đo tích hợp quy mô 5.000 NV (`PayrollScaleBenchmarkIntegrationTest`):** Dùng Testcontainers PostgreSQL 16 + Redis 7 thật (không mock `PayrollCalculationWorker`, `FieldCipher`, `SpringRedisStreamQueue`), seed nhanh bằng JDBC batch 5.000 `emp_employee` + 5.000 `pay_employee_salary` (mã hoá thật qua `FieldCipher`) + 1 `att_timesheet` (`CLOSED`) & `att_timesheet_version` snapshot đủ 5.000 dòng, kích hoạt qua `POST /api/v1/companies/{id}/payroll-runs`, chờ `calcStatus == READY` trên `jobs:payroll`, đo đồng hồ wall-clock thực tế từng chặng, khẳng định: `totalEmployees == 5000`, `processedEmployees == 5000`, `calcError == null`, tổng `totalGross`/`totalInsurance`/`totalPit`/`totalNet` khớp chính xác 100% tổng tính toán lý thuyết của 5.000 NV, và thời gian tổng `< 300.000 ms` (< 5 phút); đồng thời chạy thử thêm 1 lần `PATCH` sửa thưởng inline trên kỳ 5.000 NV để chứng minh O(1) delta khớp tuyệt đối.
+
+3. **AC3 — Vá 3 điểm bảo mật M2, kiểm thử bảo mật tự động & quét `kit-sec-scan`:**
+   - **Vá `T-11` (audit cấu hình lương):** Tiêm `AuditFacade` vào `FormulaSetService`, `TaxTableService`, `OvertimeRateService`; ghi `AuditEntry` (`CREATE`/`UPDATE`/`DELETE`) kèm tên trường metadata (`versionNumber`, `sourceVersionNumber`, `tableType`, `effectiveFrom`, `weekdayRate`, `weeklyOffRate`, `holidayRate` — tuyệt đối không ghi dữ liệu cá nhân/số tiền lương cá nhân) vào `audit_log`; cập nhật `FormulaSetServiceTest` và bổ sung assertion trong `PayrollIntegrationTest` / `M2SecurityAuditIntegrationTest`.
+   - **Vá `SEC-18` (tách biệt khoá `APP_REID_KEY`):** Thêm `@Component CryptoKeySeparationValidator` trong `vn.hrmpig.shared.crypto` kiểm tra tại thời điểm khởi động (dùng `MessageDigest.isEqual` trên mảng 32 byte đã giải mã) rằng `APP_REID_KEY` (và từng khoá trong `APP_REID_PREVIOUS_KEYS`) khác `APP_FIELD_ENC_KEY` và khác `APP_FIELD_HMAC_KEY`, đồng thời `APP_FIELD_ENC_KEY != APP_FIELD_HMAC_KEY`; nếu trùng ném `IllegalStateException` nêu tên biến môi trường (không in giá trị khoá). Viết `CryptoKeySeparationValidatorTest`.
+   - **Vá `SEC-07` (`OnboardingGuard` fail-closed):** Đổi `OnboardingGuard.reachesSubject` từ `.orElse(true)` thành `.orElseGet(() -> caller.reaches(checklist.getCompanyId(), null, null))` (khi hồ sơ không đọc được trong phạm vi công ty, chỉ HR toàn công ty mới có quyền quản lý checklist, chặn người quản lý phạm vi `UNIT`). Viết `OnboardingGuardTest`.
+   - **Kiểm thử bảo mật tổng hợp M2 (`M2SecurityAuditIntegrationTest`):**
+     - Truy vấn `pg_class` / `pg_tables` khẳng định 100% bảng gắn công ty (78/78 bảng ngoài 5 bảng toàn cục `org_group`, `iam_account`, `iam_known_device`, `iam_one_time_token`, `event_publication`) đều bật `relrowsecurity = true` và `relforcerowsecurity = true`.
+     - Kiểm header `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` trên các endpoint nhạy cảm M2: `/api/v1/companies/{id}/employees/{id}/salaries`, `/api/v1/companies/{id}/payroll-runs/{id}/payslips`, `/api/v1/companies/{id}/payroll-runs/{id}/export`, `/api/v1/companies/{id}/payroll-runs/{id}/bank-export`, `/api/v1/my-payslips`, `/api/v1/my-payslips/{id}/pdf`, `/api/v1/privacy/reidentify`.
+     - Kiểm ghi nhận `audit_log` cho thao tác lưu/khôi phục công thức lương, tạo/sửa/xoá bảng BH-thuế, cập nhật hệ số OT (`T-11`).
+     - Kiểm chống Excel formula injection (`=`, `+`, `-`, `@`) trên xuất chi lương ngân hàng & bảng tổng hợp (`PayrollExportService`).
+   - **Quét bảo mật động/tĩnh/chuỗi cung ứng M2:**
+     - Dựng stack staging Traefik HTTPS cục bộ cô lập (`compose.yaml` + `compose/compose.staging.yaml`, `APP_DOMAIN=host.docker.internal`, `APP_COOKIE_SECURE=true`, build từ nhánh `TASK-079` có đủ M2) → chạy `.agent/scripts/kit-sec-scan dast https://localhost:18443/`.
+     - Chạy `.agent/scripts/kit-sec-scan sbom`, `(cd frontend && npm audit --audit-level=high --omit=dev)`, `.agent/scripts/kit-secrets-scan --all`, `bash deploy/check-ports.sh`.
+   - **Cập nhật `docs/security/THREAT-MODEL.md` & `docs/security/PII-REGISTER.md`:**
+     - Cập nhật trạng thái M2 cho `T-04`, `T-06`, `T-11`, `T-13`, `T-15`, `T-17` và `SEC-06`–`SEC-19` (đính chính cấu hình Redis `384mb volatile-lru` prod / `256mb volatile-lru` staging, ghi rõ giấy phép `MPL-2.0` cho `openpdf:3.0.5` + `SIL OFL-1.1` cho Liberation fonts, ghi kết quả thực đo M2 DAST/SBOM/secrets/ports/5.000 NV).
+     - Cập nhật quyết định `R-01` (và đóng `R-05`) đúng theo lựa chọn người dùng xác nhận từ `ASSUMPTION`.
+     - Ghi rõ lưu ý về `pay_payslip` snapshot sau 10 năm bút danh hoá trong `docs/security/PII-REGISTER.md`.
+
+4. **AC4 — Hoàn thiện `docs/ba/RTM.md` & đồng bộ tài liệu sống M2:**
+   - Cập nhật 7 dòng cũ (`FR-13`×2, `FR-14`, `FR-15`, `FR-29`, `FR-30`, `FR-34`), chuẩn hoá link `TASK-034` (`FR-26`–`28`), đính chính ghi chú `FR-16` (quên MK hoãn ngoài M1/M2), liên kết chéo `docs/qa/TASK-079.md` cho `FR-42`–`FR-46`, và bổ sung bảng truy vết `NFR-01`…`NFR-08` vào cuối `docs/ba/RTM.md`.
+   - Cập nhật `docs/modules/payroll.md` (ghi nhận 4 tối ưu 5.000 NV, `audit_log` `T-11`, số đo thực tế `NFR-08` & 5.000 NV), `docs/plan/ROADMAP.md` (chốt trạng thái `done` cho `TASK-045`, `TASK-076`, Wave 2 `TASK-093`/`094`, `TASK-079`), và `.agent/memory/STATE.md`.
 
 ### Alternatives considered
-<!-- at least one real option and why it lost; "none — <why only one way exists>" when that is the truth -->
+1. **Đo 5.000 NV bằng unit benchmark giả lập (mock DB/Redis) thay vì Testcontainers thực tế:**
+   - *Lý do loại:* Không đo được chi phí thực của PostgreSQL RLS, `EncryptedStringConverter` (AES-256-GCM trên 9 cột `bytea` × 5.000 dòng = 45.000 phép mã hoá), Hibernate JDBC batching, giải tuần tự JSONB `att_timesheet_version`, và vòng đọc/ack Redis Streams `jobs:payroll`. Chỉ kiểm thử tích hợp trên PostgreSQL 16 + Redis 7 thật mới chứng minh đáng tin cậy `Q4 < 5 phút`.
+2. **Dùng JDBC batch thuần bỏ JPA cho `PayrollCalculationWorker`:**
+   - *Lý do loại:* Phải lặp lại logic mã hoá `FieldCipher`, auditing (`created_at`/`updated_at`/`version`), và ràng buộc JPA entity của `Payslip`, tăng rủi ro sai lệch bảo mật hoặc lặp code (vi phạm `kit-run dup < 3%`). Trong khi `BaseEntity` đã dùng UUIDv7 phía Java và `application.yml` đã bật `hibernate.jdbc.batch_size: 50`, chỉ cần loại bỏ 4 truy vấn/giải mã thừa (`finalizeRun`, `findEmployedBetween`, `create/recalculate`, `updateInline`) là đã giảm mạnh thời gian và giữ nguyên 100% lớp bảo vệ JPA + RLS + `FieldCipher`.
+3. **Phát sự kiện `EmployeePseudonymized` để xoá tên/STK trên `pay_payslip` lịch sử ngay trong `TASK-079`:**
+   - *Lý do loại:* Đây là thay đổi hành vi miền mới (cần thiết kế bảng lưu vết/đối chiếu báo cáo kế toán thuế 10 năm theo Luật Kế toán 88/2015/QH13 và quyết định từ pháp chế/DPO); ngoài phạm vi rà soát/kiểm chứng của `TASK-079`. Ghi minh bạch vào `PII-REGISTER.md` để DPO quyết định là an toàn và đúng phạm vi.
+4. **Tính tổng kỳ lương trực tiếp bằng `SUM(...)` SQL trên `pay_payslip`:**
+   - *Lý do loại:* Toàn bộ cột tiền trên `pay_payslip` (`gross_amount`, `insurance_amount`, `pit_amount`, `net_amount`) đều mã hoá AES-256-GCM dạng `bytea` (`ADR-0013`) nên PostgreSQL không thể `SUM()` trong DB. Tích luỹ tổng theo lô trong `PayrollCalculationWorker` và cập nhật delta O(1) ở `PayslipAdjustmentService.updateInline` là cách duy nhất tránh giải mã lại 45.000 ô mà vẫn giữ mã hoá tại chỗ.
 
 ### Touches
-<!-- files / modules / tables / endpoints / jobs this changes, and who else depends on them -->
+- **Kiểm thử & fixture mới/mở rộng:**
+  - `backend/src/test/resources/payroll/nfr08-reference-cases.json` (mở rộng 8 → 18 ca chuẩn luật VN)
+  - `backend/src/test/java/vn/hrmpig/payroll/internal/service/PayrollNfr08VerificationTest.java` (mở rộng 18 ca + test chuyển bảng hiệu lực `BR-28`)
+  - `backend/src/test/java/vn/hrmpig/payroll/PayrollNfr08EndToEndIntegrationTest.java` *(mới — đối chiếu `NFR-08` xuyên suốt worker → DB → Excel → PDF → reopen/recalculate)*
+  - `backend/src/test/java/vn/hrmpig/payroll/PayrollScaleBenchmarkIntegrationTest.java` *(mới — benchmark 5.000 NV qua `jobs:payroll` trên Postgres + Redis thật)*
+  - `backend/src/test/java/vn/hrmpig/shared/crypto/CryptoKeySeparationValidatorTest.java` *(mới — `SEC-18`)*
+  - `backend/src/test/java/vn/hrmpig/onboarding/internal/service/OnboardingGuardTest.java` *(mới — `SEC-07` fail-closed)*
+  - `backend/src/test/java/vn/hrmpig/identity/M2SecurityAuditIntegrationTest.java` *(mới — kiểm `pg_class` RLS 100%, header `no-store` trên tuyến lương/reidentify, audit `T-11`)*
+  - `backend/src/test/java/vn/hrmpig/payroll/internal/service/FormulaSetServiceTest.java` (cập nhật constructor nhận `AuditFacade`)
+- **Backend tối ưu hiệu năng (`AC2`) & vá bảo mật (`AC3`) — không đổi DB schema, không đổi OpenAPI:**
+  - `backend/src/main/java/vn/hrmpig/attendance/ClosedMonthHeader.java` *(mới, public DTO cùng gói `ClosedMonthTimesheet`)*
+  - `backend/src/main/java/vn/hrmpig/attendance/AttendanceFacade.java`, `AttendanceFacadeImpl.java`, `TimesheetSummaryReader.java` (thêm `closedMonthHeader`; caller duy nhất là `payroll`)
+  - `backend/src/main/java/vn/hrmpig/employee/internal/repository/EmployeeRepository.java`, `EmployeeLookupService.java` (projection nhẹ `EmployeeSpanRow` cho `findEmployedBetween`; caller là `attendance`, `payroll`)
+  - `backend/src/main/java/vn/hrmpig/payroll/internal/entity/PayrollRun.java` (thêm `adjustTotals` delta O(1))
+  - `backend/src/main/java/vn/hrmpig/payroll/internal/repository/PayslipRepository.java` (thêm `countByPayRunId`, bulk `@Modifying` `deleteStaleByPayRunId` / `deleteAllByPayRunId`)
+  - `backend/src/main/java/vn/hrmpig/payroll/internal/service/PayrollCalculationWorker.java`, `PayrollRunService.java`, `PayslipAdjustmentService.java`
+  - `backend/src/main/java/vn/hrmpig/payroll/internal/service/FormulaSetService.java`, `TaxTableService.java`, `OvertimeRateService.java` (ghi `audit_log` `T-11`)
+  - `backend/src/main/java/vn/hrmpig/shared/crypto/CryptoKeySeparationValidator.java` *(mới — `SEC-18` fail-fast khi trùng khoá)*
+  - `backend/src/main/java/vn/hrmpig/onboarding/internal/service/OnboardingGuard.java` (`reachesSubject` fail-closed `SEC-07`)
+- **Tài liệu sống & QA (`AC3`, `AC4`):**
+  - `docs/qa/TASK-079.md`
+  - `docs/security/THREAT-MODEL.md`, `docs/security/PII-REGISTER.md`
+  - `docs/ba/RTM.md`
+  - `docs/modules/payroll.md`, `docs/plan/ROADMAP.md`, `.agent/memory/STATE.md`
 
 ### Risks
-<!-- what can break (prod data, other sources, performance, rollout order) and how it is detected or rolled back -->
+- **Rủi ro 1 — Sai lệch tổng `PayrollRun` khi tối ưu tích luỹ lô hoặc delta O(1):** Nếu có nhân viên bị loại ra khỏi kỳ lúc `recalculate` hoặc có thao tác đồng thời, tổng tích luỹ có thể lệch với tổng phiếu lương thực tế trong DB. *Phát hiện & phòng ngừa:* `runForTarget` khoá `PayrollRun` `FOR UPDATE` theo từng lô và kiểm `calcGeneration`, chỉ cộng đúng các nhân viên trong `claim.spans()` được ghi, xoá mọi `employee_id` ngoài `claim.spans()` trước `finishCalculation`; `updateInline` khoá `PayrollRun` `FOR UPDATE` và dùng `@Version` trên `Payslip`; kiểm chứng trong cả `PayrollRunIntegrationTest`, `PayrollNfr08EndToEndIntegrationTest` và `PayrollScaleBenchmarkIntegrationTest` (so sánh tổng `PayrollRun` với tổng giải mã từng `Payslip`).
+- **Rủi ro 2 — `CryptoKeySeparationValidator` làm lỗi khởi động môi trường dev/test cũ nếu dùng chung khoá:** *Phát hiện & phòng ngừa:* Đã kiểm tra trực tiếp `compose/compose.dev.yaml` (3 khoá dev khác nhau: `field-encryption-key-01`, `field-hmac-key-01`, `reid-encryption-key-001`), `IntegrationTestSupport.java` (`randomKey()` × 3 độc lập), `deploy/test-prod-stack.sh` (`ENC_KEY`/`HMAC_KEY`/`REID_KEY` độc lập). Nếu môi trường local của người dùng đặt trùng khoá thì fail-fast là hành vi bảo mật mong muốn theo `SEC-18`.
+- **Rủi ro 3 — Thời gian hoặc bộ nhớ khi chạy bài đo 5.000 NV trong `mvn verify` / CI:** *Phát hiện & phòng ngừa:* Seed dữ liệu bằng JDBC batch (không gọi 5.000 lượt HTTP `POST /employees`), chạy trên JVM heap mặc định của Maven, đo thời gian thực chạy từng bước để chắc chắn không làm chậm CI quá mức hoặc gây OOM; lưu ý chọn dải `AtomicLong SEQ` không trùng (`996_000_000_000L` / `997_000_000_000L`) và `employeeCodePrefix` riêng theo `LESSONS.md`.
+- **Rủi ro 4 — Trùng lặp code test vượt trần `kit-run dup` (3,00%):** *Phát hiện & phòng ngừa:* Tái sử dụng `PayrollRunTestWorld` và `AbstractApiIntegrationTest` (không sao chép boilerplate HTTP/setup), luôn chạy `.agent/scripts/kit-run dup` trước `kit-task finish`.
+- **Rủi ro 5 — Hoàn tác (rollback):** Không có migration Flyway nên hoàn tác hoàn toàn qua `kit-task rollback` hoặc `git revert` PR mà không ảnh hưởng dữ liệu DB.
 
 ### Slices
-<!-- the order of green, checkpointed steps (each ≤ checkpoint_max_loc lines). More than one task's worth → size L: split it. -->
+1. **Slice 1 — Kế hoạch & test plan (`cp-1`, bước hiện tại):** Hoàn thiện `§1–§4` và `docs/qa/TASK-079.md`, chạy `kit-run trace`, `kit-task plan-check`, checkpoint `cp-1` và dừng chờ người dùng duyệt `plan-ok` + xác nhận 4 `ASSUMPTION`.
+2. **Slice 2 — Viết test đỏ trước (`AC1`, `AC2`, `AC3`):** Mở rộng `nfr08-reference-cases.json` (18 ca) + `PayrollNfr08VerificationTest` + `PayrollNfr08EndToEndIntegrationTest`, thêm `CryptoKeySeparationValidatorTest`, `OnboardingGuardTest`, `M2SecurityAuditIntegrationTest` (kiểm thất bại đúng lý do ở `T-11`, `SEC-18`, `SEC-07`), checkpoint `cp-2`.
+3. **Slice 3 — Thực hiện 3 bản vá bảo mật M2 (`AC3`):** Thêm `audit_log` cho `FormulaSetService`/`TaxTableService`/`OvertimeRateService`, thêm `CryptoKeySeparationValidator`, sửa `OnboardingGuard.reachesSubject` fail-closed; chạy `kit-run check` xanh, checkpoint `cp-3`.
+4. **Slice 4 — Thực hiện 4 tối ưu đường nóng 5.000 NV & bài đo thực tế (`AC2`):** Triển khai `ClosedMonthHeader`, `EmployeeSpanRow`, tích luỹ `RunTotals` + bulk delete trong `PayrollCalculationWorker`, delta O(1) trong `PayslipAdjustmentService`, viết & chạy `PayrollScaleBenchmarkIntegrationTest` (đo thời gian thực 5.000 NV < 5 phút, 0 lỗi); chạy `kit-run check` xanh, checkpoint `cp-4`.
+5. **Slice 5 — Quét bảo mật M2 (`kit-sec-scan`) & cập nhật tài liệu sống (`AC3`, `AC4`):** Chạy `kit-sec-scan dast` trên stack staging cục bộ đủ M2, `kit-sec-scan sbom`, `npm audit`, `kit-secrets-scan --all`, `deploy/check-ports.sh`; cập nhật `docs/security/THREAT-MODEL.md`, `docs/security/PII-REGISTER.md`, `docs/ba/RTM.md`, `docs/modules/payroll.md`, `docs/plan/ROADMAP.md`, `.agent/memory/STATE.md`, `docs/qa/TASK-079.md`; chạy `kit-run testcov`, `kit-run dup`, `kit-run docs`, `kit-run trace`, code review (`kit-review`), `kit-task verify` và `kit-task finish`.
 
 ## 4. Test plan
-<!-- Link docs/qa/TASK-079.md (create: .agent/scripts/kit-new testplan TASK-079) — part of the plan the human approves (size S: before verify).
-     Tests are written and seen failing BEFORE the code. -->
+Chi tiết toàn bộ 12 ca kiểm thử (phủ đầy đủ `AC1`–`AC4` và Bộ 6 Ca Kiểm Thử Core 6) nằm tại [docs/qa/TASK-079.md](../../docs/qa/TASK-079.md):
+- `AC1` (`NFR-08`): `TC-01` (18 ca đối chiếu chuẩn luật VN tới 1 VND ở mức unit + chuyển bảng theo `effectiveFrom`), `TC-02` (đối chiếu xuyên suốt end-to-end qua `jobs:payroll` → DB mã hoá → Excel chi lương/tổng hợp → PDF & đóng/mở lại kỳ).
+- `AC2` (5.000 NV < 5 phút): `TC-03` (benchmark tích hợp thực tế 5.000 NV qua `jobs:payroll` + Redis 7 + PostgreSQL 16 + RLS + AES-256-GCM), `TC-04` (sửa thưởng inline delta O(1) & tính lại xoá phiếu thừa khi nhân viên rời kỳ).
+- `AC3` (bảo mật M2): `TC-05` (`T-11` audit cấu hình công thức/thuế/OT), `TC-06` (`SEC-18` fail-fast khi trùng khoá `APP_REID_KEY`/`APP_FIELD_*`), `TC-07` (`SEC-07` `OnboardingGuard` fail-closed), `TC-08` (tự động kiểm `pg_class` 100% bảng gắn công ty bật `RLS + FORCE RLS` + header `no-store`/`nosniff`/`DENY` trên các tuyến lương & `/privacy/reidentify`), `TC-09` (quét động OWASP ZAP `kit-sec-scan dast` trên stack staging cục bộ M2: 0 High), `TC-10` (quét chuỗi cung ứng `kit-sec-scan sbom` kiểm giấy phép `openpdf:3.0.5` MPL-2.0, `npm audit`, `kit-secrets-scan --all`, `deploy/check-ports.sh`), `TC-11` (rà soát & cập nhật `THREAT-MODEL.md`, `PII-REGISTER.md`, quyết định `R-01` & đóng `R-05`).
+- `AC4` (`RTM.md`): `TC-12` (kiểm chứng tự động 73/73 FR, 55/55 US trừ `US-38` deferred, 8/8 NFR, 0 dòng `planned`/`review`/ô trống, `kit-run trace` & `kit-run docs` xanh).
 
 ## 5. Implementation steps
-<!-- Follows §3 Slices; each step ends green (kit-run check) + kit-task checkpoint. -->
-1.
+1. (Sau `plan-ok`) Viết bộ test đỏ cho `AC1` (`nfr08-reference-cases.json` 18 ca, `PayrollNfr08VerificationTest`, `PayrollNfr08EndToEndIntegrationTest`) và `AC3` (`CryptoKeySeparationValidatorTest`, `OnboardingGuardTest`, `M2SecurityAuditIntegrationTest`) → checkpoint.
+2. Triển khai 3 bản vá bảo mật M2 (`T-11` audit, `SEC-18` `CryptoKeySeparationValidator`, `SEC-07` `OnboardingGuard`) → `kit-run check` xanh → checkpoint.
+3. Triển khai 4 tối ưu đường nóng 5.000 NV (`ClosedMonthHeader`, `EmployeeSpanRow`, tích luỹ `RunTotals` + bulk delete, delta O(1) `updateInline`) + viết & chạy `PayrollScaleBenchmarkIntegrationTest` (5.000 NV < 5 phút, 0 lỗi) → `kit-run check` xanh → checkpoint.
+4. Chạy bộ quét bảo mật M2 (`kit-sec-scan dast` trên stack staging cục bộ M2, `kit-sec-scan sbom`, `npm audit`, `kit-secrets-scan --all`, `deploy/check-ports.sh`) và cập nhật `THREAT-MODEL.md`, `PII-REGISTER.md`, `RTM.md`, `payroll.md`, `ROADMAP.md`, `STATE.md`, `docs/qa/TASK-079.md` → checkpoint.
+5. Chạy đầy đủ `kit-run testcov`, `kit-run dup`, `kit-run docs`, `kit-run trace`, `kit-review`, `kit-task verify` và `kit-task finish`.
 
 ## 7. Result
-<!-- Filled before finish: what changed (behaviour, files), how it was verified (tests, commands), follow-ups created as new tasks.
-     Docs impact (template 4, feature/fix/refactor): walk the diff against every row. Write the file(s) you changed in this branch,
-     or "n/a — <why>". kit-task verify fails on an empty row, on a named file this branch did not change, and on a review that
-     found a BLOCKER/MAJOR while .agent/memory/LESSONS.md did not change. Size S may leave the whole table blank. -->
+<!-- Filled before finish -->
 
 ### Docs impact
 | Area | Updated (file changed in this branch) or n/a — why |
@@ -120,6 +217,7 @@ Source: NFR-08 (`docs/ba/REQUIREMENTS.md`), `docs/ba/RTM.md`, `docs/architecture
 ## Risks / rollback notes
 
 ## Progress log
+- 2026-12-18 19:19 — checkpoint cp-1: plan §1-§4 + docs/qa/TASK-079.md
 - 2026-12-18 14:18 — started in worktree ../HRM-TASK-079 on feature/TASK-079-kiem-tra-bao-mat-hieu-nang-luong-m2 (base: origin/develop)
 <!-- Newest first. kit-task writes checkpoints here; record the review with: kit-task review "BLOCKER 0 · MAJOR 1 fixed · MINOR 2 → TASK-031 — by code-reviewer" -->
 - 2026-12-16 — created
