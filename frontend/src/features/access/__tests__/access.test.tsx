@@ -48,6 +48,7 @@ interface Backend {
   /** Role changes and removals: `PUT|DELETE <account>@<company>`. */
   roleCalls: string[];
   sentAssignment?: AssignmentRequest;
+  meLoads: number;
 }
 
 /** In-memory backend for an HR user holding USERS:* (not the system administrator). */
@@ -56,6 +57,7 @@ function accessBackend(): Backend {
     handlers: [],
     listedFor: [],
     roleCalls: [],
+    meLoads: 0,
     roles: [role('r-emp', 'Nhân viên', 'SELF'), role('r-man', 'Quản lý', 'UNIT')],
     accounts: [
       {
@@ -69,8 +71,9 @@ function accessBackend(): Backend {
   };
   backend.handlers = [
     http.get(`${api}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
-    http.get(`${api}/auth/me`, () =>
-      HttpResponse.json({
+    http.get(`${api}/auth/me`, () => {
+      backend.meLoads += 1;
+      return HttpResponse.json({
         id: 'me',
         email: 'hr@congty.vn',
         systemAdmin: false,
@@ -81,8 +84,8 @@ function accessBackend(): Backend {
           },
         ],
         scope: { wholeGroup: false, companies: {} },
-      }),
-    ),
+      });
+    }),
     http.get(`${api}/companies`, () =>
       HttpResponse.json([
         {
@@ -104,6 +107,19 @@ function accessBackend(): Backend {
       const created = { ...role('r-new', body.name, body.scope), permissions: body.permissions };
       backend.roles.push(created);
       return HttpResponse.json(created, { status: 201 });
+    }),
+    http.put(`${api}/roles/:id`, async ({ params, request }) => {
+      const body = (await request.json()) as RoleRequest;
+      backend.sentRole = body;
+      const existing = backend.roles.find((r) => r.id === params.id);
+      if (existing) {
+        existing.name = body.name;
+        existing.scope = body.scope;
+        existing.viewSensitive = body.viewSensitive;
+        existing.permissions = body.permissions;
+        existing.version += 1;
+      }
+      return HttpResponse.json(existing);
     }),
     http.delete(`${api}/roles/:id`, () =>
       problem(409, 'IDENTITY_ROLE_IN_USE', { accounts: ['a@congty.vn'] }),
@@ -312,6 +328,7 @@ describe('access', () => {
       renderAt('/accounts');
 
       await screen.findByText('a@congty.vn', {}, FIRST_LOAD);
+      const initialMeLoads = backend.meLoads;
       await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Đổi vai trò' }));
       const dialog = await dialogWith('Đổi vai trò');
       // one role, no list of company × role rows (TASK-057 AC3)
@@ -327,6 +344,9 @@ describe('access', () => {
       expect(backend.roleCalls).toEqual([`PUT a-1@${COMPANY_ID}`]);
       expect(backend.sentAssignment).toEqual({ roleId: 'r-emp', unitId: null });
       expect(await within(rowOf('a@congty.vn')).findByText('Nhân viên')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(backend.meLoads).toBeGreaterThan(initialMeLoads);
+      });
     },
     FLOW_TIMEOUT,
   );
@@ -632,4 +652,57 @@ describe('access', () => {
       await screen.findByRole('heading', { name: 'Đăng nhập' }, { timeout: 3000 }),
     ).toBeInTheDocument();
   });
+
+  it(
+    'edits a role to add or clear all permissions and refreshes me',
+    async () => {
+      const backend = accessBackend();
+      server.use(...backend.handlers);
+      const user = userEvent.setup();
+      renderAt('/roles');
+
+      await addRoleButton();
+      await screen.findByText('Nhân viên');
+      const initialMeLoads = backend.meLoads;
+
+      // Grant ATTENDANCE:VIEW onto Nhân viên
+      await user.click(within(rowOf('Nhân viên')).getByRole('button', { name: 'Sửa' }));
+      let dialog = await dialogWith('Sửa vai trò');
+      await user.click(within(dialog).getByRole('checkbox', { name: 'Chấm công · Xem' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+      expect(await screen.findByText('Đã lưu vai trò "Nhân viên"')).toBeInTheDocument();
+      expect(backend.sentRole?.permissions).toEqual([{ feature: 'ATTENDANCE', action: 'VIEW' }]);
+      await waitFor(() => {
+        expect(backend.meLoads).toBeGreaterThan(initialMeLoads);
+      });
+
+      // Uncheck to clear all permissions ([]) and verify /auth/me refreshes again
+      const afterGrantMeLoads = backend.meLoads;
+      await user.click(within(rowOf('Nhân viên')).getByRole('button', { name: 'Sửa' }));
+      dialog = await dialogWith('Sửa vai trò');
+      await user.click(within(dialog).getByRole('checkbox', { name: 'Chấm công · Xem' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Lưu' }));
+
+      await waitFor(() => {
+        expect(backend.sentRole?.permissions).toEqual([]);
+      });
+      await waitFor(() => {
+        expect(backend.meLoads).toBeGreaterThan(afterGrantMeLoads);
+      });
+
+      // Navigate to accounts and change an account role -> /auth/me also refreshes via useChangeAccount
+      await user.click(screen.getByRole('link', { name: 'Tài khoản' }));
+      await screen.findByText('a@congty.vn');
+      const beforeAccountChangeMeLoads = backend.meLoads;
+      await user.click(within(rowOf('a@congty.vn')).getByRole('button', { name: 'Đổi vai trò' }));
+      const accountDialog = await dialogWith('Đổi vai trò');
+      await choose(user, accountDialog, 'Vai trò', 'Nhân viên');
+      await user.click(within(accountDialog).getByRole('button', { name: 'Lưu' }));
+      await waitFor(() => {
+        expect(backend.meLoads).toBeGreaterThan(beforeAccountChangeMeLoads);
+      });
+    },
+    FLOW_TIMEOUT,
+  );
 });

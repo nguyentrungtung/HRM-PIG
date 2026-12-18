@@ -84,11 +84,6 @@ const MENU: readonly MenuEntry[] = [
         authority: 'PRIVACY:VIEW',
       },
       {
-        to: paths.documentLibrary,
-        label: 'document.nav.library',
-        authority: 'DOCUMENTS:VIEW',
-      },
-      {
         to: paths.expiringDocuments,
         label: 'document.nav.expiring',
         authority: 'DOCUMENTS:VIEW',
@@ -110,7 +105,12 @@ const MENU: readonly MenuEntry[] = [
     label: 'layout.groups.requests',
     icon: FileTextOutlined,
     items: [
-      { to: paths.requests, label: 'workflow.nav.mine', authority: 'REQUESTS:CREATE' },
+      {
+        to: paths.requests,
+        label: 'workflow.nav.mine',
+        canShow: (me, companyId) =>
+          can(me, companyId, 'REQUESTS:VIEW') || can(me, companyId, 'REQUESTS:CREATE'),
+      },
       { to: paths.approvals, label: 'workflow.nav.approvals', authority: 'REQUESTS:APPROVE' },
       { to: paths.delegations, label: 'workflow.nav.delegations', authority: 'REQUESTS:APPROVE' },
       { to: paths.requestTypes, label: 'workflow.nav.types', authority: 'REQUEST_TYPES:VIEW' },
@@ -155,6 +155,7 @@ const MENU: readonly MenuEntry[] = [
       { to: paths.assets, label: 'asset.nav.list', authority: 'ASSETS:VIEW' },
       { to: paths.advances, label: 'advance.nav.list', authority: 'ADVANCES:VIEW' },
       { to: paths.calendar, label: 'calendar.nav.title', authority: 'CALENDAR:VIEW' },
+      { to: paths.documentLibrary, label: 'document.nav.library' },
       {
         to: paths.incomingLetters,
         label: 'correspondence.nav.incoming',

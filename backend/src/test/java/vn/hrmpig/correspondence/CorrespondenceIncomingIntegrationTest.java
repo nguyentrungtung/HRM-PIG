@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -126,11 +127,19 @@ class CorrespondenceIncomingIntegrationTest extends IntegrationTestSupport {
         fx.newUnitScopedPerson(
             companyId, unitA, "Nguyễn Lãnh Đạo", fx.roleId(companyId, "Quản lý"));
     managerClient = fx.login(manager.email());
-    staffX = fx.newPerson(companyId, unitA, "Trần Nhân Viên X", "Nhân viên", manager.id());
+    String clerkRole = "Nhân viên văn thư";
+    fx.createSelfRole(
+        companyId,
+        clerkRole,
+        List.of(
+            Map.of("feature", "CORRESPONDENCE", "action", "VIEW"),
+            Map.of("feature", "CORRESPONDENCE", "action", "CREATE"),
+            Map.of("feature", "ANNOUNCEMENTS", "action", "VIEW")));
+    staffX = fx.newPerson(companyId, unitA, "Trần Nhân Viên X", clerkRole, manager.id());
     assigneeClient = fx.login(staffX.email());
-    staffY = fx.newPerson(companyId, unitA, "Lê Nhân Viên Y", "Nhân viên", manager.id());
+    staffY = fx.newPerson(companyId, unitA, "Lê Nhân Viên Y", clerkRole, manager.id());
     otherClient = fx.login(staffY.email());
-    otherUnitStaff = fx.newPerson(companyId, unitB, "Phạm Kỹ Thuật", "Nhân viên", null);
+    otherUnitStaff = fx.newPerson(companyId, unitB, "Phạm Kỹ Thuật", clerkRole, null);
   }
 
   @AfterEach

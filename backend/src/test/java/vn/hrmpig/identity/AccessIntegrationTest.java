@@ -2,7 +2,9 @@ package vn.hrmpig.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -474,6 +477,212 @@ class AccessIntegrationTest extends IntegrationTestSupport {
                     String.class,
                     roleId))
         .containsExactly("CREATE", "UPDATE", "DELETE");
+  }
+
+  @Test
+  void employeeTemplateStartsWithSelfServiceRightsOnly() {
+    String company = newCompany();
+    JsonNode employeeRole = role(roles(company), "Nhân viên");
+    assertThat(employeeRole.get("scope").asString()).isEqualTo("SELF");
+    assertThat(employeeRole.get("viewSensitive").asBoolean()).isFalse();
+    assertThat(permissionsOf(employeeRole))
+        .containsExactlyInAnyOrder(
+            "REQUESTS:VIEW",
+            "REQUESTS:CREATE",
+            "ANNOUNCEMENTS:VIEW",
+            "ORGANIZATION:VIEW",
+            "ADVANCES:VIEW",
+            "ADVANCES:CREATE",
+            "CALENDAR:VIEW");
+
+    String email = newAccount(false);
+    assign(email, company, employeeRole.get("id").asString());
+    try (ApiClient staff = new ApiClient(port).login(email, PASSWORD)) {
+      JsonNode me = json.readTree(staff.get("/api/v1/auth/me").body());
+      assertThat(permissionsOfCompany(me, company))
+          .containsExactlyInAnyOrder(
+              "REQUESTS:VIEW",
+              "REQUESTS:CREATE",
+              "ANNOUNCEMENTS:VIEW",
+              "ORGANIZATION:VIEW",
+              "ADVANCES:VIEW",
+              "ADVANCES:CREATE",
+              "CALENDAR:VIEW");
+      assertThat(staff.get("/api/v1/contracts/expiring?companyId=" + company).statusCode())
+          .isEqualTo(403);
+      assertThat(staff.get("/api/v1/companies/" + company + "/shifts").statusCode()).isEqualTo(403);
+      assertThat(staff.get("/api/v1/companies/" + company + "/attendance-imports").statusCode())
+          .isEqualTo(403);
+      assertThat(staff.get("/api/v1/companies/" + company + "/leave-balances").statusCode())
+          .isEqualTo(403);
+      assertThat(staff.get("/api/v1/documents/expiring?companyId=" + company).statusCode())
+          .isEqualTo(403);
+      assertThat(staff.get("/api/v1/companies/" + company + "/checklists").statusCode())
+          .isEqualTo(403);
+      assertThat(
+              staff.get("/api/v1/companies/" + company + "/correspondence/registers").statusCode())
+          .isEqualTo(403);
+      assertThat(
+              staff.get("/api/v1/companies/" + company + "/correspondence/incoming").statusCode())
+          .isEqualTo(403);
+      assertThat(
+              staff.get("/api/v1/companies/" + company + "/correspondence/outgoing").statusCode())
+          .isEqualTo(403);
+      // Self-service endpoints still work without HR/admin permissions
+      assertThat(staff.get("/api/v1/document-folders?companyId=" + company).statusCode())
+          .isEqualTo(200);
+      assertThat(staff.get("/api/v1/companies/" + company + "/announcements").statusCode())
+          .isEqualTo(200);
+      assertThat(staff.get("/api/v1/companies/" + company + "/advances").statusCode())
+          .isEqualTo(200);
+    }
+  }
+
+  @Test
+  void adminCanDynamicallyGrantAndRevokePermissionsOnAnyRoleAndAccount() {
+    String company = newCompany();
+    JsonNode employeeRole = role(roles(company), "Nhân viên");
+    String empRoleId = employeeRole.get("id").asString();
+    String hrRoleId = roleId(company, "HR");
+    String email = newAccount(false);
+    String empAccountId = accountId(email);
+    assign(email, company, empRoleId);
+
+    try (ApiClient staff = new ApiClient(port).login(email, PASSWORD)) {
+      // 1. Admin grants extra permissions onto the SELF-scoped Nhân viên role -> effective at once
+      List<String> expanded =
+          List.of(
+              "REQUESTS:VIEW",
+              "REQUESTS:CREATE",
+              "ADVANCES:VIEW",
+              "CALENDAR:VIEW",
+              "EMPLOYEES:VIEW",
+              "ATTENDANCE:VIEW",
+              "DOCUMENTS:VIEW",
+              "ONBOARDING:VIEW",
+              "CORRESPONDENCE:VIEW");
+      HttpResponse<String> granted =
+          admin.put(
+              "/api/v1/roles/" + empRoleId, roleBody("Nhân viên", "SELF", false, expanded, 0L));
+      assertThat(granted.statusCode()).as(granted.body()).isEqualTo(200);
+
+      JsonNode meExpanded = json.readTree(staff.get("/api/v1/auth/me").body());
+      assertThat(permissionsOfCompany(meExpanded, company))
+          .containsExactlyInAnyOrderElementsOf(expanded);
+      assertThat(staff.get("/api/v1/contracts/expiring?companyId=" + company).statusCode())
+          .isEqualTo(200);
+      assertThat(staff.get("/api/v1/companies/" + company + "/shifts").statusCode()).isEqualTo(200);
+      assertThat(staff.get("/api/v1/companies/" + company + "/attendance-imports").statusCode())
+          .isEqualTo(200);
+      assertThat(staff.get("/api/v1/documents/expiring?companyId=" + company).statusCode())
+          .isEqualTo(200);
+      assertThat(staff.get("/api/v1/companies/" + company + "/checklists").statusCode())
+          .isEqualTo(200);
+      assertThat(
+              staff.get("/api/v1/companies/" + company + "/correspondence/registers").statusCode())
+          .isEqualTo(200);
+      assertThat(
+              staff.get("/api/v1/companies/" + company + "/correspondence/incoming").statusCode())
+          .isEqualTo(200);
+      assertThat(
+              staff.get("/api/v1/companies/" + company + "/correspondence/outgoing").statusCode())
+          .isEqualTo(200);
+
+      // 2. Admin clears ALL permissions ([]) on that role -> immediately revoked on live session
+      long nextVersion = json.readTree(granted.body()).get("version").asLong();
+      assertThat(nextVersion).isEqualTo(1L);
+      HttpResponse<String> cleared =
+          admin.put(
+              "/api/v1/roles/" + empRoleId,
+              roleBody("Nhân viên", "SELF", false, List.of(), nextVersion));
+      assertThat(cleared.statusCode()).as(cleared.body()).isEqualTo(200);
+
+      JsonNode meCleared = json.readTree(staff.get("/api/v1/auth/me").body());
+      assertThat(permissionsOfCompany(meCleared, company)).isEmpty();
+      assertThat(staff.get("/api/v1/companies/" + company + "/shifts").statusCode()).isEqualTo(403);
+      assertThat(staff.get("/api/v1/companies/" + company + "/advances").statusCode())
+          .isEqualTo(403);
+
+      // 3. Admin switches account to HR, removes role completely, then re-assigns HR cleanly
+      String accountRolePath =
+          "/api/v1/accounts/" + empAccountId + "/companies/" + company + "/role";
+      assertThat(admin.put(accountRolePath, "{\"roleId\":\"%s\"}".formatted(hrRoleId)).statusCode())
+          .isEqualTo(200);
+      assertThat(staff.get("/api/v1/companies/" + company + "/shifts").statusCode()).isEqualTo(200);
+
+      assertThat(admin.delete(accountRolePath).statusCode()).isEqualTo(204);
+      assertThat(staff.get("/api/v1/companies/" + company + "/shifts").statusCode()).isEqualTo(403);
+
+      assertThat(admin.put(accountRolePath, "{\"roleId\":\"%s\"}".formatted(hrRoleId)).statusCode())
+          .isEqualTo(200);
+      assertThat(staff.get("/api/v1/companies/" + company + "/shifts").statusCode()).isEqualTo(200);
+    }
+  }
+
+  @Test
+  void employeeTemplateTrimMigrationPreservesCustomizedRoles() throws IOException {
+    String companyUnedited = newCompany();
+    String companyCustom = newCompany();
+    String uneditedId = roleId(companyUnedited, "Nhân viên");
+    String customId = roleId(companyCustom, "Nhân viên");
+
+    // Simulate legacy seeded role (version = 0) vs role customized via API (version > 0)
+    List<String> legacyExtra =
+        List.of(
+            "EMPLOYEES:VIEW",
+            "ATTENDANCE:VIEW",
+            "ATTENDANCE:CREATE",
+            "DOCUMENTS:VIEW",
+            "ONBOARDING:VIEW",
+            "CORRESPONDENCE:VIEW",
+            "CORRESPONDENCE:CREATE");
+    JdbcTemplate jdbc = owner();
+    for (String perm : legacyExtra) {
+      String[] parts = perm.split(":");
+      jdbc.update(
+          "insert into iam_role_permission (role_id, feature, action) values (?::uuid, ?, ?)"
+              + " on conflict do nothing",
+          uneditedId,
+          parts[0],
+          parts[1]);
+    }
+    List<String> customPerms =
+        new ArrayList<>(permissionsOf(role(roles(companyCustom), "Nhân viên")));
+    customPerms.addAll(legacyExtra);
+    HttpResponse<String> customized =
+        admin.put(
+            "/api/v1/roles/" + customId, roleBody("Nhân viên", "SELF", false, customPerms, 0L));
+    assertThat(customized.statusCode()).as(customized.body()).isEqualTo(200);
+    assertThat(json.readTree(customized.body()).get("version").asLong()).isGreaterThan(0L);
+
+    String migrationSql =
+        new ClassPathResource(
+                "db/migration/V202612181000__trim_employee_template_default_permissions.sql")
+            .getContentAsString(StandardCharsets.UTF_8);
+    // Execute twice to verify idempotency
+    jdbc.execute(migrationSql);
+    jdbc.execute(migrationSql);
+
+    assertThat(permissionsOf(role(roles(companyUnedited), "Nhân viên")))
+        .containsExactlyInAnyOrder(
+            "REQUESTS:VIEW",
+            "REQUESTS:CREATE",
+            "ANNOUNCEMENTS:VIEW",
+            "ORGANIZATION:VIEW",
+            "ADVANCES:VIEW",
+            "ADVANCES:CREATE",
+            "CALENDAR:VIEW");
+    assertThat(permissionsOf(role(roles(companyCustom), "Nhân viên"))).containsAll(legacyExtra);
+  }
+
+  private static List<String> permissionsOfCompany(JsonNode me, String companyId) {
+    List<String> result = new ArrayList<>();
+    for (JsonNode entry : me.get("companies")) {
+      if (companyId.equals(entry.get("companyId").asString())) {
+        entry.get("permissions").forEach(p -> result.add(p.asString()));
+      }
+    }
+    return result;
   }
 
   private static int count(Connection app, String sql) throws SQLException {

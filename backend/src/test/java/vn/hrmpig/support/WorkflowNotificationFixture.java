@@ -220,6 +220,26 @@ public final class WorkflowNotificationFixture implements AutoCloseable {
     throw new AssertionError("Missing role: " + name);
   }
 
+  /** Creates a SELF-scoped custom role inside {@code companyId} with {@code permissions}. */
+  public String createSelfRole(
+      String companyId, String name, List<Map<String, String>> permissions) {
+    HttpResponse<String> created =
+        admin.post(
+            "/api/v1/companies/" + companyId + "/roles",
+            write(
+                Map.of(
+                    "name",
+                    name,
+                    "scope",
+                    "SELF",
+                    "viewSensitive",
+                    false,
+                    "permissions",
+                    permissions)));
+    assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+    return read(created).get("id").asString();
+  }
+
   /** Finds the UUID of request type {@code name} inside {@code companyId}. */
   public String typeId(ApiClient client, String companyId, String name) {
     for (JsonNode type : read(client.get("/api/v1/companies/" + companyId + "/request-types"))) {

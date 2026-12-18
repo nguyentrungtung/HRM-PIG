@@ -421,7 +421,29 @@ class AttendanceScheduleIntegrationTest extends IntegrationTestSupport {
         read(hrA.get("/api/v1/companies/" + companyA + "/work-schedule?year=2027&month=4"));
     assertThat(schedule.get("standardWorkdays").asInt()).isEqualTo(25);
 
-    // Employee can view schedule, cannot modify shifts/holidays/schedule (403)
+    // Default employee has no ATTENDANCE:VIEW (403); granting it dynamically unlocks read only
+    assertThat(
+            empClient
+                .get("/api/v1/companies/" + companyA + "/work-schedule?year=2027&month=4")
+                .statusCode())
+        .isEqualTo(403);
+    String empRoleId = roleId(companyA, "Nhân viên");
+    HttpResponse<String> granted =
+        admin.put(
+            "/api/v1/roles/" + empRoleId,
+            write(
+                Map.of(
+                    "name",
+                    "Nhân viên",
+                    "scope",
+                    "SELF",
+                    "viewSensitive",
+                    false,
+                    "permissions",
+                    List.of(Map.of("feature", "ATTENDANCE", "action", "VIEW")),
+                    "version",
+                    0)));
+    assertThat(granted.statusCode()).as(granted.body()).isEqualTo(200);
     assertThat(
             empClient
                 .get("/api/v1/companies/" + companyA + "/work-schedule?year=2027&month=4")

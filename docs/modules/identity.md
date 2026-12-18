@@ -3,7 +3,7 @@ title: Module identity — tài khoản, đăng nhập, vai trò và quyền
 category: reference
 status: draft
 owner: backend
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 # Module identity — tài khoản, đăng nhập, vai trò và quyền
 
@@ -20,8 +20,8 @@ Chưa làm: quên mật khẩu / đặt lại mật khẩu qua email, MFA (R-01)
 |---|---|
 | Backend | `backend/src/main/java/vn/hrmpig/identity/` (API công khai ở gốc package; `internal/{config,controller,service,repository,entity,dto}`) |
 | Frontend | `frontend/src/features/identity/` (`/login`, `/activate`); `frontend/src/features/access/` (`/roles`, `/accounts`) |
-| Migration | `V202612092200__identity_account.sql`, `V202612101500__iam_roles.sql`, `V202612111500__iam_one_role_per_company.sql` |
-| Test | `AuthIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`, `PasswordChangeIntegrationTest`, `SessionManagementIntegrationTest`, `LoginAlertIntegrationTest`, `AccountDeactivationIntegrationTest`, `ReidentificationIntegrationTest`; ca kiểm thử `docs/qa/TASK-012.md`, `TASK-015.md`, `TASK-023.md`, `TASK-049.md`, `TASK-057.md`, `TASK-073.md`, `TASK-078.md` |
+| Migration | `V202612092200__identity_account.sql`, `V202612101500__iam_roles.sql`, `V202612111500__iam_one_role_per_company.sql`, `V202612181000__trim_employee_template_default_permissions.sql` |
+| Test | `AuthIntegrationTest`, `AccessIntegrationTest`, `AccountIntegrationTest`, `PasswordChangeIntegrationTest`, `SessionManagementIntegrationTest`, `LoginAlertIntegrationTest`, `AccountDeactivationIntegrationTest`, `ReidentificationIntegrationTest`; ca kiểm thử `docs/qa/TASK-012.md`, `TASK-015.md`, `TASK-023.md`, `TASK-049.md`, `TASK-057.md`, `TASK-073.md`, `TASK-078.md`, `TASK-095.md` |
 
 ## Dữ liệu
 Bảng `iam_account`, `iam_role`, `iam_role_permission`, `iam_role_assignment`, `iam_one_time_token`, `iam_known_device` — chi tiết cột, ERD:
@@ -47,7 +47,7 @@ và bổ sung khi khởi động cho công ty có trước:
 | Quản lý | UNIT | không |
 | Nhân viên | SELF | không |
 
-Người dùng sửa các vai trò này hoặc tạo vai trò mới (không có "Nhân bản" — TASK-057); không có vai trò "cứng" nào khác ngoài quản trị hệ thống.
+Người dùng sửa các vai trò này hoặc tạo vai trò mới (không có "Nhân bản" — TASK-057); không có vai trò "cứng" nào khác ngoài quản trị hệ thống. Vai trò mẫu `Nhân viên` (`RoleTemplate.EMPLOYEE`, TASK-095) chỉ cấp mặc định 7 quyền tự phục vụ (`REQUESTS:VIEW/CREATE`, `ANNOUNCEMENTS:VIEW`, `ORGANIZATION:VIEW`, `ADVANCES:VIEW/CREATE`, `CALENDAR:VIEW`) để tránh lộ giao diện/API quản trị HR, chấm công hay công văn; migration `V202612181000` chỉ thu gọn các vai trò `EMPLOYEE` chưa từng bị quản trị chỉnh sửa (`version = 0`). Quản trị viên có thể tự do thêm hoặc gỡ bất kỳ quyền nào (kể cả gỡ hết `[]`) trên bất kỳ vai trò nào và gán/gỡ vai trò cho tài khoản; thay đổi có hiệu lực ngay trên phiên đang mở nhờ sự kiện `AccessChanged` xoá cache `ROLE_PERMISSIONS` và frontend tự làm mới `/auth/me`.
 
 ## Quyền và phạm vi dữ liệu (BR-02)
 - `REQUESTS` = gửi / xem / duyệt đơn; `REQUEST_TYPES` = cấu hình loại đơn và luồng duyệt (TASK-026; mẫu HR có VIEW/CREATE/UPDATE/DELETE). `CALENDAR` = quản lý sự kiện công ty trên lịch (TASK-069; mẫu ADMIN đủ 5 action, HR có VIEW/CREATE/UPDATE/DELETE, MANAGER & EMPLOYEE có VIEW). `PRIVACY` = cấu hình thời hạn bút danh hoá (`PRIVACY:UPDATE`) và tra lại danh tính (`PRIVACY:VIEW` / `privacy.reidentify`, TASK-073) — tách khỏi `RoleTemplate.ADMIN`.

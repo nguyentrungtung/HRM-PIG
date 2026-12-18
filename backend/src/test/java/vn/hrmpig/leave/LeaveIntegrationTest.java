@@ -235,7 +235,30 @@ class LeaveIntegrationTest extends IntegrationTestSupport {
                 .statusCode())
         .isEqualTo(403);
 
-    // BR-21: Employee sees only their own row (1); Manager sees Unit A1 (2); HR sees all (3)
+    // Default employee has no ATTENDANCE:VIEW -> 403; granting it dynamically enforces BR-21 SELF
+    assertThat(
+            empClient
+                .get("/api/v1/companies/" + companyA + "/leave-balances?year=" + year)
+                .statusCode())
+        .isEqualTo(403);
+    HttpResponse<String> granted =
+        admin.put(
+            "/api/v1/roles/" + roleId(companyA, "Nhân viên"),
+            write(
+                Map.of(
+                    "name",
+                    "Nhân viên",
+                    "scope",
+                    "SELF",
+                    "viewSensitive",
+                    false,
+                    "permissions",
+                    List.of(Map.of("feature", "ATTENDANCE", "action", "VIEW")),
+                    "version",
+                    0)));
+    assertThat(granted.statusCode()).as(granted.body()).isEqualTo(200);
+
+    // BR-21: Employee with ATTENDANCE:VIEW sees only own row (1); Manager Unit A1 (2); HR all (3)
     assertThat(
             read(empClient.get("/api/v1/companies/" + companyA + "/leave-balances?year=" + year))
                 .get("totalElements")

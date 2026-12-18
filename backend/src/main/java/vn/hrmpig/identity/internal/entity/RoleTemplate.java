@@ -117,19 +117,12 @@ public enum RoleTemplate {
 
   private static Set<RolePermission> employee() {
     return Set.of(
-        new RolePermission(Feature.EMPLOYEES, VIEW),
         new RolePermission(Feature.REQUESTS, VIEW),
         new RolePermission(Feature.REQUESTS, CREATE),
-        new RolePermission(Feature.ATTENDANCE, VIEW),
-        new RolePermission(Feature.ATTENDANCE, CREATE),
-        new RolePermission(Feature.DOCUMENTS, VIEW),
         new RolePermission(Feature.ANNOUNCEMENTS, VIEW),
         new RolePermission(Feature.ORGANIZATION, VIEW),
         new RolePermission(Feature.ADVANCES, VIEW),
         new RolePermission(Feature.ADVANCES, CREATE),
-        new RolePermission(Feature.CALENDAR, VIEW),
-        new RolePermission(Feature.ONBOARDING, VIEW),
-        new RolePermission(Feature.CORRESPONDENCE, VIEW),
-        new RolePermission(Feature.CORRESPONDENCE, CREATE));
+        new RolePermission(Feature.CALENDAR, VIEW));
   }
 }
